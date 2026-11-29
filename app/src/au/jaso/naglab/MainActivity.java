@@ -532,66 +532,75 @@ public class MainActivity extends Activity {
             box.addView(row, rp);
         }
 
-        // Rear heated seats (heat only: Off, Heat low, Heat high, Auto).
-        for (final boolean left : new boolean[]{true, false}) {
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView name = text(left ? "Rear left" : "Rear right", 19, TEXT, true);
-            row.addView(name, new LinearLayout.LayoutParams(dp(112), -2));
-            final TextView[] opts = new TextView[Seats.REAR_PICKS.length];
-            int saved = NagService.rearSeatPick(this, left);
-            int savedIdx = 0;
-            for (int i = 0; i < opts.length; i++) {
-                final int idx = i;
-                final int pick = Seats.REAR_PICKS[i];
-                if (pick == saved) savedIdx = i;
-                TextView o = text(Seats.WORDS[pick], 16, TEXT, true);
+        // Rear heated seats (heat only: Off, Heat low, Heat high, Auto). Shown when the car
+        // reports rear seat heaters (or one is already saved).
+        boolean hasRear = NagService.seatRearLeft >= 0 || NagService.seatRearRight >= 0
+                || NagService.rearSeatPick(this, true) != Seats.OFF
+                || NagService.rearSeatPick(this, false) != Seats.OFF;
+        if (hasRear) {
+            for (final boolean left : new boolean[]{true, false}) {
+                LinearLayout row = new LinearLayout(this);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                TextView name = text(left ? "Rear left" : "Rear right", 19, TEXT, true);
+                row.addView(name, new LinearLayout.LayoutParams(dp(112), -2));
+                final TextView[] opts = new TextView[Seats.REAR_PICKS.length];
+                int saved = NagService.rearSeatPick(this, left);
+                int savedIdx = 0;
+                for (int i = 0; i < opts.length; i++) {
+                    final int idx = i;
+                    final int pick = Seats.REAR_PICKS[i];
+                    if (pick == saved) savedIdx = i;
+                    TextView o = text(Seats.WORDS[pick], 16, TEXT, true);
+                    o.setGravity(Gravity.CENTER);
+                    o.setClickable(true);
+                    o.setContentDescription((left ? "Rear left seat " : "Rear right seat ") + Seats.WORDS[pick]);
+                    opts[i] = o;
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
+                    if (i > 0) lp.leftMargin = dp(6);
+                    row.addView(o, lp);
+                    o.setOnClickListener(v -> {
+                        NagService.setRearSeatPick(this, left, pick);
+                        paintSeg(opts, idx);
+                        refreshAuto.run();
+                        render();
+                    });
+                }
+                paintSeg(opts, savedIdx);
+                LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+                rp.topMargin = dp(10);
+                box.addView(row, rp);
+            }
+        }
+
+        // Heated steering wheel (Off, On, Auto). Shown when the car reports one (or it is saved).
+        boolean hasWheel = NagService.wheelHeat >= 0 || NagService.wheelPick(this) != Seats.WHEEL_OFF;
+        if (hasWheel) {
+            LinearLayout wrow = new LinearLayout(this);
+            wrow.setGravity(Gravity.CENTER_VERTICAL);
+            wrow.addView(text("Wheel", 19, TEXT, true), new LinearLayout.LayoutParams(dp(112), -2));
+            final TextView[] wopts = new TextView[Seats.WHEEL_WORDS.length];
+            for (int i = 0; i < wopts.length; i++) {
+                final int pick = i;
+                TextView o = text(Seats.WHEEL_WORDS[i], 16, TEXT, true);
                 o.setGravity(Gravity.CENTER);
                 o.setClickable(true);
-                o.setContentDescription((left ? "Rear left seat " : "Rear right seat ") + Seats.WORDS[pick]);
-                opts[i] = o;
+                o.setContentDescription("Steering wheel heat " + Seats.WHEEL_WORDS[i]);
+                wopts[i] = o;
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
                 if (i > 0) lp.leftMargin = dp(6);
-                row.addView(o, lp);
+                wrow.addView(o, lp);
                 o.setOnClickListener(v -> {
-                    NagService.setRearSeatPick(this, left, pick);
-                    paintSeg(opts, idx);
+                    NagService.setWheelPick(this, pick);
+                    paintSeg(wopts, pick);
                     refreshAuto.run();
                     render();
                 });
             }
-            paintSeg(opts, savedIdx);
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-            rp.topMargin = dp(10);
-            box.addView(row, rp);
+            paintSeg(wopts, NagService.wheelPick(this));
+            LinearLayout.LayoutParams wrp = new LinearLayout.LayoutParams(-1, -2);
+            wrp.topMargin = dp(10);
+            box.addView(wrow, wrp);
         }
-
-        // Heated steering wheel (Off, On, Auto).
-        LinearLayout wrow = new LinearLayout(this);
-        wrow.setGravity(Gravity.CENTER_VERTICAL);
-        wrow.addView(text("Wheel", 19, TEXT, true), new LinearLayout.LayoutParams(dp(112), -2));
-        final TextView[] wopts = new TextView[Seats.WHEEL_WORDS.length];
-        for (int i = 0; i < wopts.length; i++) {
-            final int pick = i;
-            TextView o = text(Seats.WHEEL_WORDS[i], 16, TEXT, true);
-            o.setGravity(Gravity.CENTER);
-            o.setClickable(true);
-            o.setContentDescription("Steering wheel heat " + Seats.WHEEL_WORDS[i]);
-            wopts[i] = o;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
-            if (i > 0) lp.leftMargin = dp(6);
-            wrow.addView(o, lp);
-            o.setOnClickListener(v -> {
-                NagService.setWheelPick(this, pick);
-                paintSeg(wopts, pick);
-                refreshAuto.run();
-                render();
-            });
-        }
-        paintSeg(wopts, NagService.wheelPick(this));
-        LinearLayout.LayoutParams wrp = new LinearLayout.LayoutParams(-1, -2);
-        wrp.topMargin = dp(10);
-        box.addView(wrow, wrp);
 
         // Auto mode temperatures: Heat below / Fan above steppers + Low/High level.
         LinearLayout trow = new LinearLayout(this);
