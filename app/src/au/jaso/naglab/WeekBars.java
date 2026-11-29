@@ -92,7 +92,7 @@ final class WeekBars extends View {
             }   // a short drive still shows
             boolean today = i == (hi >= 0 ? hi : n - 1);
             // empty days: a faint stub so the week still reads as seven slots
-            bar.setColor(km[i] > 0 ? (today ? MainActivity.ACCENT : MainActivity.SUB) : MainActivity.RAISED);
+            bar.setColor(km[i] > 0 ? (today ? MainActivity.TEXT : 0xFF6B7078) : MainActivity.RAISED);
             float hh = km[i] > 0 ? Math.max(4 * density, bh * grow) : 4 * density;
             r.set(cx - bw / 2f, bottom - hh, cx + bw / 2f, bottom);
             c.drawRoundRect(r, bw / 2f, bw / 2f, bar);

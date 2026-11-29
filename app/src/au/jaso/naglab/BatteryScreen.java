@@ -14,7 +14,8 @@ import java.util.List;
 /**
  * Two tabs. Charging: the battery now (live while plugged in with the car on), and on the right
  * this month, the prices, kWh per month and every charge the app has seen. Health: the battery
- * test (what a full battery holds now against new, from one full charge) and the battery report.
+ * test's figure with a verdict and a scale (or, before any test, the steps to run one) and the
+ * battery report.
  *
  * Nothing here is measured by the app. A charge is the difference between the battery at the
  * end of one trip and at the start of the next (the app is not running while the car is off),
@@ -25,7 +26,6 @@ final class BatteryScreen {
     private final MainActivity a;
     private final View root;
     private final Calendar cal = Calendar.getInstance();
-    private BatteryViews.Ring ring;
     private BatteryViews.Bar liveBar;
     private TextView priceText, pctSub, timeSub;
     private View priceRow, timeBox, kwBox, chargingRow;
@@ -36,9 +36,7 @@ final class BatteryScreen {
     private TextView sinceKm, sinceKwh;
     private View sinceRow, sinceKwhBox;
     private float sinceKmV = Float.NaN, sinceKwhV;
-    private TextView lifeLine;
     private String lifeShown = "";
-    private TextView capVal, capSub, healthNote, packLine;
     private String packText = "";
     private boolean packWarn;
     static final String KEY_PACK = "pack_choice";   // 0 = work it out, 1 = 82.56, 2 = 91.3
@@ -87,11 +85,11 @@ final class BatteryScreen {
         final Runnable paint = () -> {
             for (int i = 0; i < 3; i++) {
                 boolean on = i == pick[0];
-                rows[i].setBackground(MainActivity.round(on ? MainActivity.ACCENT : MainActivity.RAISED, a.dp(18)));
+                rows[i].setBackground(MainActivity.round(on ? MainActivity.TEXT : MainActivity.RAISED, a.dp(10)));
                 android.text.SpannableString t = new android.text.SpannableString(names[i] + "\n" + subs[i]);
                 t.setSpan(new android.text.style.RelativeSizeSpan(0.78f), names[i].length(), t.length(), 0);
-                t.setSpan(new android.text.style.ForegroundColorSpan(on ? 0xFF16110D : MainActivity.TEXT), 0, names[i].length(), 0);
-                t.setSpan(new android.text.style.ForegroundColorSpan(on ? 0xFF3A2414 : MainActivity.SUB), names[i].length(), t.length(), 0);
+                t.setSpan(new android.text.style.ForegroundColorSpan(on ? MainActivity.BG : MainActivity.TEXT), 0, names[i].length(), 0);
+                t.setSpan(new android.text.style.ForegroundColorSpan(on ? 0xFF45474D : MainActivity.SUB), names[i].length(), t.length(), 0);
                 rows[i].setText(t);
             }
         };
@@ -123,7 +121,6 @@ final class BatteryScreen {
     private WeekBars months;
     private LinearLayout list;
     private int shownVersion = -1, shownCurSoc = -2;
-    private TextView testLine, testBtn;
     private int shownTest = -1;
     private List<Trips.Trip> done;
 
@@ -133,7 +130,7 @@ final class BatteryScreen {
         // ring, big, and what it rests on). One thing to look at per side, nothing boxed in
         // that doesn't need to be.
         root = a.twoPane(buildNow(), 0.85f, buildHistory(), 1.15f);
-        health = a.twoPane(buildRing(), 0.85f, buildHealthSide(), 1.15f);
+        health = buildHealth();
     }
 
     /** The Charging tab. */
@@ -141,10 +138,9 @@ final class BatteryScreen {
         return root;
     }
 
-    /** A tab was just opened: the battery fills up to its level, the ring sweeps round. */
+    /** A tab was just opened: the battery fills up to its level. */
     void entered(int tab) {
         if (tab == MainActivity.TAB_BATTERY) liveBar.replay();
-        if (tab == MainActivity.TAB_HEALTH) ring.replay();
     }
 
     /** The Health tab. */
@@ -166,12 +162,6 @@ final class BatteryScreen {
         return t;
     }
 
-    private TextView label(String s) {
-        TextView t = a.text(s, 16, MainActivity.SUB, true);
-        t.setLetterSpacing(0.08f);
-        return t;
-    }
-
     private LinearLayout stat(TextView val, TextView sub) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
@@ -184,39 +174,28 @@ final class BatteryScreen {
     private View buildNow() {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_VERTICAL);
-        col.setPadding(a.dp(8), a.dp(8), a.dp(24), a.dp(8));
+        col.setPadding(0, 0, a.dp(8), a.dp(8));
 
         LinearLayout hd = new LinearLayout(a);
         hd.setGravity(Gravity.CENTER_VERTICAL);
-        rightLabel = label("BATTERY");
+        rightLabel = a.eyebrow("BATTERY");
         hd.addView(rightLabel);
         rightSum = a.text("", 17, MainActivity.SUB, false);
         rightSum.setPadding(a.dp(16), 0, 0, 0);
         hd.addView(rightSum);
         col.addView(hd);
 
-        // The car itself, quiet and dark, above its number. Small: the numbers are the page.
-        // The same size parked and charging, so nothing jumps when the plug goes in (and at 250
-        // the last line was sliced off the bottom of the car's screen while charging).
-        android.widget.ImageView carPic = new android.widget.ImageView(a);
-        carPic.setImageResource(R.drawable.car);
-        carPic.setAdjustViewBounds(true);
-        carPic.setScaleType(android.widget.ImageView.ScaleType.FIT_START);
-        carPic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams cpp = new LinearLayout.LayoutParams(a.dp(220), -2);
-        cpp.topMargin = a.dp(10);
-        col.addView(carPic, cpp);
 
         LinearLayout nums = new LinearLayout(a);
         nums.setGravity(Gravity.BOTTOM);
-        livePct = thin("–", 112, MainActivity.TEXT);
+        livePct = thin("–", 100, MainActivity.TEXT);
         nums.addView(livePct);
-        pctSub = a.text("", 22, MainActivity.SUB, false);
-        pctSub.setPadding(a.dp(20), 0, 0, a.dp(22));
+        pctSub = a.text("", 20, MainActivity.SUB, false);
+        pctSub.setSingleLine(true);
+        pctSub.setPadding(a.dp(14), 0, 0, a.dp(20));
         nums.addView(pctSub);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
-        np.topMargin = a.dp(4);
+        np.topMargin = a.dp(10);
         col.addView(nums, np);
 
         liveBar = new BatteryViews.Bar(a);
@@ -272,7 +251,7 @@ final class BatteryScreen {
         pr.setPadding(a.dp(28), a.dp(14), a.dp(28), a.dp(4));
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(label("THIS MONTH"));
+        top.addView(a.eyebrow("THIS MONTH"));
         priceText = a.text("", 16, MainActivity.SUB, false);
         priceText.setGravity(Gravity.END);
         LinearLayout.LayoutParams ptp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -324,74 +303,251 @@ final class BatteryScreen {
         return f;
     }
 
-    /** Health tab, left: the ring and the one figure. */
-    private View buildRing() {
+    // ---- Health: one figure, a verdict, and where it sits against the warranty line. Until a
+    // battery test has been run: the steps to get one, with where the battery is up to.
+
+    private TextView hPct, hVerdict, hTested, figNow, figNew, chgLink, testBtn, packLine;
+    private View hDot;
+    private BatteryViews.Scale scale;
+    private View tested, untested;
+    private TextView uHead, uSub, uBtn, uHint;
+    private final TextView[] stepNum = new TextView[3], stepTitle = new TextView[3], stepSub = new TextView[3];
+    private BatteryViews.Bar uBar;
+    private final TextView[] lifeLines = new TextView[2];
+
+    private View buildHealth() {
+        FrameLayout f = new FrameLayout(a);
+        tested = a.twoPane(healthFigure(), 0.8f, healthSide(), 1.2f);
+        untested = healthSteps();
+        f.addView(tested, new FrameLayout.LayoutParams(-1, -1));
+        f.addView(untested, new FrameLayout.LayoutParams(-1, -1));
+        return f;
+    }
+
+    private TextView lifeLine(int i) {
+        // What the battery has done since new, straight from the car's own counters.
+        TextView t = a.text("", 16, MainActivity.SUB, false);
+        t.setVisibility(View.GONE);
+        lifeLines[i] = t;
+        return t;
+    }
+
+    /** Tested, left: the figure, the verdict, when it was tested, and the two buttons. */
+    private View healthFigure() {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER);
-        col.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(8));
-        ring = new BatteryViews.Ring(a);
-        col.addView(ring, new LinearLayout.LayoutParams(a.dp(310), a.dp(310)));
-        capVal = thin("–", 44, MainActivity.TEXT);
-        capVal.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
-        cp.topMargin = a.dp(12);
-        col.addView(capVal, cp);
-        capSub = a.text("", 18, MainActivity.SUB, false);
-        capSub.setGravity(Gravity.CENTER);
-        capSub.setPadding(0, a.dp(4), 0, 0);
-        col.addView(capSub, new LinearLayout.LayoutParams(-1, -2));
+        col.addView(a.eyebrow("BATTERY HEALTH"));
+        LinearLayout nums = new LinearLayout(a);
+        nums.setGravity(Gravity.BOTTOM);
+        hPct = thin("–", 124, MainActivity.TEXT);
+        nums.addView(hPct);
+        TextView pc = thin("%", 54, MainActivity.SUB);
+        pc.setPadding(a.dp(18), 0, 0, a.dp(16));
+        nums.addView(pc);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
+        np.topMargin = a.dp(6);
+        col.addView(nums, np);
+
+        LinearLayout v = new LinearLayout(a);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        hDot = new View(a);
+        hDot.setBackground(MainActivity.round(MainActivity.SUB, a.dp(6)));
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(a.dp(11), a.dp(11));
+        dp.rightMargin = a.dp(10);
+        v.addView(hDot, dp);
+        hVerdict = a.text("", 20, MainActivity.TEXT, true);
+        v.addView(hVerdict, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(-1, -2);
+        vp.topMargin = a.dp(8);
+        col.addView(v, vp);
+        hTested = a.text("", 17, MainActivity.SUB, false);
+        hTested.setPadding(0, a.dp(6), 0, 0);
+        col.addView(hTested);
+
+        if (!a.portrait) col.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
+        LinearLayout foot = new LinearLayout(a);
+        foot.addView(a.btn("Battery report", this::report), new LinearLayout.LayoutParams(0, a.dp(54), 1f));
+        testBtn = a.btn("Test again", this::testDialog);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, a.dp(54), 1f);
+        tp.leftMargin = a.dp(10);
+        foot.addView(testBtn, tp);
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, -2);
+        fp.topMargin = a.dp(24);
+        fp.bottomMargin = a.dp(20);
+        col.addView(foot, fp);
         return col;
     }
 
-    /** Health tab, right: what the figure rests on, the full test, and the report. */
-    private View buildHealthSide() {
-        LinearLayout card = a.card();
-        card.setPadding(a.dp(28), a.dp(28), a.dp(28), a.dp(24));
-        card.addView(label("STATE OF HEALTH"));
-        healthNote = a.text("", 20, MainActivity.TEXT, false);
-        healthNote.setPadding(0, a.dp(10), 0, 0);
-        healthNote.setLineSpacing(a.dp(4), 1f);
-        card.addView(healthNote);
-        // What the battery has done since new, straight from the car's own counters.
-        lifeLine = a.text("", 18, MainActivity.SUB, false);
-        lifeLine.setPadding(0, a.dp(14), 0, 0);
-        lifeLine.setVisibility(View.GONE);
-        card.addView(lifeLine);
+    /** Tested, right: the scale with the warranty line, what the battery holds, and the rest. */
+    private View healthSide() {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(0, a.dp(a.portrait ? 4 : 34), 0, 0);
+        scale = new BatteryViews.Scale(a);
+        col.addView(scale, new LinearLayout.LayoutParams(-1, a.dp(104)));
 
-        card.addView(new View(a), new LinearLayout.LayoutParams(-1, 0, 1f));
+        LinearLayout figs = new LinearLayout(a);
+        figNow = thin("", 34, MainActivity.TEXT);
+        figs.addView(stat(figNow, a.text("kWh a full battery holds now", 16, MainActivity.SUB, false)),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        figNew = thin("", 34, MainActivity.TEXT);
+        LinearLayout nb = stat(figNew, a.text("kWh when new  \u203A", 16, MainActivity.SUB, false));
+        nb.setClickable(true);
+        nb.setOnClickListener(x -> packDialog());
+        figs.addView(nb, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (!a.portrait) col.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, -2);
+        gp.topMargin = a.dp(22);
+        col.addView(figs, gp);
 
-        testLine = a.text("", 18, MainActivity.SUB, false);
-        testLine.setPadding(0, a.dp(20), 0, 0);
-        testLine.setMaxLines(4);
-        testLine.setLineSpacing(a.dp(4), 1f);
-        card.addView(testLine);
-        packLine = a.text("", 16, MainActivity.SUB, false);
-        packLine.setPadding(0, a.dp(6), 0, a.dp(6));
+        packLine = a.text("", 16, MainActivity.WARN, false);
+        packLine.setPadding(0, a.dp(10), 0, 0);
         packLine.setClickable(true);
-        packLine.setOnClickListener(v -> packDialog());
-        card.addView(packLine);
+        packLine.setOnClickListener(x -> packDialog());
+        col.addView(packLine);
+        if (!a.portrait) col.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
 
-        LinearLayout foot = new LinearLayout(a);
-        TextView tb = pill("Battery test", this::testDialog);
-        tb.setTextSize(18);
-        testBtn = tb;
-        foot.addView(tb, new LinearLayout.LayoutParams(0, a.dp(60), 1f));
-        TextView rep = pill("Battery report", this::report);
-        rep.setTextSize(18);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, a.dp(60), 1f);
-        rp.leftMargin = a.dp(16);
-        foot.addView(rep, rp);
-        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, -2);
-        fp.topMargin = a.dp(20);
-        card.addView(foot, fp);
-        return card;
+        // The outside check: what the charger said it gave, if the owner typed it in.
+        chgLink = a.text("", 16, MainActivity.SUB, false);
+        chgLink.setGravity(Gravity.CENTER_VERTICAL);
+        chgLink.setMinHeight(a.dp(48));
+        chgLink.setClickable(true);
+        chgLink.setOnClickListener(x -> testDialog());
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+        cp.topMargin = a.dp(12);
+        col.addView(chgLink, cp);
+        TextView life = lifeLine(0);
+        life.setPadding(0, 0, 0, a.dp(20));
+        col.addView(life);
+        return col;
     }
+
+    /** Not tested yet (or a test is running): the three steps, and where it is up to. */
+    private View healthSteps() {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(a.eyebrow("BATTERY HEALTH"));
+        uHead = thin("", 40, MainActivity.TEXT);
+        uHead.setPadding(0, a.dp(4), 0, 0);
+        col.addView(uHead);
+        uSub = a.text("", 17, MainActivity.SUB, false);
+        uSub.setPadding(0, a.dp(4), 0, a.dp(8));
+        col.addView(uSub);
+        for (int i = 0; i < 3; i++) {
+            LinearLayout row = new LinearLayout(a);
+            stepNum[i] = a.text(String.valueOf(i + 1), 18, MainActivity.TEXT, true);
+            stepNum[i].setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(a.dp(38), a.dp(38));
+            sp.rightMargin = a.dp(18);
+            sp.topMargin = a.dp(2);
+            row.addView(stepNum[i], sp);
+            LinearLayout w = new LinearLayout(a);
+            w.setOrientation(LinearLayout.VERTICAL);
+            stepTitle[i] = a.text("", 20, MainActivity.TEXT, true);
+            w.addView(stepTitle[i]);
+            stepSub[i] = a.text("", 16, MainActivity.SUB, false);
+            stepSub[i].setPadding(0, a.dp(2), 0, 0);
+            w.addView(stepSub[i]);
+            if (i == 0) {
+                uBar = new BatteryViews.Bar(a);
+                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(a.dp(a.portrait ? 280 : 350), a.dp(8));
+                bp.topMargin = a.dp(9);
+                w.addView(uBar, bp);
+            }
+            row.addView(w, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+            rp.topMargin = a.dp(14);
+            col.addView(row, rp);
+        }
+        LinearLayout foot = new LinearLayout(a);
+        foot.setGravity(Gravity.CENTER_VERTICAL);
+        uBtn = a.btn("Start test", this::testDialog);
+        foot.addView(uBtn, new LinearLayout.LayoutParams(-2, a.dp(54)));
+        uHint = a.text("", 16, MainActivity.SUB, false);
+        uHint.setPadding(a.dp(16), 0, a.dp(16), 0);
+        foot.addView(uHint, new LinearLayout.LayoutParams(0, -2, 1f));
+        foot.addView(a.btn("Battery report", this::report), new LinearLayout.LayoutParams(-2, a.dp(54)));
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, -2);
+        fp.topMargin = a.dp(22);
+        col.addView(foot, fp);
+        TextView life = lifeLine(1);
+        life.setPadding(0, a.dp(14), 0, 0);
+        col.addView(life);
+        if (!a.portrait) return col;
+        ScrollView sv = new ScrollView(a);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
+        return sv;
+    }
+
+    /** One step of the test: done (a tick), the one to do now (white), or still to come. */
+    private void step(int i, int at, String title, String sub) {
+        boolean done = i < at, now = i == at;
+        stepNum[i].setText(done ? "\u2713" : String.valueOf(i + 1));
+        stepNum[i].setTextColor(now ? MainActivity.BG : done ? MainActivity.SUB : MainActivity.TEXT);
+        stepNum[i].setBackground(MainActivity.round(now ? MainActivity.TEXT : MainActivity.RAISED, a.dp(19)));
+        stepTitle[i].setText(title);
+        stepTitle[i].setTextColor(done ? MainActivity.SUB : MainActivity.TEXT);
+        stepSub[i].setText(sub);
+    }
+
+    private void showHealth(Trips.TestRun run) {
+        boolean done = run.state == Trips.TestRun.DONE;
+        tested.setVisibility(done ? View.VISIBLE : View.GONE);
+        untested.setVisibility(done ? View.GONE : View.VISIBLE);
+        int soc = NagService.live == null ? -1 : NagService.live.soc;
+        if (done) {
+            float pct = run.fullKwh / Trips.PACK_KWH * 100f;
+            int shown = Trips.pctOfNew(run.fullKwh);
+            hPct.setText(String.valueOf(shown));
+            hVerdict.setText(Trips.verdict(pct));
+            hVerdict.setTextColor(pct < Trips.WARRANTY_PCT ? MainActivity.ACCENT_TEXT : MainActivity.TEXT);
+            ((android.graphics.drawable.GradientDrawable) hDot.getBackground()).setColor(
+                    pct >= Trips.HEALTHY_PCT ? GREEN : pct >= Trips.WARRANTY_PCT ? MainActivity.SUB : MainActivity.ACCENT);
+            hTested.setText("Tested " + Trips.dateLong(run.endWall, cal)
+                    + (Float.isNaN(run.lowOdo) ? "" : String.format(java.util.Locale.US, " at %,.0f km", run.lowOdo)));
+            scale.set(pct, shown);
+            figNow.setText(Trips.one(run.fullKwh));
+            figNew.setText(Trips.one(Trips.PACK_KWH));
+            float chg = testCharger(run.endWall);
+            chgLink.setText(Float.isNaN(chg) ? "Add what the charger showed, as an outside check  \u203A"
+                    : "The charger gave " + Trips.one(chg) + " kWh, so " + Math.round(run.kwhIn() / chg * 100f)
+                    + "% reached the battery  \u203A");
+            packLine.setText(packText + "  \u203A");
+            packLine.setVisibility(packWarn ? View.VISIBLE : View.GONE);
+            return;
+        }
+        String low = Trips.TEST_FROM_PCT + "%";
+        boolean running = run.running(), ready = Trips.TestRun.canStart(NagService.live);
+        int at = running ? 2 : ready ? 1 : 0;
+        uHead.setText(running ? "Test running" : run.state == Trips.TestRun.FAILED ? "Test stopped" : "Not tested yet");
+        uSub.setText(run.state == Trips.TestRun.FAILED ? run.reason
+                : "One full home charge measures what the battery really holds.");
+        uSub.setTextColor(run.state == Trips.TestRun.FAILED ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
+        step(0, at, "Run the battery down to " + low, at > 0 ? (running ? "Started at " + run.lowSoc + "%." : "It's at "
+                + soc + "%: low enough.") : soc >= 0 ? "It's at " + soc + "% now. Just drive as normal." : "Just drive as normal.");
+        uBar.setVisibility(at == 0 && soc >= 0 ? View.VISIBLE : View.GONE);
+        if (soc >= 0) uBar.set(-1, Math.round((100 - soc) * 100f / (100 - Trips.TEST_FROM_PCT)), false);
+        step(1, at, "Tap Start test, then plug in at home", "A home (AC) charger, not a fast charger. The car can be off.");
+        step(2, at, "Leave it until 100%", !running ? "About 11 to 13 hours on a 7 kW wallbox. Don't drive it in between."
+                : NagService.plugged ? "Charging" + (soc >= 0 ? ", " + soc + "%" : "") + ". Leave it until 100%."
+                : run.lastSoc > run.lowSoc + 1 ? "Part way: " + run.lastSoc + "%. Plug back in and leave it until 100%. Don't drive."
+                : "Plug into an AC charger now and charge to 100%. Don't drive until it's full.");
+        uBtn.setText(running ? "Test running" : "Start test");
+        uBtn.setEnabled(running || ready);
+        uBtn.setTextColor(running || ready ? (ready && !running ? MainActivity.BG : MainActivity.TEXT) : MainActivity.SUB);
+        uBtn.setBackground(MainActivity.round(ready && !running ? MainActivity.TEXT : MainActivity.RAISED, a.dp(8)));
+        uHint.setText(running || ready ? "" : "Ready at " + low + " or less");
+    }
+
+    /** The one green in the app: the dot beside a "Healthy" verdict. */
+    private static final int GREEN = 0xFF05D77C;
+
 
     private View chargeRow(Trips.Charge c, long now) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(a.dp(28), a.dp(6), a.dp(28), a.dp(6));
+        r.setPadding(a.dp(20), a.dp(6), a.dp(20), a.dp(6));
         r.setMinimumHeight(a.dp(72));
 
         LinearLayout l = new LinearLayout(a);
@@ -419,20 +575,23 @@ final class BatteryScreen {
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setGravity(Gravity.CENTER);
         BatteryViews.Bar b = new BatteryViews.Bar(a);
+        b.setQuiet();
         b.set(c.socFrom, c.socTo, false);
-        mid.addView(b, new LinearLayout.LayoutParams(a.dp(130), a.dp(14)));
+        mid.addView(b, new LinearLayout.LayoutParams(a.dp(80), a.dp(12)));
         TextView pc = a.text(c.socFrom + "% → " + c.socTo + "%", 16, MainActivity.SUB, false);
         pc.setPadding(0, a.dp(6), 0, 0);
-        mid.addView(pc);
+        pc.setSingleLine(true);
+        mid.addView(pc, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-2, -2);
-        mp.rightMargin = a.dp(28);
+        mp.leftMargin = a.dp(8);
+        mp.rightMargin = a.dp(16);
         r.addView(mid, mp);
 
         String kwh = (c.measured() ? "+" : "about ") + Trips.km(c.kwh()) + " kWh";
         LinearLayout kc = new LinearLayout(a);
         kc.setOrientation(LinearLayout.VERTICAL);
-        kc.setMinimumWidth(a.dp(170));
-        TextView k = a.text(kwh, 24, MainActivity.TEXT, true);
+        kc.setMinimumWidth(a.dp(120));
+        TextView k = a.text(kwh, 20, MainActivity.TEXT, true);
         k.setGravity(Gravity.END);
         kc.addView(k, new LinearLayout.LayoutParams(-1, -2));
         float cost = cost(a, c);
@@ -444,7 +603,7 @@ final class BatteryScreen {
         }
         r.addView(kc);
         TextView go = a.text("\u203A", 26, MainActivity.SUB, false);
-        go.setPadding(a.dp(18), 0, 0, a.dp(4));
+        go.setPadding(a.dp(12), 0, 0, a.dp(4));
         go.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         r.addView(go);
         // Tap a row to say which kind of charger it was (the car can't always tell afterwards).
@@ -468,55 +627,7 @@ final class BatteryScreen {
         List<Trips.Charge> charges = Trips.charges(done, moved);
 
         // Health = the battery test. One result, from one full charge; nothing read day to day.
-        Trips.TestRun run = NagService.testRun(a);
-        boolean tested = run.state == Trips.TestRun.DONE;
         applyPack();
-        if (tested) {
-            ring.set(run.fullKwh / Trips.PACK_KWH * 100f, false);
-            capVal.setVisibility(View.VISIBLE);
-            capVal.setText(Trips.one(run.fullKwh) + " kWh");
-            capSub.setText("full battery  ·  " + Trips.one(Trips.PACK_KWH) + " kWh new");
-            float chg = testCharger(run.endWall);
-            healthNote.setText("Tested " + Trips.dateLong(run.endWall, cal)
-                    + (Float.isNaN(run.lowOdo) ? "" : String.format(java.util.Locale.US, " at %,.0f km", run.lowOdo)) + ".\n"
-                    + "Charged " + run.lowSoc + "% to 100%: the battery took " + Trips.one(run.kwhIn()) + " kWh."
-                    + (Float.isNaN(chg) ? "" : "\nThe charger gave " + Trips.one(chg) + " kWh, so "
-                    + Math.round(run.kwhIn() / chg * 100f) + "% reached the battery."));
-        } else {
-            ring.set(Float.NaN, true);
-            capVal.setVisibility(View.GONE);
-            capSub.setText("No battery test yet");
-            healthNote.setText("Run the battery test to get it: battery at " + Trips.TEST_FROM_PCT
-                    + "% or less, press Battery test, then charge to 100% on a home (AC) charger without driving.");
-        }
-
-        // The battery test: always says where it is up to.
-        int soc = NagService.live == null ? -1 : NagService.live.soc;
-        String st;
-        boolean hot = false;
-        switch (run.state) {
-            case Trips.TestRun.CHARGE:
-                st = "Battery test running\n" + (NagService.plugged
-                        ? "Charging" + (soc >= 0 ? ", " + soc + "%" : "") + ". Leave it until 100%."
-                        : run.lastSoc > run.lowSoc + 1 ? "Part way: " + run.lastSoc + "%. Plug back in and leave it until 100%. Don't drive."
-                        : "Started at " + run.lowSoc + "%. Plug into an AC charger now and charge to 100%. Don't drive until it's full.");
-                hot = true;
-                break;
-            case Trips.TestRun.DONE:
-                st = "You can run it again later. A new test replaces this one.";
-                break;
-            case Trips.TestRun.FAILED:
-                st = "Battery test stopped\n" + run.reason;
-                hot = true;
-                break;
-            default:
-                st = soc >= 0 ? "Battery now " + soc + "%." : "";
-        }
-        testLine.setText(st);
-        testLine.setTextColor(hot ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
-        testBtn.setText(run.running() ? "Test running" : "Battery test");
-        packLine.setText(packText + "  \u203A");
-        packLine.setTextColor(packWarn ? MainActivity.WARN : MainActivity.SUB);
 
         // This month, the price, and kWh per month
         float[] m = Trips.months(charges, now, cal, 6);
@@ -842,7 +953,7 @@ final class BatteryScreen {
     private TextView pill(String s, Runnable r) {
         TextView t = a.text(s, 26, MainActivity.TEXT, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(28)));
+        t.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(8)));
         t.setClickable(true);
         t.setOnClickListener(v -> r.run());
         return t;
@@ -861,10 +972,8 @@ final class BatteryScreen {
         final TextView acB = a.text("AC charger", 19, MainActivity.TEXT, true);
         final TextView dcB = a.text("DC fast charger", 19, MainActivity.TEXT, true);
         final Runnable paint = () -> {
-            acB.setBackground(MainActivity.round(dc[0] ? MainActivity.RAISED : MainActivity.ACCENT, a.dp(30)));
-            dcB.setBackground(MainActivity.round(dc[0] ? MainActivity.ACCENT : MainActivity.RAISED, a.dp(30)));
-            acB.setTextColor(dc[0] ? MainActivity.TEXT : 0xFF16110D);
-            dcB.setTextColor(dc[0] ? 0xFF16110D : MainActivity.TEXT);
+            MainActivity.paintPick(acB, !dc[0]);
+            MainActivity.paintPick(dcB, dc[0]);
         };
         for (final TextView b : new TextView[]{acB, dcB}) {
             b.setGravity(Gravity.CENTER);
@@ -917,16 +1026,19 @@ final class BatteryScreen {
                 || shownCurSoc != curSoc) {
             rebuild(now);
         }
+        showHealth(NagService.testRun(a));   // cheap, and the battery % in its steps moves
         rightParked.setVisibility(moving ? View.GONE : View.VISIBLE);
         rightNote.setVisibility(moving ? View.VISIBLE : View.GONE);
 
         boolean lifeOk = r != null && !Float.isNaN(r.odo) && !Float.isNaN(r.life) && r.odo >= 1;
         String life = !lifeOk ? "" : String.format(java.util.Locale.US,
-                "Since new: %,.0f km  ·  %,.0f kWh  ·  %.1f kWh/100km", r.odo, r.life, r.life / r.odo * 100f);
+                "Since new: %,.0f km  \u00B7  %,.0f kWh  \u00B7  %.1f kWh/100km", r.odo, r.life, r.life / r.odo * 100f);
         if (!life.equals(lifeShown)) {
             lifeShown = life;
-            lifeLine.setText(life);
-            lifeLine.setVisibility(lifeOk ? View.VISIBLE : View.GONE);
+            for (TextView l : lifeLines) {
+                l.setText(life);
+                l.setVisibility(lifeOk ? View.VISIBLE : View.GONE);
+            }
         }
 
         boolean plugged = NagService.plugged && !moving;

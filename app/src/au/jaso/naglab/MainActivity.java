@@ -35,16 +35,14 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Landscape screen for the car display (1920x990 px, 240 dpi = 1280x660 dp). One screen,
- * nothing below the fold at the default font size.
- * Left: icon + version (tap = About), status, the "Switch off now" button (switches
- * off the button set), the quick button switch, the background helper.
- * Right: one row per nag: car's state pill, Button tick (in the button set or not), Keep off
- * word + switch. Keep off = switched off at every start; the Button column = what both buttons
- * switch off on a tap (its own set).
- * Colours: orange = kept off (switch on, pill Off), amber + "!" = a nag you keep off is on
- * (being fixed / failed), grey = normal (left as the car has it) or unknown.
- * adb: am start -n au.jaso.naglab/.MainActivity --ez enable true|false
+ * The app's screen on the car display (1920x1080 px at 240 dpi; 1280x604 dp once the car's own
+ * bars are taken off). Landscape: a menu down the left (brand, the car, battery and range, the
+ * five pages), the page on the right. Upright: brand and battery on top, icons along the bottom.
+ * Pages: Nags (headline, the quick button's row, one row per nag: what the car says now and the
+ * Keep off switch), Start-up (seats and open at start), Trips, Charging, Health.
+ * Colour: white = on or chosen; orange = needs attention (a nag you keep off is back on);
+ * amber = can't read; grey = as the car has it. See DESIGN.md (private).
+ * adb: am start -n au.jaso.naglab/.MainActivity --ez enable true|false, --ei tab 0..4
  */
 public class MainActivity extends Activity {
     // Palette: graphite + the icon's orange (#e2620e). Contrast against CARD in brackets.
@@ -63,19 +61,18 @@ public class MainActivity extends Activity {
     private static final String REPO = "github.com/jasoisjaso/byd-nag-killer";
 
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private TextView headline, subline, stats, killBtn;
+    private TextView headline, subline, killBtn;
     private String headlineWant, sublineWant;
-    private Mark statusMark, helperMark;
-    private Toggle dmsToggle, quickToggle, laneToggle, toneToggle, cpdToggle, fctbToggle, elkaToggle, aebToggle;
-    private TextView dmsState, laneState, toneState, cpdState, fctbState, elkaState, aebState, laneSub, cpdSub, quickSub;
-    private TextView dmsWord, laneWord, toneWord, cpdWord, fctbWord, elkaWord, aebWord, quickWord;
-    private final Map<String, TextView> buttonCells = new HashMap<>();
-    private TextView helperTitle, helperSub, helperBtn;
-    private TextView seatSub;
-    private TextView openSub;
+    private final Map<String, Toggle> toggles = new HashMap<>();
+    private final Map<String, TextView> states = new HashMap<>(), subs = new HashMap<>();
+    /** The nags kept off that the car has switched back on (what "Switch off now" acts on). */
+    private final List<String> backOn = new ArrayList<>();
+    private TextView quickSub, helperLine;
+    private TextView menuPct, menuRange;
+    private BatteryViews.Bar menuBar;
     private String helperMsg;
     private boolean autoTried;
-    /** Wall time of the last big-button tap; "Switching off..." until a newer report lands. */
+    /** Wall time of the last "Switch off now" tap; "Switching off..." until a newer report lands. */
     private long killSentWall;
     private static final long KILL_TIMEOUT_MS = 10_000;
     /** When the screen last started waiting for the car (0 = not waiting). */
@@ -110,12 +107,6 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    private Mark mark(int sizeDp) {
-        Mark m = new Mark(this);
-        m.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
-        return m;
-    }
-
     /** Pressed state for a filled button, plus a dimmer look when disabled. */
     private StateListDrawable buttonBg(int normal, int pressed, int disabled, float radius, int stroke) {
         StateListDrawable s = new StateListDrawable();
@@ -143,43 +134,58 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
-        // The car's screen turns. Upright it is about 720 dp wide: the two columns stack and the
-        // whole tab scrolls; the activity is rebuilt on every turn, so this is decided here once.
+        // The car's screen turns. Upright it is about 720 dp wide: the menu becomes a row of
+        // icons along the bottom and pages stack; the activity is rebuilt on every turn, so this
+        // is decided here once.
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
         portrait = dm.heightPixels > dm.widthPixels;
 
-        LinearLayout outer = new LinearLayout(this);
-        outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(BG);
-        int side = portrait ? dp(24) : dp(48);
-        outer.setPadding(side, dp(20), side, portrait ? dp(16) : dp(28));
-        outer.addView(buildHeader(), new LinearLayout.LayoutParams(-1, portrait ? -2 : dp(TAB_H)));
-
-        View nags = twoPane(buildLeft(), 0.85f, buildRight(), 1.15f);
-        nagsView = nags;
+        nagsView = buildNags();
+        startView = buildStartup();
         trips = new TripsScreen(this);
-
-        FrameLayout content = new FrameLayout(this);
-        content.addView(nags, new FrameLayout.LayoutParams(-1, -1));
-        content.addView(trips.view(), new FrameLayout.LayoutParams(-1, -1));
         battery = new BatteryScreen(this);
+        FrameLayout content = new FrameLayout(this);
+        content.addView(nagsView, new FrameLayout.LayoutParams(-1, -1));
+        content.addView(startView, new FrameLayout.LayoutParams(-1, -1));
+        content.addView(trips.view(), new FrameLayout.LayoutParams(-1, -1));
         content.addView(battery.view(), new FrameLayout.LayoutParams(-1, -1));
         content.addView(battery.healthView(), new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 0, 1f);
-        cp.topMargin = dp(16);
-        outer.addView(content, cp);
 
+        LinearLayout outer = new LinearLayout(this);
+        outer.setBackgroundColor(BG);
+        if (portrait) {
+            outer.setOrientation(LinearLayout.VERTICAL);
+            outer.addView(buildTopBar(), new LinearLayout.LayoutParams(-1, dp(68)));
+            content.setPadding(dp(24), dp(8), dp(24), dp(8));
+            outer.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
+            outer.addView(buildBottomBar(), new LinearLayout.LayoutParams(-1, dp(80)));
+        } else {
+            outer.setOrientation(LinearLayout.HORIZONTAL);
+            outer.addView(buildMenu(), new LinearLayout.LayoutParams(dp(MENU_W), -1));
+            content.setPadding(dp(37), dp(24), dp(43), dp(8));
+            outer.addView(content, new LinearLayout.LayoutParams(0, -1, 1f));
+        }
         setContentView(outer);
         showTab(getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getInt(KEY_TAB, TAB_NAGS));
         handle(getIntent());
     }
 
-    // ---- Tabs: Nags | Trips | Charging | Health. 76 dp tall targets (Android for Cars minimum).
+    // ---- The menu: Nags, Start-up, Trips, Charging, Health. Down the left with the car and the
+    // battery over it; upright, a row of icons along the bottom. The numbers are what
+    // "am start --ei tab N" and the saved tab use, so Start-up (added later) is 4.
     static final String KEY_TAB = "tab";
-    static final int TAB_NAGS = 0, TAB_TRIPS = 1, TAB_BATTERY = 2, TAB_HEALTH = 3;
+    static final int TAB_NAGS = 0, TAB_TRIPS = 1, TAB_BATTERY = 2, TAB_HEALTH = 3, TAB_START = 4;
+    private static final int[] MENU = {TAB_NAGS, TAB_START, TAB_TRIPS, TAB_BATTERY, TAB_HEALTH};
+    private static final String[] MENU_NAMES = {"Nags", "Start-up", "Trips", "Charging", "Health"};
+    private static final int[] MENU_GLYPHS = {Glyph.NAGS, Glyph.START, Glyph.TRIPS, Glyph.CHARGING, Glyph.HEALTH};
+    private static final int MENU_W = 252;
     private BatteryScreen battery;
-    private static final int TAB_H = 76;
-    private View nagsView;
+    private TripsScreen trips;
+    private View nagsView, startView;
+    private final LinearLayout[] entries = new LinearLayout[MENU.length];
+    private final Glyph[] glyphs = new Glyph[MENU.length];
+    private final TextView[] entryNames = new TextView[MENU.length];
+    private int tab = TAB_NAGS;
     /** The screen is upright (taller than wide). */
     boolean portrait;
 
@@ -189,7 +195,7 @@ public class MainActivity extends Activity {
         if (!portrait) {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.addView(left, new LinearLayout.LayoutParams(0, -1, lw));
-            row.addView(new View(this), new LinearLayout.LayoutParams(dp(32), 1));
+            row.addView(new View(this), new LinearLayout.LayoutParams(dp(28), 1));
             row.addView(right, new LinearLayout.LayoutParams(0, -1, rw));
             return row;
         }
@@ -197,87 +203,178 @@ public class MainActivity extends Activity {
         row.addView(left, new LinearLayout.LayoutParams(-1, -2));
         row.addView(new View(this), new LinearLayout.LayoutParams(1, dp(16)));
         row.addView(right, new LinearLayout.LayoutParams(-1, -2));
+        return page(row);
+    }
+
+    /** A page that scrolls only if it has to (upright, or a large system font). */
+    private ScrollView page(View inside) {
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
         sv.setVerticalFadingEdgeEnabled(true);
         sv.setFadingEdgeLength(dp(32));
+        sv.setFillViewport(true);
         // don't jump down to whichever row can take focus: start at the top
         sv.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS);
         sv.setFocusableInTouchMode(true);
-        sv.addView(row, new FrameLayout.LayoutParams(-1, -2));
+        sv.addView(inside, new FrameLayout.LayoutParams(-1, -2));
         return sv;
     }
-    private TripsScreen trips;
-    private TextView[] tabs;
-    private int tab = TAB_NAGS;
 
-    private View buildHeader() {
-        LinearLayout h = new LinearLayout(this);
-        h.setGravity(Gravity.CENTER_VERTICAL);
+    /** The small spaced-out label over a page's headline. */
+    TextView eyebrow(String s) {
+        TextView t = text(s, 14, SUB, true);
+        t.setLetterSpacing(0.1f);
+        return t;
+    }
 
+    /** A plain button: a rounded rectangle in the control tone. */
+    TextView btn(String label, final Runnable r) {
+        TextView t = text(label, 17, TEXT, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(24), 0, dp(24), 0);
+        t.setBackground(buttonBg(RAISED, LINE, RAISED, dp(8), 0));
+        t.setClickable(true);
+        t.setOnClickListener(v -> r.run());
+        return t;
+    }
+
+    private LinearLayout brand() {
         LinearLayout brand = new LinearLayout(this);
         brand.setGravity(Gravity.CENTER_VERTICAL);
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.hero);
-        brand.addView(icon, new LinearLayout.LayoutParams(dp(56), dp(56)));
-        LinearLayout nv = new LinearLayout(this);
-        nv.setOrientation(LinearLayout.VERTICAL);
-        nv.setPadding(dp(16), 0, 0, 0);
-        nv.addView(text("Nag Killer", 26, TEXT, true));
-        String link = "About  \u203A";
-        android.text.SpannableString vs = new android.text.SpannableString(version() + "   " + link);
-        int ls = vs.length() - link.length();
-        vs.setSpan(new android.text.style.ForegroundColorSpan(TEXT), ls, vs.length(), 0);
-        TextView ver = text("", 16, SUB, false);
-        ver.setText(vs);
-        ver.setPadding(dp(1), 0, 0, 0);
-        nv.addView(ver);
-        brand.addView(nv);
+        brand.addView(icon, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        TextView name = text("Nag Killer", 19, TEXT, true);
+        name.setPadding(dp(10), 0, 0, 0);
+        brand.addView(name);
         brand.setContentDescription("Nag Killer " + version() + ", about and car report");
         brand.setClickable(true);
         brand.setOnClickListener(v -> about());
-        LinearLayout tabRow = h;
-        if (portrait) {
-            h.setOrientation(LinearLayout.VERTICAL);
-            h.addView(brand, new LinearLayout.LayoutParams(-1, dp(TAB_H)));
-            tabRow = new LinearLayout(this);
-            LinearLayout.LayoutParams trp = new LinearLayout.LayoutParams(-1, dp(64));
-            trp.topMargin = dp(8);
-            h.addView(tabRow, trp);
-        } else {
-            h.addView(brand, new LinearLayout.LayoutParams(0, -1, 1f));
-        }
+        return brand;
+    }
 
-        String[] names = {"Nags", "Trips", "Charging", "Health"};
-        tabs = new TextView[names.length];
-        for (int i = 0; i < names.length; i++) {
-            final int which = i;
-            TextView t = text(names[i], 22, SUB, true);
-            t.setGravity(Gravity.CENTER);
-            t.setMinWidth(dp(128));
-            t.setPadding(dp(24), 0, dp(24), 0);
-            t.setClickable(true);
-            t.setOnClickListener(v -> showTab(which));
-            LinearLayout.LayoutParams tp = portrait ? new LinearLayout.LayoutParams(0, -1, 1f)
-                    : new LinearLayout.LayoutParams(-2, -1);
-            if (i > 0) tp.leftMargin = dp(12);
-            tabRow.addView(t, tp);
-            tabs[i] = t;
+    private LinearLayout entry(final int i, boolean stacked) {
+        LinearLayout e = new LinearLayout(this);
+        e.setGravity(stacked ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
+        e.setOrientation(stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        if (!stacked) e.setPadding(dp(15), 0, dp(8), 0);
+        glyphs[i] = new Glyph(this, MENU_GLYPHS[i]);
+        e.addView(glyphs[i], new LinearLayout.LayoutParams(dp(24), dp(24)));
+        entryNames[i] = text(MENU_NAMES[i], stacked ? 14 : 20, SUB, false);
+        entryNames[i].setSingleLine(true);
+        if (stacked) {
+            entryNames[i].setPadding(0, dp(5), 0, 0);
+            entryNames[i].setGravity(Gravity.CENTER);
         }
+        else entryNames[i].setPadding(dp(13), 0, 0, 0);
+        e.addView(entryNames[i]);
+        e.setClickable(true);
+        e.setOnClickListener(v -> showTab(MENU[i]));
+        entries[i] = e;
+        return e;
+    }
+
+    /** Landscape: brand, the car, the battery, the five pages, and About at the bottom. */
+    private View buildMenu() {
+        LinearLayout m = new LinearLayout(this);
+        m.setOrientation(LinearLayout.VERTICAL);
+        m.setPadding(dp(18), dp(18), dp(14), dp(10));
+        m.addView(brand(), new LinearLayout.LayoutParams(-1, dp(40)));
+
+        ImageView car = new ImageView(this);
+        car.setImageResource(R.drawable.car);
+        car.setAdjustViewBounds(true);
+        car.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(192), -2);
+        cp.topMargin = dp(6);
+        cp.gravity = Gravity.CENTER_HORIZONTAL;
+        m.addView(car, cp);
+
+        // The battery now: the one thing worth seeing from every page. Tap = the Charging page.
+        LinearLayout bat = new LinearLayout(this);
+        bat.setOrientation(LinearLayout.VERTICAL);
+        bat.setPadding(dp(4), dp(2), dp(4), 0);
+        LinearLayout nums = new LinearLayout(this);
+        nums.setGravity(Gravity.BOTTOM);
+        menuPct = text("–", 31, TEXT, false);
+        menuPct.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        menuPct.setIncludeFontPadding(false);
+        menuPct.setSingleLine(true);
+        nums.addView(menuPct);
+        menuRange = text("", 16, SUB, false);
+        menuRange.setSingleLine(true);
+        menuRange.setPadding(dp(9), 0, 0, dp(3));
+        nums.addView(menuRange);
+        bat.addView(nums);
+        menuBar = new BatteryViews.Bar(this);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(7));
+        bp.topMargin = dp(7);
+        bat.addView(menuBar, bp);
+        bat.setClickable(true);
+        bat.setOnClickListener(v -> showTab(TAB_BATTERY));
+        m.addView(bat, new LinearLayout.LayoutParams(-1, -2));
+
+        for (int i = 0; i < MENU.length; i++) {
+            LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(-1, dp(54));
+            if (i == 0) ep.topMargin = dp(14);
+            m.addView(entry(i, false), ep);
+        }
+        m.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
+        helperLine = helperLine();
+        m.addView(helperLine, new LinearLayout.LayoutParams(-1, -2));
+        TextView ab = text(version() + "  \u00B7  About", 15, SUB, false);
+        ab.setGravity(Gravity.CENTER_VERTICAL);
+        ab.setPadding(dp(15), 0, 0, 0);
+        ab.setClickable(true);
+        ab.setOnClickListener(v -> about());
+        m.addView(ab, new LinearLayout.LayoutParams(-1, dp(40)));
+        return m;
+    }
+
+    /** Upright: brand on the left, the battery on the right. */
+    private View buildTopBar() {
+        LinearLayout h = new LinearLayout(this);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.setPadding(dp(24), dp(8), dp(24), 0);
+        h.addView(brand(), new LinearLayout.LayoutParams(0, -1, 1f));
+        menuPct = text("–", 26, TEXT, false);
+        menuPct.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        menuPct.setSingleLine(true);
+        h.addView(menuPct);
+        menuRange = text("", 16, SUB, false);
+        menuRange.setSingleLine(true);
+        menuRange.setPadding(dp(9), 0, 0, 0);
+        h.addView(menuRange);
         return h;
+    }
+
+    private View buildBottomBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setPadding(dp(12), dp(4), dp(12), dp(8));
+        for (int i = 0; i < MENU.length; i++) {
+            bar.addView(entry(i, true), new LinearLayout.LayoutParams(0, -1, 1f));
+        }
+        return bar;
+    }
+
+    private View tabView(int t) {
+        return t == TAB_TRIPS ? trips.view() : t == TAB_BATTERY ? battery.view()
+                : t == TAB_HEALTH ? battery.healthView() : t == TAB_START ? startView : nagsView;
+    }
+
+    /** Trips, Charging and Health show live car figures: the service reads faster for them. */
+    private boolean liveTab() {
+        return tab == TAB_TRIPS || tab == TAB_BATTERY || tab == TAB_HEALTH;
     }
 
     private void showTab(int which) {
         int before = tab;
-        tab = which == TAB_TRIPS || which == TAB_BATTERY || which == TAB_HEALTH ? which : TAB_NAGS;
+        tab = which == TAB_TRIPS || which == TAB_BATTERY || which == TAB_HEALTH || which == TAB_START
+                ? which : TAB_NAGS;
         getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putInt(KEY_TAB, tab).apply();
-        nagsView.setVisibility(tab == TAB_NAGS ? View.VISIBLE : View.GONE);
-        trips.view().setVisibility(tab == TAB_TRIPS ? View.VISIBLE : View.GONE);
-        battery.view().setVisibility(tab == TAB_BATTERY ? View.VISIBLE : View.GONE);
-        battery.healthView().setVisibility(tab == TAB_HEALTH ? View.VISIBLE : View.GONE);
+        for (int t : MENU) tabView(t).setVisibility(t == tab ? View.VISIBLE : View.GONE);
         if (before != tab) {   // the new page settles in: a short rise and fade, never a hard cut
-            View in = tab == TAB_NAGS ? nagsView : tab == TAB_TRIPS ? trips.view()
-                    : tab == TAB_BATTERY ? battery.view() : battery.healthView();
+            View in = tabView(tab);
             in.animate().cancel();
             in.setAlpha(0f);
             in.setTranslationY(dp(14));
@@ -286,39 +383,23 @@ public class MainActivity extends Activity {
             battery.entered(tab);
             trips.entered(tab == TAB_TRIPS);
         }
-        for (int i = 0; i < tabs.length; i++) {
-            boolean on = i == tab;
-            tabs[i].setTextColor(on ? TEXT : SUB);
-            tabs[i].setBackground(on ? round(RAISED, dp((portrait ? 64 : TAB_H) / 2f)) : null);
-            tabs[i].setSelected(on);
-            tabs[i].setContentDescription(tabs[i].getText() + " tab" + (on ? ", selected" : ""));
+        for (int i = 0; i < MENU.length; i++) {
+            boolean on = MENU[i] == tab;
+            entryNames[i].setTextColor(on ? TEXT : SUB);
+            entryNames[i].setTypeface(Typeface.create(on ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+            glyphs[i].setColor(on ? TEXT : SUB);
+            entries[i].setBackground(on ? round(CARD, dp(9)) : null);
+            entries[i].setSelected(on);
+            entries[i].setContentDescription(MENU_NAMES[i] + (on ? ", selected" : ""));
         }
         boolean was = NagService.tripsVisible;
-        NagService.tripsVisible = tab != TAB_NAGS && resumed;
+        NagService.tripsVisible = liveTab() && resumed;
         if (was != NagService.tripsVisible) NagService.sync(this);
-        if (tab == TAB_TRIPS) {
-            trips.invalidate();
-            trips.render();
-        }
-        if (tab == TAB_BATTERY || tab == TAB_HEALTH) battery.render();
+        if (tab == TAB_TRIPS) trips.invalidate();
+        render();
     }
 
     private boolean resumed;
-
-    /** Vertical column that scrolls only if it has to (large system font). */
-    private ScrollView scroller(LinearLayout col) {
-        ScrollView sv = new ScrollView(this);
-        sv.setVerticalScrollBarEnabled(false);
-        // The column can be taller than the screen (header tabs since 0.8.5): fade the cut edge
-        // so it reads as "scroll for more", not as clipped text.
-        sv.setVerticalFadingEdgeEnabled(true);
-        sv.setFadingEdgeLength((int) (40 * getResources().getDisplayMetrics().density));
-        sv.setFillViewport(true);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_VERTICAL);
-        sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
-        return sv;
-    }
 
     private String version() {
         try {
@@ -329,335 +410,525 @@ public class MainActivity extends Activity {
         }
     }
 
-    private View buildLeft() {
-        LinearLayout col = new LinearLayout(this);
-        ScrollView sv = scroller(col);
+    // ---- Nags page: the headline, the quick button's row, and one row per nag.
 
+    private static final int STATE_W = 150, STATE_PAD = 27, SWITCH_W = 69, SWITCH_H = 37, ROW_H = 58;
+    /** Screen order: the everyday nags, then the safety systems under their own label. */
+    private static final String[] EVERYDAY = {NagService.NAG_DMS, NagService.NAG_LANE, NagService.NAG_CHIME,
+            NagService.NAG_CPD};
+    private static final String[] SAFETY = {NagService.NAG_ELKA, NagService.NAG_FCTB, NagService.NAG_AEB};
 
-        col.setPadding(dp(8), dp(8), dp(24), dp(8));
-        LinearLayout st = new LinearLayout(this);
-        st.setGravity(Gravity.CENTER_VERTICAL);
-        TextView lab = text("NAGS", 16, SUB, true);
-        lab.setLetterSpacing(0.08f);
-        st.addView(lab);
-        statusMark = mark(18);
-        ((LinearLayout.LayoutParams) statusMark.getLayoutParams()).leftMargin = dp(12);
-        st.addView(statusMark);
-        col.addView(st);
+    private static String nagSub(String nag) {
+        switch (nag) {
+            case NagService.NAG_DMS: return "Camera alerts.";
+            case NagService.NAG_LANE: return LANE_SUB;
+            case NagService.NAG_CHIME: return "Limit tone and warning.";
+            case NagService.NAG_ELKA: return "Steers back from the edge.";
+            case NagService.NAG_FCTB: return "Brakes for crossing traffic.";
+            case NagService.NAG_AEB: return "Brakes before a crash.";
+            default: return CPD_SUB;
+        }
+    }
 
-        // The one headline: thin and large, like the figures on the other tabs.
-        headline = text("", 56, TEXT, false);
+    private View buildNags() {
+        LinearLayout pg = new LinearLayout(this);
+        pg.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.addView(eyebrow("NAGS"));
+        // The one headline: thin and large, like the figures on the other pages.
+        headline = text("", 45, TEXT, false);
         headline.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         headline.setIncludeFontPadding(false);
         headline.setSingleLine(true);
-        headline.setPadding(0, dp(6), 0, 0);
-        col.addView(headline);
+        headline.setPadding(0, dp(4), 0, 0);
+        words.addView(headline);
+        subline = text("", 17, SUB, false);
+        subline.setPadding(0, dp(4), 0, 0);
+        subline.setMaxLines(2);
+        words.addView(subline);
 
-        subline = text("", 19, SUB, false);
-        subline.setPadding(0, dp(6), 0, 0);
-        subline.setMaxLines(3);
-        col.addView(subline);
-
+        // Only on screen while a nag you keep off is back on: the one orange thing on the page.
         killBtn = new Button(this);   // Button: TalkBack says "button", disabled state is read out
         killBtn.setAllCaps(false);
-        killBtn.setTextSize(22);
+        killBtn.setTextSize(18);
         killBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        killBtn.setTextColor(new ColorStateList(
-                new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{SUB, BG}));
+        killBtn.setTextColor(BG);
         killBtn.setGravity(Gravity.CENTER);
         killBtn.setStateListAnimator(null);
-        killBtn.setBackground(buttonBg(ACCENT, ACCENT_TEXT, RAISED, dp(38), 0));
-        LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-1, dp(68));
-        kp.topMargin = dp(18);
-        col.addView(killBtn, kp);
+        killBtn.setPadding(dp(22), 0, dp(22), 0);
+        killBtn.setBackground(buttonBg(ACCENT, ACCENT_TEXT, RAISED, dp(8), 0));
+        killBtn.setVisibility(View.GONE);
         killBtn.setOnClickListener(v -> {
-            NagService.killNow(this);
+            for (String n : backOn) NagService.setKilled(this, n, true);
             killSentWall = System.currentTimeMillis();
-            v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(80)
-                    .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(140));
             ui.removeCallbacks(refresh);
             ui.post(refresh);   // faster refresh until the report lands
         });
 
-        // Under the button: the hint when nothing is picked, else the last result.
-        stats = text("", 16, SUB, false);
-        stats.setPadding(dp(4), dp(12), 0, 0);
-        col.addView(stats, new LinearLayout.LayoutParams(-1, -2));
-
-        // Quick button: lives under the big button it floats.
-        LinearLayout qr = new LinearLayout(this);
-        qr.setGravity(Gravity.CENTER_VERTICAL);
+        // The quick button: what it is and what it switches off live in its own box.
+        LinearLayout quick = new LinearLayout(this);
+        quick.setGravity(Gravity.CENTER_VERTICAL);
+        quick.setBackground(buttonBg(CARD, RAISED, CARD, dp(11), 0));
+        quick.setPadding(dp(19), 0, dp(14), 0);
         LinearLayout qt = new LinearLayout(this);
         qt.setOrientation(LinearLayout.VERTICAL);
-        qt.setPadding(0, 0, dp(12), 0);
         qt.addView(text("Quick button", 17, TEXT, true));
         quickSub = text("", 15, SUB, false);
-        quickSub.setPadding(0, dp(2), 0, 0);
+        quickSub.setSingleLine(true);
+        quickSub.setPadding(0, dp(1), 0, 0);
         qt.addView(quickSub);
-        qr.addView(qt, new LinearLayout.LayoutParams(0, -2, 1f));
-        quickWord = word();
-        quickWord.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams qw = new LinearLayout.LayoutParams(dp(WORD_W), -2);
-        qw.rightMargin = dp(WORD_GAP);
-        qr.addView(quickWord, qw);
-        quickToggle = new Toggle(this);
-        quickToggle.setLabel("Quick button");
-        qr.addView(quickToggle, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
-        qr.setOnClickListener(v -> quickToggle.flip());
-        qr.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        quickToggle.setOnChange(on -> {
-            getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit()
-                    .putBoolean(QuickButton.KEY_SHOW, on).apply();
-            NagService.sync(this);
-            render();
-        });
-        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(-1, -2);
-        qlp.topMargin = dp(14);
-        col.addView(qr, qlp);
+        quick.addView(qt, portrait ? new LinearLayout.LayoutParams(0, -2, 1f) : new LinearLayout.LayoutParams(-2, -2));
+        TextView chev = text("\u203A", 24, SUB, false);
+        chev.setPadding(dp(16), 0, 0, dp(3));
+        chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        quick.addView(chev);
+        quick.setClickable(true);
+        quick.setContentDescription("Quick button settings");
+        quick.setOnClickListener(v -> quickDialog());
 
-        // Seats (fan or heat at each start, seat memory): one row, picked in a box (big buttons).
-        LinearLayout sr = new LinearLayout(this);
-        sr.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout stt = new LinearLayout(this);
-        stt.setOrientation(LinearLayout.VERTICAL);
-        stt.setPadding(0, 0, dp(12), 0);
-        stt.addView(text("Seats", 17, TEXT, true));
-        seatSub = text("", 15, SUB, false);
-        seatSub.setPadding(0, dp(2), 0, 0);
-        stt.addView(seatSub);
-        sr.addView(stt, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView seatBtn = text("Change", 18, TEXT, true);
-        seatBtn.setGravity(Gravity.CENTER);
-        seatBtn.setPadding(dp(28), 0, dp(28), 0);
-        seatBtn.setMinWidth(dp(112));
-        seatBtn.setBackground(buttonBg(RAISED, LINE, RAISED, dp(28), 0));
-        seatBtn.setClickable(true);
-        seatBtn.setContentDescription("Change seats");
-        sr.addView(seatBtn, new LinearLayout.LayoutParams(-2, dp(50)));
-        seatBtn.setOnClickListener(v -> seatDialog());
-        sr.setOnClickListener(v -> seatDialog());
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
-        slp.topMargin = dp(12);
-        col.addView(sr, slp);
-
-        // Open at start (issue #8 tester build): one row, picked in a box.
-        LinearLayout or = new LinearLayout(this);
-        or.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout ott = new LinearLayout(this);
-        ott.setOrientation(LinearLayout.VERTICAL);
-        ott.setPadding(0, 0, dp(12), 0);
-        ott.addView(text("Open at start", 17, TEXT, true));
-        openSub = text("", 15, SUB, false);
-        openSub.setPadding(0, dp(2), 0, 0);
-        ott.addView(openSub);
-        or.addView(ott, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView openBtn = text("Change", 18, TEXT, true);
-        openBtn.setGravity(Gravity.CENTER);
-        openBtn.setPadding(dp(28), 0, dp(28), 0);
-        openBtn.setMinWidth(dp(112));
-        openBtn.setBackground(buttonBg(RAISED, LINE, RAISED, dp(28), 0));
-        openBtn.setClickable(true);
-        openBtn.setContentDescription("Change the apps opened at start");
-        or.addView(openBtn, new LinearLayout.LayoutParams(-2, dp(50)));
-        openBtn.setOnClickListener(v -> openDialog());
-        or.setOnClickListener(v -> openDialog());
-        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
-        olp.topMargin = dp(12);
-        col.addView(or, olp);
-
-        // Background helper: one quiet line at the bottom.
-        LinearLayout hr = new LinearLayout(this);
-        hr.setGravity(Gravity.CENTER_VERTICAL);
-        helperMark = mark(20);
-        hr.addView(helperMark);
-        LinearLayout ht = new LinearLayout(this);
-        ht.setOrientation(LinearLayout.VERTICAL);
-        ht.setPadding(dp(14), 0, dp(12), 0);
-        helperTitle = text("", 17, TEXT, true);
-        helperSub = text("", 15, SUB, false);
-        helperSub.setPadding(0, dp(2), 0, 0);
-        ht.addView(helperTitle);
-        ht.addView(helperSub);
-        hr.addView(ht, new LinearLayout.LayoutParams(0, -2, 1f));
-        helperBtn = text("Start", 18, TEXT, true);
-        helperBtn.setGravity(Gravity.CENTER);
-        helperBtn.setPadding(dp(28), 0, dp(28), 0);
-        helperBtn.setMinWidth(dp(112));
-        helperBtn.setBackground(buttonBg(RAISED, LINE, RAISED, dp(28), 0));
-        helperBtn.setClickable(true);
-        helperBtn.setContentDescription("Start background helper");
-        hr.addView(helperBtn, new LinearLayout.LayoutParams(-2, dp(50)));
-        helperBtn.setOnClickListener(v -> startHelper());
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
-        hlp.topMargin = dp(12);
-        col.addView(hr, hlp);
-
-        return sv;
-    }
-
-    private String seatSummary() {
-        return Seats.summary(NagService.seatPick(this, true), NagService.seatPick(this, false),
-                NagService.seatHeatBelow(this), NagService.seatFanAbove(this));
-    }
-
-    /** Per seat: Off, fan low/high, heat low/high, or Auto (by outside temperature). A tap saves it
-     *  and switches that seat now. Underneath: auto temperature thresholds (when Auto is picked)
-     *  and the car's two saved positions for the driver's seat (tap = go there, hold = save). */
-    private void seatDialog() {
-        Sheet sh = new Sheet(this, "Seats");
-        sh.note("Switched on at each start, then left alone for the drive.");
-        LinearLayout box = sh.body();
-
-        final LinearLayout autoBox = new LinearLayout(this);
-        autoBox.setOrientation(LinearLayout.VERTICAL);
-        final TextView autoTitle = text("Auto", 19, TEXT, true);
-        autoTitle.setPadding(0, dp(16), 0, 0);
-        autoBox.addView(autoTitle);
-        // What Auto does right now, in words: the thresholds alone don't say it (owner, 28 Nov:
-        // Fan above 24 with 24°C outside looked broken).
-        final TextView autoNow = text("", 17, TEXT, false);
-        autoNow.setPadding(0, dp(4), 0, dp(10));
-        autoBox.addView(autoNow);
-
-        final int[] autoCfg = {NagService.seatHeatBelow(this), NagService.seatFanAbove(this),
-                NagService.seatAutoLevel(this)};
-        final TextView heatVal = text("", 19, TEXT, true);
-        final TextView fanVal = text("", 19, TEXT, true);
-        final Runnable refreshAuto = () -> {
-            autoNow.setText(Seats.autoNow(NagService.outsideTemp, autoCfg[0], autoCfg[1], autoCfg[2]));
-            heatVal.setText(autoCfg[0] + "°C");
-            fanVal.setText(autoCfg[1] + "°C");
-            boolean anyAuto = Seats.isAuto(NagService.seatPick(this, true))
-                    || Seats.isAuto(NagService.seatPick(this, false));
-            autoBox.setVisibility(anyAuto ? View.VISIBLE : View.GONE);
-        };
-        // The service reads the outside temperature every poll while the app is open: keep the
-        // line current while the box is up.
-        final Runnable autoTick = new Runnable() {
-            @Override
-            public void run() {
-                refreshAuto.run();
-                ui.postDelayed(this, 5_000);
-            }
-        };
-        ui.postDelayed(autoTick, 5_000);
-        sh.onDismiss(() -> ui.removeCallbacks(autoTick));
-
-        for (final boolean driver : new boolean[]{true, false}) {
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView name = text(driver ? "Driver" : "Passenger", 19, TEXT, true);
-            row.addView(name, new LinearLayout.LayoutParams(dp(112), -2));
-            final TextView[] opts = new TextView[Seats.WORDS.length];
-            for (int i = 0; i < opts.length; i++) {
-                final int pick = i;
-                TextView o = text(Seats.WORDS[i], 16, TEXT, true);
-                o.setGravity(Gravity.CENTER);
-                o.setClickable(true);
-                o.setContentDescription((driver ? "Driver seat " : "Passenger seat ") + Seats.WORDS[i]);
-                opts[i] = o;
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(56), 1f);
-                if (i > 0) lp.leftMargin = dp(6);
-                row.addView(o, lp);
-                o.setOnClickListener(v -> {
-                    NagService.setSeatPick(this, driver, pick);
-                    paintSeg(opts, pick);
-                    refreshAuto.run();
-                    render();
-                });
-            }
-            paintSeg(opts, NagService.seatPick(this, driver));
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-            rp.topMargin = dp(driver ? 14 : 10);
-            box.addView(row, rp);
+        LinearLayout head = new LinearLayout(this);
+        if (portrait) {
+            head.setOrientation(LinearLayout.VERTICAL);
+            head.addView(words);
+            LinearLayout acts = new LinearLayout(this);
+            LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-2, dp(64));
+            kp.rightMargin = dp(12);
+            acts.addView(killBtn, kp);
+            acts.addView(quick, new LinearLayout.LayoutParams(0, dp(64), 1f));
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
+            ap.topMargin = dp(14);
+            head.addView(acts, ap);
+        } else {
+            head.setGravity(Gravity.BOTTOM);
+            head.setMinimumHeight(dp(92));
+            LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1f);
+            wp.rightMargin = dp(20);
+            head.addView(words, wp);
+            LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-2, dp(64));
+            kp.rightMargin = dp(12);
+            head.addView(killBtn, kp);
+            head.addView(quick, new LinearLayout.LayoutParams(-2, dp(64)));
         }
+        pg.addView(head);
 
-        // Auto mode temperatures: Heat below / Fan above steppers + Low/High level.
-        LinearLayout trow = new LinearLayout(this);
-        trow.setGravity(Gravity.CENTER_VERTICAL);
-        trow.addView(text("Heat below", 17, SUB, false), new LinearLayout.LayoutParams(-2, -2));
-        addTempStepper(trow, heatVal, "Heat below", () -> {
-            autoCfg[0] = Seats.clampTemp(autoCfg[0] - 1);
-            NagService.setSeatAutoTemps(this, autoCfg[0], autoCfg[1], autoCfg[2]);
-            refreshAuto.run();
-            render();
-        }, () -> {
-            autoCfg[0] = Seats.clampTemp(autoCfg[0] + 1);
-            if (autoCfg[0] > autoCfg[1]) autoCfg[1] = autoCfg[0];
-            NagService.setSeatAutoTemps(this, autoCfg[0], autoCfg[1], autoCfg[2]);
-            refreshAuto.run();
-            render();
-        });
-        View spacer = new View(this);
-        trow.addView(spacer, new LinearLayout.LayoutParams(dp(24), 1));
-        trow.addView(text("Fan above", 17, SUB, false), new LinearLayout.LayoutParams(-2, -2));
-        addTempStepper(trow, fanVal, "Fan above", () -> {
-            autoCfg[1] = Seats.clampTemp(autoCfg[1] - 1);
-            if (autoCfg[1] < autoCfg[0]) autoCfg[0] = autoCfg[1];
-            NagService.setSeatAutoTemps(this, autoCfg[0], autoCfg[1], autoCfg[2]);
-            refreshAuto.run();
-            render();
-        }, () -> {
-            autoCfg[1] = Seats.clampTemp(autoCfg[1] + 1);
-            NagService.setSeatAutoTemps(this, autoCfg[0], autoCfg[1], autoCfg[2]);
-            refreshAuto.run();
-            render();
-        });
-        autoBox.addView(trow, new LinearLayout.LayoutParams(-1, -2));
+        // Column labels over the word (what the car says) and the switch (what you asked for).
+        LinearLayout hd = new LinearLayout(this);
+        hd.setGravity(Gravity.BOTTOM);
+        hd.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView c1 = columnLabel("CAR NOW");
+        c1.setPadding(0, 0, dp(STATE_PAD - 15), 0);
+        hd.addView(c1, new LinearLayout.LayoutParams(dp(STATE_W - 15), -2));
+        hd.addView(columnLabel("KEEP OFF"), new LinearLayout.LayoutParams(dp(SWITCH_W + 15), -2));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(30));
+        hp.topMargin = dp(portrait ? 12 : 4);
+        pg.addView(hd, hp);
 
-        LinearLayout lrow = new LinearLayout(this);
-        lrow.setGravity(Gravity.CENTER_VERTICAL);
-        lrow.addView(text("Level", 17, SUB, false), new LinearLayout.LayoutParams(dp(112), -2));
-        final TextView[] lvlOpts = new TextView[2];
-        final String[] lvlWords = {"Low", "High"};
-        for (int i = 0; i < 2; i++) {
-            final int lvl = i + 1;
-            TextView o = text(lvlWords[i], 16, TEXT, true);
-            o.setGravity(Gravity.CENTER);
-            o.setClickable(true);
-            o.setContentDescription("Auto seat level " + lvlWords[i]);
-            lvlOpts[i] = o;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(96), dp(48));
-            if (i > 0) lp.leftMargin = dp(8);
-            lrow.addView(o, lp);
-            o.setOnClickListener(v -> {
-                autoCfg[2] = lvl;
-                NagService.setSeatAutoTemps(this, autoCfg[0], autoCfg[1], autoCfg[2]);
-                paintSeg(lvlOpts, lvl - 1);
-                refreshAuto.run();
+        LinearLayout rows = new LinearLayout(this);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        for (String n : EVERYDAY) rows.addView(nagRow(n));
+        View line = new View(this);
+        line.setBackgroundColor(LINE);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(1));
+        lp.topMargin = dp(4);
+        rows.addView(line, lp);
+        TextView safety = columnLabel("SAFETY SYSTEMS  \u00B7  ASKS BEFORE KEEPING ONE OFF");
+        safety.setGravity(Gravity.START | Gravity.BOTTOM);
+        rows.addView(safety, new LinearLayout.LayoutParams(-1, dp(26)));
+        for (String n : SAFETY) rows.addView(nagRow(n));
+        if (portrait) {
+            helperLine = helperLine();
+            rows.addView(helperLine, new LinearLayout.LayoutParams(-1, -2));
+        }
+        pg.addView(page(rows), new LinearLayout.LayoutParams(-1, 0, 1f));
+        return pg;
+    }
+
+    private TextView columnLabel(String s) {
+        TextView t = text(s, 13, SUB, true);
+        t.setLetterSpacing(0.1f);
+        t.setSingleLine(true);
+        t.setGravity(Gravity.END);
+        return t;
+    }
+
+    /** One nag: its name and what it does, what the car says now, and the Keep off switch. The
+     *  whole row flips the switch. */
+    private View nagRow(final String nag) {
+        final Toggle t = new Toggle(this);
+        t.setLabel(NagService.label(nag) + ", Keep off");
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(dp(ROW_H));
+        LinearLayout txt = new LinearLayout(this);
+        txt.setOrientation(LinearLayout.VERTICAL);
+        TextView tt = text(NagService.label(nag), 20, TEXT, true);
+        tt.setIncludeFontPadding(false);
+        tt.setSingleLine(true);
+        txt.addView(tt);
+        TextView s = text(nagSub(nag), 15, SUB, false);
+        s.setIncludeFontPadding(false);
+        s.setSingleLine(true);
+        s.setPadding(0, dp(4), 0, 0);
+        txt.addView(s);
+        r.addView(txt, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView st = text("", 17, SUB, false);
+        st.setSingleLine(true);
+        st.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        st.setPadding(0, 0, dp(STATE_PAD), 0);
+        r.addView(st, new LinearLayout.LayoutParams(dp(STATE_W), -2));
+        r.addView(t, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
+        r.setBackground(ripple());
+        r.setOnClickListener(v -> t.flip());
+        // TalkBack: the switch carries the name and state; the row is a touch target only.
+        r.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        toggles.put(nag, t);
+        states.put(nag, st);
+        subs.put(nag, s);
+        if (NagService.isSafety(nag)) {
+            t.setOnChange(on -> {
+                if (on) {
+                    t.setOn(false, false);   // only after the owner says yes
+                    confirmSafety(nag, t);
+                } else {
+                    NagService.setKilled(this, nag, false);
+                    render();
+                }
+            });
+        } else {
+            t.setOnChange(on -> {
+                NagService.setKilled(this, nag, on);
                 render();
             });
         }
-        paintSeg(lvlOpts, autoCfg[2] - 1);
+        return r;
+    }
+
+    /** The quick button's own box: show it or not, and the button set (what one tap switches
+     *  off, chosen separately from Keep off). A round button that floats over CarPlay and the map;
+     *  it never switches anything on. */
+    private void quickDialog() {
+        Sheet sh = new Sheet(this, "Quick button");
+        final boolean allowed = QuickButton.allowed(this);
+        if (allowed) sh.note("One tap switches off the nags picked here. Hold and drag to move it.");
+        LinearLayout box = sh.body();
+        if (!allowed) {
+            sh.text("It needs permission to show over other apps. Turn on debugging the way you did to "
+                    + "install, then tap Set up.");
+        } else {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dp(48));
+            row.addView(text("Show the quick button", 20, TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+            final Toggle show = new Toggle(this);
+            show.setLabel("Show the quick button");
+            show.setOn(QuickButton.wanted(this), false);
+            show.setOnChange(on -> {
+                getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit()
+                        .putBoolean(QuickButton.KEY_SHOW, on).apply();
+                NagService.sync(this);
+                render();
+            });
+            row.addView(show, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
+            row.setOnClickListener(v -> show.flip());
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+            rp.topMargin = dp(8);
+            box.addView(row, rp);
+        }
+        TextView lab = eyebrow("ONE TAP SWITCHES OFF");
+        lab.setPadding(0, dp(10), 0, 0);
+        box.addView(lab);
+        LinearLayout line = null;
+        final int cols = 3;
+        for (int i = 0; i < NagService.NAGS.length; i++) {
+            final String nag = NagService.NAGS[i];
+            if (i % cols == 0) {
+                line = new LinearLayout(this);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.topMargin = dp(6);
+                box.addView(line, lp);
+            }
+            final TextView chip = text(NagService.label(nag), 16, TEXT, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setSingleLine(true);
+            chip.setClickable(true);
+            paintPick(chip, NagService.inButton(this, nag));
+            chip.setOnClickListener(v -> {
+                boolean in = !NagService.inButton(this, nag);
+                NagService.setInButton(this, nag, in);
+                paintPick(chip, in);
+                render();
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            if (i % cols > 0) cp.leftMargin = dp(8);
+            line.addView(chip, cp);
+        }
+        for (int i = NagService.NAGS.length % cols; i > 0 && i < cols; i++) {   // last line: same widths
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            cp.leftMargin = dp(8);
+            line.addView(new View(this), cp);
+        }
+        if (allowed) sh.button("Switch off now", false, () -> NagService.killNow(this));
+        else sh.button("Set up", false, this::startHelper);
+        sh.button("Done", true, this::render).show();
+    }
+
+    /** Chosen = white with dark words, not chosen = the control tone. */
+    static void paintPick(TextView v, boolean on) {
+        v.setTextColor(on ? BG : TEXT);
+        v.setBackground(round(on ? TEXT : RAISED, v.getResources().getDisplayMetrics().density * 8));
+        v.setSelected(on);
+        v.setContentDescription(v.getText() + (on ? ", picked" : ", not picked"));
+    }
+
+    /** Only says something when the background helper isn't running: one quiet line, tap to start. */
+    private TextView helperLine() {
+        TextView t = text("", 14, SUB, false);
+        t.setMaxLines(3);
+        t.setPadding(dp(portrait ? 0 : 15), dp(6), dp(4), dp(6));
+        t.setClickable(true);
+        t.setOnClickListener(v -> startHelper());
+        t.setVisibility(View.GONE);
+        return t;
+    }
+
+    // ---- Start-up page: what the app does once at each car start that isn't a nag.
+
+    private TextView seatNow, autoValue;
+    private final TextView[][] seatSegs = new TextView[2][];
+    private LinearLayout openCard;
+    private String openShown;
+
+    private View buildStartup() {
+        LinearLayout pg = new LinearLayout(this);
+        pg.setOrientation(LinearLayout.VERTICAL);
+        pg.addView(eyebrow("START-UP"));
+        TextView h = text("Done for you at every start", 36, TEXT, false);
+        h.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        h.setIncludeFontPadding(false);
+        h.setPadding(0, dp(4), 0, dp(18));
+        pg.addView(h);
+
+        LinearLayout seats = card();
+        seats.setPadding(dp(23), dp(20), dp(23), dp(12));
+        seats.addView(text("Seats", 23, TEXT, true));
+        seatNow = text("", 15, SUB, false);
+        seatNow.setPadding(0, dp(4), 0, 0);
+        seatNow.setMinLines(2);   // the Auto line runs to two: the rows under it don't jump
+        seats.addView(seatNow);
+        for (int w = 0; w < 2; w++) {
+            final boolean driver = w == 0;
+            TextView who = eyebrow(driver ? "DRIVER" : "PASSENGER");
+            who.setPadding(0, dp(12), 0, dp(6));
+            seats.addView(who);
+            LinearLayout row = new LinearLayout(this);
+            final TextView[] opts = new TextView[Seats.WORDS.length];
+            for (int i = 0; i < opts.length; i++) {
+                final int pick = i;
+                TextView o = text(Seats.WORDS[i], 15, TEXT, true);
+                o.setGravity(Gravity.CENTER);
+                o.setSingleLine(true);
+                o.setClickable(true);
+                opts[i] = o;
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+                if (i > 0) lp.leftMargin = dp(5);
+                row.addView(o, lp);
+                o.setOnClickListener(v -> {
+                    NagService.setSeatPick(this, driver, pick);
+                    render();
+                });
+            }
+            seatSegs[w] = opts;
+            seats.addView(row);
+        }
+        autoValue = text("", 15, SUB, false);
+        LinearLayout.LayoutParams ar = new LinearLayout.LayoutParams(-1, -2);
+        ar.topMargin = dp(12);
+        seats.addView(linkRow("Auto temperatures", autoValue, this::autoDialog), ar);
+        seats.addView(linkRow("Move the driver's seat", text("Position 1, Position 2", 15, SUB, false),
+                this::memoryDialog));
+
+        openCard = card();
+        openCard.setPadding(dp(23), dp(20), dp(23), dp(16));
+
+        LinearLayout cards = new LinearLayout(this);
+        if (portrait) {
+            cards.setOrientation(LinearLayout.VERTICAL);
+            cards.addView(seats, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-1, -2);
+            op.topMargin = dp(16);
+            cards.addView(openCard, op);
+        } else {
+            cards.addView(seats, new LinearLayout.LayoutParams(0, -1, 1.2f));
+            LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(0, -1, 0.8f);
+            op.leftMargin = dp(19);
+            cards.addView(openCard, op);
+        }
+        pg.addView(cards, new LinearLayout.LayoutParams(-1, -2));
+        return page(pg);
+    }
+
+    /** A row that opens a box: its name, what's set now, and a chevron. */
+    private LinearLayout linkRow(String title, TextView value, final Runnable r) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(50));
+        TextView t = text(title, 17, TEXT, true);
+        t.setSingleLine(true);
+        row.addView(t, new LinearLayout.LayoutParams(-2, -2));
+        value.setGravity(Gravity.END);
+        value.setSingleLine(true);
+        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(0, -2, 1f);
+        vp.leftMargin = dp(12);
+        row.addView(value, vp);
+        TextView chev = text("\u203A", 22, SUB, false);
+        chev.setPadding(dp(12), 0, 0, dp(3));
+        chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(chev);
+        row.setBackground(ripple());
+        row.setClickable(true);
+        row.setOnClickListener(v -> r.run());
+        return row;
+    }
+
+    private void renderStartup() {
+        int heat = NagService.seatHeatBelow(this), fan = NagService.seatFanAbove(this);
+        boolean anyAuto = false;
+        for (int w = 0; w < 2; w++) {
+            int pick = NagService.seatPick(this, w == 0);
+            anyAuto |= Seats.isAuto(pick);
+            for (int i = 0; i < seatSegs[w].length; i++) {
+                seatSegs[w][i].setContentDescription(null);
+                paintPick(seatSegs[w][i], i == pick);
+                seatSegs[w][i].setContentDescription((w == 0 ? "Driver seat " : "Passenger seat ")
+                        + Seats.WORDS[i] + (i == pick ? ", picked" : ""));
+            }
+        }
+        // What Auto does right now, in words: the temperatures alone don't say it (owner, 28 Nov:
+        // Fan above 24 with 24°C outside looked broken).
+        seatNow.setText(anyAuto ? Seats.autoNow(NagService.outsideTemp, heat, fan, NagService.seatAutoLevel(this))
+                : "Switched on at each start, then left alone for the drive.");
+        autoValue.setText("Heat below " + heat + "°C, fan above " + fan + "°C");
+
+        String first = NagService.openPick(this, true), second = NagService.openPick(this, false);
+        String last = getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getString(AutoOpen.KEY_LAST, null);
+        String sig = first + "|" + second + "|" + last;
+        if (!sig.equals(openShown)) {
+            openShown = sig;
+            fillOpenCard(first, second, last);
+        }
+    }
+
+    /** Auto: heat below one temperature, fan above another, and how strong. */
+    private void autoDialog() {
+        Sheet sh = new Sheet(this, "Auto seats");
+        final int[] cfg = {NagService.seatHeatBelow(this), NagService.seatFanAbove(this),
+                NagService.seatAutoLevel(this)};
+        final TextView now = text("", 20, TEXT, false);
+        now.setLineSpacing(dp(5), 1f);
+        final TextView heatVal = text("", 19, TEXT, true);
+        final TextView fanVal = text("", 19, TEXT, true);
+        final Runnable show = () -> {
+            now.setText(Seats.autoNow(NagService.outsideTemp, cfg[0], cfg[1], cfg[2]));
+            heatVal.setText(cfg[0] + "°C");
+            fanVal.setText(cfg[1] + "°C");
+        };
+        final Runnable save = () -> {
+            NagService.setSeatAutoTemps(this, cfg[0], cfg[1], cfg[2]);
+            show.run();
+            render();
+        };
+        // The service reads the outside temperature every poll while the app is open: keep the
+        // line current while the box is up.
+        final Runnable tick = new Runnable() {
+            @Override
+            public void run() {
+                show.run();
+                ui.postDelayed(this, 5_000);
+            }
+        };
+        ui.postDelayed(tick, 5_000);
+        sh.onDismiss(() -> ui.removeCallbacks(tick));
+        sh.view(now);
+        sh.note("A seat set to Auto gets heat on a cold start and its fan on a hot one. In between it stays off.");
+        LinearLayout box = sh.body();
+
+        LinearLayout trow = new LinearLayout(this);
+        trow.setGravity(Gravity.CENTER_VERTICAL);
+        trow.addView(text("Heat below", 18, TEXT, false), new LinearLayout.LayoutParams(-2, -2));
+        addTempStepper(trow, heatVal, "Heat below", () -> {
+            cfg[0] = Seats.clampTemp(cfg[0] - 1);
+            save.run();
+        }, () -> {
+            cfg[0] = Seats.clampTemp(cfg[0] + 1);
+            if (cfg[0] > cfg[1]) cfg[1] = cfg[0];
+            save.run();
+        });
+        trow.addView(new View(this), new LinearLayout.LayoutParams(dp(28), 1));
+        trow.addView(text("Fan above", 18, TEXT, false), new LinearLayout.LayoutParams(-2, -2));
+        addTempStepper(trow, fanVal, "Fan above", () -> {
+            cfg[1] = Seats.clampTemp(cfg[1] - 1);
+            if (cfg[1] < cfg[0]) cfg[0] = cfg[1];
+            save.run();
+        }, () -> {
+            cfg[1] = Seats.clampTemp(cfg[1] + 1);
+            save.run();
+        });
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
+        tp.topMargin = dp(18);
+        box.addView(trow, tp);
+
+        LinearLayout lrow = new LinearLayout(this);
+        lrow.setGravity(Gravity.CENTER_VERTICAL);
+        lrow.addView(text("How strong", 18, TEXT, false), new LinearLayout.LayoutParams(dp(130), -2));
+        final TextView[] lvl = new TextView[2];
+        final String[] words = {"Low", "High"};
+        for (int i = 0; i < 2; i++) {
+            final int level = i + 1;
+            TextView o = text(words[i], 17, TEXT, true);
+            o.setGravity(Gravity.CENTER);
+            o.setClickable(true);
+            lvl[i] = o;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(110), dp(52));
+            if (i > 0) lp.leftMargin = dp(8);
+            lrow.addView(o, lp);
+            o.setOnClickListener(v -> {
+                cfg[2] = level;
+                paintPick(lvl[0], level == 1);
+                paintPick(lvl[1], level == 2);
+                save.run();
+            });
+        }
+        paintPick(lvl[0], cfg[2] == 1);
+        paintPick(lvl[1], cfg[2] == 2);
         LinearLayout.LayoutParams lrp = new LinearLayout.LayoutParams(-1, -2);
-        lrp.topMargin = dp(10);
-        autoBox.addView(lrow, lrp);
+        lrp.topMargin = dp(14);
+        box.addView(lrow, lrp);
+        show.run();
+        sh.button("Done", true, this::render).show();
+    }
 
-        refreshAuto.run();
-        box.addView(autoBox, new LinearLayout.LayoutParams(-1, -2));
-
-        // Seat memory: the positions saved with the car's own seat screen.
-        TextView mt = text("Move the driver's seat", 19, TEXT, true);
-        mt.setPadding(0, dp(16), 0, dp(8));
-        box.addView(mt);
+    /** Seat memory: the positions saved with the car's own seat screen. Tap = go there,
+     *  hold = save where the seat is now (it replaces a saved position, so that one asks). */
+    private void memoryDialog() {
+        Sheet sh = new Sheet(this, "Move the driver's seat");
+        final TextView said = text("Tap to move the seat there. Hold to save where it is now. Park only.",
+                20, TEXT, false);
+        said.setLineSpacing(dp(5), 1f);
+        sh.view(said);
         LinearLayout mrow = new LinearLayout(this);
-        mrow.setGravity(Gravity.CENTER_VERTICAL);
-        final TextView said = text("Tap: move the seat there. Hold: save where it is now. Park only.", 17, SUB, false);
         for (int slot = 1; slot <= 2; slot++) {
             final int n = slot;
-            TextView b = text("Position " + n, 18, TEXT, true);
-            b.setGravity(Gravity.CENTER);
-            b.setClickable(true);
-            b.setBackground(buttonBg(RAISED, LINE, RAISED, dp(32), 0));
-            b.setContentDescription("Move the driver's seat to position " + n + ". Hold to save.");
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(170), dp(56));
-            lp.rightMargin = dp(10);
-            mrow.addView(b, lp);
-            b.setOnClickListener(v -> NagService.recallSeat(n, result -> said.setText(
+            TextView b = btn("Position " + n, () -> NagService.recallSeat(n, result -> said.setText(
                     result == NagService.MOVE_SENT ? "Moving to position " + n + "."
                             : result == NagService.MOVE_NOT_PARKED ? "Put the car in Park first."
                             : "The car didn't answer. Try again.")));
-            // Hold = save, like the car's own seat screen. It replaces a saved position, so ask.
+            b.setTextSize(19);
+            b.setContentDescription("Move the driver's seat to position " + n + ". Hold to save.");
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(64), 1f);
+            if (slot > 1) lp.leftMargin = dp(12);
+            mrow.addView(b, lp);
             b.setOnLongClickListener(v -> {
                 new Sheet(this, "Save as Position " + n + "?")
                         .text("Saves where the driver's seat is now. It replaces what's saved in Position " + n + ".")
@@ -670,10 +941,9 @@ public class MainActivity extends Activity {
                 return true;
             });
         }
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -2, 1f);
-        sl.leftMargin = dp(8);
-        mrow.addView(said, sl);
-        box.addView(mrow);
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
+        mp.topMargin = dp(18);
+        sh.body().addView(mrow, mp);
         sh.button("Done", true, null).show();
     }
 
@@ -690,65 +960,82 @@ public class MainActivity extends Activity {
         }
     }
 
-    private String openSummary() {
-        return AutoOpen.summary(appName(NagService.openPick(this, true)), appName(NagService.openPick(this, false)));
-    }
+    /** Open at start, on its card: one app, or two side by side, a few seconds after the car
+     *  comes on. Each tile picks its app. */
+    private void fillOpenCard(final String first, final String second, String last) {
+        openCard.removeAllViews();
+        openCard.addView(text("Open at start", 23, TEXT, true));
+        TextView note = text("Opens about 10 seconds after you start the car. Left alone if CarPlay or "
+                + "Android Auto is up.", 15, SUB, false);
+        note.setPadding(0, dp(4), 0, 0);
+        openCard.addView(note);
 
-    /** One app, or two side by side, a few seconds after the car comes on. */
-    private void openDialog() {
-        final String first = NagService.openPick(this, true), second = NagService.openPick(this, false);
-        Sheet sh = new Sheet(this, "Open at start");
-        sh.note("Opens about 10 seconds after you start the car. Two apps open side by side, the first "
-                + "on the left. Leaves the screen alone if CarPlay or Android Auto is up.");
-        LinearLayout box = sh.body();
+        LinearLayout tiles = new LinearLayout(this);
         for (final boolean isFirst : new boolean[]{true, false}) {
             final String comp = isFirst ? first : second;
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.addView(text(isFirst ? "First app" : "Second app", 19, TEXT, true),
-                    new LinearLayout.LayoutParams(dp(170), -2));
-            android.widget.ImageView icon = new android.widget.ImageView(this);
+            LinearLayout tile = new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER);
+            tile.setPadding(dp(8), dp(8), dp(8), dp(8));
+            tile.setBackground(buttonBg(BG, RAISED, BG, dp(9), 0));
+            TextView side = eyebrow(second != null ? (isFirst ? "LEFT" : "RIGHT") : isFirst ? "OPENS" : "BESIDE IT");
+            LinearLayout.LayoutParams mid = new LinearLayout.LayoutParams(-2, -2);
+            mid.gravity = Gravity.CENTER_HORIZONTAL;
+            tile.addView(side, mid);
             android.graphics.drawable.Drawable d = appIcon(comp);
-            if (d != null) icon.setImageDrawable(d);
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(40), dp(40));
-            ip.rightMargin = dp(14);
-            row.addView(icon, ip);
-            icon.setVisibility(d != null ? View.VISIBLE : View.GONE);
+            if (d != null) {
+                ImageView icon = new ImageView(this);
+                icon.setImageDrawable(d);
+                LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(48), dp(48));
+                ip.topMargin = dp(8);
+                tile.addView(icon, ip);
+            }
             String name = appName(comp);
-            row.addView(text(name != null ? name : isFirst ? "None" : "None, the first app gets the whole screen",
-                    18, name != null ? TEXT : SUB, false), new LinearLayout.LayoutParams(0, -2, 1f));
-            TextView pick = text(comp != null ? "Change" : "Pick", 18, TEXT, true);
-            pick.setGravity(Gravity.CENTER);
-            pick.setClickable(true);
-            pick.setBackground(buttonBg(RAISED, LINE, RAISED, dp(28), 0));
-            pick.setEnabled(isFirst || first != null);
-            pick.setAlpha(isFirst || first != null ? 1f : 0.4f);
-            pick.setContentDescription(isFirst ? "Pick the first app" : "Pick the second app");
-            row.addView(pick, new LinearLayout.LayoutParams(dp(130), dp(56)));
-            final Sheet me = sh;
-            pick.setOnClickListener(v -> {
-                me.dismiss();
-                pickApp(isFirst, first, second);
-            });
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-            rp.topMargin = dp(isFirst ? 14 : 10);
-            box.addView(row, rp);
+            TextView nm = text(name != null ? name : isFirst ? "Pick an app" : "None", 16,
+                    name != null ? TEXT : SUB, name != null);
+            nm.setGravity(Gravity.CENTER);
+            nm.setMaxLines(2);
+            nm.setPadding(0, dp(8), 0, 0);
+            tile.addView(nm, new LinearLayout.LayoutParams(-1, -2));
+            boolean can = isFirst || first != null;
+            tile.setEnabled(can);
+            tile.setAlpha(can ? 1f : 0.45f);
+            tile.setClickable(can);
+            tile.setContentDescription((isFirst ? "First app: " : "Second app: ") + (name != null ? name : "none")
+                    + ". Tap to pick.");
+            tile.setOnClickListener(v -> pickApp(isFirst, first, second));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(132), 1f);
+            if (!isFirst) tp.leftMargin = dp(10);
+            tiles.addView(tile, tp);
         }
-        if (second != null) sh.note("Side by side goes through the car's debugging, so leave it on.");
-        String last = getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getString(AutoOpen.KEY_LAST, null);
-        if (last != null && first != null) sh.note("Last time: " + last);
-        if (first != null) {
-            sh.button("Turn off", false, () -> {
-                NagService.setOpenPick(this, null, null);
-                render();
-            });
-            sh.button("Try it now", false, () -> NagService.runOpen(this, false, words -> {
-                android.widget.Toast.makeText(getApplicationContext(), "Open at start: " + words,
-                        android.widget.Toast.LENGTH_LONG).show();
-                render();
-            }));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+        tlp.topMargin = dp(14);
+        openCard.addView(tiles, tlp);
+
+        if (first == null) return;
+        LinearLayout acts = new LinearLayout(this);
+        acts.addView(btn("Try it now", () -> NagService.runOpen(this, false, words -> {
+            android.widget.Toast.makeText(getApplicationContext(), "Open at start: " + words,
+                    android.widget.Toast.LENGTH_LONG).show();
+            render();
+        })), new LinearLayout.LayoutParams(0, dp(50), 1f));
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, dp(50), 1f);
+        fp.leftMargin = dp(10);
+        acts.addView(btn("Turn off", () -> {
+            NagService.setOpenPick(this, null, null);
+            render();
+        }), fp);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
+        ap.topMargin = dp(12);
+        openCard.addView(acts, ap);
+        String foot = (second != null ? "Side by side goes through the car's debugging, so leave it on." : "")
+                + (last != null ? (second != null ? "\n" : "") + "Last time: " + last : "");
+        if (!foot.isEmpty()) {
+            TextView f = text(foot, 15, SUB, false);
+            f.setPadding(0, dp(10), 0, 0);
+            f.setLineSpacing(dp(3), 1f);
+            openCard.addView(f);
         }
-        sh.button("Done", true, this::render).show();
     }
 
     private android.graphics.drawable.Drawable appIcon(String component) {
@@ -812,13 +1099,13 @@ public class MainActivity extends Activity {
             tile.setGravity(Gravity.CENTER_HORIZONTAL);
             tile.setPadding(dp(6), dp(12), dp(6), dp(10));
             boolean on = comp == null ? !isFirst && second == null : comp.equals(isFirst ? first : second);
-            tile.setBackground(buttonBg(on ? ACCENT_DEEP : RAISED, LINE, RAISED, dp(18), 0));
+            tile.setBackground(buttonBg(on ? TEXT : RAISED, LINE, RAISED, dp(12), 0));
             tile.setClickable(true);
             tile.setContentDescription((String) app[0]);
             android.widget.ImageView icon = new android.widget.ImageView(this);
             if (app[2] != null) icon.setImageDrawable((android.graphics.drawable.Drawable) app[2]);
             tile.addView(icon, new LinearLayout.LayoutParams(dp(52), dp(52)));
-            TextView label = text((String) app[0], 16, on ? ACCENT_TEXT : TEXT, on);
+            TextView label = text((String) app[0], 16, on ? BG : TEXT, on);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(2);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -826,7 +1113,7 @@ public class MainActivity extends Activity {
             lp.topMargin = dp(8);
             tile.addView(label, lp);
             if ((Boolean) app[3]) {
-                TextView ns = text("Full screen only", 13, on ? ACCENT_TEXT : SUB, false);
+                TextView ns = text("Full screen only", 13, on ? BG : SUB, false);
                 ns.setGravity(Gravity.CENTER);
                 tile.addView(ns, new LinearLayout.LayoutParams(-1, -2));
             }
@@ -835,7 +1122,6 @@ public class MainActivity extends Activity {
                 if (isFirst) NagService.setOpenPick(this, comp, comp.equals(second) ? null : second);
                 else NagService.setOpenPick(this, first, comp);
                 render();
-                openDialog();
             });
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(146), 1f);
             if (i % cols > 0) tp.leftMargin = dp(10);
@@ -848,14 +1134,14 @@ public class MainActivity extends Activity {
             tp.leftMargin = dp(10);
             gridRow.addView(pad, tp);
         }
-        sh.button("Cancel", false, this::openDialog).show();
+        sh.button("Cancel", false, null).show();
     }
 
     private void addTempStepper(LinearLayout row, TextView val, String label, Runnable onMinus, Runnable onPlus) {
         TextView minus = text("−", 22, TEXT, true);
         minus.setGravity(Gravity.CENTER);
         minus.setClickable(true);
-        minus.setBackground(buttonBg(RAISED, LINE, RAISED, dp(24), 0));
+        minus.setBackground(buttonBg(RAISED, LINE, RAISED, dp(8), 0));
         minus.setContentDescription("Decrease " + label);
         minus.setOnClickListener(v -> onMinus.run());
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(52), dp(48));
@@ -868,19 +1154,10 @@ public class MainActivity extends Activity {
         TextView plus = text("+", 22, TEXT, true);
         plus.setGravity(Gravity.CENTER);
         plus.setClickable(true);
-        plus.setBackground(buttonBg(RAISED, LINE, RAISED, dp(24), 0));
+        plus.setBackground(buttonBg(RAISED, LINE, RAISED, dp(8), 0));
         plus.setContentDescription("Increase " + label);
         plus.setOnClickListener(v -> onPlus.run());
         row.addView(plus, new LinearLayout.LayoutParams(dp(52), dp(48)));
-    }
-
-    private void paintSeg(TextView[] opts, int picked) {
-        for (int i = 0; i < opts.length; i++) {
-            boolean on = i == picked;
-            opts[i].setTextColor(on ? BG : TEXT);
-            opts[i].setBackground(buttonBg(on ? ACCENT : RAISED, on ? ACCENT_TEXT : LINE, RAISED, dp(32), 0));
-            opts[i].setSelected(on);
-        }
     }
 
     /** Version, what it is, where it lives. Tap the name. */
@@ -965,106 +1242,12 @@ public class MainActivity extends Activity {
         }, "naglab-report").start();
     }
 
-    // Right column geometry (dp), shared by the header and the rows so the labels sit over
-    // what they name.
-    private static final int ROW_PAD_L = 24, ROW_PAD_R = 20, PILL_W = 80, PILL_M = 12,
-            BTN_W = 56, BTN_GAP = 8, WORD_W = 76, WORD_GAP = 8, SWITCH_W = 76, SWITCH_H = 42,
-            ROW_MIN = 58, HDR_SPILL = 12;
-
-    private TextView section(String s) {
-        TextView t = text(s.toUpperCase(Locale.US), 15, SUB, true);
-        t.setLetterSpacing(0.08f);
-        t.setPadding(0, dp(4), 0, dp(8));
-        return t;
-    }
-
-    /** Card row: title + subtitle, state pill, Button tick, state word, switch. The whole row
-     *  flips the switch; the tick is its own target. */
-    private LinearLayout row(String title, String sub, TextView[] subOut, TextView pill,
-                             TextView cell, TextView word, final Toggle t) {
-        LinearLayout r = new LinearLayout(this);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(ROW_PAD_L), dp(5), dp(ROW_PAD_R), dp(5));
-        r.setMinimumHeight(dp(ROW_MIN));
-        LinearLayout txt = new LinearLayout(this);
-        txt.setOrientation(LinearLayout.VERTICAL);
-        TextView tt = text(title, 20, TEXT, true);
-        tt.setIncludeFontPadding(false);
-        txt.addView(tt);
-        TextView s = text(sub, 15, SUB, false);
-        s.setIncludeFontPadding(false);
-        s.setPadding(0, dp(4), 0, 0);
-        txt.addView(s);
-        if (subOut != null) subOut[0] = s;
-        r.addView(txt, new LinearLayout.LayoutParams(0, -2, 1f));
-        pill.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(PILL_W), dp(36));
-        pp.leftMargin = dp(PILL_M);   // keep long subtitles off the pill
-        pp.rightMargin = dp(PILL_M);
-        r.addView(pill, pp);
-        cell.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(BTN_W), dp(56));
-        cp.rightMargin = dp(BTN_GAP);
-        r.addView(cell, cp);
-        word.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(dp(WORD_W), -2);
-        wp.rightMargin = dp(WORD_GAP);
-        r.addView(word, wp);
-        r.addView(t, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
-        r.setBackground(ripple());
-        r.setOnClickListener(v -> t.flip());
-        // TalkBack: the switch carries the name and state; the row is a touch target only.
-        r.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        return r;
-    }
-
-    private TextView pill() {
-        TextView p = text("", 16, TEXT, true);
-        p.setBackground(round(LINE, dp(18)));
-        return p;
-    }
-
-    private TextView word() {
-        return text("", 16, SUB, true);
-    }
-
     LinearLayout card() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackground(round(CARD, dp(24)));
         c.setClipToOutline(true);   // row press ripple stays inside the rounded corners
         return c;
-    }
-
-    private void nagRow(LinearLayout card, final String nag, String sub, TextView[] subOut,
-                        TextView pill, TextView word, Toggle t) {
-        t.setLabel(NagService.label(nag) + ", Keep off");
-        // Button column: tick = the quick button and Switch off now switch this nag off.
-        TextView cell = text("", 22, SUB, true);
-        cell.setBackground(ripple());
-        cell.setClickable(true);
-        cell.setOnClickListener(v -> {
-            NagService.setInButton(this, nag, !NagService.inButton(this, nag));
-            render();
-        });
-        buttonCells.put(nag, cell);
-        card.addView(row(NagService.label(nag), sub, subOut, pill, cell, word, t));
-        if (NagService.isSafety(nag)) {
-            t.setOnChange(on -> {
-                if (on) {
-                    t.setOn(false, false);   // only after the owner says yes
-                    confirmSafety(nag, t);
-                } else {
-                    NagService.setKilled(this, nag, false);
-                    render();
-                }
-            });
-        } else {
-            t.setOnChange(on -> {
-                NagService.setKilled(this, nag, on);
-                render();
-            });
-        }
     }
 
     /** Safety systems: ask once before keeping one off. */
@@ -1100,80 +1283,6 @@ public class MainActivity extends Activity {
                 }).show();
     }
 
-    private View buildRight() {
-        LinearLayout col = new LinearLayout(this);
-        ScrollView sv = scroller(col);
-
-        // Column labels over the pill (what the car says), the tick (in the buttons) and the
-        // switch (what you asked for).
-        LinearLayout hd = new LinearLayout(this);
-        hd.setGravity(Gravity.BOTTOM);
-        hd.setPadding(dp(ROW_PAD_L), 0, dp(ROW_PAD_R), 0);
-        hd.addView(section("Nags"), new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView c1 = section("Car now");
-        c1.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams c1p = new LinearLayout.LayoutParams(dp(PILL_W), -2);
-        c1p.leftMargin = dp(PILL_M);
-        c1p.rightMargin = dp(PILL_M);
-        hd.addView(c1, c1p);
-        TextView c2 = section("Button");
-        c2.setGravity(Gravity.CENTER);
-        c2.setSingleLine(true);
-        // "BUTTON" is wider than the 56 dp tick column and wrapped as "BUTTO/N" on the car.
-        // Widen the label by HDR_SPILL each side, still centred on the ticks; the spill only
-        // covers empty margin next to "CAR NOW" and the right-aligned "KEEP OFF".
-        LinearLayout.LayoutParams c2p =
-                new LinearLayout.LayoutParams(dp(BTN_W + 2 * HDR_SPILL), -2);
-        c2p.leftMargin = -dp(HDR_SPILL);
-        c2p.rightMargin = dp(BTN_GAP - HDR_SPILL);
-        hd.addView(c2, c2p);
-        TextView c3 = section("Keep off");
-        c3.setGravity(Gravity.END);
-        hd.addView(c3, new LinearLayout.LayoutParams(dp(WORD_W + WORD_GAP + SWITCH_W), -2));
-        col.addView(hd);
-
-        LinearLayout nags = card();
-        nags.setPadding(0, dp(4), 0, dp(4));
-        dmsToggle = new Toggle(this);
-        dmsState = pill();
-        dmsWord = word();
-        nagRow(nags, NagService.NAG_DMS, "Camera alerts.", null, dmsState, dmsWord, dmsToggle);
-        laneToggle = new Toggle(this);
-        laneState = pill();
-        laneWord = word();
-        TextView[] ls = new TextView[1];
-        nagRow(nags, NagService.NAG_LANE, LANE_SUB, ls, laneState, laneWord, laneToggle);
-        laneSub = ls[0];
-        elkaToggle = new Toggle(this);
-        elkaState = pill();
-        elkaWord = word();
-        nagRow(nags, NagService.NAG_ELKA, "Steers back from the edge.", null,
-                elkaState, elkaWord, elkaToggle);
-        fctbToggle = new Toggle(this);
-        fctbState = pill();
-        fctbWord = word();
-        nagRow(nags, NagService.NAG_FCTB, "Brakes for crossing traffic.", null,
-                fctbState, fctbWord, fctbToggle);
-        aebToggle = new Toggle(this);
-        aebState = pill();
-        aebWord = word();
-        nagRow(nags, NagService.NAG_AEB, "Brakes before a crash.", null,
-                aebState, aebWord, aebToggle);
-        toneToggle = new Toggle(this);
-        toneState = pill();
-        toneWord = word();
-        nagRow(nags, NagService.NAG_CHIME, "Limit tone and warning.", null,
-                toneState, toneWord, toneToggle);
-        cpdToggle = new Toggle(this);
-        cpdState = pill();
-        cpdWord = word();
-        TextView[] cs = new TextView[1];
-        nagRow(nags, NagService.NAG_CPD, CPD_SUB, cs, cpdState, cpdWord, cpdToggle);
-        cpdSub = cs[0];
-        col.addView(nags);
-        return sv;
-    }
-
     private static final String LANE_SUB = "Nudges and buzz.";
     private static final String CPD_SUB = "Child left in car alarm.";
 
@@ -1205,7 +1314,7 @@ public class MainActivity extends Activity {
         super.onResume();
         NagService.uiOpen = true;
         resumed = true;
-        NagService.tripsVisible = tab != TAB_NAGS;
+        NagService.tripsVisible = liveTab();
         resumedWall = System.currentTimeMillis();
         connectingSince = 0;
         NagService.sync(this);   // live car states while the screen is open
@@ -1262,49 +1371,42 @@ public class MainActivity extends Activity {
         return System.currentTimeMillis() - resumedWall > CONNECT_TIMEOUT_MS;
     }
 
-    /** Car-state pill, in the same colours as the switch. text null = unknown.
-     *  Kept off + car off: orange. Kept off + car on: amber, filled (needs attention).
-     *  Not kept off: grey, whatever the car says. */
-    private void setPill(TextView p, String text, boolean isOff, boolean keptOff) {
-        if (text == null) {
-            boolean none = settled();
-            p.setText(none ? "No reading" : "...");
-            p.setTextSize(none ? 13 : 16);
-            p.setTextColor(SUB);
-            tint(p, LINE);
+    /** What the car says for one nag, as a word. Grey when things are as the owner chose; orange
+     *  "Back on" only for a nag that is kept off and on anyway. st: 1 on, 0 off, -1 no reading. */
+    private void setState(String nag, int st, boolean kept) {
+        TextView s = states.get(nag);
+        boolean back = kept && st == 1;
+        s.setText(st < 0 ? (settled() ? "No reading" : "...") : back ? "Back on" : st == 0 ? "Off" : "On");
+        s.setTextColor(back ? ACCENT_TEXT : SUB);
+        s.setTypeface(Typeface.create(back ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+    }
+
+    /** The battery and range beside the menu, and the helper's line. On every page. */
+    private void renderShell() {
+        Trips.Reading r = NagService.live;
+        int soc = r == null ? -1 : r.soc;
+        menuPct.setText(soc < 0 ? "–" : soc + "%");
+        menuRange.setText(r != null && r.range >= 0 ? r.range + " km" : "");
+        if (menuBar != null) {
+            menuBar.setLow(soc >= 0 && soc <= BatteryScreen.LOW_PCT);
+            menuBar.set(-1, Math.max(0, soc), false);
+        }
+        // Since 0.6 the notification-listener grant brings the app back on its own; the shell
+        // helper is the fast path. So a dead helper is only amber when that grant is missing too:
+        // a working install must not look broken after every overnight head-unit reboot.
+        boolean alive = HelperPing.isAlive(this);
+        if (alive) {
+            helperLine.setVisibility(View.GONE);
             return;
         }
-        p.setTextSize(16);
-        p.setText(text);
-        if (!keptOff) {
-            p.setTextColor(SUB);
-            tint(p, LINE);
-        } else if (isOff) {
-            p.setTextColor(ACCENT_TEXT);
-            tint(p, ACCENT_DEEP);
-        } else {
-            p.setTextColor(BG);
-            tint(p, WARN);
-        }
-    }
-
-    /** The words beside each switch, so its meaning never rests on colour or position. */
-    private static void setWord(TextView w, boolean keptOff) {
-        w.setText(keptOff ? "Kept off" : "Normal");
-        w.setTextColor(keptOff ? ACCENT_TEXT : SUB);
-    }
-
-    /** A plain on/off nag row: switch, word, pill from NagService.state. */
-    private void onOffRow(String nag, Toggle t, TextView word, TextView pill) {
-        boolean k = NagService.killed(this, nag);
-        t.setOn(k, false);
-        setWord(word, k);
-        int st = NagService.state(nag);
-        setPill(pill, st < 0 ? null : st == 0 ? "Off" : "On", st == 0, k);
-    }
-
-    private static void tint(View v, int color) {
-        ((GradientDrawable) v.getBackground()).setColor(color);
+        boolean listener = listenerGranted();
+        String msg = HelperSetup.isBusy() ? "Starting the background helper: " + (helperMsg != null ? helperMsg : "...")
+                : helperMsg != null ? helperMsg
+                : listener ? "Background helper off. The app still comes back by itself; tap to make it faster."
+                : "Background helper not running. Turn on debugging, then tap here.";
+        helperLine.setText(msg);
+        helperLine.setTextColor(listener ? SUB : WARN);
+        helperLine.setVisibility(View.VISIBLE);
     }
 
     /** Headline and subline change with a short crossfade, so a state change is visible
@@ -1331,6 +1433,7 @@ public class MainActivity extends Activity {
     }
 
     private void render() {
+        renderShell();
         if ((tab == TAB_BATTERY || tab == TAB_HEALTH) && battery != null) {
             battery.render();
             return;
@@ -1339,22 +1442,39 @@ public class MainActivity extends Activity {
             trips.render();
             return;   // the Nags views aren't on screen; skip their work
         }
+        if (tab == TAB_START) {
+            renderStartup();
+            return;
+        }
         boolean connected = NagService.connected;
         boolean working = working();
         long now = System.currentTimeMillis();
 
-        // Status (left), measured against what the owner asked for, not against "everything".
+        // Rows first: what the car says, and the Keep off switch.
         boolean adasKnown = NagService.lane != Integer.MIN_VALUE;
-        List<String> kept = new ArrayList<>(), fixing = new ArrayList<>(), leftOn = new ArrayList<>(),
-                unknown = new ArrayList<>();
+        List<String> kept = new ArrayList<>(), fixing = new ArrayList<>(), unknown = new ArrayList<>();
+        backOn.clear();
         for (String n : NagService.NAGS) {
-            int st = NagService.state(n);
             boolean k = NagService.killed(this, n);
-            if (k && st == 1) fixing.add(NagService.label(n));
-            else if (k && st < 0) unknown.add(NagService.label(n));
-            else if (k) kept.add(NagService.label(n));
-            else if (st == 1) leftOn.add(NagService.label(n));
+            int st = NagService.NAG_DMS.equals(n) && (!connected || NagService.dms < 0) ? -1 : NagService.state(n);
+            toggles.get(n).setOn(k, false);
+            setState(n, st, k);
+            if (k && st == 1) {
+                fixing.add(NagService.label(n));
+                backOn.add(n);
+            } else if (k && st < 0) {
+                unknown.add(NagService.label(n));
+            } else if (k) {
+                kept.add(NagService.label(n));
+            }
         }
+        int ln = NagService.lane;
+        String mode = ln == 1 ? "Warning" : ln == 2 ? "Prevent" : ln == 3 ? "Both" : null;
+        subs.get(NagService.NAG_LANE).setText(mode != null ? LANE_SUB + " Mode: " + mode + "." : LANE_SUB);
+        subs.get(NagService.NAG_CPD).setText(NagService.cpd == 1 ? CPD_SUB + " Mode: "
+                + (NagService.cpdRaw == AdasClient.CPD_DELAY ? "Delay" : "Standard") + "." : CPD_SUB);
+
+        // The headline, measured against what the owner asked for, not against "everything".
         int keptCount = kept.size() + fixing.size() + unknown.size();
         // one of the two services still binding: wait rather than flash "Can't read"
         boolean binding = !connected || !adasKnown;
@@ -1366,158 +1486,48 @@ public class MainActivity extends Activity {
             connectingSince = 0;
         }
         boolean timedOut = waiting && now - connectingSince > CONNECT_TIMEOUT_MS;
+        boolean showKill = false;
         if (waiting && !timedOut) {
             fadeTo(headline, "Connecting", TEXT, true);
             fadeTo(subline, "Talking to the car...", SUB, false);
-            statusMark.set(Mark.BUSY, SUB);
         } else if (!connected && !adasKnown) {
             // 20 s and neither BYD service answered: say so instead of spinning forever
             fadeTo(headline, "Can't reach the car", WARN, true);
-            fadeTo(subline, "No answer from BYD's settings services. Only the Australian "
-                    + "Sealion 7 has been tested; this car may not be supported.", SUB, false);
-            statusMark.set(Mark.ALERT, WARN);
+            fadeTo(subline, "No answer from BYD's settings services. This car may not be supported.", SUB, false);
         } else if (!fixing.isEmpty()) {
-            fadeTo(headline, "Switching off", WARN, true);
-            fadeTo(subline, TextUtils.join(", ", fixing) + " came back on. Switching off again...",
-                    SUB, false);
-            statusMark.set(Mark.ALERT, WARN);
+            boolean one = fixing.size() == 1;
+            fadeTo(headline, fixing.size() + " back on", ACCENT_TEXT, true);
+            // which ones: the orange "Back on" in their rows. One line, so the rows don't move.
+            fadeTo(subline, "The app keeps switching " + (one ? "it" : "them") + " off. Tap to do it now.", SUB, false);
+            showKill = true;
         } else if (keptCount == 0) {
             fadeTo(headline, "Nothing kept off", TEXT, true);
-            fadeTo(subline, "Turn on Keep off next to a nag to switch it off at every start.",
-                    SUB, false);
-            statusMark.set(Mark.IDLE, SUB);
+            fadeTo(subline, "Turn on Keep off next to a nag and it's switched off at every start.", SUB, false);
         } else if (!unknown.isEmpty()) {
             // kept off but the car gives no reading (not fitted, or no answer): say so, don't guess
             fadeTo(headline, "Can't read", WARN, true);
-            fadeTo(subline, "No reading from the car for " + TextUtils.join(", ", unknown) + "."
-                    + (kept.isEmpty() ? "" : "\nKept off: " + TextUtils.join(", ", kept) + "."),
-                    SUB, false);
-            statusMark.set(Mark.ALERT, WARN);
+            fadeTo(subline, "No reading from the car for " + TextUtils.join(", ", unknown) + ".", SUB, false);
         } else {
+            int fixes = NagService.fixCount;
             fadeTo(headline, "All set", TEXT, true);
-            fadeTo(subline, "Kept off: " + TextUtils.join(", ", kept) + "."
-                    + (leftOn.isEmpty() ? "" : "\nLeft on: " + TextUtils.join(", ", leftOn) + "."),
-                    SUB, false);
-            statusMark.set(Mark.OK, TEXT);
+            fadeTo(subline, keptCount + " kept off at every start."
+                    + (fixes > 0 ? " Switched off again " + fixes + (fixes == 1 ? " time" : " times")
+                    + " since start, last at " + new SimpleDateFormat("h:mm a", Locale.US)
+                    .format(new Date(NagService.lastFixWall)).toLowerCase(Locale.US) + "." : ""), SUB, false);
         }
-
-        // The button switches off the button set; it never switches anything on.
-        int btnCount = NagService.buttonSet(this).size();
-        killBtn.setEnabled(btnCount > 0);   // repeat taps while working are harmless
-        killBtn.setText(Report.buttonLabel(btnCount, working));
-        killBtn.setContentDescription(btnCount > 0
-                ? "Switch off now, " + btnCount + (btnCount == 1 ? " nag" : " nags") : null);
-        for (String n : NagService.NAGS) {
-            TextView cell = buttonCells.get(n);
-            boolean in = NagService.inButton(this, n);
-            cell.setText(in ? "\u2713" : "\u2013");
-            cell.setTextColor(in ? ACCENT_TEXT : DIM);
-            cell.setContentDescription(NagService.label(n)
-                    + (in ? ", in the buttons, tap to take out" : ", not in the buttons, tap to add"));
-        }
-
-        String s = "";
-        int sc = SUB;
-        String last = NagService.lastKillSummary;
-        int fixes = NagService.fixCount;
-        if (btnCount == 0) {
-            s = Report.NOTHING_HINT;
-            sc = TEXT;
-        } else if (last != null && now - NagService.lastSummaryWall < 60_000) {
-            s = last;
-        } else if (fixes > 0) {
-            s = "Switched off again " + fixes + (fixes == 1 ? " time" : " times") + " since start, last "
-                    + new SimpleDateFormat("HH:mm", Locale.US).format(new Date(NagService.lastFixWall));
-        }
-        stats.setText(s);
-        stats.setVisibility(s.isEmpty() ? View.GONE : View.VISIBLE);   // no blank line holding space
-        stats.setTextColor(sc);
-
-        // Rows: pill = what the car says, word + switch = Keep off.
-        boolean dmsK = NagService.isEnabled(this);
-        dmsToggle.setOn(dmsK, false);
-        setWord(dmsWord, dmsK);
-        int dms = NagService.dms;
-        setPill(dmsState, !connected || dms < 0 ? null : NagService.state(NagService.NAG_DMS) == 0 ? "Off" : "On",
-                NagService.state(NagService.NAG_DMS) == 0, dmsK);
-
-        boolean laneK = NagService.killed(this, NagService.NAG_LANE);
-        laneToggle.setOn(laneK, false);
-        setWord(laneWord, laneK);
-        int ln = NagService.lane;
-        setPill(laneState, ln == Integer.MIN_VALUE ? null : ln == 0 ? "Off" : "On", ln == 0, laneK);
-        String mode = ln == 1 ? "Warning" : ln == 2 ? "Prevent" : ln == 3 ? "Both" : null;
-        laneSub.setText(mode != null ? LANE_SUB + " Mode: " + mode + "." : LANE_SUB);
-
-        boolean toneK = NagService.killed(this, NagService.NAG_CHIME);
-        toneToggle.setOn(toneK, false);
-        setWord(toneWord, toneK);
-        int ch = NagService.state(NagService.NAG_CHIME);   // same reading the headline uses
-        setPill(toneState, ch < 0 ? null : ch == 0 ? "Off" : "On", ch == 0, toneK);
-
-        onOffRow(NagService.NAG_ELKA, elkaToggle, elkaWord, elkaState);
-        onOffRow(NagService.NAG_FCTB, fctbToggle, fctbWord, fctbState);
-        onOffRow(NagService.NAG_AEB, aebToggle, aebWord, aebState);
-
-        boolean cpdK = NagService.killed(this, NagService.NAG_CPD);
-        cpdToggle.setOn(cpdK, false);
-        setWord(cpdWord, cpdK);
-        int cp = NagService.cpd;
-        setPill(cpdState, cp < 0 ? null : cp == 0 ? "Off" : "On", cp == 0, cpdK);
-        cpdSub.setText(cp == 1 ? CPD_SUB + " Mode: "
-                + (NagService.cpdRaw == AdasClient.CPD_DELAY ? "Delay" : "Standard") + "." : CPD_SUB);
-
-        // Seats row
-        seatSub.setText(seatSummary());
-        openSub.setText(openSummary());
+        killBtn.setVisibility(showKill ? View.VISIBLE : View.GONE);
+        killBtn.setText(working ? "Switching off..." : "Switch off now");
 
         // Quick button row
-        boolean wantQuick = QuickButton.wanted(this);
-        quickToggle.setOn(wantQuick, false);
+        int inSet = NagService.buttonSet(this).size();
         if (!QuickButton.allowed(this)) {
-            quickSub.setText("Needs permission to show over other apps. "
-                    + "Turn on debugging, then tap Start below.");
+            quickSub.setText("Needs setting up");
             quickSub.setTextColor(WARN);
-            quickToggle.setEnabled(false);
-            quickWord.setText("Off");
-            quickWord.setTextColor(SUB);
         } else {
-            quickSub.setText("Floats over CarPlay. Tap: switches off the ticked nags. Hold and drag to move.");
+            quickSub.setText(!QuickButton.wanted(this) ? "Off"
+                    : inSet == 0 ? "On, nothing picked" : "On  \u00B7  switches off " + inSet + (inSet == 1 ? " nag" : " nags"));
             quickSub.setTextColor(SUB);
-            quickToggle.setEnabled(true);
-            quickWord.setText(wantQuick ? "Shown" : "Hidden");
-            quickWord.setTextColor(wantQuick ? ACCENT_TEXT : SUB);
         }
-        quickToggle.invalidate();   // enabled state changes the track colour
-
-        // Background helper row. Since 0.6 the notification-listener grant brings the app back
-        // on its own; the shell helper is the fast path (and wakes Overdrive). So a dead helper
-        // is only amber when that grant is missing too: a working install must not look broken
-        // after every overnight head-unit reboot.
-        boolean alive = HelperPing.isAlive(this);
-        boolean busy = HelperSetup.isBusy();
-        boolean listener = listenerGranted();
-        if (alive) {
-            helperMark.set(Mark.OK, SUB);
-            helperTitle.setText("Background helper running");
-            helperSub.setText("Brings the app back within seconds after the car restarts.");
-        } else if (busy) {
-            helperMark.set(Mark.BUSY, WARN);
-            helperTitle.setText("Starting background helper");
-            helperSub.setText(helperMsg != null ? helperMsg : "...");
-        } else if (listener) {
-            helperMark.set(Mark.IDLE, SUB);
-            helperTitle.setText("Background helper off");
-            helperSub.setText(helperMsg != null ? helperMsg
-                    : "The app still comes back by itself. Start makes it faster.");
-        } else {
-            helperMark.set(Mark.ALERT, WARN);
-            helperTitle.setText("Background helper not running");
-            helperSub.setText(helperMsg != null ? helperMsg
-                    : "Driver monitoring still gets switched off. For the full setup, turn on "
-                    + "debugging the way you did to install, then tap Start.");
-        }
-        helperBtn.setVisibility(alive || busy ? View.GONE : View.VISIBLE);
     }
 
     /** The revive hook (NagListener) is granted: the system restarts the app after BYD's

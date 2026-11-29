@@ -62,6 +62,8 @@ public class ScreensTest {
         NagService.running = true;
         NagService.connected = true;
         NagService.tripsVersion++;
+        NagService.outsideTemp = Float.NaN;
+        NagService.fixCount = 0;
         // prices set, so the petrol line shows at its full length
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
                 .putInt(BatteryScreen.KEY_PRICE, 31).putInt(BatteryScreen.KEY_PRICE_DC, 65)
@@ -276,14 +278,17 @@ public class ScreensTest {
     public void healthTested() throws Exception {
         testedScene();
         List<TextView> shown = check("health-tested", MainActivity.TAB_HEALTH);
-        if (!shows(shown, "100")) fail("health-tested: the test result isn't on the screen");
+        if (!shows(shown, "100") || !shows(shown, "Healthy") || !shows(shown, "Tested")) {
+            fail("health-tested: the figure, the verdict or the test date isn't on the screen");
+        }
     }
 
     @Test
     public void healthNoTest() throws Exception {
         batteryTest(null);
         NagService.live = car(false, 0f, 0, 0f, 76, 412, 5642.3f, 1012f);
-        check("health-no-test", MainActivity.TAB_HEALTH);
+        List<TextView> shown = check("health-no-test", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Not tested yet") || !shows(shown, "It's at 76% now")) fail("health-no-test: no steps");
     }
 
     @Test
@@ -326,23 +331,90 @@ public class ScreensTest {
         check("charging-100", MainActivity.TAB_BATTERY);
     }
 
-    // ---- Nags tab with Open at start set (issue #8 tester build)
+    // ---- Nags page
 
+    private static void carSays(int dms, int lane, int tone, int cpd, int fctb, int elka, int aeb) {
+        NagService.dms = dms;
+        NagService.fatigue = dms;
+        NagService.attention = dms;
+        NagService.lane = lane;
+        NagService.tone = tone;
+        NagService.slw = tone;
+        NagService.cpd = cpd;
+        NagService.cpdRaw = cpd == 1 ? 1 : 2;
+        NagService.fctb = fctb;
+        NagService.elka = elka;
+        NagService.aeb = aeb;
+    }
+
+    private static void keep(String... nags) {
+        android.content.SharedPreferences.Editor e = app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit();
+        for (String n : NagService.NAGS) e.putBoolean(NagService.killKey(n), false);
+        for (String n : nags) e.putBoolean(NagService.killKey(n), true);
+        e.commit();
+    }
+
+    /** The usual sight: two nags kept off and off, the rest as the car has them. */
     @Test
-    public void nagsOpenAtStartTwoApps() throws Exception {
-        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
-                .putString(AutoOpen.KEY_FIRST, "com.spotify.music/com.spotify.music.MainActivity")
-                .putString(AutoOpen.KEY_SECOND, "com.mapfactor.navigator/com.mapfactor.navigator.Navigator")
-                .commit();
-        check("nags-open-two", MainActivity.TAB_NAGS);
+    public void nagsAllSet() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        List<TextView> shown = check("nags-all-set", MainActivity.TAB_NAGS);
+        if (!shows(shown, "All set") || !shows(shown, "Emergency braking")) fail("nags-all-set: headline or last row missing");
+        if (shows(shown, "Switch off now")) fail("nags-all-set: Switch off now shows with nothing back on");
+    }
+
+    /** A nag that is kept off has come back on: the one time the orange button shows. */
+    @Test
+    public void nagsBackOn() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD, NagService.NAG_ELKA);
+        carSays(0, 3, 1, 1, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        List<TextView> shown = check("nags-back-on", MainActivity.TAB_NAGS);
+        if (!shows(shown, "2 back on") || !shows(shown, "Switch off now") || !shows(shown, "Back on")) {
+            fail("nags-back-on: the headline, the button or the row's word is missing");
+        }
+    }
+
+    /** First run: nothing kept off, the car not answering yet. */
+    @Test
+    public void nagsNothingKept() throws Exception {
+        keep();
+        carSays(1, 3, 1, 1, 1, 1, 1);
+        check("nags-nothing-kept", MainActivity.TAB_NAGS);
     }
 
     @Test
-    public void nagsOpenAtStartOff() throws Exception {
-        check("nags-open-off", MainActivity.TAB_NAGS);
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void nagsUpright() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD, NagService.NAG_ELKA);
+        carSays(0, 3, 1, 1, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        check("nags-upright", MainActivity.TAB_NAGS);
     }
 
-    // ---- Seats with Auto (PR #11)
+    /** The quick button's box: the switch and the seven nags to pick from. */
+    @Test
+    public void quickSheet() throws Exception {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        List<TextView> shown = sheet("quick-sheet", MainActivity.TAB_NAGS, "quickDialog");
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        if (!shows(shown, "Show the quick button") || !shows(shown, "Child detection")) {
+            fail("quick-sheet: the switch or the last nag isn't on the screen without scrolling");
+        }
+    }
+
+    /** The same box before the permission is given: says how to set it up. */
+    @Test
+    public void quickSheetNotSetUp() throws Exception {
+        List<TextView> shown = sheet("quick-sheet-not-set-up", MainActivity.TAB_NAGS, "quickDialog");
+        if (!shows(shown, "Set up") || !shows(shown, "Child detection")) {
+            fail("quick-sheet-not-set-up: Set up or the last nag isn't on the screen without scrolling");
+        }
+    }
+
+    // ---- Start-up page: seats (PR #11 Auto) and open at start (issue #8)
 
     private static void autoSeats() {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
@@ -350,24 +422,111 @@ public class ScreensTest {
                 .putInt(NagService.KEY_SEAT_HEAT_BELOW, 15).putInt(NagService.KEY_SEAT_FAN_ABOVE, 25).commit();
     }
 
-    /** The Seats row on the main screen with both seats on Auto: the longest summary. */
-    @Test
-    public void nagsSeatsAuto() throws Exception {
-        autoSeats();
-        List<TextView> shown = check("nags-seats-auto", MainActivity.TAB_NAGS);
-        if (!shows(shown, "heat below 15°C")) fail("the Seats row doesn't show the Auto temperatures");
+    private static void twoApps() {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(AutoOpen.KEY_FIRST, "com.spotify.music/com.spotify.music.MainActivity")
+                .putString(AutoOpen.KEY_SECOND, "com.mapfactor.navigator/com.mapfactor.navigator.Navigator")
+                .putString(AutoOpen.KEY_LAST, "both opened side by side").commit();
     }
 
-    /** The Seats box: six choices per seat, the Auto temperatures, the seat memory. */
+    /** Both seats on Auto and two apps picked: the fullest the page gets. */
     @Test
-    public void seatsSheetAuto() throws Exception {
+    public void startupFull() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        List<TextView> shown = check("startup-full", MainActivity.TAB_START);
+        if (!shows(shown, "Heat below 15°C, fan above 25°C")) fail("startup-full: the Auto temperatures aren't shown");
+        if (!shows(shown, "It's 21°C outside, in between, so Auto seats stay off.")) fail("startup-full: no line saying what Auto does now");
+        if (!shows(shown, "Try it now")) fail("startup-full: no Try it now");
+    }
+
+    /** Nothing set: seats Off, no app picked. */
+    @Test
+    public void startupEmpty() throws Exception {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SEAT_DRIVER, 0).putInt(NagService.KEY_SEAT_PASS, 0)
+                .remove(AutoOpen.KEY_FIRST).remove(AutoOpen.KEY_SECOND).remove(AutoOpen.KEY_LAST).commit();
+        List<TextView> shown = check("startup-empty", MainActivity.TAB_START);
+        if (!shows(shown, "Pick an app")) fail("startup-empty: no way to pick an app");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void startupUpright() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        check("startup-upright", MainActivity.TAB_START);
+    }
+
+    /** The Auto seats box: the temperatures and how strong. */
+    @Test
+    public void autoSheet() throws Exception {
         autoSeats();
         NagService.outsideTemp = 21f;
+        List<TextView> shown = sheet("auto-sheet", MainActivity.TAB_START, "autoDialog");
+        if (!shows(shown, "It's 21°C outside, in between, so Auto seats stay off.")) fail("auto-sheet: no line saying what Auto does now");
+    }
+
+    @Test
+    public void seatMemorySheet() throws Exception {
+        sheet("seat-memory-sheet", MainActivity.TAB_START, "memoryDialog");
+    }
+
+    // ---- Health: the other states
+
+    /** A battery under BYD's warranty level: the widest verdict, the knob near the left. */
+    @Test
+    public void healthBelowWarranty() throws Exception {
+        long low = at(4, 20, 5), end = at(3, 7, 37);
+        batteryTest(Trips.TestRun.DONE + "\t" + low + "\t" + low + "\t" + end + "\t8\t100\t4.5\t148200.0\t56.0\t56.2\t\t148200.0");
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(BatteryScreen.KEY_PACK, 1).commit();
+        NagService.live = car(false, 0f, 0, 0f, 76, 240, 148260.3f, 27800f);
+        List<TextView> shown = check("health-below-warranty", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Below BYD's warranty level")) fail("health-below-warranty: no verdict");
+    }
+
+    /** Low enough to start: the Start button is live. */
+    @Test
+    public void healthReadyToTest() throws Exception {
+        batteryTest(null);
+        NagService.live = car(false, 0f, 0, 0f, 8, 31, 5642.3f, 1012f);
+        NagService.live.bat = 6.8f;
+        List<TextView> shown = check("health-ready", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "low enough")) fail("health-ready: doesn't say the battery is low enough");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void healthUpright() throws Exception {
+        testedScene();
+        check("health-upright", MainActivity.TAB_HEALTH);
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void healthUprightNoTest() throws Exception {
+        batteryTest(null);
+        NagService.live = car(false, 0f, 0, 0f, 76, 412, 5642.3f, 1012f);
+        check("health-upright-no-test", MainActivity.TAB_HEALTH);
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void chargingUpright() throws Exception {
+        store(history());
+        testedScene();
+        check("charging-upright", MainActivity.TAB_BATTERY);
+    }
+
+    /** Opens one of the app's boxes over a page, draws it and checks its words fit. */
+    private List<TextView> sheet(String name, int tab, String method) throws Exception {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
-                .putInt(MainActivity.KEY_TAB, MainActivity.TAB_NAGS).commit();
+                .putInt(MainActivity.KEY_TAB, tab).commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-        java.lang.reflect.Method m = MainActivity.class.getDeclaredMethod("seatDialog");
+        java.lang.reflect.Method m = MainActivity.class.getDeclaredMethod(method);
         m.setAccessible(true);
         m.invoke(a);
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
@@ -377,12 +536,12 @@ public class ScreensTest {
         out.mkdirs();
         Bitmap b = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
         decor.draw(new Canvas(b));
-        try (FileOutputStream o = new FileOutputStream(new File(out, "seats-sheet-auto.png"))) {
+        try (FileOutputStream o = new FileOutputStream(new File(out, name + ".png"))) {
             b.compress(Bitmap.CompressFormat.PNG, 100, o);
         }
         List<TextView> shown = new ArrayList<>();
         collect(decor, shown);
-        try (PrintWriter w = new PrintWriter(new File(out, "seats-sheet-auto.txt"), "UTF-8")) {
+        try (PrintWriter w = new PrintWriter(new File(out, name + ".txt"), "UTF-8")) {
             w.println(decor.getWidth() + " x " + decor.getHeight());
             for (TextView t : shown) {
                 int[] at = new int[2];
@@ -391,9 +550,9 @@ public class ScreensTest {
                         + Math.round(t.getTextSize()) + "px  " + t.getText());
             }
         }
-        textFits("seats-sheet-auto", shown);
-        if (!shows(shown, "It's 21°C outside, in between, so Auto seats stay off.")) problems.add("seats-sheet-auto: no line saying what Auto does now");
+        textFits(name, shown);
         if (!problems.isEmpty()) fail(String.join("\n", problems));
+        return shown;
     }
 
     // ---- Drawing and checking

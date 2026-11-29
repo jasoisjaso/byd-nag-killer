@@ -527,6 +527,15 @@ final class Trips {
 
     /** BYD Australia battery warranty: 8 years / 160,000 km, at least this much capacity. */
     static final float WARRANTY_PCT = 70f;
+    /** At or over this a tested battery is simply called healthy. Our own line, not BYD's. */
+    static final float HEALTHY_PCT = 90f;
+
+    /** The plain line under the health figure. BYD's warranty level is the only hard line there
+     *  is, so until other owners' results give a baseline that is all it is judged against. */
+    static String verdict(float pct) {
+        return pct >= HEALTHY_PCT ? "Healthy" : pct >= WARRANTY_PCT ? "Above BYD's warranty level"
+                : "Below BYD's warranty level. Worth raising with BYD.";
+    }
 
     /** Percent of new for a full-battery kWh, rounded and never above 100: a new pack often
      *  tests a touch over its label, and "101% of new" reads like a mistake. */

@@ -13,7 +13,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
- * The app's own pop-up: a dark rounded panel with the same type and pill buttons as the rest
+ * The app's own pop-up: a dark rounded panel with the same type and buttons as the rest
  * of the app, instead of the system's grey box with teal capitals. Title, a body that scrolls
  * if it has to, and one row of buttons that stays above the keyboard.
  */
@@ -30,7 +30,7 @@ final class Sheet {
 
         panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(MainActivity.round(0xFF232427, a.dp(28)));
+        panel.setBackground(MainActivity.round(0xFF232427, a.dp(18)));
         panel.setPadding(a.dp(36), a.dp(30), a.dp(36), a.dp(24));
         panel.setFocusableInTouchMode(true);   // so a number field doesn't grab focus on open
 
@@ -110,13 +110,13 @@ final class Sheet {
         return body;
     }
 
-    /** A pill button. primary = the orange one (one per sheet). Closes the sheet, then runs. */
+    /** A button. primary = the white one (one per sheet). Closes the sheet, then runs. */
     Sheet button(String label, boolean primary, final Runnable r) {
-        TextView b = a.text(label, 20, primary ? 0xFF16110D : MainActivity.TEXT, true);
+        TextView b = a.text(label, 20, primary ? MainActivity.BG : MainActivity.TEXT, true);
         b.setGravity(Gravity.CENTER);
         b.setPadding(a.dp(30), 0, a.dp(30), 0);
         b.setMinWidth(a.dp(150));
-        b.setBackground(MainActivity.round(primary ? MainActivity.ACCENT : MainActivity.RAISED, a.dp(34)));
+        b.setBackground(MainActivity.round(primary ? MainActivity.TEXT : MainActivity.RAISED, a.dp(10)));
         b.setClickable(true);
         b.setOnClickListener(v -> {
             d.dismiss();

@@ -10,7 +10,7 @@ import android.view.View;
 
 import java.util.List;
 
-/** The Battery tab's three drawings. Plain Canvas, nothing to load, nothing running unless the
+/** The Charging and Health pages' drawings. Plain Canvas, nothing to load, nothing running unless the
  *  car is charging and the tab is on screen. */
 final class BatteryViews {
     private BatteryViews() {
@@ -25,7 +25,13 @@ final class BatteryViews {
      *  a second, only while it is on screen). */
     static final class Bar extends View {
         private float from, to;
-        private boolean charging, low;
+        private boolean charging, low, quiet;
+
+        /** A charge in the history list: what was there in grey, what the charge added in white.
+         *  (Orange is for energy going in right now.) */
+        void setQuiet() {
+            quiet = true;
+        }
 
         /** Low battery: the fill is amber instead of white. */
         void setLow(boolean low) {
@@ -96,11 +102,11 @@ final class BatteryViews {
             clip.addRoundRect(r, ir, ir, android.graphics.Path.Direction.CW);
             c.clipPath(clip);
             if (a > 0) {
-                p.setColor(MainActivity.TEXT);
+                p.setColor(quiet ? 0xFF6B7078 : MainActivity.TEXT);
                 c.drawRect(pad, pad, pad + iw * Math.min(a, to), pad + ih, p);
             }
             if (to > a) {
-                p.setColor(from < 0 ? (low ? MainActivity.WARN : MainActivity.TEXT) : MainActivity.ACCENT);
+                p.setColor(from < 0 ? (low ? MainActivity.WARN : MainActivity.TEXT) : quiet ? MainActivity.TEXT : MainActivity.ACCENT);
                 float x0 = pad + iw * a, x1 = pad + iw * to;
                 c.drawRect(x0, pad, x1, pad + ih, p);
                 if (charging) {
@@ -123,85 +129,78 @@ final class BatteryViews {
         }
     }
 
-    /** Three quarters of a circle: how much of the new battery is left, with a notch at the
-     *  warranty line. Empty (just the track) until there is a figure. */
-    static final class Ring extends View {
+    /** Battery health on a line from 60 to 100%: the warranty level marked, the part under it
+     *  tinted, and a white knob where this battery is. Says whether the figure is good without
+     *  a sentence. */
+    static final class Scale extends View {
+        private static final float LO = 60f, HI = 100f;
         private float pct = Float.NaN;
-        private boolean early;
+        private int shown;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
         private final float d, sd;
-        private static final float START = 135, SWEEP = 270;
 
-        Ring(Context c) {
+        Scale(Context c) {
             super(c);
             d = c.getResources().getDisplayMetrics().density;
             sd = c.getResources().getDisplayMetrics().scaledDensity;
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            t.setTextAlign(Paint.Align.CENTER);
         }
 
-        private float sweep = 1f;
-        private android.animation.ValueAnimator anim;
-
-        /** The arc runs round to its figure and the number counts up with it. */
-        void replay() {
-            if (anim != null) anim.cancel();
-            if (Float.isNaN(pct)) return;
-            anim = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            anim.setDuration(900);
-            anim.setInterpolator(new android.view.animation.DecelerateInterpolator(2.2f));
-            anim.addUpdateListener(v -> {
-                sweep = (Float) v.getAnimatedValue();
-                invalidate();
-            });
-            anim.start();
-        }
-
-        void set(float pct, boolean early) {
-            boolean first = Float.isNaN(this.pct) && !Float.isNaN(pct);
+        /** pct = where the knob goes; shown = the whole number written over it. */
+        void set(float pct, int shown) {
+            if (pct == this.pct && shown == this.shown) return;
             this.pct = pct;
-            this.early = early;
-            if (first) replay();
-            setContentDescription(Float.isNaN(pct) ? "Battery health: not measured yet"
-                    : "Battery health: about " + Math.round(Math.min(100, pct)) + " percent of new");
+            this.shown = shown;
+            setContentDescription("Battery health " + shown + " percent. BYD's warranty level is "
+                    + (int) Trips.WARRANTY_PCT + " percent.");
             invalidate();
+        }
+
+        private float x(float v, float inset, float w) {
+            return inset + (w - 2 * inset) * (Math.max(LO, Math.min(HI, v)) - LO) / (HI - LO);
         }
 
         @Override
         protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), stroke = 8 * d;   // a thin line: the number is the thing
-            float size = Math.min(w, h) - stroke;
-            float cx = w / 2f, cy = h / 2f + size * 0.07f;   // the open bottom makes it look high
-            r.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f);
-            p.setStrokeWidth(stroke);
-            p.setColor(0xFF3D3F45);   // a touch brighter than a card: it has to read on bare background
-            c.drawArc(r, START, SWEEP, false, p);
-            boolean has = !Float.isNaN(pct);
-            float shown = has ? Math.max(0, Math.min(100, pct)) * sweep : 0;
-            if (has) {
-                p.setColor(MainActivity.TEXT);
-                c.drawArc(r, START, SWEEP * shown / 100f, false, p);
-            }
-            if (has) {   // with no figure yet the mark would mean nothing
-                // warranty notch: a short orange tick across the ring at 70%
-                double ang = Math.toRadians(START + SWEEP * Trips.WARRANTY_PCT / 100f);
-                float r0 = size / 2f - 10 * d, r1 = size / 2f + 10 * d;
-                p.setStrokeWidth(3 * d);
-                p.setColor(MainActivity.ACCENT);
-                c.drawLine(cx + (float) Math.cos(ang) * r0, cy + (float) Math.sin(ang) * r0,
-                        cx + (float) Math.cos(ang) * r1, cy + (float) Math.sin(ang) * r1, p);
-            }
-            t.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-            t.setColor(MainActivity.TEXT);
-            t.setTextSize(size * 0.34f);
-            c.drawText(has ? Math.round(shown) + "%" : "–", cx, cy + t.getTextSize() * 0.2f, t);
+            if (Float.isNaN(pct)) return;
+            float w = getWidth(), knob = 12 * d, inset = knob, th = 9 * d;
+            float y = 46 * d;   // room above for "Yours", below for the scale's labels
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(MainActivity.RAISED);
+            r.set(inset, y - th / 2f, w - inset, y + th / 2f);
+            c.drawRoundRect(r, th / 2f, th / 2f, p);
+            // under the warranty level
+            float wx = x(Trips.WARRANTY_PCT, inset, w);
+            c.save();
+            c.clipRect(0, 0, wx, getHeight());
+            p.setColor(MainActivity.ACCENT_DEEP);
+            c.drawRoundRect(r, th / 2f, th / 2f, p);
+            c.restore();
+            p.setColor(MainActivity.SUB);
+            c.drawRect(wx - d, y - 13 * d, wx + d, y + 13 * d, p);
+
             t.setTypeface(Typeface.DEFAULT);
             t.setColor(MainActivity.SUB);
-            t.setTextSize(Math.min(22 * sd, size * 0.085f));
-            c.drawText(has ? (early ? "of new, early" : "of new") : "no test yet", cx, cy + size * 0.24f, t);
+            t.setTextSize(14 * sd);
+            float base = y + 13 * d + 20 * sd;
+            t.setTextAlign(Paint.Align.LEFT);
+            c.drawText((int) LO + "%", inset, base, t);
+            t.setTextAlign(Paint.Align.RIGHT);
+            c.drawText((int) HI + "%", w - inset, base, t);
+            t.setTextAlign(Paint.Align.CENTER);
+            c.drawText("Warranty " + (int) Trips.WARRANTY_PCT + "%", wx, base, t);
+
+            float kx = x(pct, inset, w);
+            p.setColor(MainActivity.TEXT);
+            c.drawCircle(kx, y, knob, p);
+            t.setTypeface(medium());
+            t.setColor(MainActivity.TEXT);
+            t.setTextSize(16 * sd);
+            String you = "Yours " + shown + "%";
+            float half = t.measureText(you) / 2f;
+            t.setTextAlign(Paint.Align.CENTER);
+            c.drawText(you, Math.max(half, Math.min(w - half, kx)), y - knob - 9 * d, t);
         }
     }
 
