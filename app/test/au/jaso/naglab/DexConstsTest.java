@@ -40,6 +40,14 @@ public final class DexConstsTest {
         eq(st.get("TRANSACTION_getSeatHeatingNotL1PState"), 459);
         eq(st.get("TRANSACTION_setSeatHeatingStateDriver"), 350);
         eq(st.get("TRANSACTION_setSeatHeatingStatePassenger"), 351);
+        eq(st.get("TRANSACTION_getSeatHeatingStateRearLeft"), 457);
+        eq(st.get("TRANSACTION_getSeatHeatingStateRearRight"), 458);
+        eq(st.get("TRANSACTION_getSeatHeatingStateLeftRear"), 348);
+        eq(st.get("TRANSACTION_getSeatHeatingStateRightRear"), 349);
+        eq(st.get("TRANSACTION_setSeatHeatingStateLeftRear"), 352);
+        eq(st.get("TRANSACTION_setSeatHeatingStateRightRear"), 353);
+        eq(st.get("TRANSACTION_getSteeringWheelHeatingState"), 381);
+        eq(st.get("TRANSACTION_setSteeringWheelHeatingState"), 382);
         eq(st.get("TRANSACTION_resetSeatParamsDriver"), 173);
         eq(st.get("TRANSACTION_saveSeatParamsAllDriver"), 254);
         Map<String, Integer> bo = DexConsts.read(new File(a[0]),

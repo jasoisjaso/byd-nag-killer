@@ -97,6 +97,10 @@ final class AdasClient {
             {"setSeatVentilatingStateDriver", "358"}, {"setSeatVentilatingStatePassenger", "359"},
             {"getSeatHeatingStateDriver", "346"}, {"getSeatHeatingNotL1PState", "459"},
             {"setSeatHeatingStateDriver", "350"}, {"setSeatHeatingStatePassenger", "351"},
+            {"getSeatHeatingStateRearLeft", "457"}, {"getSeatHeatingStateRearRight", "458"},
+            {"getSeatHeatingStateLeftRear", "348"}, {"getSeatHeatingStateRightRear", "349"},
+            {"setSeatHeatingStateLeftRear", "352"}, {"setSeatHeatingStateRightRear", "353"},
+            {"getSteeringWheelHeatingState", "381"}, {"setSteeringWheelHeatingState", "382"},
             {"resetSeatParamsDriver", "173"}, {"saveSeatParamsAllDriver", "254"},
             {"getTempratureOut", "18"}, {"getTempratureMain", "15"},
             {"getPowerLevel", "304"},
@@ -343,6 +347,35 @@ final class AdasClient {
     /** What a seat is doing now, as a Seats choice (-1 unknown). */
     int seatNow(boolean driver) {
         return Seats.now(seatFan(driver), seatHeat(driver));
+    }
+
+    /** Rear seat heat level 0 off, 1 low, 2 high, or -1 unknown. 348/349 proven on the AU Sealion 7
+     *  (2026-11-29); falls back to 457/458 if 348/349 doesn't answer on another trim. */
+    int rearSeatHeat(boolean left) {
+        int v = Seats.level(settingCall(left ? "getSeatHeatingStateLeftRear" : "getSeatHeatingStateRightRear", null));
+        if (v >= 0) return v;
+        return Seats.level(settingCall(left ? "getSeatHeatingStateRearLeft" : "getSeatHeatingStateRearRight", null));
+    }
+
+    /** Write a rear seat heat level (0 off, 1 low, 2 high). */
+    int setRearSeatHeat(boolean left, int level) {
+        return settingCall(left ? "setSeatHeatingStateLeftRear" : "setSeatHeatingStateRightRear",
+                Seats.write(level));
+    }
+
+    /** Raw setting getter reply for the car report. */
+    int readSetting(String method) {
+        return settingCall(method, null);
+    }
+
+    /** Heated steering wheel state (WHEEL_OFF / WHEEL_ON, or -1 unknown). */
+    int steeringWheelHeat() {
+        return Seats.wheelState(settingCall("getSteeringWheelHeatingState", null));
+    }
+
+    /** Switch heated steering wheel on or off. */
+    int setSteeringWheelHeat(boolean on) {
+        return settingCall("setSteeringWheelHeatingState", Seats.wheelWrite(on));
     }
 
     /** Move the driver's seat to one of the car's saved positions (1 or 2). The caller checks

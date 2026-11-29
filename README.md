@@ -38,9 +38,11 @@ confirmed it on theirs. Other models haven't been tried.
 
 No more pressing the seat buttons every drive. For the driver and the passenger seat pick Off,
 Fan low, Fan high, Heat low, Heat high or Auto, and the app switches it on a few seconds after each
-start. Auto checks the outside temperature (the one the car shows): below your set heat temperature it switches seat heat on,
-above your set fan temperature it switches the seat fan on, and in between it leaves the seat off.
-After that it leaves the seat alone, so if you turn it off mid-drive it stays off until
+start. Rear left and rear right seats support Off, Heat low, Heat high or Auto, and the heated
+steering wheel supports Off, On or Auto (on trims fitted with them). Auto checks the outside
+temperature (the one the car shows): below your set heat temperature it switches heat on,
+above your set fan temperature it switches the front seat fans on, and in between it leaves them off.
+After that it leaves them alone, so if you turn one off mid-drive it stays off until
 the next start. Heat is new in 0.9.2.
 
 The same box has Position 1 and Position 2 buttons that move the driver's seat to the positions
@@ -325,7 +327,6 @@ Next:
 Maybe. BYD's software has a switch for these, but I haven't tried them on a car yet, and some
 may not be fitted to the Sealion 7:
 
-* Heated steering wheel on at every start, like the seats (my car doesn't have one).
 * Regen level remembered between drives.
 * Pet, camp and rest mode from the app.
 * Cruise control voice prompts off.
@@ -382,6 +383,9 @@ Seat fans: same `CarAdapterService`, transact 2 with `"setting"` to get
 | Passenger seat fan | 462: same | 359: same |
 | Driver seat heat | 346: 1 off, 2 low, 3 high | 350: 1 high, 2 low, 3 off |
 | Passenger seat heat | 459: same | 351: same |
+| Rear left seat heat | 348: 1 off, 2 low, 3 high | 352: 1 high, 2 low, 3 off |
+| Rear right seat heat | 349: same | 353: same |
+| Heated steering wheel | 381: 1 off, 2 on | 382: 1 off, 2 on |
 | Driver seat to a saved position | | 173 `resetSeatParamsDriver`: 1 or 2 |
 | Save the driver seat's position | | 254 `saveSeatParamsAllDriver`: 1 or 2 |
 
