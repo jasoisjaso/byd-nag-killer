@@ -68,6 +68,8 @@ public class ScreensTest {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
                 .putInt(BatteryScreen.KEY_PRICE, 31).putInt(BatteryScreen.KEY_PRICE_DC, 65)
                 .putInt(BatteryScreen.KEY_PETROL, 250).putInt(BatteryScreen.KEY_L100, 120)
+                .remove(Share.KEY_ON).remove(Share.KEY_SENT).remove(Share.KEY_REPLY).remove(Share.KEY_DUE)
+                .remove(Share.KEY_DUE_FOR).remove(Share.KEY_FORGET).remove(BatteryScreen.KEY_PACK)
                 // the helper counts as running: the screen must not go looking for the car's adb
                 .putLong(HelperPing.KEY_PING, Math.max(1, SystemClock.elapsedRealtime()))
                 .putLong(HelperPing.KEY_BOOT, HelperPing.bootId())
@@ -476,6 +478,73 @@ public class ScreensTest {
 
     // ---- Health: the other states
 
+    // ---- Sharing the test result
+
+    /** Shared, and enough owners have: the baseline line shows under the scale. */
+    @Test
+    public void healthShared() throws Exception {
+        testedScene();
+        long end = at(3, 7, 37);
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(Share.KEY_SENT, end + ":81.4")
+                .putString(Share.KEY_REPLY, "{\"ok\":true,\"shared\":64,\"min_results\":20,\"band\":{\"pack_kwh\":82.56,"
+                        + "\"from_km\":0,\"to_km\":20000,\"results\":31,\"enough\":true,\"low\":96.1,\"mid\":98,\"high\":99.6}}")
+                .commit();
+        List<TextView> shown = check("health-shared", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Most Sealion 7s between 0 and 20,000 km: 96 to 100% (31 cars)") || !shows(shown, "Stop sharing")) {
+            fail("health-shared: the baseline line or Stop sharing is missing");
+        }
+    }
+
+    /** Before it goes: the line that says it is shared, and both ways out. */
+    @Test
+    public void healthAboutToShare() throws Exception {
+        testedScene();
+        List<TextView> shown = check("health-about-to-share", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Shared without your name or VIN") || !shows(shown, "Don't share") || !shows(shown, "See what's shared")) {
+            fail("health-about-to-share: the notice or one of its links is missing");
+        }
+        if (app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(Share.KEY_SENT, null) != null) {
+            fail("health-about-to-share: it went before the minute was up");
+        }
+    }
+
+    @Test
+    public void healthSharingOff() throws Exception {
+        testedScene();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(Share.KEY_ON, false).commit();
+        List<TextView> shown = check("health-sharing-off", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "This result isn't shared.") || !shows(shown, "Share it")) fail("health-sharing-off: doesn't say so");
+    }
+
+    /** The box listing every item that goes. */
+    @Test
+    public void shareSheet() throws Exception {
+        testedScene();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(MainActivity.KEY_TAB, MainActivity.TAB_HEALTH).commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> page = new ArrayList<>();
+        collect(a.getWindow().getDecorView(), page);
+        for (TextView t : page) if ("See what's shared".contentEquals(t.getText())) t.performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> shown = drawDialog("share-sheet");
+        if (!shows(shown, "about 6,000 km") || !shows(shown, "Never your VIN") || !shows(shown, "Don't share")) {
+            fail("share-sheet: the odometer as sent, the never line or Don't share is missing");
+        }
+        if (shows(shown, "5,560")) fail("share-sheet: shows the exact odometer, which isn't what is sent");
+    }
+
+    /** About, with the sharing switch in it. */
+    @Test
+    public void aboutSheet() throws Exception {
+        List<TextView> shown = sheet("about-sheet", MainActivity.TAB_NAGS, "about");
+        if (!shows(shown, "Share battery test results") || !shows(shown, "Check for update")) {
+            fail("about-sheet: the sharing switch or the buttons aren't on the screen without scrolling");
+        }
+    }
+
     /** A battery under BYD's warranty level: the widest verdict, the knob near the left. */
     @Test
     public void healthBelowWarranty() throws Exception {
@@ -530,6 +599,11 @@ public class ScreensTest {
         m.setAccessible(true);
         m.invoke(a);
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        return drawDialog(name);
+    }
+
+    /** Draws the box that is up now and checks its words fit. */
+    private List<TextView> drawDialog(String name) throws Exception {
         android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog();
         View decor = d.getWindow().getDecorView();
         File out = new File(System.getProperty("screens.out", "build/screens"));

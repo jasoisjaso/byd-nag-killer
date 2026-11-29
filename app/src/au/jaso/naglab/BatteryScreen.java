@@ -307,6 +307,11 @@ final class BatteryScreen {
     // battery test has been run: the steps to get one, with where the battery is up to.
 
     private TextView hPct, hVerdict, hTested, figNow, figNew, chgLink, testBtn, packLine;
+    /** Sharing: the baseline line, the "this is shared" line and its two links. */
+    private TextView othersLine, shareLine, shareMore, shareStop;
+    private View shareBox;
+    /** The finished test as it would be shared. Rebuilt with the page, not every second. */
+    private Share.Result shareResult;
     private View hDot;
     private BatteryViews.Scale scale;
     private View tested, untested;
@@ -385,6 +390,11 @@ final class BatteryScreen {
         col.setPadding(0, a.dp(a.portrait ? 4 : 34), 0, 0);
         scale = new BatteryViews.Scale(a);
         col.addView(scale, new LinearLayout.LayoutParams(-1, a.dp(104)));
+        // How other cars with this battery at this distance sit, once enough owners have shared.
+        othersLine = a.text("", 16, MainActivity.TEXT, false);
+        othersLine.setPadding(a.dp(12), a.dp(4), 0, 0);
+        othersLine.setVisibility(View.GONE);
+        col.addView(othersLine);
 
         LinearLayout figs = new LinearLayout(a);
         figNow = thin("", 34, MainActivity.TEXT);
@@ -407,6 +417,25 @@ final class BatteryScreen {
         col.addView(packLine);
         if (!a.portrait) col.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
 
+        // Sharing: said in plain sight, with the way out next to it.
+        LinearLayout sb = new LinearLayout(a);
+        sb.setOrientation(LinearLayout.VERTICAL);
+        shareLine = a.text("", 16, MainActivity.SUB, false);
+        shareLine.setLineSpacing(a.dp(2), 1f);
+        sb.addView(shareLine);
+        LinearLayout links = new LinearLayout(a);
+        shareMore = link("", this::shareDialog);
+        links.addView(shareMore);
+        shareStop = link("", () -> setSharing(!ShareClient.on(a)));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+        sp.leftMargin = a.dp(28);
+        links.addView(shareStop, sp);
+        sb.addView(links);
+        LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(-1, -2);
+        sbp.topMargin = a.dp(10);
+        col.addView(sb, sbp);
+        shareBox = sb;
+
         // The outside check: what the charger said it gave, if the owner typed it in.
         chgLink = a.text("", 16, MainActivity.SUB, false);
         chgLink.setGravity(Gravity.CENTER_VERTICAL);
@@ -414,7 +443,6 @@ final class BatteryScreen {
         chgLink.setClickable(true);
         chgLink.setOnClickListener(x -> testDialog());
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
-        cp.topMargin = a.dp(12);
         col.addView(chgLink, cp);
         TextView life = lifeLine(0);
         life.setPadding(0, 0, 0, a.dp(20));
@@ -515,6 +543,7 @@ final class BatteryScreen {
                     + "% reached the battery  \u203A");
             packLine.setText(packText + "  \u203A");
             packLine.setVisibility(packWarn ? View.VISIBLE : View.GONE);
+            showSharing(run);
             return;
         }
         String low = Trips.TEST_FROM_PCT + "%";
@@ -538,6 +567,80 @@ final class BatteryScreen {
         uBtn.setTextColor(running || ready ? (ready && !running ? MainActivity.BG : MainActivity.TEXT) : MainActivity.SUB);
         uBtn.setBackground(MainActivity.round(ready && !running ? MainActivity.TEXT : MainActivity.RAISED, a.dp(8)));
         uHint.setText(running || ready ? "" : "Ready at " + low + " or less");
+    }
+
+    private TextView link(String s, final Runnable r) {
+        TextView t = a.text(s, 16, MainActivity.TEXT, true);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setMinHeight(a.dp(48));
+        t.setSingleLine(true);
+        t.setClickable(true);
+        t.setOnClickListener(v -> r.run());
+        return t;
+    }
+
+    /** The baseline (when there is one) and where sharing stands for this test. */
+    private void showSharing(Trips.TestRun run) {
+        Share.Result r = shareResult;
+        shareBox.setVisibility(r == null ? View.GONE : View.VISIBLE);
+        if (r == null) {
+            othersLine.setVisibility(View.GONE);
+            return;
+        }
+        boolean on = ShareClient.on(a), sent = ShareClient.sent(a, r);
+        Share.Baseline b = sent ? ShareClient.lastReply(a) : null;
+        if (b == null || !b.enough) {   // not shared, or too few yet: what this version shipped with
+            Share.Baseline shipped = Share.bundled(Share.BUNDLED, Trips.PACK_KWH, r.odo);
+            if (shipped != null) b = shipped;
+        }
+        String others = Share.line(b);
+        othersLine.setText(others == null ? "" : others);
+        othersLine.setTextColor(b != null && b.enough ? MainActivity.TEXT : MainActivity.SUB);
+        othersLine.setVisibility(others == null ? View.GONE : View.VISIBLE);
+        if (!on) {
+            shareLine.setText("This result isn't shared.");
+            shareMore.setText("What would be shared");
+            shareStop.setText("Share it");
+        } else if (sent) {
+            shareLine.setText("Shared without your name or VIN.");
+            shareMore.setText("What's shared");
+            shareStop.setText("Stop sharing");
+        } else {
+            // On screen now: the minute to say no starts (once per test).
+            ShareClient.noticeShown(a, r, Trips.PACK_KWH);
+            int left = ShareClient.secondsLeft(a, r);
+            shareLine.setText("Shared without your name or VIN, to build a battery baseline for all owners."
+                    + (left > 0 ? " Goes in " + left + " s." : left == 0 ? " Going when the car is online." : ""));
+            shareMore.setText("See what's shared");
+            shareStop.setText("Don't share");
+            ShareClient.tick(a);
+        }
+    }
+
+    private void setSharing(boolean on) {
+        ShareClient.setOn(a, on);
+        shownVersion = -1;
+        render();
+    }
+
+    /** Every item that goes, in words, and what never does. */
+    private void shareDialog() {
+        Share.Result r = shareResult;
+        if (r == null) return;
+        Sheet sh = new Sheet(a, ShareClient.on(a) ? "What's shared" : "What would be shared");
+        sh.note("One battery test result, so owners can see how their battery compares. Never your VIN, "
+                + "where the car is, your trips or your name.");
+        for (String[] row : Share.shown(r, cal)) {
+            LinearLayout line = new LinearLayout(a);
+            line.addView(a.text(row[0], 17, MainActivity.SUB, false), new LinearLayout.LayoutParams(a.dp(210), -2));
+            line.addView(a.text(row[1], 17, MainActivity.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = a.dp(7);
+            sh.body().addView(line, lp);
+        }
+        final boolean on = ShareClient.on(a);
+        sh.button(on ? (ShareClient.sent(a, r) ? "Stop sharing" : "Don't share") : "Share it", false, () -> setSharing(!on))
+                .button("Close", true, null).show();
     }
 
     /** The one green in the app: the dot beside a "Healthy" verdict. */
@@ -628,6 +731,7 @@ final class BatteryScreen {
 
         // Health = the battery test. One result, from one full charge; nothing read day to day.
         applyPack();
+        shareResult = ShareClient.build(a);
 
         // This month, the price, and kWh per month
         float[] m = Trips.months(charges, now, cal, 6);

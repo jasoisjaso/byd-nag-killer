@@ -1160,21 +1160,42 @@ public class MainActivity extends Activity {
         row.addView(plus, new LinearLayout.LayoutParams(dp(52), dp(48)));
     }
 
-    /** Version, what it is, where it lives. Tap the name. */
+    /** Version, what it is, where it lives, and the sharing switch. Tap the name. */
     private void about() {
         String v = version();
-        new Sheet(this, "Nag Killer " + v)
+        Sheet sh = new Sheet(this, "Nag Killer " + v)
                 .text("Keeps the nags you pick switched off at every start of the BYD Sealion 7.")
                 .text("Tested on a 2025 Australian Sealion 7. European owners have confirmed it on theirs. "
                         + "Other models haven't been tried.")
                 .note("Driver monitoring, child detection, emergency braking, cross traffic brake and emergency "
-                        + "lane keeping are safety features. You're still the driver.")
-                .note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
+                        + "lane keeping are safety features. You're still the driver.");
+        // The one thing the app sends anywhere, and its switch.
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(56));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.addView(text("Share battery test results", 19, TEXT, true));
+        words.addView(text("Without your name or VIN, so owners can compare batteries. See Health.", 15, SUB, false));
+        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
+        final Toggle share = new Toggle(this);
+        share.setLabel("Share battery test results");
+        share.setOn(ShareClient.on(this), false);
+        share.setOnChange(on -> {
+            ShareClient.setOn(this, on);
+            NagService.testVersion++;   // the Health page redraws
+        });
+        row.addView(share, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
+        row.setOnClickListener(x -> share.flip());
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+        rp.topMargin = dp(10);
+        sh.body().addView(row, rp);
+        sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
                 .button("Car report", false, this::runReport).button("Check for update", false, this::checkUpdate)
                 .button("Close", true, null).show();
     }
 
-    /** Only on a tap: the one time the app goes online. */
+    /** Only on a tap. (The other time the app goes online: a shared battery test, ShareClient.) */
     private void checkUpdate() {
         android.widget.Toast.makeText(this, "Checking for an update...", android.widget.Toast.LENGTH_SHORT).show();
         final String have = version();

@@ -178,6 +178,7 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** On the handler thread. */
     private void tripTick() {
+        ShareClient.tick(this);   // a finished battery test waiting to be shared (does nothing otherwise)
         if (!tripsOn(this) || !adas.isReady()) return;
         if (!trackerLoaded) {
             trackerLoaded = true;
