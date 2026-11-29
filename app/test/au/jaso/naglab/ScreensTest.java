@@ -68,6 +68,8 @@ public class ScreensTest {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
                 .putInt(BatteryScreen.KEY_PRICE, 31).putInt(BatteryScreen.KEY_PRICE_DC, 65)
                 .putInt(BatteryScreen.KEY_PETROL, 250).putInt(BatteryScreen.KEY_L100, 120)
+                .remove(NagService.KEY_HAS_REAR).remove(NagService.KEY_HAS_WHEEL).remove(NagService.KEY_SEAT_REAR_LEFT)
+                .remove(NagService.KEY_SEAT_REAR_RIGHT).remove(NagService.KEY_WHEEL_HEAT)
                 .remove(Share.KEY_ON).remove(Share.KEY_SENT).remove(Share.KEY_REPLY).remove(Share.KEY_DUE)
                 .remove(Share.KEY_DUE_FOR).remove(Share.KEY_FORGET).remove(BatteryScreen.KEY_PACK)
                 // the helper counts as running: the screen must not go looking for the car's adb
@@ -441,6 +443,50 @@ public class ScreensTest {
         if (!shows(shown, "Heat below 15°C, fan above 25°C")) fail("startup-full: the Auto temperatures aren't shown");
         if (!shows(shown, "It's 21°C outside, in between, so Auto seats stay off.")) fail("startup-full: no line saying what Auto does now");
         if (!shows(shown, "Try it now")) fail("startup-full: no Try it now");
+        // the owner's car has no rear seat heat or heated wheel: nothing about them on the page
+        if (shows(shown, "Rear seats and steering wheel") || shows(shown, "Rear seat heat") || shows(shown, "Steering wheel heat")) {
+            fail("startup-full: shows rear seat or wheel heat on a car that hasn't got them");
+        }
+    }
+
+    /** A car with rear seat heat and a heated steering wheel: one more row, and its box. */
+    @Test
+    public void startupWithRearAndWheel() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        rearAndWheel();
+        List<TextView> shown = check("startup-rear-wheel", MainActivity.TAB_START);
+        if (!shows(shown, "Rear seats and steering wheel") || !shows(shown, "Left heat low · Wheel auto")) {
+            fail("startup-rear-wheel: the row or what's picked is missing");
+        }
+    }
+
+    @Test
+    public void extrasSheet() throws Exception {
+        rearAndWheel();
+        List<TextView> shown = sheet("rear-wheel-sheet", MainActivity.TAB_START, "extrasDialog");
+        if (!shows(shown, "Rear left") || !shows(shown, "Rear right") || !shows(shown, "Wheel") || !shows(shown, "Heat high")
+                || !shows(shown, "Auto switches the heat on") || !shows(shown, "Done")) {
+            fail("rear-wheel-sheet: a row or Done is missing");
+        }
+        if (shows(shown, "Fan low")) fail("rear-wheel-sheet: offers a fan the rear seats don't have");
+    }
+
+    /** A car with a heated wheel but no rear seat heat. */
+    @Test
+    public void extrasSheetWheelOnly() throws Exception {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(NagService.KEY_HAS_WHEEL, true).commit();
+        List<TextView> shown = sheet("wheel-only-sheet", MainActivity.TAB_START, "extrasDialog");
+        if (shows(shown, "Rear left") || !shows(shown, "Wheel")) fail("wheel-only-sheet: wrong rows");
+    }
+
+    private void rearAndWheel() {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(NagService.KEY_HAS_REAR, true).putBoolean(NagService.KEY_HAS_WHEEL, true)
+                .putInt(NagService.KEY_SEAT_REAR_LEFT, Seats.HEAT_LOW).putInt(NagService.KEY_WHEEL_HEAT, Seats.WHEEL_AUTO)
+                .commit();
     }
 
     /** Nothing set: seats Off, no app picked. */

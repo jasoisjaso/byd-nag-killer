@@ -75,6 +75,46 @@ public class SeatsTest {
                 .equals(Seats.summary(Seats.AUTO, Seats.AUTO, 15, 25)), "both auto summary");
         check("Not switched on at start.".equals(Seats.summary(9, -3)), "a rubbish saved value counts as Off");
 
+        // Rear heated seats (heat only, no fans) and heated steering wheel (Off / On / Auto).
+        check(Seats.validRear(Seats.OFF) && Seats.validRear(Seats.HEAT_LOW)
+                && Seats.validRear(Seats.HEAT_HIGH) && Seats.validRear(Seats.AUTO)
+                && !Seats.validRear(Seats.FAN_LOW) && !Seats.validRear(Seats.FAN_HIGH), "rear seat choices");
+        check(Seats.resolveRear(Seats.AUTO, 12f, 16, 1) == Seats.HEAT_LOW, "rear auto cold -> heat low");
+        check(Seats.resolveRear(Seats.AUTO, 12f, 16, 2) == Seats.HEAT_HIGH, "rear auto cold high -> heat high");
+        check(Seats.resolveRear(Seats.AUTO, 30f, 16, 2) == Seats.OFF, "rear auto hot -> off (no fan)");
+        check(Seats.resolveRear(Seats.AUTO, Float.NaN, 16, 1) == -1, "rear auto no temp -> wait");
+        check(Seats.validWheel(Seats.WHEEL_OFF) && Seats.validWheel(Seats.WHEEL_ON)
+                && Seats.validWheel(Seats.WHEEL_AUTO) && !Seats.validWheel(3), "wheel choices");
+        check(Seats.resolveWheel(Seats.WHEEL_ON, 30f, 16) == Seats.WHEEL_ON, "wheel on passes through");
+        check(Seats.resolveWheel(Seats.WHEEL_AUTO, 12f, 16) == Seats.WHEEL_ON, "wheel auto cold -> on");
+        check(Seats.resolveWheel(Seats.WHEEL_AUTO, 16f, 16) == Seats.WHEEL_OFF, "wheel auto at threshold -> off");
+        check(Seats.resolveWheel(Seats.WHEEL_AUTO, Float.NaN, 16) == -1, "wheel auto no temp -> wait");
+        check(Seats.wheelState(1) == Seats.WHEEL_OFF && Seats.wheelState(2) == Seats.WHEEL_ON
+                && Seats.wheelState(0) == -1, "wheelState mapping");
+        check(Seats.wheelWrite(true) == 2 && Seats.wheelWrite(false) == 1, "wheelWrite mapping");
+        check("Rear left auto · Wheel auto (heat below 16°C), at every start."
+                .equals(Seats.summary(Seats.OFF, Seats.OFF, Seats.AUTO, Seats.OFF, Seats.WHEEL_AUTO, 16, 24)),
+                "heat-only auto summary omits fan threshold");
+        check("Driver auto · Rear right heat low · Wheel on (heat below 16°C, fan above 24°C), at every start."
+                .equals(Seats.summary(Seats.AUTO, Seats.OFF, Seats.OFF, Seats.HEAT_LOW, Seats.WHEEL_ON, 16, 24)),
+                "combined front, rear, and wheel summary");
+
+        // Which cars show them. The owner's AU Premium answers 0 for both rear seats and the wheel
+        // (every snapshot, Nov 2026); a car with them answers 1 = off (@m1ckyb's, 29 Nov 2026).
+        check(Seats.fitted(0, 3) == -1 && Seats.fitted(0, 2) == -1, "the car answers 0: not fitted");
+        check(Seats.fitted(1, 3) == 1 && Seats.fitted(3, 3) == 1 && Seats.fitted(2, 2) == 1, "off, low, high or on: fitted");
+        check(Seats.fitted(Integer.MIN_VALUE, 3) == 0 && Seats.fitted(-1, 2) == 0 && Seats.fitted(7, 3) == 0,
+                "no answer or something odd: not known yet");
+        check(Seats.extrasTitle(false, false) == null, "a car with neither gets no row");
+        check("Rear seats and steering wheel".equals(Seats.extrasTitle(true, true))
+                && "Rear seat heat".equals(Seats.extrasTitle(true, false))
+                && "Steering wheel heat".equals(Seats.extrasTitle(false, true)), "the row is named for what the car has");
+        check("Off".equals(Seats.extrasSummary(true, true, Seats.OFF, Seats.OFF, Seats.WHEEL_OFF)), "nothing picked: Off");
+        check("Left heat low · Right auto · Wheel on".equals(
+                Seats.extrasSummary(true, true, Seats.HEAT_LOW, Seats.AUTO, Seats.WHEEL_ON)), "what's picked, in a line");
+        check("Wheel auto".equals(Seats.extrasSummary(false, true, Seats.HEAT_LOW, Seats.OFF, Seats.WHEEL_AUTO)),
+                "a car with only the wheel doesn't mention the seats");
+
         // Seat memory: the car's Position 1 and Position 2. Only with the car in Park and standing still.
         check(Seats.slot(1) && Seats.slot(2) && !Seats.slot(0) && !Seats.slot(3), "positions 1 and 2 only");
         check(Seats.mayMove(1, 0f), "in Park and stopped: the seat may move");

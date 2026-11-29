@@ -695,7 +695,8 @@ public class MainActivity extends Activity {
 
     // ---- Start-up page: what the app does once at each car start that isn't a nag.
 
-    private TextView seatNow, autoValue;
+    private TextView seatNow, autoValue, extrasTitle, extrasValue;
+    private View extrasRow;
     private final TextView[][] seatSegs = new TextView[2][];
     private LinearLayout openCard;
     private String openShown;
@@ -746,6 +747,13 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ar = new LinearLayout.LayoutParams(-1, -2);
         ar.topMargin = dp(12);
         seats.addView(linkRow("Auto temperatures", autoValue, this::autoDialog), ar);
+        // Rear seat heat and the heated steering wheel: only on a car that has them.
+        extrasValue = text("", 15, SUB, false);
+        LinearLayout er = linkRow("", extrasValue, this::extrasDialog);
+        extrasTitle = (TextView) er.getChildAt(0);
+        er.setVisibility(View.GONE);
+        extrasRow = er;
+        seats.addView(er);
         seats.addView(linkRow("Move the driver's seat", text("Position 1, Position 2", 15, SUB, false),
                 this::memoryDialog));
 
@@ -810,6 +818,14 @@ public class MainActivity extends Activity {
         seatNow.setText(anyAuto ? Seats.autoNow(NagService.outsideTemp, heat, fan, NagService.seatAutoLevel(this))
                 : "Switched on at each start, then left alone for the drive.");
         autoValue.setText("Heat below " + heat + "°C, fan above " + fan + "°C");
+        boolean rear = NagService.hasRearHeat(this), wheel = NagService.hasWheelHeat(this);
+        String et = Seats.extrasTitle(rear, wheel);
+        extrasRow.setVisibility(et == null ? View.GONE : View.VISIBLE);
+        if (et != null) {
+            extrasTitle.setText(et);
+            extrasValue.setText(Seats.extrasSummary(rear, wheel, NagService.rearSeatPick(this, true),
+                    NagService.rearSeatPick(this, false), NagService.wheelPick(this)));
+        }
 
         String first = NagService.openPick(this, true), second = NagService.openPick(this, false);
         String last = getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getString(AutoOpen.KEY_LAST, null);
@@ -818,6 +834,82 @@ public class MainActivity extends Activity {
             openShown = sig;
             fillOpenCard(first, second, last);
         }
+    }
+
+    /** Rear seat heat and the heated steering wheel (by @m1ckyb, #13): a row each for what the
+     *  car has. A tap saves it and switches it now. */
+    private void extrasDialog() {
+        final boolean rear = NagService.hasRearHeat(this), wheel = NagService.hasWheelHeat(this);
+        String title = Seats.extrasTitle(rear, wheel);
+        if (title == null) return;
+        Sheet sh = new Sheet(this, title);
+        sh.note(rear ? "Switched on at each start, then left alone for the drive. The rear seats heat whether or "
+                + "not anyone is sitting there, child seats included."
+                : "Switched on at each start, then left alone for the drive.");
+        LinearLayout box = sh.body();
+        if (rear) {
+            for (final boolean left : new boolean[]{true, false}) {
+                final int[] picks = Seats.REAR_PICKS;
+                final String[] words = new String[picks.length];
+                for (int i = 0; i < picks.length; i++) words[i] = Seats.WORDS[picks[i]];
+                int saved = NagService.rearSeatPick(this, left), at = 0;
+                for (int i = 0; i < picks.length; i++) if (picks[i] == saved) at = i;
+                extrasRowIn(box, left ? "Rear left" : "Rear right", left ? "Rear left seat " : "Rear right seat ",
+                        words, at, i -> NagService.setRearSeatPick(this, left, picks[i]));
+            }
+        }
+        if (wheel) {
+            extrasRowIn(box, "Wheel", "Steering wheel heat ", Seats.WHEEL_WORDS,
+                    NagService.wheelPick(this), i -> NagService.setWheelPick(this, i));
+        }
+        TextView auto = text("Auto switches the heat on when it's colder outside than "
+                + NagService.seatHeatBelow(this) + "°C (set under Auto temperatures).", 15, SUB, false);
+        auto.setPadding(0, dp(12), 0, 0);
+        box.addView(auto);
+        sh.button("Done", true, null).show();
+    }
+
+    private interface Picked {
+        void at(int i);
+    }
+
+    /** A small label and a row of choices, one of them picked. */
+    private void extrasRowIn(LinearLayout box, String label, final String says, final String[] words, int picked,
+                             final Picked onPick) {
+        // The name beside the choices, not above: three rows fit the box without scrolling.
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView who = text(label, 17, TEXT, true);
+        who.setSingleLine(true);
+        row.addView(who, new LinearLayout.LayoutParams(dp(132), -2));
+        final TextView[] opts = new TextView[words.length];
+        final Picked paint = at -> {
+            for (int i = 0; i < opts.length; i++) {
+                opts[i].setContentDescription(null);
+                paintPick(opts[i], i == at);
+                opts[i].setContentDescription(says + words[i] + (i == at ? ", picked" : ""));
+            }
+        };
+        for (int i = 0; i < words.length; i++) {
+            final int idx = i;
+            TextView o = text(words[i], 16, TEXT, true);
+            o.setGravity(Gravity.CENTER);
+            o.setSingleLine(true);
+            o.setClickable(true);
+            opts[i] = o;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(50), 1f);
+            if (i > 0) lp.leftMargin = dp(6);
+            row.addView(o, lp);
+            o.setOnClickListener(v -> {
+                onPick.at(idx);
+                paint.at(idx);
+                render();
+            });
+        }
+        paint.at(picked);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+        rp.topMargin = dp(10);
+        box.addView(row, rp);
     }
 
     /** Auto: heat below one temperature, fan above another, and how strong. */
