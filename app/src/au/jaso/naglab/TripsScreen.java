@@ -37,7 +37,7 @@ final class TripsScreen {
 
     TripsScreen(MainActivity a) {
         this.a = a;
-        root = a.twoPane(buildLeft(), 0.85f, buildRight(), 1.15f);
+        root = a.twoPane(buildLeft(), 0.92f, buildRight(), 1.08f);
     }
 
     View view() {
@@ -139,9 +139,8 @@ final class TripsScreen {
         // The trip itself sits straight on the page, no box: it is what the tab is for.
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(a.dp(8), a.dp(20), a.dp(24), a.dp(20));
-        heroLabel = a.text("THIS TRIP", 16, MainActivity.SUB, true);
-        heroLabel.setLetterSpacing(0.08f);
+        card.setPadding(0, 0, a.dp(24), a.dp(20));   // the label sits at the top left, like every page's
+        heroLabel = a.eyebrow("THIS TRIP");
         card.addView(heroLabel);
 
         Figures nums = new Figures(a);
@@ -161,7 +160,7 @@ final class TripsScreen {
         // Record trips on/off (parked only, it's a setting).
         LinearLayout rr = new LinearLayout(a);
         rr.setGravity(Gravity.CENTER_VERTICAL);
-        rr.setPadding(a.dp(8), 0, 0, 0);
+        rr.setPadding(0, 0, 0, 0);
         LinearLayout rt = new LinearLayout(a);
         rt.setOrientation(LinearLayout.VERTICAL);
         rt.addView(a.text("Record trips", 17, MainActivity.TEXT, true));
@@ -176,7 +175,7 @@ final class TripsScreen {
         rr.addView(recWord, rw);
         recToggle = new Toggle(a);
         recToggle.setLabel("Record trips");
-        rr.addView(recToggle, new LinearLayout.LayoutParams(a.dp(76), a.dp(42)));
+        rr.addView(recToggle, new LinearLayout.LayoutParams(a.dp(69), a.dp(37)));
         rr.setMinimumHeight(a.dp(76));
         rr.setOnClickListener(x -> recToggle.flip());
         recToggle.setOn(NagService.tripsOn(a), false);
@@ -193,8 +192,7 @@ final class TripsScreen {
 
         ScrollView sv = new ScrollView(a);   // short screens: scroll rather than clip
         sv.setVerticalScrollBarEnabled(false);
-        sv.setFillViewport(true);            // room to spare: sit in the middle, not stuck to the top
-        col.setGravity(Gravity.CENTER_VERTICAL);
+        sv.setFillViewport(true);
         sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
         return sv;
     }
@@ -225,7 +223,7 @@ final class TripsScreen {
             final int which = i;
             TextView t = a.text(names[i], 17, MainActivity.SUB, true);
             t.setGravity(Gravity.CENTER);
-            t.setMinWidth(a.dp(92));
+            t.setMinWidth(a.dp(66));
             t.setClickable(true);
             t.setOnClickListener(v -> {
                 period = which;
@@ -237,7 +235,8 @@ final class TripsScreen {
             periodTabs[i] = t;
         }
         wh.addView(seg);
-        weekSum = a.text("", 22, MainActivity.TEXT, true);
+        weekSum = a.text("", 19, MainActivity.TEXT, true);
+        weekSum.setSingleLine(true);
         weekSum.setGravity(Gravity.END);
         wh.addView(weekSum, new LinearLayout.LayoutParams(0, -2, 1f));
         week.addView(wh);
@@ -276,10 +275,8 @@ final class TripsScreen {
         // height. One glance covers both halves.
         LinearLayout drive = new LinearLayout(a);
         drive.setOrientation(LinearLayout.VERTICAL);
-        drive.setGravity(Gravity.CENTER_VERTICAL);
-        drive.setPadding(a.dp(a.portrait ? 8 : 56), a.dp(20), a.dp(24), a.dp(20));
-        TextView rl = a.text("RANGE", 16, MainActivity.SUB, true);
-        rl.setLetterSpacing(0.08f);
+        drive.setPadding(a.dp(a.portrait ? 0 : 40), 0, a.dp(24), a.dp(20));   // level with THIS TRIP
+        TextView rl = a.eyebrow("RANGE");
         drive.addView(rl);
         Figures rf = new Figures(a);
         rf.setPadding(0, a.dp(16), 0, 0);

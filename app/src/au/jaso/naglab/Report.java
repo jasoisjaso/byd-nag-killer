@@ -52,11 +52,5 @@ final class Report {
         }
     }
 
-    static final String NOTHING_HINT = "Pick what the buttons switch off, under On screen.";
-
-    /** The big button. count = how many nags are in the button set. */
-    static String buttonLabel(int count, boolean working) {
-        if (working) return "Switching off...";
-        return count <= 0 ? "Switch off now" : "Switch off now (" + count + ")";
-    }
+    static final String NOTHING_HINT = "Pick what it switches off: Nags, then Quick button.";
 }

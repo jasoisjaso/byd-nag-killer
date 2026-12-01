@@ -113,7 +113,8 @@ public class NagService extends Service implements DmsClient.Listener {
     static boolean shouldRun(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
         return uiOpen || SystemClock.elapsedRealtime() < busyUntil || !kept(c).isEmpty()
-                || p.getBoolean(QuickButton.KEY_SHOW, false) || seatsPicked(c) || tripsOn(c) || openOn(c);
+                || p.getBoolean(QuickButton.KEY_SHOW, false) || seatsPicked(c)
+                || sunshadePick(c) != Sunshade.OFF || tripsOn(c) || openOn(c);
     }
 
     // ---- Trips: copies of the car's own trip counters (see Trips). No extra polling: one
@@ -178,6 +179,7 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** On the handler thread. */
     private void tripTick() {
+        ShareClient.tick(this);   // a finished battery test waiting to be shared (does nothing otherwise)
         if (!tripsOn(this) || !adas.isReady()) return;
         if (!trackerLoaded) {
             trackerLoaded = true;
@@ -297,7 +299,10 @@ public class NagService extends Service implements DmsClient.Listener {
                 h.post(() -> {
                     if (!adas.isReady()) return;
                     int power = adas.powerRaw();
-                    if (power != Integer.MIN_VALUE && power != AdasClient.POWER_ON_RAW) seatDone = false;
+                    if (power != Integer.MIN_VALUE && power != AdasClient.POWER_ON_RAW) {
+                        seatDone = false;
+                        sunshadeDone = false;
+                    }
                 });
                 return;
             }
@@ -393,11 +398,12 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         if (ACTION_SEATS.equals(action)) {
             // Only the saved choice is applied (the service is exported).
+            final String target = intent.getStringExtra("target");
             final boolean hasDriver = intent.hasExtra("driver");
             final boolean driver = intent.getBooleanExtra("driver", true);
-            if (!hasDriver) {
+            if (target == null && !hasDriver) {
                 // Auto temperatures changed: wait until the taps on - / + stop (2 s), then
-                // switch the Auto seats once, instead of a seat command for every tap.
+                // switch the Auto seats/wheel once, instead of a command for every tap.
                 h.removeCallbacks(autoReapply);
                 h.postDelayed(autoReapply, 2_000);
                 return START_STICKY;
@@ -405,6 +411,18 @@ public class NagService extends Service implements DmsClient.Listener {
             h.post(new Runnable() {
                 @Override
                 public void run() {
+                    if ("rear_left".equals(target)) {
+                        applyRearSeat(true, "app");
+                        return;
+                    }
+                    if ("rear_right".equals(target)) {
+                        applyRearSeat(false, "app");
+                        return;
+                    }
+                    if ("wheel".equals(target)) {
+                        applyWheel("app");
+                        return;
+                    }
                     // A double tap on the car's screen arrives as two picks ~100 ms apart (seen on
                     // the car 13 Nov 2026): the same seat and choice again within a second is one.
                     int pick = seatPick(NagService.this, driver);
@@ -450,11 +468,6 @@ public class NagService extends Service implements DmsClient.Listener {
 
     static boolean pref(Context c, String key) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(key, false);
-    }
-
-    static void setPref(Context c, String key, boolean v) {
-        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(key, v).apply();
-        sync(c);
     }
 
     // ---- The nags. Each one can be kept off; the buttons re-apply that set.
@@ -643,22 +656,80 @@ public class NagService extends Service implements DmsClient.Listener {
     // switched on once at each car start, then left alone for the drive (turn it off by hand and
     // it stays off). Off = the app doesn't touch that seat.
     static final String KEY_SEAT_DRIVER = "seat_driver", KEY_SEAT_PASS = "seat_pass";
+    static final String KEY_SEAT_REAR_LEFT = "seat_rear_left", KEY_SEAT_REAR_RIGHT = "seat_rear_right";
+    /** "wheel_level" since the wheel got Low / Med / High; 0.10.0-exp3 saved Off / On / Auto
+     *  under "wheel_heat" with other numbers (see Seats.wheelFromExp3). */
+    static final String KEY_WHEEL_HEAT = "wheel_level", KEY_WHEEL_EXP3 = "wheel_heat";
+    /** The car has been seen to have rear seat heat / a heated steering wheel. Remembered so the
+     *  Start-up page shows them straight away; a car without them never shows them. */
+    static final String KEY_HAS_REAR = "has_rear_heat", KEY_HAS_WHEEL = "has_wheel_heat";
+    /** This run: 1 the car has it, -1 it said it doesn't (not asked again), 0 not known yet. */
+    private int rearKnown, wheelKnown;
+
+    static boolean hasRearHeat(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_HAS_REAR, false)
+                || rearSeatPick(c, true) != Seats.OFF || rearSeatPick(c, false) != Seats.OFF;
+    }
+
+    static boolean hasWheelHeat(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_HAS_WHEEL, false)
+                || wheelPick(c) != Seats.WHEEL_OFF;
+    }
+
+    /** Reads the rear seats and the wheel, but only when there is a reason to: until the car has
+     *  said whether it has them, and after that only on a car that has them while one is picked
+     *  or the app is on screen. A car without them costs three reads once, then nothing. Only
+     *  called with the car on: what a car that has them answers while off is not known. */
+    private void readExtras() {
+        boolean rearPicked = rearSeatPick(this, true) != Seats.OFF || rearSeatPick(this, false) != Seats.OFF;
+        if (rearKnown == 0 || (rearKnown > 0 && (rearPicked || uiOpen))) {
+            int l = adas.rearSeatHeatRaw(true), r = adas.rearSeatHeatRaw(false);
+            int fl = Seats.fitted(l, 3), fr = Seats.fitted(r, 3);
+            // fitted if either answers; not fitted only when both say so and it was never seen
+            int k = fl > 0 || fr > 0 ? 1 : fl < 0 && fr < 0 && !hasRearHeat(this) ? -1 : 0;
+            seatRearLeft = Seats.now(-1, Seats.level(l));
+            seatRearRight = Seats.now(-1, Seats.level(r));
+            if (k != 0 && k != rearKnown) {
+                rearKnown = k;
+                Log.w(TAG, "seat: rear seat heat " + (k > 0 ? "fitted" : "not fitted") + " (car says " + l + " / " + r + ")");
+                if (k > 0) getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_HAS_REAR, true).apply();
+            }
+        }
+        if (wheelKnown == 0 || (wheelKnown > 0 && (wheelPick(this) != Seats.WHEEL_OFF || uiOpen))) {
+            int raw = adas.readSetting("getSteeringWheelHeatingState");
+            int k = Seats.fitted(raw, 4);
+            if (k < 0 && hasWheelHeat(this)) k = 0;   // seen before on this car: keep asking
+            wheelHeat = Seats.wheelState(raw);
+            if (k != 0 && k != wheelKnown) {
+                wheelKnown = k;
+                Log.w(TAG, "seat: heated steering wheel " + (k > 0 ? "fitted" : "not fitted") + " (car says " + raw + ")");
+                if (k > 0) getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_HAS_WHEEL, true).apply();
+            }
+        }
+    }
     static final String KEY_SEAT_HEAT_BELOW = "seat_heat_below", KEY_SEAT_FAN_ABOVE = "seat_fan_above";
     static final String KEY_SEAT_AUTO_LEVEL = "seat_auto_level";
+    static final String KEY_SUNSHADE = "sunshade_mode", KEY_SUNSHADE_BELOW = "sunshade_below";
     /** This drive's start has been handled. In memory on purpose: BYD force-stops every
      *  third-party app at each ACC off, so a fresh process means a new start (seen on the car
      *  2026-11-08: a quick off/on killed us before we ever read the car as off). Also cleared
      *  when the car reads off (checked every poll, and when the screen goes dark). */
-    private static volatile boolean seatDone;
-    static volatile int seatDriver = -1, seatPass = -1;   // what each seat is doing now, a Seats choice or -1
+    private static volatile boolean seatDone, sunshadeDone;
+    static volatile int seatDriver = -1, seatPass = -1;   // what each front seat is doing now, a Seats choice or -1
+    static volatile int seatRearLeft = -1, seatRearRight = -1;   // rear seat heat level (Seats.OFF/HEAT_LOW/HEAT_HIGH) or -1
+    static volatile int wheelHeat = -1;                   // steering wheel heat (WHEEL_OFF..WHEEL_HIGH) or -1
     static volatile float outsideTemp = Float.NaN;          // last outside temperature reading (°C), or NaN
-    private int seatTries;
+    private int seatTries, sunshadeTries;
     private final int[] lastSeatPick = {-1, -1};
     private final long[] lastSeatAt = {0, 0};
     private final Runnable autoReapply = () -> {
         for (boolean d : new boolean[]{true, false}) {
             if (Seats.isAuto(seatPick(this, d))) applySeat(d, "auto temps changed");
         }
+        for (boolean l : new boolean[]{true, false}) {
+            if (Seats.isAuto(rearSeatPick(this, l))) applyRearSeat(l, "auto temps changed");
+        }
+        if (Seats.isWheelAuto(wheelPick(this))) applyWheel("auto temps changed");
     };
 
     static int seatPick(Context c, boolean driver) {
@@ -666,8 +737,63 @@ public class NagService extends Service implements DmsClient.Listener {
         return Seats.valid(v) ? v : Seats.OFF;
     }
 
+    static int rearSeatPick(Context c, boolean left) {
+        int v = c.getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getInt(left ? KEY_SEAT_REAR_LEFT : KEY_SEAT_REAR_RIGHT, Seats.OFF);
+        return Seats.validRear(v) ? v : Seats.OFF;
+    }
+
+    static int wheelPick(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        int v = p.contains(KEY_WHEEL_HEAT) ? p.getInt(KEY_WHEEL_HEAT, Seats.WHEEL_OFF)
+                : Seats.wheelFromExp3(p.getInt(KEY_WHEEL_EXP3, 0));
+        return Seats.validWheel(v) ? v : Seats.WHEEL_OFF;
+    }
+
+    static int sunshadePick(Context c) {
+        int v = c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_SUNSHADE, Sunshade.OFF);
+        return Sunshade.valid(v) ? v : Sunshade.OFF;
+    }
+
+    static int sunshadeBelow(Context c) {
+        return Sunshade.clampTemp(c.getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getInt(KEY_SUNSHADE_BELOW, Sunshade.DEFAULT_BELOW));
+    }
+
+    static void setSunshadePick(Context c, int mode) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt(KEY_SUNSHADE, Sunshade.valid(mode) ? mode : Sunshade.OFF).apply();
+        sunshadeDone = true;   // picking it now is not a car start (Open now is the button for now)
+        sync(c);
+    }
+
+    static void setSunshadeBelow(Context c, int below) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt(KEY_SUNSHADE_BELOW, Sunshade.clampTemp(below)).apply();
+    }
+
+    /** Open the electric sunshade right now (the "Open now" button in the Sunshade box). A plain
+     *  call inside the app, not a service action: the service is exported for the watchdog, and
+     *  an action would let any other app on the car work the blind. */
+    static void openSunshadeNow(Context c) {
+        final NagService s = self;
+        if (s == null) {
+            sync(c);
+            return;
+        }
+        s.h.post(() -> s.openSunshadeNow("app"));
+    }
+
+    static boolean anySeatAuto(Context c) {
+        return Seats.isAuto(seatPick(c, true)) || Seats.isAuto(seatPick(c, false))
+                || Seats.isAuto(rearSeatPick(c, true)) || Seats.isAuto(rearSeatPick(c, false))
+                || Seats.isWheelAuto(wheelPick(c));
+    }
+
     static boolean seatsPicked(Context c) {
-        return seatPick(c, true) != Seats.OFF || seatPick(c, false) != Seats.OFF;
+        return seatPick(c, true) != Seats.OFF || seatPick(c, false) != Seats.OFF
+                || rearSeatPick(c, true) != Seats.OFF || rearSeatPick(c, false) != Seats.OFF
+                || wheelPick(c) != Seats.WHEEL_OFF;
     }
 
     static int seatHeatBelow(Context c) {
@@ -693,13 +819,29 @@ public class NagService extends Service implements DmsClient.Listener {
                 .putExtra("driver", driver));
     }
 
-    /** Save auto mode temperatures and level; apply now if either seat is set to Auto. */
+    /** Save a rear seat's heat choice and switch that seat to it now. */
+    static void setRearSeatPick(Context c, boolean left, int pick) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt(left ? KEY_SEAT_REAR_LEFT : KEY_SEAT_REAR_RIGHT, pick).apply();
+        c.startForegroundService(new Intent(c, NagService.class).setAction(ACTION_SEATS)
+                .putExtra("target", left ? "rear_left" : "rear_right"));
+    }
+
+    /** Save heated steering wheel choice and switch it now. */
+    static void setWheelPick(Context c, int pick) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt(KEY_WHEEL_HEAT, pick).apply();
+        c.startForegroundService(new Intent(c, NagService.class).setAction(ACTION_SEATS)
+                .putExtra("target", "wheel"));
+    }
+
+    /** Save auto mode temperatures and level; apply now if any seat or the wheel is set to Auto. */
     static void setSeatAutoTemps(Context c, int heatBelow, int fanAbove, int autoLevel) {
         c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putInt(KEY_SEAT_HEAT_BELOW, Seats.clampTemp(heatBelow))
                 .putInt(KEY_SEAT_FAN_ABOVE, Seats.clampTemp(fanAbove))
                 .putInt(KEY_SEAT_AUTO_LEVEL, Seats.clampAutoLevel(autoLevel)).apply();
-        if (Seats.isAuto(seatPick(c, true)) || Seats.isAuto(seatPick(c, false))) {
+        if (anySeatAuto(c)) {
             c.startForegroundService(new Intent(c, NagService.class).setAction(ACTION_SEATS));
         }
     }
@@ -748,29 +890,95 @@ public class NagService extends Service implements DmsClient.Listener {
         }, 2500);
     }
 
+    /** On the handler thread. */
+    private void applyRearSeat(boolean left, String why) {
+        if (!adas.isReady()) {
+            adas.connect();
+            return;
+        }
+        int pick = rearSeatPick(this, left);
+        String seat = left ? "rear left" : "rear right";
+        int want = pick;
+        if (Seats.isAuto(pick)) {
+            float t = adas.outsideTemp();
+            if (!Float.isNaN(t)) outsideTemp = t;
+            want = Seats.resolveRear(pick, outsideTemp, seatHeatBelow(this), seatAutoLevel(this));
+            if (want < 0) {
+                Log.w(TAG, "seat " + seat + " auto: no outside temp yet (" + why + ")");
+                return;
+            }
+            Log.w(TAG, "seat " + seat + " auto: outside " + outsideTemp + "C -> " + Seats.WORDS[want] + " (" + why + ")");
+        }
+        // Off: only when the heater reads on, as for the front seats.
+        if (want == Seats.OFF && adas.rearSeatHeat(left) <= 0) return;
+        int level = Seats.pickLevel(want);
+        int r = adas.setRearSeatHeat(left, level);
+        Log.w(TAG, "seat " + seat + " -> " + Seats.WORDS[want] + " (" + why + ") reply " + r);
+        busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+        h.postDelayed(() -> {
+            seatRearLeft = Seats.now(-1, adas.rearSeatHeat(true));
+            seatRearRight = Seats.now(-1, adas.rearSeatHeat(false));
+            Log.w(TAG, "seat rear: now left=" + seatWord(seatRearLeft) + " right=" + seatWord(seatRearRight));
+        }, 2500);
+    }
+
+    /** On the handler thread. */
+    private void applyWheel(String why) {
+        if (!adas.isReady()) {
+            adas.connect();
+            return;
+        }
+        int pick = wheelPick(this);
+        int want = pick;
+        if (Seats.isWheelAuto(pick)) {
+            float t = adas.outsideTemp();
+            if (!Float.isNaN(t)) outsideTemp = t;
+            want = Seats.resolveWheel(pick, outsideTemp, seatHeatBelow(this), seatAutoLevel(this));
+            if (want < 0) {
+                Log.w(TAG, "wheel heat auto: no outside temp yet (" + why + ")");
+                return;
+            }
+            Log.w(TAG, "wheel heat auto: outside " + outsideTemp + "C -> " + Seats.WHEEL_WORDS[want] + " (" + why + ")");
+        }
+        boolean off = want == Seats.WHEEL_OFF;
+        if (off && adas.steeringWheelHeat() <= Seats.WHEEL_OFF) return;   // off only when it reads on
+        int r = adas.setSteeringWheelHeat(want);
+        Log.w(TAG, "wheel heat -> " + Seats.WHEEL_WORDS[want] + " (" + why + ") reply " + r);
+        busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+        h.postDelayed(() -> {
+            wheelHeat = adas.steeringWheelHeat();
+            Log.w(TAG, "wheel heat: now=" + wheelHeat + " (raw " + adas.readSetting("getSteeringWheelHeatingState") + ")");
+        }, 2500);
+    }
+
     /** Every poll: car off -> arm for the next start; car on and not done -> switch the picked
-     *  seats on, read back, retry a few times (the seat may not answer right at power-on). */
+     *  seats and steering wheel on, open sunshade if configured, read back, retry a few times. */
     private void seatTick() {
         seatDriver = adas.seatNow(true);
         seatPass = adas.seatNow(false);
-        boolean anyAuto = Seats.isAuto(seatPick(this, true)) || Seats.isAuto(seatPick(this, false));
+        boolean anyAuto = anySeatAuto(this) || Sunshade.isCool(sunshadePick(this));
         int power = adas.powerRaw();
         if (power == Integer.MIN_VALUE) return;
         if (power != AdasClient.POWER_ON_RAW) {
-            if (seatDone) Log.w(TAG, "seat: car not on (" + power + "), armed");
+            if (seatDone || sunshadeDone) Log.w(TAG, "seat: car not on (" + power + "), armed");
             seatDone = false;
             seatTries = 0;
+            sunshadeDone = false;
+            sunshadeTries = 0;
             outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
             return;
         }
+        readExtras();
         if (anyAuto || uiOpen) {
             float t = adas.outsideTemp();
             if (!Float.isNaN(t)) outsideTemp = t;
         }
+        sunshadeTick();
         if (seatDone || !seatsPicked(this)) return;
         int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);
         if (seatTries == 0) {
             Log.w(TAG, "seat: car on, now driver=" + seatDriver + " passenger=" + seatPass
+                    + " rear=" + seatRearLeft + "/" + seatRearRight + " wheel=" + wheelHeat
                     + (anyAuto ? " outside=" + outsideTemp + "C" : ""));
         }
         boolean ok = true;
@@ -788,11 +996,90 @@ public class NagService extends Service implements DmsClient.Listener {
             ok = false;
             applySeat(driver, "car start");
         }
+        for (boolean left : new boolean[]{true, false}) {
+            int pick = rearSeatPick(this, left);
+            if (pick == Seats.OFF) continue;
+            int want = Seats.resolveRear(pick, outsideTemp, heatBelow, autoLevel);
+            if (want < 0) {
+                ok = false;
+                continue;
+            }
+            if (want == Seats.OFF) continue;
+            int now = left ? seatRearLeft : seatRearRight;
+            if (now == want) continue;
+            ok = false;
+            applyRearSeat(left, "car start");
+        }
+        int wPick = wheelPick(this);
+        if (wPick != Seats.WHEEL_OFF) {
+            int wWant = Seats.resolveWheel(wPick, outsideTemp, heatBelow, autoLevel);
+            if (wWant < 0) {
+                ok = false;
+            } else if (wWant != Seats.WHEEL_OFF && wheelHeat != wWant) {
+                ok = false;
+                applyWheel("car start");
+            }
+        }
         if (ok || ++seatTries > 3) {
-            Log.w(TAG, "seat: start done (" + (ok ? "set" : "gave up") + ") driver=" + seatDriver + " passenger=" + seatPass);
+            Log.w(TAG, "seat: start done (" + (ok ? "set" : "gave up") + ") driver=" + seatDriver
+                    + " passenger=" + seatPass + " rear=" + seatRearLeft + "/" + seatRearRight + " wheel=" + wheelHeat);
             seatDone = true;
             seatTries = 0;
         }
+    }
+
+    /** Open the sunshade once per car start when that is picked (Always, or When cool and it is). */
+    private void sunshadeTick() {
+        if (sunshadeDone) return;
+        int mode = sunshadePick(this);
+        if (mode == Sunshade.OFF) return;
+        if (justUpdated(this)) {
+            // an install or update restarts us with the car on: not a start, leave the blind alone
+            Log.w(TAG, "sunshade: app just updated, not a car start");
+            sunshadeDone = true;
+            return;
+        }
+        int below = sunshadeBelow(this);
+        int decision = Sunshade.shouldOpen(mode, outsideTemp, below);
+        if (decision == Sunshade.WAIT) {
+            if (++sunshadeTries > 5) {
+                Log.w(TAG, "sunshade: gave up waiting for outside temp");
+                sunshadeDone = true;
+                sunshadeTries = 0;
+            }
+            return;
+        }
+        if (decision == Sunshade.NO) {
+            Log.w(TAG, "sunshade: outside " + outsideTemp + "C >= " + below + "C, leaving closed");
+            sunshadeDone = true;
+            sunshadeTries = 0;
+            return;
+        }
+        int pct = adas.sunshadePercent();
+        if (pct >= 95) {
+            Log.w(TAG, "sunshade: already open (" + pct + "%)");
+            sunshadeDone = true;
+            sunshadeTries = 0;
+            return;
+        }
+        int r = adas.openSunshade();
+        Log.w(TAG, "sunshade: open (car start" + (mode == Sunshade.COOL ? ", outside " + outsideTemp + "C < " + below + "C" : "")
+                + ") reply " + r);
+        if (r != Integer.MIN_VALUE || ++sunshadeTries > 3) {
+            sunshadeDone = true;
+            sunshadeTries = 0;
+        }
+    }
+
+    /** On the handler thread: explicit "Open now" tap from the app UI. */
+    private void openSunshadeNow(String why) {
+        if (!adas.isReady()) {
+            adas.connect();
+            return;
+        }
+        int r = adas.openSunshade();
+        Log.w(TAG, "sunshade: open (" + why + ") reply " + r);
+        busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
     }
 
     // ---- Open at start (issue #8 tester build): one app, or two side by side, a few seconds

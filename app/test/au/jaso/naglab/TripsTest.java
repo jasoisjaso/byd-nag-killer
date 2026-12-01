@@ -524,6 +524,12 @@ public class TripsTest {
         check(shown.size() == 1 && shown.get(0).start == lastReal.start, "a ghost in progress isn't listed");
         check(Trips.newestFirst(Arrays.asList(lastReal), nextReal).get(0) == nextReal, "a real trip in progress still is");
 
+        // The line under the health figure: BYD's 70% warranty level is the only hard line.
+        check("Healthy".equals(Trips.verdict(100f)) && "Healthy".equals(Trips.verdict(90f)), "90% and up is healthy");
+        check("Above BYD's warranty level".equals(Trips.verdict(89.9f))
+                && "Above BYD's warranty level".equals(Trips.verdict(70f)), "70 to under 90% is above the warranty level");
+        check(Trips.verdict(69.9f).startsWith("Below BYD's warranty level"), "under 70% is below the warranty level");
+
         if (fails > 0) {
             System.out.println(fails + " FAILED");
             System.exit(1);

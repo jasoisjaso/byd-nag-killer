@@ -14,6 +14,19 @@ final class Seats {
     /** A seat's choice, as saved. 0 to 2 are what 0.8.4 to 0.9.1 saved for the fans. */
     static final int OFF = 0, FAN_LOW = 1, FAN_HIGH = 2, HEAT_LOW = 3, HEAT_HIGH = 4, AUTO = 5;
     static final String[] WORDS = {"Off", "Fan low", "Fan high", "Heat low", "Heat high", "Auto"};
+    /** Rear seats have heaters only (no fans), reusing the same saved constants. */
+    static final int[] REAR_PICKS = {OFF, HEAT_LOW, HEAT_HIGH, AUTO};
+
+    /** Heated steering wheel choice, as saved (Off / Low / Med / High / Auto). */
+    static final int WHEEL_OFF = 0, WHEEL_LOW = 1, WHEEL_MED = 2, WHEEL_HIGH = 3, WHEEL_AUTO = 4;
+    static final String[] WHEEL_WORDS = {"Off", "Low", "Med", "High", "Auto"};
+
+    /** The wheel choice as 0.10.0-exp3 saved it (0 Off, 1 On, 2 Auto) in today's numbers. That
+     *  build only ever sent the car a 2 for On, which is Low now; its Auto was 2, which is Med
+     *  now, so the old saved number can't be read as it stands. */
+    static int wheelFromExp3(int old) {
+        return old == 1 ? WHEEL_LOW : old == 2 ? WHEEL_AUTO : WHEEL_OFF;
+    }
 
     /** Auto mode defaults and bounds (°C). Below heatBelow -> heat, above fanAbove -> fan,
      *  between them -> off. autoLevel is 1 (low) or 2 (high). */
@@ -25,8 +38,20 @@ final class Seats {
         return pick >= OFF && pick <= AUTO;
     }
 
+    static boolean validRear(int pick) {
+        return pick == OFF || pick == HEAT_LOW || pick == HEAT_HIGH || pick == AUTO;
+    }
+
+    static boolean validWheel(int pick) {
+        return pick >= WHEEL_OFF && pick <= WHEEL_AUTO;
+    }
+
     static boolean isAuto(int pick) {
         return pick == AUTO;
+    }
+
+    static boolean isWheelAuto(int pick) {
+        return pick == WHEEL_AUTO;
     }
 
     static boolean heat(int pick) {
@@ -52,6 +77,61 @@ final class Seats {
         if (outsideTemp < heatBelow) return lvl == 2 ? HEAT_HIGH : HEAT_LOW;
         if (outsideTemp > fanAbove) return lvl == 2 ? FAN_HIGH : FAN_LOW;
         return OFF;
+    }
+
+    /** Rear seat choice resolved for heat only (no fan above fanAbove). -1 if outsideTemp is NaN. */
+    static int resolveRear(int pick, float outsideTemp, int heatBelow, int autoLevel) {
+        if (!validRear(pick)) return OFF;
+        if (pick != AUTO) return pick;
+        if (Float.isNaN(outsideTemp)) return -1;
+        if (outsideTemp < heatBelow) return clampAutoLevel(autoLevel) == 2 ? HEAT_HIGH : HEAT_LOW;
+        return OFF;
+    }
+
+    /** Steering wheel choice resolved: WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH, or -1 if
+     *  outsideTemp is NaN. Auto heats at the Auto seats' strength (autoLevel 1 low, 2 high). */
+    static int resolveWheel(int pick, float outsideTemp, int heatBelow, int autoLevel) {
+        if (!validWheel(pick)) return WHEEL_OFF;
+        if (pick != WHEEL_AUTO) return pick;
+        if (Float.isNaN(outsideTemp)) return -1;
+        return outsideTemp < heatBelow ? (clampAutoLevel(autoLevel) == 2 ? WHEEL_HIGH : WHEEL_LOW) : WHEEL_OFF;
+    }
+
+    /** Whether the car has the part, from what its heater getter answers: 0 = not fitted (it
+     *  answers 0 for the rear seats and the wheel on a car without them, and 1 = off on a car
+     *  with them), anything it can't answer = not known yet. 1 fitted, -1 not, 0 not known. */
+    static int fitted(int raw, int highest) {
+        if (raw == 0) return -1;
+        return raw >= 1 && raw <= highest ? 1 : 0;
+    }
+
+    /** The row on the Start-up page that opens the rear seats and steering wheel box: named for
+     *  what the car has. null = the car has neither, no row. */
+    static String extrasTitle(boolean rear, boolean wheel) {
+        return rear && wheel ? "Rear seats and steering wheel" : rear ? "Rear seat heat"
+                : wheel ? "Steering wheel heat" : null;
+    }
+
+    /** What is set for them, for that row. */
+    static String extrasSummary(boolean rear, boolean wheel, int rearLeft, int rearRight, int wheelPick) {
+        StringBuilder s = new StringBuilder();
+        if (rear && validRear(rearLeft) && rearLeft != OFF) appendPart(s, "Left ", WORDS[rearLeft]);
+        if (rear && validRear(rearRight) && rearRight != OFF) appendPart(s, "Right ", WORDS[rearRight]);
+        if (wheel && validWheel(wheelPick) && wheelPick != WHEEL_OFF) appendPart(s, "Wheel ", WHEEL_WORDS[wheelPick]);
+        return s.length() == 0 ? "Off" : s.toString();
+    }
+
+    /** Steering wheel heating reading from the car (1 off, 2 low, 3 med, 4 high) as 0..3, -1 = no reading. */
+    static int wheelState(int raw) {
+        return raw >= 1 && raw <= 4 ? raw - 1 : -1;
+    }
+
+    /** What the car wants written for steering wheel heating: 1 off, 2 low, 3 med, 4 high. */
+    static int wheelWrite(int level) {
+        if (level == WHEEL_LOW) return 2;
+        if (level == WHEEL_MED) return 3;
+        if (level == WHEEL_HIGH) return 4;
+        return 1;
     }
 
     /** The level inside a choice: 0 off, 1 low, 2 high. */
@@ -97,16 +177,35 @@ final class Seats {
 
     /** The line under "Seats" on the main screen, with the auto temperature thresholds when Auto is picked. */
     static String summary(int driver, int passenger, int heatBelow, int fanAbove) {
+        return summary(driver, passenger, OFF, OFF, WHEEL_OFF, heatBelow, fanAbove);
+    }
+
+    /** Full summary including rear heated seats and heated steering wheel when picked. */
+    static String summary(int driver, int passenger, int rearLeft, int rearRight, int wheel,
+                          int heatBelow, int fanAbove) {
         boolean d = valid(driver) && driver != OFF, p = valid(passenger) && passenger != OFF;
-        if (!d && !p) return "Not switched on at start.";
+        boolean rl = validRear(rearLeft) && rearLeft != OFF, rr = validRear(rearRight) && rearRight != OFF;
+        boolean w = validWheel(wheel) && wheel != WHEEL_OFF;
+        if (!d && !p && !rl && !rr && !w) return "Not switched on at start.";
         StringBuilder s = new StringBuilder();
-        if (d) s.append("Driver ").append(WORDS[driver].toLowerCase(java.util.Locale.ROOT));
-        if (d && p) s.append(" · ");
-        if (p) s.append("Passenger ").append(WORDS[passenger].toLowerCase(java.util.Locale.ROOT));
-        if (driver == AUTO || passenger == AUTO) {
+        if (d) appendPart(s, "Driver ", WORDS[driver]);
+        if (p) appendPart(s, "Passenger ", WORDS[passenger]);
+        if (rl) appendPart(s, "Rear left ", WORDS[rearLeft]);
+        if (rr) appendPart(s, "Rear right ", WORDS[rearRight]);
+        if (w) appendPart(s, "Wheel ", WHEEL_WORDS[wheel]);
+        boolean frontAuto = driver == AUTO || passenger == AUTO;
+        boolean heatOnlyAuto = rearLeft == AUTO || rearRight == AUTO || wheel == WHEEL_AUTO;
+        if (frontAuto) {
             s.append(" (heat below ").append(heatBelow).append("°C, fan above ").append(fanAbove).append("°C)");
+        } else if (heatOnlyAuto) {
+            s.append(" (heat below ").append(heatBelow).append("°C)");
         }
         return s.append(", at every start.").toString();
+    }
+
+    private static void appendPart(StringBuilder s, String label, String word) {
+        if (s.length() > 0) s.append(" · ");
+        s.append(label).append(word.toLowerCase(java.util.Locale.ROOT));
     }
 
     // ---- Seat memory: the car's own saved positions for the driver's seat.

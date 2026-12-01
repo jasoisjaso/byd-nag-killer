@@ -33,6 +33,7 @@ final class Updater {
     }
 
     private static final String TAG = DmsClient.TAG;
+    static final String KEY_PRERELEASE = "update_prereleases";
     private static final String REPO = "https://github.com/jasoisjaso/byd-nag-killer";
     private static final String FEED = REPO + "/releases.atom";
     private static final String TMP = "/data/local/tmp/naglab-update.apk";
@@ -41,10 +42,30 @@ final class Updater {
     private Updater() {
     }
 
+    /** The "Include pre-releases" switch. Until the owner touches it, it is on for someone who
+     *  is already on a pre-release (they got there on purpose and expect the next one) and off
+     *  for everyone else. Switching it off on a pre-release waits for the next full release. */
+    static boolean prereleases(Context ctx) {
+        String installed = null;
+        try {
+            installed = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            // no version: treated as a full release
+        }
+        return ctx.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY_PRERELEASE, Version.isPrerelease(installed));
+    }
+
+    static void setPrereleases(Context ctx, boolean on) {
+        ctx.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_PRERELEASE, on).apply();
+    }
+
     static void check(final Context ctx, final String installed, final Found cb) {
+        final boolean includePre = prereleases(ctx);
         new Thread(() -> {
             try {
-                String tag = Version.newest(new String(get(FEED, 1 << 20), StandardCharsets.UTF_8), installed);
+                String tag = Version.newest(new String(get(FEED, 1 << 20), StandardCharsets.UTF_8), installed, includePre);
                 if (tag == null) {
                     cb.result(null, null, null, null);
                 } else {

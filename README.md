@@ -24,8 +24,10 @@ to confirm, and they're not on the quick button unless you add them.
 
 BYD turns these back on at every start. Nag Killer switches them off again a few seconds after
 you start the car. It uses the same BYD settings services as the car's own Settings screen, so
-Settings always shows the real state. No root, nothing on the system is modified, and nothing goes
-online unless you tap Check for update.
+Settings always shows the real state. No root and nothing on the system is modified. It goes
+online for two things only: Check for update when you tap it, and sending a finished battery
+test result so owners can compare batteries, which you can switch off
+([what's sent](#sharing-your-battery-result)).
 
 ![Nag Killer on the Sealion 7 screen](img/main-screen.png)
 
@@ -41,18 +43,29 @@ No more pressing the seat buttons every drive. For the driver and the passenger 
 Fan low, Fan high, Heat low, Heat high or Auto, and the app switches it on a few seconds after
 each start. Auto goes by the outside temperature (the one the car shows): colder than your
 "Heat below" temperature and it puts the seat heat on, warmer than "Fan above" and it puts the
-fan on, in between it leaves the seat off. The Seats box says what Auto is doing right now ("It's 24°C
+fan on, in between it leaves the seat off. The Seats card says what Auto is doing right now ("It's 24°C
 outside, so Auto seats get the fan on low"). After that it leaves the seat alone, so if you turn
 it off mid-drive it stays off until the next start. Heat is new in 0.9.2, Auto in 0.9.3 (thanks
 @m1ckyb).
 
-The same box has Position 1 and Position 2 buttons that move the driver's seat to the positions
+If your car has rear seat heat or a heated steering wheel, one more row shows up for them: Off,
+Heat low, Heat high or Auto for each rear seat, and Off, Low, Med, High or Auto for the wheel (Auto
+puts the heat on below your "Heat below" temperature). On a car without them the row isn't there.
+Also by @m1ckyb, who has them; my car doesn't.
+
+"Sunshade" opens the roof blind at each start: Off, Always, or When cool (only when it's colder
+outside than the temperature you set, 20°C to begin with). Handy if you have the car close the
+blind when you lock it and would rather drive with it open. It opens once, about 10 seconds
+after the car comes on, then leaves the blind alone, and "Open now" in the same box opens it
+on the spot. It only ever opens the blind, it never closes it. New in 0.10.0, by @m1ckyb.
+
+"Move the driver's seat" has Position 1 and Position 2 buttons that move the driver's seat to the positions
 saved in the car's own seat screen. Handy when the last driver was a lot shorter than you: lean
 in and tap, instead of climbing in to reach the car's menu. Hold a button to save where the seat
 is now as that position. It only works in Park, and the app never moves the seat by itself. New
 in 0.9.2.
 
-![The Seats box](img/seats.png)
+![The Start-up page: Seats and Open at start](img/seats.png)
 
 ## Open at start
 
@@ -61,8 +74,6 @@ apps open side by side in the car's own split screen, so you can have the map on
 music on the other without touching anything. It opens them the same way BYD's own split screen
 does, so BYD's map works too, and an app that's already running gets moved into its half. If
 CarPlay or Android Auto is already on the screen, the app leaves it alone. New in 0.9.3.
-
-![Open at start](img/open-at-start.png)
 
 ![The map and Brave side by side, opened at start](img/side-by-side.png)
 
@@ -80,7 +91,9 @@ and what it cost, what you've saved against petrol, and an honest battery health
 can show a buyer when you sell the car. New in 0.9.0. The nags and seats work the same as
 before.
 
-Everything stays on the car. None of it is sent anywhere.
+Your trips and charges stay on the car. The one thing that's sent anywhere is a finished battery
+test result, without your name or VIN, and you can switch that off
+([Sharing your battery result](#sharing-your-battery-result)).
 
 ### Trips
 
@@ -93,7 +106,7 @@ left, in big figures; the history appears in Park.
 If you enter a petrol price and what a petrol car would use, it shows what you've saved against
 petrol. A copy of the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
 
-![Trips tab](img/trips.png)
+![Trips](img/trips.png)
 
 ### Charging
 
@@ -108,15 +121,17 @@ while it's plugged in you also get kW and the car's own time to full.
 * Costs are worked out from the kWh that reached the battery, so your real bill is a little
   higher (charging losses).
 
-![Charging tab](img/battery.png)
+![Charging](img/battery.png)
 
 ### Health
 
-State of health from one battery test: what a full battery holds now against what it held
-new, with BYD Australia's 70% warranty line marked. New is 82.56 kWh on most cars and 91.3 kWh
-on the European Excellence AWD. The app works out which one you have from the test, and you
-can pick it yourself on the Health tab. The tab also shows the car's own lifetime figures: km,
-kWh used and kWh/100km since new.
+One figure and a plain answer: what a full battery holds now against what it held new, from
+one battery test, with a line under it saying where that sits ("Healthy", "Above BYD's warranty
+level" or "Below BYD's warranty level") and a scale with BYD's 70% warranty line marked. New is
+82.56 kWh on most cars and 91.3 kWh on the European Excellence AWD. The app works out which one
+you have from the test, and you can pick it yourself on the Health page. The page also shows
+the car's own lifetime figures: km, kWh used and kWh/100km since new. Before you've done a test
+it shows the three steps and where your battery is up to.
 
 * Battery test: start it when the battery is at 10% or less, charge to 100% on an AC charger
   without driving, and the app works out the figure from that one charge. The car can be off
@@ -132,7 +147,37 @@ kWh used and kWh/100km since new.
 The figure comes from the car's own battery computer, so it is that computer's opinion, not an
 independent test.
 
-![Health tab](img/health.png)
+![Health](img/health.png)
+
+### Sharing your battery result
+
+New in 0.10.0. Nobody knows what's normal for one of these batteries at 20,000 or 80,000 km,
+because BYD doesn't say. So when your battery test finishes, the app sends the result to a
+small collector I run, and once 20 cars with the same battery at a similar distance have shared,
+the Health page shows how yours sits against them ("Most Sealion 7s between 0 and 20,000 km: 96
+to 100%"). Until then it tells you how many owners have shared.
+
+It's on by default, and it isn't hidden. The Health page says the result is shared, with "See
+what's shared" and "Don't share" next to it, and nothing goes for the first minute that line is
+on screen. There's also a switch in About. If you stop sharing after a result has gone, the app
+asks the collector to delete it.
+
+What's sent, all of it:
+
+* Battery health: what a full battery holds, the battery size, the percent the test started
+  from, the month of the test, and what the charger gave if you typed it in.
+* The odometer, rounded to the nearest 1,000 km.
+* Energy use since new (kWh/100km), and what share of your charges were fast charges.
+* The car's software version and the command numbers the app uses on it, so a software update
+  that moves them can be supported without asking anyone for a report.
+* The app version, and a random ID that only exists so a retest replaces your earlier result.
+* Your country, worked out by the collector from the connection. It doesn't keep the address.
+
+Never sent: your VIN, where the car is, your trips, your charges, or your name. Nothing is sent
+unless you've done a battery test. The app's side of it is in
+[`Share.java`](app/src/au/jaso/naglab/Share.java) if you want to read exactly what goes.
+
+![What's shared](img/whats-shared.png)
 
 ### What has and hasn't been tested
 
@@ -226,45 +271,51 @@ hand as above and tell me what it said in an issue.
 
 ## Using it
 
-Each nag has a row with two things: what the car currently reports, and a Keep off switch.
-Tap anywhere on the row to flip the switch. The word next to it says which way it's set.
+The menu is down the left: the car, its battery and range, then Nags, Start-up, Trips, Charging
+and Health. The app opens on the page you used last. (This layout is new in 0.10.0; if yours has
+tabs along the top you're on 0.9.3 or older.)
 
-* Kept off: the nag goes off now and stays off at every start. The app remembers how it
+Nags: each nag is one row with a word for what the car says right now (On, Off, or an orange
+"Back on") and a Keep off switch. Tap anywhere on the row to flip the switch.
+
+* Keep off on: the nag goes off now and stays off at every start. The app remembers how it
   was set first (for example which lane assist mode you had).
-* Normal: the nag goes back to how it was.
+* Keep off off: the nag goes back to how it was.
 
-If a nag you keep off gives no reading at all (your car may not have it), the headline says
+If a nag you keep off has come back on, the headline says "Back on" and a "Switch off now"
+button appears. If one gives no reading at all (your car may not have it), the headline says
 "Can't read" and names it.
 
-The big "Switch off now" button on the left switches off the nags ticked in the Button column,
-straight away. Tap the tick to add or remove a nag. That pick is separate from Keep off, so the
-button can be a one-tap fix for something you only sometimes want gone. The number on it is how
-many nags it covers. It only ever turns things off, so tapping it again by accident while
-driving won't bring anything back. If nothing is ticked, the button is greyed out.
+Quick button: the row at the top right of Nags opens a box. Turn on "Show the quick button" and
+a button floats over everything, CarPlay included. In the same box, pick which nags one tap
+switches off. That pick is separate from Keep off, so the button can be a one-tap fix for
+something you only sometimes want gone. It only ever turns things off, so tapping it again by
+accident while driving won't bring anything back. Tap it and a card says "Switching off", then
+what the car reported: All off, Still on, or No answer. Hold it, then drag to move it. A small
+amber "!" shows on it when one of its nags is on.
 
-Turn on "Quick button" (under the big button) and the same button floats over everything,
-CarPlay included. Tap it and a card says "Switching off", then what the car reported: All off,
-Still on, or No answer. Hold it, then drag to move it. A small amber "!" shows on it when one
-of its nags is on.
+![The Quick button box](img/quick-button.png)
 
-Seats: tap Change on the Seats row and pick Off, Fan low, Fan high, Heat low, Heat high or Auto for
-each seat. Picking one switches that seat now, and the app switches it on again every time you
-start the car. In Auto mode you can set the "Heat below" and "Fan above" outside temperatures and
-choose Low or High; between the two temperatures the seat stays off. After that it leaves the seats
-alone for the drive, so if you turn one off it stays off until the next start. Off means the app
-never touches that seat. A seat runs its fan or its heater, not both: that's the car, not the app.
+Seats (on Start-up): pick Off, Fan low, Fan high, Heat low, Heat high or Auto for each seat.
+Picking one switches that seat now, and the app switches it on again every time you start the
+car. "Auto temperatures" sets the "Heat below" and "Fan above" outside temperatures and Low or
+High; between the two temperatures the seat stays off. After that it leaves the seats alone for
+the drive, so if you turn one off it stays off until the next start. Off means the app never
+touches that seat. A seat runs its fan or its heater, not both: that's the car, not the app.
 
-Under those, Position 1 and Position 2 move the driver's seat to the positions saved in the
-car. Hold one and the app asks, then saves where the seat is now as that position (it replaces
-what was saved, the same as holding the button on the car's own seat screen). Park only.
+"Move the driver's seat" has Position 1 and Position 2, which move the driver's seat to the
+positions saved in the car. Hold one and the app asks, then saves where the seat is now as that
+position (it replaces what was saved, the same as holding the button on the car's own seat
+screen). Park only.
 
-Open at start: tap Change on the Open at start row, pick the app for the left and, if you want
-two, the one for the right, then tap Try it now. The first time, the car asks "Allow USB
-debugging?" for Nag Killer itself: tick Always allow and tap Allow, otherwise it can't open them
-by itself at start. Turn off in the same box.
+Open at start (on Start-up): tap "Pick an app" for the first and, if you want two, the one
+beside it, then tap Try it now. The first time, the car asks "Allow USB debugging?" for Nag
+Killer itself: tick Always allow and tap Allow, otherwise it can't open them by itself at
+start. Turn off is on the same card.
 
 If the app can't reach either of BYD's settings services for 20 seconds, the headline says
-"Can't reach the car". Tap "About & car report" under the name at the top left for the version and a car report.
+"Can't reach the car". Tap About at the bottom of the menu for the version, a car report, Check
+for update and the sharing switch.
 
 ## How it stays running
 
@@ -286,7 +337,11 @@ restart, the app comes back after the car turns off and after the screen reboots
 survives a night parked. Seat fans come back on at Low or High after a restart. Seat heat
 switches from the app, and the seat position buttons move the seat and save a position.
 Open at start with two apps side by side has been confirmed by an owner in Austria over several
-real starts, and on my car with BYD's map and Brave. Auto seats were tested by @m1ckyb on his Sealion 7. Trips, Charging and Health have
+real starts, and on my car with BYD's map and Brave. Auto seats, rear seat heat and the heated
+steering wheel were tested by @m1ckyb on his Sealion 7 (my car has neither of the last two, and
+shows no row for them). The sunshade opens from the app on my car, and opened by itself after
+a real car off and on. The wheel's Med and High haven't been confirmed
+by me, my car has no heated wheel. Sharing a battery result has worked once, from my car on home Wi-Fi. Trips, Charging and Health have
 their own list above. The over-limit warning switch hasn't been confirmed yet because it
 was already off on my car.
 
@@ -330,8 +385,9 @@ If both print a path it's worth a try. Open an issue and say how it went.
 ## Update or remove
 
 * Update: `adb install -r naglab.apk`. Settings are kept. From 0.9.0 the app can also update
-  itself from the car's screen: turn debugging on, then About > Check for update. That's the
-  only time the app goes online.
+  itself from the car's screen: turn debugging on, then About > Check for update. It offers
+  full releases only, unless you switch on "Include pre-releases" in About (by @m1ckyb), which
+  adds the test versions. That switch starts on if you're already on a test version.
 * Stop the helper: `adb shell touch /data/local/tmp/naglab_watchdog.disabled`
 * Remove: turn the Keep off switches off, then `adb uninstall au.jaso.naglab`
 
@@ -355,7 +411,6 @@ Next:
 Maybe. BYD's software has a switch for these, but I haven't tried them on a car yet, and some
 may not be fitted to the Sealion 7:
 
-* Heated steering wheel on at every start, like the seats (my car doesn't have one).
 * Regen level remembered between drives.
 * Pet, camp and rest mode from the app.
 * Cruise control voice prompts off.
@@ -376,7 +431,7 @@ Needs a Mac or Linux machine with JDK 17+ and adb. No Gradle.
     app/install.sh 192.168.1.50   # build, install, grant permissions, start the helper
     app/test/run.sh               # tests
     tools/get-screen-tools.sh     # once, for the screen check below (about 330 MB, needs a JDK 17 to 21 to run)
-    app/test/screens.sh           # draws the Trips tab at the car's screen size and checks nothing is cut off or run together
+    app/test/screens.sh           # draws every page at the car's screen size and checks nothing is cut off or run together
 
 The first build creates `app/keys/naglab.keystore`. Your own build can't install over the
 release APK (different key), so uninstall first.
@@ -412,8 +467,15 @@ Seat fans: same `CarAdapterService`, transact 2 with `"setting"` to get
 | Passenger seat fan | 462: same | 359: same |
 | Driver seat heat | 346: 1 off, 2 low, 3 high | 350: 1 high, 2 low, 3 off |
 | Passenger seat heat | 459: same | 351: same |
+| Rear left seat heat | 348: 1 off, 2 low, 3 high | 352: 1 high, 2 low, 3 off |
+| Rear right seat heat | 349: same | 353: same |
+| Heated steering wheel | 381: 1 off, 2 low, 3 med, 4 high | 382: same |
 | Driver seat to a saved position | | 173 `resetSeatParamsDriver`: 1 or 2 |
 | Save the driver seat's position | | 254 `saveSeatParamsAllDriver`: 1 or 2 |
+
+Sunshade: `"body"` sub-binder (`ICarBodyService`), write 102 `setVoiceCtlSunshadePanelS` with 1 to
+open (the reply is always 0), read 75 `getWindowOpenPercentPanel` for how far open it is, 0 to
+100. Same numbers on the EU firmware.
 
 Temperature (for Auto seat mode): `"hvac"` sub-binder (`IHvacAdapterService`), 18
 `getTempratureOut` (int, °C; `getTemperatureSensorValue` on `"sensor"` stays 0 on the Sealion 7).

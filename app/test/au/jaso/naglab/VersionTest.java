@@ -53,6 +53,16 @@ public class VersionTest {
                 + "/releases/tag/v0.9.0-exp3&quot;&gt;experimental 3&lt;/a&gt; instead.&lt;/p&gt;</content></entry></feed>");
         check("v0.9.0-exp2".equals(Version.newest(linked, "0.9.0-exp1")), "a link to a release inside another release's notes is not a release");
         check(Version.newest(linked, "0.9.0-exp2") == null, "and nothing is offered because of it");
+        // Opt-in to pre-releases from a stable build
+        check("v0.9.0-exp1".equals(Version.newest(feed, "0.8.5", true)), "stable build with pre-release opt-in is offered v0.9.0-exp1");
+        check("v0.9.0-exp2".equals(Version.newest(later, "0.8.5", true)), "stable build with pre-release opt-in is offered newest pre-release v0.9.0-exp2");
+        check(Version.newest(feed, "0.8.5", false) == null, "stable build without opt-in skips pre-releases");
+        check(Version.isPrerelease("0.10.0-exp3") && !Version.isPrerelease("0.9.3") && !Version.isPrerelease(null),
+                "a build with a suffix is a pre-release");
+        check(Version.newest(later, "0.9.0-exp1", false) == null,
+                "on a pre-release with the switch off: no more pre-releases, and no step back to an older full release");
+        String full = later.replace("</feed>", "") + "<entry><link rel=\"alternate\" type=\"text/html\" href=\"https://github.com/jasoisjaso/byd-nag-killer/releases/tag/v0.9.0\"/></entry></feed>";
+        check("v0.9.0".equals(Version.newest(full, "0.9.0-exp1", false)), "and the full release is offered when it comes");
 
         if (fails > 0) {
             System.out.println(fails + " FAILED");

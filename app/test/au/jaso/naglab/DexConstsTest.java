@@ -40,15 +40,51 @@ public final class DexConstsTest {
         eq(st.get("TRANSACTION_getSeatHeatingNotL1PState"), 459);
         eq(st.get("TRANSACTION_setSeatHeatingStateDriver"), 350);
         eq(st.get("TRANSACTION_setSeatHeatingStatePassenger"), 351);
+        eq(st.get("TRANSACTION_getSeatHeatingStateRearLeft"), 457);
+        eq(st.get("TRANSACTION_getSeatHeatingStateRearRight"), 458);
+        eq(st.get("TRANSACTION_getSeatHeatingStateLeftRear"), 348);
+        eq(st.get("TRANSACTION_getSeatHeatingStateRightRear"), 349);
+        eq(st.get("TRANSACTION_setSeatHeatingStateLeftRear"), 352);
+        eq(st.get("TRANSACTION_setSeatHeatingStateRightRear"), 353);
+        eq(st.get("TRANSACTION_getSteeringWheelHeatingState"), 381);
+        eq(st.get("TRANSACTION_setSteeringWheelHeatingState"), 382);
         eq(st.get("TRANSACTION_resetSeatParamsDriver"), 173);
         eq(st.get("TRANSACTION_saveSeatParamsAllDriver"), 254);
         Map<String, Integer> bo = DexConsts.read(new File(a[0]),
                 "Lcom/ts/lib/caradapter/body/ICarBodyService$Stub;");
         eq(bo.get("TRANSACTION_getPowerLevel"), 304);
+        // sunshade, seen opening the blind on the car 2026-12-02
+        eq(bo.get("TRANSACTION_setVoiceCtlSunshadePanelS"), 102);
+        eq(bo.get("TRANSACTION_getWindowOpenPercentPanel"), 75);
         Map<String, Integer> hv = DexConsts.read(new File(a[0]),
                 "Lcom/ts/lib/caradapter/hvac/IHvacAdapterService$Stub;");
         eq(hv.get("TRANSACTION_getTempratureOut"), 18);
         if (DexConsts.read(new File(a[0]), "Lno/such/Klass;").size() != 0) fail("missing class not empty");
+        // A second jar, from an EU (left-hand-drive) Sealion 7, when there is one: BYD's EU
+        // firmware has five more assist commands ahead of child detection, so those numbers
+        // sit five higher (issue #2), and everything else the app asks for is where the AU car
+        // has it.
+        if (a.length > 1 && new File(a[1]).isFile()) {
+            File eu = new File(a[1]);
+            Map<String, Integer> ea = DexConsts.read(eu, "Lcom/ts/lib/caradapter/assist/ICarAssistAdapterService$Stub;");
+            eq(ea.get("TRANSACTION_setCpdStatus"), 190);
+            eq(ea.get("TRANSACTION_getCpdStatus"), 192);
+            eq(ea.get("TRANSACTION_getLaneAssistType"), 11);
+            eq(ea.get("TRANSACTION_getAiEmergencyBrakeState"), 46);
+            Map<String, Integer> es = DexConsts.read(eu, "Lcom/ts/lib/caradapter/setting/ISettingService$Stub;");
+            eq(es.get("TRANSACTION_setSeatHeatingStateDriver"), 350);
+            eq(es.get("TRANSACTION_setSteeringWheelHeatingState"), 382);
+            eq(es.get("TRANSACTION_resetSeatParamsDriver"), 173);
+            Map<String, Integer> eb = DexConsts.read(eu, "Lcom/ts/lib/caradapter/body/ICarBodyService$Stub;");
+            eq(eb.get("TRANSACTION_getPowerLevel"), 304);
+            eq(eb.get("TRANSACTION_setVoiceCtlSunshadePanelS"), 102);
+            eq(eb.get("TRANSACTION_getWindowOpenPercentPanel"), 75);
+            Map<String, Integer> eh = DexConsts.read(eu, "Lcom/ts/lib/caradapter/hvac/IHvacAdapterService$Stub;");
+            eq(eh.get("TRANSACTION_getTempratureOut"), 18);
+            System.out.println("DexConstsTest: EU jar " + (fails > 0 ? "FAILED" : "ok"));
+        } else {
+            System.out.println("DexConstsTest: EU jar skipped (none given)");
+        }
         if (fails > 0) {
             System.out.println("DexConstsTest: " + fails + " FAILED");
             System.exit(1);

@@ -4,7 +4,6 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
-import java.util.List;
 
 /** Runs HelperScript's commands with the Mac's /bin/sh (POSIX) to check upload + ensure logic. */
 public class HelperScriptTest {

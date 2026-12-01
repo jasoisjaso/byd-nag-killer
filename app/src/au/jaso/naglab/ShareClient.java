@@ -1,0 +1,258 @@
+package au.jaso.naglab;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.util.Log;
+
+import java.io.File;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Calendar;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Sends a finished battery test result to the collector (see Share), once, and only after the
+ * Health page has had its "this is shared" line on screen for a minute with nobody saying
+ * "Don't share". On by default; the switch is in About and on the Health page. Switching it off
+ * after a result has gone asks the collector to forget it.
+ *
+ * Apart from Check for update this is the only time the app goes online. One small POST per
+ * test (and one more if the charger's figure is typed in later). The car is often offline, so a
+ * failed try is left for ten minutes and tried again from the service's normal poll.
+ */
+final class ShareClient {
+    private ShareClient() {
+    }
+
+    private static volatile boolean busy;
+    private static volatile long lastTry;
+
+    private static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE);
+    }
+
+    static boolean on(Context c) {
+        return prefs(c).getBoolean(Share.KEY_ON, true);
+    }
+
+    /** The test's result has gone (and nothing about it has changed since). */
+    static boolean sent(Context c, Share.Result r) {
+        return r != null && r.key().equals(prefs(c).getString(Share.KEY_SENT, null));
+    }
+
+    /** What the collector said last time, or null. */
+    static Share.Baseline lastReply(Context c) {
+        return Share.reply(prefs(c).getString(Share.KEY_REPLY, null));
+    }
+
+    /** The finished test as it would be sent, or null when there is no finished test. */
+    static Share.Result build(Context c) {
+        Trips.TestRun run = NagService.testRun(c);
+        if (run.state != Trips.TestRun.DONE || Float.isNaN(run.fullKwh)) return null;
+        SharedPreferences p = prefs(c);
+        Share.Result r = new Share.Result();
+        String id = p.getString(Share.KEY_ID, null);
+        if (id == null) {
+            id = Share.newId(new java.security.SecureRandom());
+            p.edit().putString(Share.KEY_ID, id).apply();
+        }
+        r.id = id;
+        // the battery size the Health page settled on when it showed the notice
+        r.pack = p.getFloat(Share.KEY_PACK, Trips.PACK_KWH);
+        r.full = run.fullKwh;
+        r.lowPct = run.lowSoc;
+        r.endWall = run.endWall;
+        Trips.Reading live = NagService.live;
+        r.odo = !Float.isNaN(run.lowOdo) ? run.lowOdo : live != null ? live.odo : Float.NaN;
+        if (Float.isNaN(r.odo)) return null;   // can't be put in a band: wait until the car says
+        r.charger = p.getFloat(BatteryScreen.KEY_TEST_KWH + run.endWall, Float.NaN);
+        if (live != null && !Float.isNaN(live.odo) && !Float.isNaN(live.life) && live.odo >= 100) {
+            r.life100 = live.life / live.odo * 100f;
+        }
+        try {
+            List<Trips.Trip> done = Trips.load(new File(c.getFilesDir(), NagService.TRIPS_FILE));
+            List<Trips.Charge> charges = Trips.charges(done, null);
+            int dc = 0;
+            for (Trips.Charge ch : charges) if (BatteryScreen.isDc(c, ch)) dc++;
+            r.charges = charges.size();
+            if (r.charges > 0) r.dcShare = dc / (float) r.charges;
+        } catch (Exception e) {
+            r.charges = -1;
+        }
+        r.model = (Build.MANUFACTURER + " " + Build.MODEL).trim();
+        r.build = firmware();
+        try {
+            r.app = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            r.app = "?";
+        }
+        // The command numbers this firmware uses for what the app does: with these from a few
+        // cars, a firmware that moves them can be supported without asking anyone for a report.
+        Map<String, Integer> codes = new LinkedHashMap<>();
+        try {
+            Codes k = Codes.get();
+            if ("car".equals(k.source)) {
+                for (String[][] set : new String[][][]{AdasClient.BUILT_IN, AdasClient.BUILT_IN_SEAT, AdasClient.BUILT_IN_TRIP}) {
+                    for (String[] e : set) codes.put(e[0], k.code(e[0]));
+                }
+            }
+        } catch (Throwable t) {
+            codes.clear();
+        }
+        r.codes = codes;
+        return r;
+    }
+
+    private static String firmware;
+
+    /** BYD's own software version (51.1.4.2604130.1 on the owner's car, 29 Nov 2026), which is
+     *  what tells one car's software from another's. Android's build name is the same on all of
+     *  them (RQ3A.211001.001 test-keys), so it is only the fallback. */
+    private static String firmware() {
+        if (firmware != null) return firmware;
+        String v = null;
+        try {
+            Process p = new ProcessBuilder("getprop", "ro.product.version.soc.name").redirectErrorStream(true).start();
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
+                v = r.readLine();
+            }
+            p.destroy();
+        } catch (Exception e) {
+            v = null;
+        }
+        v = v == null ? "" : v.trim();
+        firmware = v.matches("[\\w.-]{3,40}") ? v : Build.DISPLAY;
+        return firmware;
+    }
+
+    /** The Health page has the "this is shared" line on screen for this result: from now the
+     *  owner has a minute to say no. Remembers the battery size the page is using. */
+    static void noticeShown(Context c, Share.Result r, float pack) {
+        SharedPreferences p = prefs(c);
+        if (r.endWall == p.getLong(Share.KEY_DUE_FOR, 0)) return;
+        p.edit().putLong(Share.KEY_DUE_FOR, r.endWall).putLong(Share.KEY_DUE, System.currentTimeMillis() + Share.WAIT_MS)
+                .putFloat(Share.KEY_PACK, pack).apply();
+    }
+
+    /** Seconds until it goes (0 = any moment now), or -1 when nothing is waiting to go. */
+    static int secondsLeft(Context c, Share.Result r) {
+        SharedPreferences p = prefs(c);
+        if (r == null || !on(c) || sent(c, r) || r.endWall != p.getLong(Share.KEY_DUE_FOR, 0)) return -1;
+        return (int) Math.max(0, (p.getLong(Share.KEY_DUE, 0) - System.currentTimeMillis() + 999) / 1000);
+    }
+
+    /** On or off. Off after a result has gone: the collector is asked to forget it (kept trying
+     *  until it answers). On again: the notice and its minute start over. */
+    static void setOn(Context c, boolean on) {
+        SharedPreferences p = prefs(c);
+        SharedPreferences.Editor e = p.edit().putBoolean(Share.KEY_ON, on).remove(Share.KEY_DUE_FOR).remove(Share.KEY_DUE);
+        if (!on) {
+            if (p.getString(Share.KEY_SENT, null) != null) e.putBoolean(Share.KEY_FORGET, true);
+            e.remove(Share.KEY_SENT).remove(Share.KEY_REPLY);
+        } else {
+            e.remove(Share.KEY_FORGET);
+        }
+        e.apply();
+        lastTry = 0;
+        tick(c);
+    }
+
+    /** Called from the service's normal poll and from the Health page: does whatever is due. */
+    static void tick(Context ctx) {
+        final Context c = ctx.getApplicationContext();
+        final SharedPreferences p = prefs(c);
+        long now = System.currentTimeMillis();
+        if (busy || now - lastTry < Share.RETRY_MS) return;
+        final String id = p.getString(Share.KEY_ID, null);
+        if (!on(c)) {
+            if (!p.getBoolean(Share.KEY_FORGET, false) || id == null) return;
+            run(() -> {
+                String reply = post("/v1/forget", "{\"id\":\"" + id + "\"}");
+                if (reply != null && reply.contains("\"ok\":true")) {
+                    p.edit().remove(Share.KEY_FORGET).apply();
+                    Log.w(NagService.TAG, "share: result forgotten by the collector");
+                }
+            });
+            return;
+        }
+        // the cheap checks first: this runs on every poll, and build() reads the trip log
+        Trips.TestRun run = NagService.testRun(c);
+        if (run.state != Trips.TestRun.DONE) return;
+        if (run.endWall != p.getLong(Share.KEY_DUE_FOR, 0) || now < p.getLong(Share.KEY_DUE, 0)) return;
+        float charger = p.getFloat(BatteryScreen.KEY_TEST_KWH + run.endWall, Float.NaN);
+        if (Share.key(run.endWall, charger).equals(p.getString(Share.KEY_SENT, null))) return;
+        final Share.Result r = build(c);
+        if (r == null || sent(c, r)) return;
+        final String body = Share.json(r, Calendar.getInstance());
+        run(() -> {
+            String reply = post("/v1/result", body);
+            if (Share.reply(reply) == null) {
+                Log.w(NagService.TAG, "share: not sent (" + (reply == null ? "no answer" : reply) + ")");
+                return;
+            }
+            if (!on(c)) {
+                // Switched off while it was on its way. setOn only asks for a forget when a
+                // result is marked as sent, and this one wasn't yet, so ask here: otherwise
+                // "Don't share" tapped in that second would leave the result with the collector.
+                p.edit().putBoolean(Share.KEY_FORGET, true).apply();
+                lastTry = 0;   // the next poll sends the forget, no ten-minute wait
+                Log.w(NagService.TAG, "share: switched off while sending, asking the collector to forget it");
+                return;
+            }
+            p.edit().putString(Share.KEY_SENT, r.key()).putString(Share.KEY_REPLY, reply).apply();
+            NagService.testVersion++;   // the Health page redraws
+            Log.w(NagService.TAG, "share: battery test result sent");
+        });
+    }
+
+    private static void run(final Runnable job) {
+        busy = true;
+        lastTry = System.currentTimeMillis();
+        new Thread(() -> {
+            try {
+                job.run();
+            } catch (Throwable t) {
+                Log.w(NagService.TAG, "share: " + t);
+            } finally {
+                busy = false;
+            }
+        }, "naglab-share").start();
+    }
+
+    /** The collector's answer as text, or null if it couldn't be reached. */
+    private static String post(String path, String body) {
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL(Share.URL + path).openConnection();
+            h.setConnectTimeout(10_000);
+            h.setReadTimeout(15_000);
+            h.setRequestMethod("POST");
+            h.setDoOutput(true);
+            h.setRequestProperty("Content-Type", "application/json");
+            byte[] out = body.getBytes(StandardCharsets.UTF_8);
+            h.setFixedLengthStreamingMode(out.length);
+            try (OutputStream o = h.getOutputStream()) {
+                o.write(out);
+            }
+            int code = h.getResponseCode();
+            InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
+            if (in == null) return "";
+            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[2048];
+            int n;
+            while ((n = in.read(b)) > 0 && buf.size() < 32_768) buf.write(b, 0, n);
+            in.close();
+            return new String(buf.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+}

@@ -1,7 +1,6 @@
 package au.jaso.naglab;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
@@ -62,10 +61,17 @@ public class ScreensTest {
         NagService.running = true;
         NagService.connected = true;
         NagService.tripsVersion++;
+        NagService.outsideTemp = Float.NaN;
+        NagService.fixCount = 0;
         // prices set, so the petrol line shows at its full length
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
                 .putInt(BatteryScreen.KEY_PRICE, 31).putInt(BatteryScreen.KEY_PRICE_DC, 65)
                 .putInt(BatteryScreen.KEY_PETROL, 250).putInt(BatteryScreen.KEY_L100, 120)
+                .remove(NagService.KEY_HAS_REAR).remove(NagService.KEY_HAS_WHEEL).remove(NagService.KEY_SEAT_REAR_LEFT)
+                .remove(NagService.KEY_SEAT_REAR_RIGHT).remove(NagService.KEY_WHEEL_HEAT)
+                .remove(NagService.KEY_SUNSHADE).remove(NagService.KEY_SUNSHADE_BELOW).remove(Updater.KEY_PRERELEASE)
+                .remove(Share.KEY_ON).remove(Share.KEY_SENT).remove(Share.KEY_REPLY).remove(Share.KEY_DUE)
+                .remove(Share.KEY_DUE_FOR).remove(Share.KEY_FORGET).remove(BatteryScreen.KEY_PACK)
                 // the helper counts as running: the screen must not go looking for the car's adb
                 .putLong(HelperPing.KEY_PING, Math.max(1, SystemClock.elapsedRealtime()))
                 .putLong(HelperPing.KEY_BOOT, HelperPing.bootId())
@@ -276,14 +282,17 @@ public class ScreensTest {
     public void healthTested() throws Exception {
         testedScene();
         List<TextView> shown = check("health-tested", MainActivity.TAB_HEALTH);
-        if (!shows(shown, "100")) fail("health-tested: the test result isn't on the screen");
+        if (!shows(shown, "100") || !shows(shown, "Healthy") || !shows(shown, "Tested")) {
+            fail("health-tested: the figure, the verdict or the test date isn't on the screen");
+        }
     }
 
     @Test
     public void healthNoTest() throws Exception {
         batteryTest(null);
         NagService.live = car(false, 0f, 0, 0f, 76, 412, 5642.3f, 1012f);
-        check("health-no-test", MainActivity.TAB_HEALTH);
+        List<TextView> shown = check("health-no-test", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Not tested yet") || !shows(shown, "It's at 76% now")) fail("health-no-test: no steps");
     }
 
     @Test
@@ -326,23 +335,90 @@ public class ScreensTest {
         check("charging-100", MainActivity.TAB_BATTERY);
     }
 
-    // ---- Nags tab with Open at start set (issue #8 tester build)
+    // ---- Nags page
 
+    private static void carSays(int dms, int lane, int tone, int cpd, int fctb, int elka, int aeb) {
+        NagService.dms = dms;
+        NagService.fatigue = dms;
+        NagService.attention = dms;
+        NagService.lane = lane;
+        NagService.tone = tone;
+        NagService.slw = tone;
+        NagService.cpd = cpd;
+        NagService.cpdRaw = cpd == 1 ? 1 : 2;
+        NagService.fctb = fctb;
+        NagService.elka = elka;
+        NagService.aeb = aeb;
+    }
+
+    private static void keep(String... nags) {
+        android.content.SharedPreferences.Editor e = app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit();
+        for (String n : NagService.NAGS) e.putBoolean(NagService.killKey(n), false);
+        for (String n : nags) e.putBoolean(NagService.killKey(n), true);
+        e.commit();
+    }
+
+    /** The usual sight: two nags kept off and off, the rest as the car has them. */
     @Test
-    public void nagsOpenAtStartTwoApps() throws Exception {
-        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
-                .putString(AutoOpen.KEY_FIRST, "com.spotify.music/com.spotify.music.MainActivity")
-                .putString(AutoOpen.KEY_SECOND, "com.mapfactor.navigator/com.mapfactor.navigator.Navigator")
-                .commit();
-        check("nags-open-two", MainActivity.TAB_NAGS);
+    public void nagsAllSet() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        List<TextView> shown = check("nags-all-set", MainActivity.TAB_NAGS);
+        if (!shows(shown, "All set") || !shows(shown, "Emergency braking")) fail("nags-all-set: headline or last row missing");
+        if (shows(shown, "Switch off now")) fail("nags-all-set: Switch off now shows with nothing back on");
+    }
+
+    /** A nag that is kept off has come back on: the one time the orange button shows. */
+    @Test
+    public void nagsBackOn() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD, NagService.NAG_ELKA);
+        carSays(0, 3, 1, 1, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        List<TextView> shown = check("nags-back-on", MainActivity.TAB_NAGS);
+        if (!shows(shown, "2 back on") || !shows(shown, "Switch off now") || !shows(shown, "Back on")) {
+            fail("nags-back-on: the headline, the button or the row's word is missing");
+        }
+    }
+
+    /** First run: nothing kept off, the car not answering yet. */
+    @Test
+    public void nagsNothingKept() throws Exception {
+        keep();
+        carSays(1, 3, 1, 1, 1, 1, 1);
+        check("nags-nothing-kept", MainActivity.TAB_NAGS);
     }
 
     @Test
-    public void nagsOpenAtStartOff() throws Exception {
-        check("nags-open-off", MainActivity.TAB_NAGS);
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void nagsUpright() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD, NagService.NAG_ELKA);
+        carSays(0, 3, 1, 1, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        check("nags-upright", MainActivity.TAB_NAGS);
     }
 
-    // ---- Seats with Auto (PR #11)
+    /** The quick button's box: the switch and the seven nags to pick from. */
+    @Test
+    public void quickSheet() throws Exception {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        List<TextView> shown = sheet("quick-sheet", MainActivity.TAB_NAGS, "quickDialog");
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        if (!shows(shown, "Show the quick button") || !shows(shown, "Child detection")) {
+            fail("quick-sheet: the switch or the last nag isn't on the screen without scrolling");
+        }
+    }
+
+    /** The same box before the permission is given: says how to set it up. */
+    @Test
+    public void quickSheetNotSetUp() throws Exception {
+        List<TextView> shown = sheet("quick-sheet-not-set-up", MainActivity.TAB_NAGS, "quickDialog");
+        if (!shows(shown, "Set up") || !shows(shown, "Child detection")) {
+            fail("quick-sheet-not-set-up: Set up or the last nag isn't on the screen without scrolling");
+        }
+    }
+
+    // ---- Start-up page: seats (PR #11 Auto) and open at start (issue #8)
 
     private static void autoSeats() {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
@@ -350,39 +426,281 @@ public class ScreensTest {
                 .putInt(NagService.KEY_SEAT_HEAT_BELOW, 15).putInt(NagService.KEY_SEAT_FAN_ABOVE, 25).commit();
     }
 
-    /** The Seats row on the main screen with both seats on Auto: the longest summary. */
-    @Test
-    public void nagsSeatsAuto() throws Exception {
-        autoSeats();
-        List<TextView> shown = check("nags-seats-auto", MainActivity.TAB_NAGS);
-        if (!shows(shown, "heat below 15°C")) fail("the Seats row doesn't show the Auto temperatures");
+    private static void twoApps() {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(AutoOpen.KEY_FIRST, "com.spotify.music/com.spotify.music.MainActivity")
+                .putString(AutoOpen.KEY_SECOND, "com.mapfactor.navigator/com.mapfactor.navigator.Navigator")
+                .putString(AutoOpen.KEY_LAST, "both opened side by side").commit();
     }
 
-    /** The Seats box: six choices per seat, the Auto temperatures, the seat memory. */
+    /** Both seats on Auto and two apps picked: the fullest the page gets. */
     @Test
-    public void seatsSheetAuto() throws Exception {
+    public void startupFull() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        List<TextView> shown = check("startup-full", MainActivity.TAB_START);
+        if (!shows(shown, "Heat below 15°C, fan above 25°C")) fail("startup-full: the Auto temperatures aren't shown");
+        if (!shows(shown, "It's 21°C outside, in between, so Auto seats stay off.")) fail("startup-full: no line saying what Auto does now");
+        if (!shows(shown, "Try it now")) fail("startup-full: no Try it now");
+        // the owner's car has no rear seat heat or heated wheel: nothing about them on the page
+        if (shows(shown, "Rear seats and steering wheel") || shows(shown, "Rear seat heat") || shows(shown, "Steering wheel heat")) {
+            fail("startup-full: shows rear seat or wheel heat on a car that hasn't got them");
+        }
+    }
+
+    /** A car with rear seat heat and a heated steering wheel: one more row, and its box. */
+    @Test
+    public void startupWithRearAndWheel() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        rearAndWheel();
+        List<TextView> shown = check("startup-rear-wheel", MainActivity.TAB_START);
+        if (!shows(shown, "Rear seats and steering wheel") || !shows(shown, "Left heat low · Wheel auto")) {
+            fail("startup-rear-wheel: the row or what's picked is missing");
+        }
+    }
+
+    @Test
+    public void extrasSheet() throws Exception {
+        rearAndWheel();
+        List<TextView> shown = sheet("rear-wheel-sheet", MainActivity.TAB_START, "extrasDialog");
+        if (!shows(shown, "Rear left") || !shows(shown, "Rear right") || !shows(shown, "Wheel") || !shows(shown, "Heat high")
+                || !shows(shown, "Auto switches the heat on") || !shows(shown, "Done")) {
+            fail("rear-wheel-sheet: a row or Done is missing");
+        }
+        if (shows(shown, "Fan low")) fail("rear-wheel-sheet: offers a fan the rear seats don't have");
+    }
+
+    /** A car with a heated wheel but no rear seat heat. */
+    @Test
+    public void extrasSheetWheelOnly() throws Exception {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(NagService.KEY_HAS_WHEEL, true).commit();
+        List<TextView> shown = sheet("wheel-only-sheet", MainActivity.TAB_START, "extrasDialog");
+        if (shows(shown, "Rear left") || !shows(shown, "Wheel")) fail("wheel-only-sheet: wrong rows");
+    }
+
+    private void rearAndWheel() {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(NagService.KEY_HAS_REAR, true).putBoolean(NagService.KEY_HAS_WHEEL, true)
+                .putInt(NagService.KEY_SEAT_REAR_LEFT, Seats.HEAT_LOW).putInt(NagService.KEY_WHEEL_HEAT, Seats.WHEEL_AUTO)
+                .commit();
+    }
+
+    /** Nothing set: seats Off, no app picked. */
+    @Test
+    public void startupEmpty() throws Exception {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SEAT_DRIVER, 0).putInt(NagService.KEY_SEAT_PASS, 0)
+                .remove(AutoOpen.KEY_FIRST).remove(AutoOpen.KEY_SECOND).remove(AutoOpen.KEY_LAST).commit();
+        List<TextView> shown = check("startup-empty", MainActivity.TAB_START);
+        if (!shows(shown, "Pick an app")) fail("startup-empty: no way to pick an app");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void startupUpright() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        check("startup-upright", MainActivity.TAB_START);
+    }
+
+    /** The Auto seats box: the temperatures and how strong. */
+    @Test
+    public void autoSheet() throws Exception {
         autoSeats();
         NagService.outsideTemp = 21f;
+        List<TextView> shown = sheet("auto-sheet", MainActivity.TAB_START, "autoDialog");
+        if (!shows(shown, "It's 21°C outside, in between, so Auto seats stay off.")) fail("auto-sheet: no line saying what Auto does now");
+    }
+
+    @Test
+    public void seatMemorySheet() throws Exception {
+        sheet("seat-memory-sheet", MainActivity.TAB_START, "memoryDialog");
+    }
+
+    // ---- Health: the other states
+
+    // ---- Sharing the test result
+
+    /** Shared, and enough owners have: the baseline line shows under the scale. */
+    @Test
+    public void healthShared() throws Exception {
+        testedScene();
+        long end = at(3, 7, 37);
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
-                .putInt(MainActivity.KEY_TAB, MainActivity.TAB_NAGS).commit();
+                .putString(Share.KEY_SENT, end + ":81.4")
+                .putString(Share.KEY_REPLY, "{\"ok\":true,\"shared\":64,\"min_results\":20,\"band\":{\"pack_kwh\":82.56,"
+                        + "\"from_km\":0,\"to_km\":20000,\"results\":31,\"enough\":true,\"low\":96.1,\"mid\":98,\"high\":99.6}}")
+                .commit();
+        List<TextView> shown = check("health-shared", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Most Sealion 7s between 0 and 20,000 km: 96 to 100% (31 cars)") || !shows(shown, "Stop sharing")) {
+            fail("health-shared: the baseline line or Stop sharing is missing");
+        }
+    }
+
+    /** Before it goes: the line that says it is shared, and both ways out. */
+    @Test
+    public void healthAboutToShare() throws Exception {
+        testedScene();
+        List<TextView> shown = check("health-about-to-share", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Shared without your name or VIN") || !shows(shown, "Don't share") || !shows(shown, "See what's shared")) {
+            fail("health-about-to-share: the notice or one of its links is missing");
+        }
+        if (app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(Share.KEY_SENT, null) != null) {
+            fail("health-about-to-share: it went before the minute was up");
+        }
+    }
+
+    @Test
+    public void healthSharingOff() throws Exception {
+        testedScene();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(Share.KEY_ON, false).commit();
+        List<TextView> shown = check("health-sharing-off", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "This result isn't shared.") || !shows(shown, "Share it")) fail("health-sharing-off: doesn't say so");
+    }
+
+    /** The box listing every item that goes. */
+    @Test
+    public void shareSheet() throws Exception {
+        testedScene();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(MainActivity.KEY_TAB, MainActivity.TAB_HEALTH).commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-        java.lang.reflect.Method m = MainActivity.class.getDeclaredMethod("seatDialog");
+        List<TextView> page = new ArrayList<>();
+        collect(a.getWindow().getDecorView(), page);
+        for (TextView t : page) if ("See what's shared".contentEquals(t.getText())) t.performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> shown = drawDialog("share-sheet");
+        if (!shows(shown, "about 6,000 km") || !shows(shown, "Never your VIN") || !shows(shown, "Don't share")) {
+            fail("share-sheet: the odometer as sent, the never line or Don't share is missing");
+        }
+        if (shows(shown, "5,560")) fail("share-sheet: shows the exact odometer, which isn't what is sent");
+    }
+
+    /** About, with the sharing switch in it. */
+    @Test
+    public void aboutSheet() throws Exception {
+        List<TextView> shown = sheet("about-sheet", MainActivity.TAB_NAGS, "about");
+        if (!shows(shown, "Share battery test results") || !shows(shown, "Check for update")) {
+            fail("about-sheet: the sharing switch or the buttons aren't on the screen without scrolling");
+        }
+        if (!shows(shown, "Include pre-releases") || !shows(shown, "Check for update offers test versions too.")) {
+            fail("about-sheet: the pre-release switch isn't on the screen without scrolling");
+        }
+    }
+
+    /** Sunshade (issue #12, PR #15): the row on a car with every other row too, and its box. */
+    @Test
+    public void startupSunshade() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        rearAndWheel();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20).commit();
+        List<TextView> shown = check("startup-sunshade", MainActivity.TAB_START);
+        if (!shows(shown, "Sunshade") || !shows(shown, "Opens below 20°C")) {
+            fail("startup-sunshade: the row or what's picked isn't on the screen without scrolling");
+        }
+    }
+
+    @Test
+    public void sunshadeSheet() throws Exception {
+        NagService.outsideTemp = 18f;
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20).commit();
+        List<TextView> shown = sheet("sunshade-sheet", MainActivity.TAB_START, "sunshadeDialog");
+        if (!shows(shown, "Always") || !shows(shown, "When cool") || !shows(shown, "Open below") || !shows(shown, "20°C")
+                || !shows(shown, "It's 18°C outside (under 20°C), so the sunshade opens at start.")
+                || !shows(shown, "Open now") || !shows(shown, "Done")) {
+            fail("sunshade-sheet: a choice, the temperature or a button is missing");
+        }
+    }
+
+    @Test
+    public void sunshadeSheetOff() throws Exception {
+        List<TextView> shown = sheet("sunshade-sheet-off", MainActivity.TAB_START, "sunshadeDialog");
+        if (!shows(shown, "Left alone at start.") || shows(shown, "Open below")) {
+            fail("sunshade-sheet-off: wrong words for Off, or the temperature shows with nothing to set");
+        }
+    }
+
+    /** A battery under BYD's warranty level: the widest verdict, the knob near the left. */
+    @Test
+    public void healthBelowWarranty() throws Exception {
+        long low = at(4, 20, 5), end = at(3, 7, 37);
+        batteryTest(Trips.TestRun.DONE + "\t" + low + "\t" + low + "\t" + end + "\t8\t100\t4.5\t148200.0\t56.0\t56.2\t\t148200.0");
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(BatteryScreen.KEY_PACK, 1).commit();
+        NagService.live = car(false, 0f, 0, 0f, 76, 240, 148260.3f, 27800f);
+        List<TextView> shown = check("health-below-warranty", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Below BYD's warranty level")) fail("health-below-warranty: no verdict");
+    }
+
+    /** Low enough to start: the Start button is live. */
+    @Test
+    public void healthReadyToTest() throws Exception {
+        batteryTest(null);
+        NagService.live = car(false, 0f, 0, 0f, 8, 31, 5642.3f, 1012f);
+        NagService.live.bat = 6.8f;
+        List<TextView> shown = check("health-ready", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "low enough")) fail("health-ready: doesn't say the battery is low enough");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void healthUpright() throws Exception {
+        testedScene();
+        check("health-upright", MainActivity.TAB_HEALTH);
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void healthUprightNoTest() throws Exception {
+        batteryTest(null);
+        NagService.live = car(false, 0f, 0, 0f, 76, 412, 5642.3f, 1012f);
+        check("health-upright-no-test", MainActivity.TAB_HEALTH);
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void chargingUpright() throws Exception {
+        store(history());
+        testedScene();
+        check("charging-upright", MainActivity.TAB_BATTERY);
+    }
+
+    /** Opens one of the app's boxes over a page, draws it and checks its words fit. */
+    private List<TextView> sheet(String name, int tab, String method) throws Exception {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(MainActivity.KEY_TAB, tab).commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        java.lang.reflect.Method m = MainActivity.class.getDeclaredMethod(method);
         m.setAccessible(true);
         m.invoke(a);
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        return drawDialog(name);
+    }
+
+    /** Draws the box that is up now and checks its words fit. */
+    private List<TextView> drawDialog(String name) throws Exception {
         android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog();
         View decor = d.getWindow().getDecorView();
         File out = new File(System.getProperty("screens.out", "build/screens"));
         out.mkdirs();
         Bitmap b = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
         decor.draw(new Canvas(b));
-        try (FileOutputStream o = new FileOutputStream(new File(out, "seats-sheet-auto.png"))) {
+        try (FileOutputStream o = new FileOutputStream(new File(out, name + ".png"))) {
             b.compress(Bitmap.CompressFormat.PNG, 100, o);
         }
         List<TextView> shown = new ArrayList<>();
         collect(decor, shown);
-        try (PrintWriter w = new PrintWriter(new File(out, "seats-sheet-auto.txt"), "UTF-8")) {
+        try (PrintWriter w = new PrintWriter(new File(out, name + ".txt"), "UTF-8")) {
             w.println(decor.getWidth() + " x " + decor.getHeight());
             for (TextView t : shown) {
                 int[] at = new int[2];
@@ -391,9 +709,9 @@ public class ScreensTest {
                         + Math.round(t.getTextSize()) + "px  " + t.getText());
             }
         }
-        textFits("seats-sheet-auto", shown);
-        if (!shows(shown, "It's 21°C outside, in between, so Auto seats stay off.")) problems.add("seats-sheet-auto: no line saying what Auto does now");
+        textFits(name, shown);
         if (!problems.isEmpty()) fail(String.join("\n", problems));
+        return shown;
     }
 
     // ---- Drawing and checking

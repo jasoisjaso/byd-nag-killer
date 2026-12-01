@@ -8,8 +8,8 @@ import android.view.MotionEvent;
 import android.view.View;
 
 /** Big, finger-friendly on/off switch drawn by hand (the stock Switch is tiny on the car).
- *  On = brand orange, knob right; off = grey, knob left. The row next to it says the state in
- *  words, so neither colour nor knob position has to carry it alone. */
+ *  On = white with a dark knob on the right; off = the control tone with a grey knob on the left.
+ *  Orange is kept for things that need attention, so a switch is never orange. */
 final class Toggle extends View {
     interface OnChange {
         void changed(boolean on);
@@ -98,14 +98,13 @@ final class Toggle extends View {
     @Override
     protected void onDraw(Canvas cv) {
         float w = getWidth(), h = getHeight();
-        // Off track 0xFF6B7078 = 3.4:1 on the card; on = icon orange 4.9:1 on the card.
-        int offC = isEnabled() ? MainActivity.DIM : MainActivity.RAISED;
-        int onC = isEnabled() ? MainActivity.ACCENT : MainActivity.ACCENT_DEEP;
-        track.setColor(blend(offC, onC, pos));
+        track.setColor(blend(MainActivity.RAISED, MainActivity.TEXT, pos));
+        track.setAlpha(isEnabled() ? 255 : 110);
         r.set(0, 0, w, h);
         cv.drawRoundRect(r, h / 2f, h / 2f, track);
         float pad = h * 0.12f, kr = h / 2f - pad;
         float cx = pad + kr + (w - 2 * (pad + kr)) * pos;
+        knob.setColor(blend(0xFF8B8C8E, MainActivity.BG, pos));   // grey on the dark track 5.6:1
         knob.setAlpha(isEnabled() ? 255 : 110);
         cv.drawCircle(cx, h / 2f, kr, knob);
     }

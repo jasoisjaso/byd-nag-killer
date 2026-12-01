@@ -97,6 +97,10 @@ final class AdasClient {
             {"setSeatVentilatingStateDriver", "358"}, {"setSeatVentilatingStatePassenger", "359"},
             {"getSeatHeatingStateDriver", "346"}, {"getSeatHeatingNotL1PState", "459"},
             {"setSeatHeatingStateDriver", "350"}, {"setSeatHeatingStatePassenger", "351"},
+            {"getSeatHeatingStateRearLeft", "457"}, {"getSeatHeatingStateRearRight", "458"},
+            {"getSeatHeatingStateLeftRear", "348"}, {"getSeatHeatingStateRightRear", "349"},
+            {"setSeatHeatingStateLeftRear", "352"}, {"setSeatHeatingStateRightRear", "353"},
+            {"getSteeringWheelHeatingState", "381"}, {"setSteeringWheelHeatingState", "382"},
             {"resetSeatParamsDriver", "173"}, {"saveSeatParamsAllDriver", "254"},
             {"getTempratureOut", "18"}, {"getTempratureMain", "15"},
             {"getPowerLevel", "304"},
@@ -345,6 +349,40 @@ final class AdasClient {
         return Seats.now(seatFan(driver), seatHeat(driver));
     }
 
+    /** What the car answers for a rear seat's heater, as it comes: 1 off, 2 low, 3 high on a car
+     *  that has them (348/349, proven on an AU Sealion 7 by @m1ckyb, 2026-11-29), 0 on a car
+     *  that doesn't (the owner's AU Premium, every snapshot). The other pair of getters (457/458)
+     *  is untried on a car with rear heat, so it is only in the car report. */
+    int rearSeatHeatRaw(boolean left) {
+        return settingCall(left ? "getSeatHeatingStateLeftRear" : "getSeatHeatingStateRightRear", null);
+    }
+
+    /** Rear seat heat level 0 off, 1 low, 2 high, or -1 unknown / not fitted. */
+    int rearSeatHeat(boolean left) {
+        return Seats.level(rearSeatHeatRaw(left));
+    }
+
+    /** Write a rear seat heat level (0 off, 1 low, 2 high). */
+    int setRearSeatHeat(boolean left, int level) {
+        return settingCall(left ? "setSeatHeatingStateLeftRear" : "setSeatHeatingStateRightRear",
+                Seats.write(level));
+    }
+
+    /** Raw setting getter reply for the car report. */
+    int readSetting(String method) {
+        return settingCall(method, null);
+    }
+
+    /** Heated steering wheel state (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH, or -1 unknown). */
+    int steeringWheelHeat() {
+        return Seats.wheelState(settingCall("getSteeringWheelHeatingState", null));
+    }
+
+    /** Set heated steering wheel level (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH). */
+    int setSteeringWheelHeat(int level) {
+        return settingCall("setSteeringWheelHeatingState", Seats.wheelWrite(level));
+    }
+
     /** Move the driver's seat to one of the car's saved positions (1 or 2). The caller checks
      *  the car is in Park. Integer.MIN_VALUE = not sent. */
     int recallDriverSeat(int slot) {
@@ -392,6 +430,28 @@ final class AdasClient {
     int powerRaw() {
         Codes c = Codes.get();
         return call(body, BODY_DESC, c.code(c.body, "getPowerLevel"), "getPowerLevel", null);
+    }
+
+    /** Current sunshade open percent (0..100), or -1 if this firmware doesn't expose it. */
+    int sunshadePercent() {
+        Codes c = Codes.get();
+        int v = call(body, BODY_DESC, c.code(c.body, "getWindowOpenPercentPanel"),
+                "getWindowOpenPercentPanel", null);
+        return v >= 0 && v <= 100 ? v : -1;
+    }
+
+    /** Open the electric sunshade: body setVoiceCtlSunshadePanelS(1), the command the car's own
+     *  voice control uses. Seen on an AU car 2026-12-02 (the blind ran 0 -> 100% in under 40 s;
+     *  the reply is always 0) and the EU firmware has it under the same name and number. The
+     *  other sunshade-looking commands (setWindowOpenPercentPanel, setSunroofAndSunshade, cabin
+     *  setSunShadeStatus) have never been sent to a car, so a car without this one gets nothing
+     *  rather than a guess.
+     *  Returns the binder int reply, or Integer.MIN_VALUE if the car doesn't have the command. */
+    int openSunshade() {
+        Codes c = Codes.get();
+        int code = c.code(c.body, "setVoiceCtlSunshadePanelS");
+        if (code <= 0) return Integer.MIN_VALUE;
+        return call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", 1);
     }
 
     /** Float reply of a no-argument getter, NaN on any failure or missing command. */

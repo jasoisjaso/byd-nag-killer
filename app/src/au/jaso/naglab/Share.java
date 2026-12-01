@@ -1,0 +1,218 @@
+package au.jaso.naglab;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * A shared result: one finished battery test, sent to the collector so owners can see how their
+ * battery sits against other cars with the same battery at a similar distance (the baseline).
+ * Pure Java: what is sent, what the owner is shown before it goes, and how the answer is read.
+ *
+ * Nothing in it identifies the car or the owner: no VIN, no place, no trips, no name. The id is
+ * random (it only lets a retest replace the earlier result), the odometer is rounded to the
+ * nearest 1,000 km and the date to the month. The collector keeps no address either; it only
+ * notes the country the connection came from.
+ */
+final class Share {
+    private Share() {
+    }
+
+    /** The collector. Baked into every installed copy: it has to stay where it is. */
+    static final String URL = "https://nag-killer.tbsonline.workers.dev";
+    /** The baseline as it stood when this version was made (the collector's /v1/baseline), for
+     *  owners who haven't shared. Updated at release. */
+    static final String BUNDLED = "{\"shared\":1,\"min_results\":20,\"bands\":[]}";
+
+    static final String KEY_ON = "share_on", KEY_ID = "share_id", KEY_SENT = "share_sent",
+            KEY_DUE = "share_due", KEY_DUE_FOR = "share_due_for", KEY_PACK = "share_pack",
+            KEY_REPLY = "share_reply", KEY_FORGET = "share_forget";
+    /** From the notice first being on screen to the result going: time to say "Don't share". */
+    static final long WAIT_MS = 60_000;
+    /** After a failed try (the car is often offline) leave it this long. */
+    static final long RETRY_MS = 10 * 60_000L;
+
+    static final class Result {
+        String id, model, build, app;
+        float pack, full, charger = Float.NaN, odo, life100 = Float.NaN, dcShare = Float.NaN;
+        int lowPct, charges = -1;
+        long endWall;
+        Map<String, Integer> codes;
+
+        int odoRounded() {
+            return Math.round(odo / 1000f) * 1000;
+        }
+
+        String month(Calendar cal) {
+            cal.setTimeInMillis(endWall);
+            return String.format(Locale.US, "%04d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1);
+        }
+
+        /** What has been sent, as one word: a new test or a changed charger figure sends again. */
+        String key() {
+            return Share.key(endWall, charger);
+        }
+    }
+
+    /** Result.key() from its two parts, for checking "has this gone?" without building a result. */
+    static String key(long endWall, float charger) {
+        return endWall + ":" + (Float.isNaN(charger) ? "" : Trips.one(charger));
+    }
+
+    static String newId(java.util.Random rnd) {
+        StringBuilder sb = new StringBuilder(32);
+        for (int i = 0; i < 32; i++) sb.append(Character.forDigit(rnd.nextInt(16), 16));
+        return sb.toString();
+    }
+
+    private static String q(String s) {
+        StringBuilder sb = new StringBuilder("\"");
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '"' || c == '\\') sb.append('\\').append(c);
+            else if (c >= 0x20 && c < 0x7f) sb.append(c);
+            else sb.append(' ');   // the collector only takes plain letters here anyway
+        }
+        return sb.append('"').toString();
+    }
+
+    private static String f(float v, int places) {
+        return String.format(Locale.US, "%." + places + "f", v);
+    }
+
+    /** Exactly what goes to the collector. */
+    static String json(Result r, Calendar cal) {
+        StringBuilder sb = new StringBuilder("{");
+        sb.append("\"id\":").append(q(r.id));
+        sb.append(",\"pack_kwh\":").append(f(r.pack, 2));
+        sb.append(",\"full_kwh\":").append(f(r.full, 1));
+        sb.append(",\"low_pct\":").append(r.lowPct);
+        sb.append(",\"odo_km\":").append(r.odoRounded());
+        sb.append(",\"test_month\":").append(q(r.month(cal)));
+        if (!Float.isNaN(r.charger)) sb.append(",\"charger_kwh\":").append(f(r.charger, 1));
+        if (!Float.isNaN(r.life100)) sb.append(",\"life_kwh100\":").append(f(r.life100, 1));
+        if (!Float.isNaN(r.dcShare) && r.charges > 0) {
+            sb.append(",\"dc_share\":").append(f(r.dcShare, 2)).append(",\"charges\":").append(r.charges);
+        }
+        if (r.model != null) sb.append(",\"model\":").append(q(r.model));
+        if (r.build != null) sb.append(",\"build\":").append(q(r.build));
+        if (r.app != null) sb.append(",\"app\":").append(q(r.app));
+        if (r.codes != null && !r.codes.isEmpty()) {
+            sb.append(",\"codes\":{");
+            boolean first = true;
+            for (Map.Entry<String, Integer> e : r.codes.entrySet()) {
+                if (!first) sb.append(',');
+                first = false;
+                sb.append(q(e.getKey())).append(':').append(e.getValue());
+            }
+            sb.append('}');
+        }
+        return sb.append('}').toString();
+    }
+
+    /** The same thing in words, for "See what's shared": label and value, in the order sent. */
+    static List<String[]> shown(Result r, Calendar cal) {
+        List<String[]> l = new ArrayList<>();
+        l.add(new String[]{"Battery health", Math.round(r.full / r.pack * 100f) + "% (" + Trips.one(r.full)
+                + " of " + Trips.one(r.pack) + " kWh)"});
+        l.add(new String[]{"The test", "from " + r.lowPct + "%, " + Trips.MONTHS[monthIndex(r, cal)] + " " + year(r, cal)
+                + (Float.isNaN(r.charger) ? "" : ", charger gave " + Trips.one(r.charger) + " kWh")});
+        l.add(new String[]{"Odometer", "about " + String.format(Locale.US, "%,d", r.odoRounded()) + " km"});
+        if (!Float.isNaN(r.life100)) l.add(new String[]{"Energy use since new", Trips.one(r.life100) + " kWh/100km"});
+        if (!Float.isNaN(r.dcShare) && r.charges > 0) {
+            l.add(new String[]{"Fast charging", Math.round(r.dcShare * 100f) + "% of " + r.charges
+                    + (r.charges == 1 ? " charge" : " charges")});
+        }
+        l.add(new String[]{"The car", (r.model == null ? "" : r.model + ", ") + "software " + (r.build == null ? "unknown" : r.build)
+                + (r.codes == null || r.codes.isEmpty() ? "" : ", and the " + r.codes.size() + " command numbers the app uses on it")});
+        l.add(new String[]{"The app", "Nag Killer " + r.app});
+        l.add(new String[]{"Country", "worked out from the internet connection, nothing finer"});
+        return l;
+    }
+
+    private static int monthIndex(Result r, Calendar cal) {
+        cal.setTimeInMillis(r.endWall);
+        return cal.get(Calendar.MONTH);
+    }
+
+    private static int year(Result r, Calendar cal) {
+        cal.setTimeInMillis(r.endWall);
+        return cal.get(Calendar.YEAR);
+    }
+
+    // ---- The answer
+
+    /** How other cars' results sit for one battery size and odometer band. */
+    static final class Baseline {
+        /** How many cars have shared in all (-1 = not told). */
+        int shared = -1;
+        int results, fromKm, toKm;
+        boolean enough;
+        float low, mid, high;
+    }
+
+    private static float num(String obj, String key) {
+        Matcher m = Pattern.compile("\"" + key + "\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?)").matcher(obj);
+        return m.find() ? Float.parseFloat(m.group(1)) : Float.NaN;
+    }
+
+    private static Baseline band(String obj) {
+        Baseline b = new Baseline();
+        float n = num(obj, "results"), from = num(obj, "from_km"), to = num(obj, "to_km");
+        if (Float.isNaN(n) || Float.isNaN(from) || Float.isNaN(to)) return b;
+        b.results = (int) n;
+        b.fromKm = (int) from;
+        b.toKm = (int) to;
+        b.low = num(obj, "low");
+        b.mid = num(obj, "mid");
+        b.high = num(obj, "high");
+        // only believed when the figures are all there and in order
+        b.enough = obj.contains("\"enough\":true") && !Float.isNaN(b.low) && !Float.isNaN(b.mid) && !Float.isNaN(b.high)
+                && b.low <= b.mid && b.mid <= b.high && b.low >= 30 && b.high <= 110;
+        return b;
+    }
+
+    /** The collector's answer to a shared result: this car's own band. null = not an answer. */
+    static Baseline reply(String json) {
+        if (json == null || !json.contains("\"ok\":true")) return null;
+        int at = json.indexOf("\"band\":{");
+        int end = at < 0 ? -1 : json.indexOf('}', at);
+        if (at >= 0 && end < 0) at = -1;   // cut off mid-answer: counted as sent, with no band
+        Baseline b = at < 0 ? new Baseline() : band(json.substring(at, end + 1));
+        float shared = num(at < 0 ? json : json.substring(0, at), "shared");
+        b.shared = Float.isNaN(shared) ? -1 : (int) shared;
+        return b;
+    }
+
+    /** From a whole baseline (the bundled one): the band for this battery and odometer, if it has
+     *  enough results; else null. */
+    static Baseline bundled(String json, float pack, float odoKm) {
+        if (json == null || Float.isNaN(odoKm)) return null;
+        int at = json.indexOf("\"bands\":[");
+        if (at < 0) return null;
+        Matcher m = Pattern.compile("\\{[^{}]*\\}").matcher(json.substring(at));
+        while (m.find()) {
+            String obj = m.group();
+            Baseline b = band(obj);
+            float p = num(obj, "pack_kwh");
+            if (b.enough && Math.abs(p - pack) < 0.05f && odoKm >= b.fromKm && odoKm < b.toKm) return b;
+        }
+        return null;
+    }
+
+    /** The line on the Health page. null = nothing to say. */
+    static String line(Baseline b) {
+        if (b == null) return null;
+        if (b.enough) {
+            return String.format(Locale.US, "Most Sealion 7s between %,d and %,d km: %d to %d%% (%d cars)",
+                    b.fromKm, b.toKm, Math.round(b.low), Math.round(b.high), b.results);
+        }
+        if (b.shared < 0) return null;
+        return b.shared <= 1 ? "Yours is the first result shared. Other owners' results show here once there are 20 at this distance."
+                : b.shared + " owners have shared a result. Others at this distance show here once there are 20.";
+    }
+}
