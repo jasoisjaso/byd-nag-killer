@@ -1315,50 +1315,50 @@ public class MainActivity extends Activity {
                         + "Other models haven't been tried.")
                 .note("Driver monitoring, child detection, emergency braking, cross traffic brake and emergency "
                         + "lane keeping are safety features. You're still the driver.");
-        // The one thing the app sends anywhere, and its switch.
+        // The app's two switches, side by side so both are on the screen without scrolling (one
+        // under the other pushed the second below the fold on the car): the one thing the app
+        // sends anywhere, and whether Check for update offers test versions (#15, @m1ckyb).
+        LinearLayout pair = new LinearLayout(this);
+        pair.setGravity(Gravity.TOP);
+        pair.addView(aboutSwitch("Share battery test results",
+                "Without your name or VIN, so owners can compare batteries. See Health.",
+                ShareClient.on(this), on -> {
+                    ShareClient.setOn(this, on);
+                    NagService.testVersion++;   // the Health page redraws
+                }), new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, -2, 1f);
+        second.leftMargin = dp(28);
+        pair.addView(aboutSwitch("Include pre-releases",
+                "Check for update offers test versions too.",
+                Updater.prereleases(this), on -> Updater.setPrereleases(this, on)), second);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+        rp.topMargin = dp(10);
+        sh.body().addView(pair, rp);
+
+        sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
+                .button("Car report", false, this::runReport).button("Check for update", false, this::checkUpdate)
+                .button("Close", true, null).show();
+    }
+
+    /** One of About's switches: its name, a line under it, the switch on the right. */
+    private View aboutSwitch(String title, String sub, boolean on, Toggle.OnChange changed) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(56));
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
-        words.addView(text("Share battery test results", 19, TEXT, true));
-        words.addView(text("Without your name or VIN, so owners can compare batteries. See Health.", 15, SUB, false));
-        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
-        final Toggle share = new Toggle(this);
-        share.setLabel("Share battery test results");
-        share.setOn(ShareClient.on(this), false);
-        share.setOnChange(on -> {
-            ShareClient.setOn(this, on);
-            NagService.testVersion++;   // the Health page redraws
-        });
-        row.addView(share, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
-        row.setOnClickListener(x -> share.flip());
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-        rp.topMargin = dp(10);
-        sh.body().addView(row, rp);
-
-        // Pre-release OTA opt-in switch
-        LinearLayout preRow = new LinearLayout(this);
-        preRow.setGravity(Gravity.CENTER_VERTICAL);
-        preRow.setMinimumHeight(dp(56));
-        LinearLayout preWords = new LinearLayout(this);
-        preWords.setOrientation(LinearLayout.VERTICAL);
-        preWords.addView(text("Include pre-releases", 19, TEXT, true));
-        preWords.addView(text("Offer experimental / pre-release builds when checking for updates.", 15, SUB, false));
-        preRow.addView(preWords, new LinearLayout.LayoutParams(0, -2, 1f));
-        final Toggle preToggle = new Toggle(this);
-        preToggle.setLabel("Include pre-releases");
-        preToggle.setOn(Updater.prereleases(this), false);
-        preToggle.setOnChange(on -> Updater.setPrereleases(this, on));
-        preRow.addView(preToggle, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
-        preRow.setOnClickListener(x -> preToggle.flip());
-        LinearLayout.LayoutParams prp = new LinearLayout.LayoutParams(-1, -2);
-        prp.topMargin = dp(8);
-        sh.body().addView(preRow, prp);
-
-        sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
-                .button("Car report", false, this::runReport).button("Check for update", false, this::checkUpdate)
-                .button("Close", true, null).show();
+        words.addView(text(title, 19, TEXT, true));
+        words.addView(text(sub, 15, SUB, false));
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1f);
+        wp.rightMargin = dp(12);
+        row.addView(words, wp);
+        final Toggle t = new Toggle(this);
+        t.setLabel(title);
+        t.setOn(on, false);
+        t.setOnChange(changed);
+        row.addView(t, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
+        row.setOnClickListener(x -> t.flip());
+        return row;
     }
 
     /** Only on a tap. (The other time the app goes online: a shared battery test, ShareClient.) */

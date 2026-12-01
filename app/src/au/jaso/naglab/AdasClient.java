@@ -440,20 +440,17 @@ final class AdasClient {
         return v >= 0 && v <= 100 ? v : -1;
     }
 
-    /** Open the electric sunshade blind. Uses the first matching command exposed by this car's
-     *  ts-framework.jar (proven on Sealion 7 DiLink 5: ICarBodyService.setVoiceCtlSunshadePanelS(1)).
-     *  Returns the binder int reply, or Integer.MIN_VALUE if no sunshade command is available. */
+    /** Open the electric sunshade: body setVoiceCtlSunshadePanelS(1), the command the car's own
+     *  voice control uses. Seen on an AU car 2026-12-02 (the blind ran 0 -> 100% in under 40 s;
+     *  the reply is always 0) and the EU firmware has it under the same name and number. The other sunshade-looking
+     *  commands (setWindowOpenPercentPanel, setSunroofAndSunshade, cabin setSunShadeStatus) have
+     *  never been sent to a car, so a car without this one gets nothing rather than a guess.
+     *  Returns the binder int reply, or Integer.MIN_VALUE if the car doesn't have the command. */
     int openSunshade() {
         Codes c = Codes.get();
         int code = c.code(c.body, "setVoiceCtlSunshadePanelS");
-        if (code > 0) return call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", 1);
-        code = c.code(c.body, "setWindowOpenPercentPanel");
-        if (code > 0) return call(body, BODY_DESC, code, "setWindowOpenPercentPanel", 100);
-        code = c.code(c.body, "setSunroofAndSunshade");
-        if (code > 0) return call(body, BODY_DESC, code, "setSunroofAndSunshade", 1);
-        code = c.code(c.cabin, "setSunShadeStatus");
-        if (code > 0) return call(cabin, CABIN_DESC, code, "setSunShadeStatus", 1);
-        return Integer.MIN_VALUE;
+        if (code <= 0) return Integer.MIN_VALUE;
+        return call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", 1);
     }
 
     /** Float reply of a no-argument getter, NaN on any failure or missing command. */

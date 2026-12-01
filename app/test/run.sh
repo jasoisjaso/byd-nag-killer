@@ -22,4 +22,5 @@ rm -rf build/test && mkdir -p build/test
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.AutoOpenTest
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.ShareTest
 # needs a copy of the car's ts-framework.jar (BYD's file, not in the repo); skipped without one
-"$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.DexConstsTest "${TS_FRAMEWORK_JAR:-../../byd-sealion7/downloads/byd-system/ts-framework.jar}"
+# a second one from an EU car is checked too when it is there
+"$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.DexConstsTest "${TS_FRAMEWORK_JAR:-../../byd-sealion7/downloads/byd-system/ts-framework.jar}" "${TS_FRAMEWORK_JAR_EU:-../../byd-sealion7/downloads/byd-system/ts-framework-eu.jar}"

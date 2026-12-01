@@ -70,6 +70,7 @@ public class ScreensTest {
                 .putInt(BatteryScreen.KEY_PETROL, 250).putInt(BatteryScreen.KEY_L100, 120)
                 .remove(NagService.KEY_HAS_REAR).remove(NagService.KEY_HAS_WHEEL).remove(NagService.KEY_SEAT_REAR_LEFT)
                 .remove(NagService.KEY_SEAT_REAR_RIGHT).remove(NagService.KEY_WHEEL_HEAT)
+                .remove(NagService.KEY_SUNSHADE).remove(NagService.KEY_SUNSHADE_BELOW).remove(Updater.KEY_PRERELEASE)
                 .remove(Share.KEY_ON).remove(Share.KEY_SENT).remove(Share.KEY_REPLY).remove(Share.KEY_DUE)
                 .remove(Share.KEY_DUE_FOR).remove(Share.KEY_FORGET).remove(BatteryScreen.KEY_PACK)
                 // the helper counts as running: the screen must not go looking for the car's adb
@@ -588,6 +589,45 @@ public class ScreensTest {
         List<TextView> shown = sheet("about-sheet", MainActivity.TAB_NAGS, "about");
         if (!shows(shown, "Share battery test results") || !shows(shown, "Check for update")) {
             fail("about-sheet: the sharing switch or the buttons aren't on the screen without scrolling");
+        }
+        if (!shows(shown, "Include pre-releases") || !shows(shown, "Check for update offers test versions too.")) {
+            fail("about-sheet: the pre-release switch isn't on the screen without scrolling");
+        }
+    }
+
+    /** Sunshade (issue #12, PR #15): the row on a car with every other row too, and its box. */
+    @Test
+    public void startupSunshade() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        rearAndWheel();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20).commit();
+        List<TextView> shown = check("startup-sunshade", MainActivity.TAB_START);
+        if (!shows(shown, "Sunshade") || !shows(shown, "Opens below 20°C")) {
+            fail("startup-sunshade: the row or what's picked isn't on the screen without scrolling");
+        }
+    }
+
+    @Test
+    public void sunshadeSheet() throws Exception {
+        NagService.outsideTemp = 18f;
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20).commit();
+        List<TextView> shown = sheet("sunshade-sheet", MainActivity.TAB_START, "sunshadeDialog");
+        if (!shows(shown, "Always") || !shows(shown, "When cool") || !shows(shown, "Open below") || !shows(shown, "20°C")
+                || !shows(shown, "It's 18°C outside (under 20°C), so the sunshade opens at start.")
+                || !shows(shown, "Open now") || !shows(shown, "Done")) {
+            fail("sunshade-sheet: a choice, the temperature or a button is missing");
+        }
+    }
+
+    @Test
+    public void sunshadeSheetOff() throws Exception {
+        List<TextView> shown = sheet("sunshade-sheet-off", MainActivity.TAB_START, "sunshadeDialog");
+        if (!shows(shown, "Left alone at start.") || shows(shown, "Open below")) {
+            fail("sunshade-sheet-off: wrong words for Off, or the temperature shows with nothing to set");
         }
     }
 

@@ -39,11 +39,17 @@ final class Version {
      * a build with a suffix. Returns the tag, or null when there is nothing newer.
      */
     static String newest(String feed, String installed) {
-        return newest(feed, installed, false);
+        return newest(feed, installed, isPrerelease(installed));
     }
 
+    /** A build with a suffix (0.10.0-exp3): its owner is on pre-releases unless they say otherwise. */
+    static boolean isPrerelease(String installed) {
+        return installed != null && installed.contains("-");
+    }
+
+    /** includePrereleases is the owner's "Include pre-releases" switch; it alone decides. */
     static String newest(String feed, String installed, boolean includePrereleases) {
-        boolean experimental = includePrereleases || (installed != null && installed.contains("-"));
+        boolean experimental = includePrereleases;
         java.util.regex.Matcher m = java.util.regex.Pattern
                 .compile("<link\\b[^>]*\\bhref=[\"'][^\"']*/releases/tag/([A-Za-z0-9._-]+)[\"']").matcher(feed);
         String best = null;

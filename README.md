@@ -49,9 +49,15 @@ it off mid-drive it stays off until the next start. Heat is new in 0.9.2, Auto i
 @m1ckyb).
 
 If your car has rear seat heat or a heated steering wheel, one more row shows up for them: Off,
-Heat low, Heat high or Auto for each rear seat, and Off, On or Auto for the wheel (Auto puts the
-heat on below your "Heat below" temperature). On a car without them the row isn't there. Also by
-@m1ckyb, who has them; my car doesn't.
+Heat low, Heat high or Auto for each rear seat, and Off, Low, Med, High or Auto for the wheel (Auto
+puts the heat on below your "Heat below" temperature). On a car without them the row isn't there.
+Also by @m1ckyb, who has them; my car doesn't.
+
+"Sunshade" opens the roof blind at each start: Off, Always, or When cool (only when it's colder
+outside than the temperature you set, 20°C to begin with). Handy if you have the car close the
+blind when you lock it and would rather drive with it open. It opens once, about 10 seconds
+after the car comes on, then leaves the blind alone, and "Open now" in the same box opens it
+on the spot. It only ever opens the blind, it never closes it. New in 0.10.0, by @m1ckyb.
 
 "Move the driver's seat" has Position 1 and Position 2 buttons that move the driver's seat to the positions
 saved in the car's own seat screen. Handy when the last driver was a lot shorter than you: lean
@@ -333,7 +339,9 @@ switches from the app, and the seat position buttons move the seat and save a po
 Open at start with two apps side by side has been confirmed by an owner in Austria over several
 real starts, and on my car with BYD's map and Brave. Auto seats, rear seat heat and the heated
 steering wheel were tested by @m1ckyb on his Sealion 7 (my car has neither of the last two, and
-shows no row for them). Sharing a battery result has worked once, from my car on home Wi-Fi. Trips, Charging and Health have
+shows no row for them). The sunshade opens from the app on my car, and opened by itself after
+a real car off and on. The wheel's Med and High haven't been confirmed
+by me, my car has no heated wheel. Sharing a battery result has worked once, from my car on home Wi-Fi. Trips, Charging and Health have
 their own list above. The over-limit warning switch hasn't been confirmed yet because it
 was already off on my car.
 
@@ -377,7 +385,9 @@ If both print a path it's worth a try. Open an issue and say how it went.
 ## Update or remove
 
 * Update: `adb install -r naglab.apk`. Settings are kept. From 0.9.0 the app can also update
-  itself from the car's screen: turn debugging on, then About > Check for update.
+  itself from the car's screen: turn debugging on, then About > Check for update. It offers
+  full releases only, unless you switch on "Include pre-releases" in About (by @m1ckyb), which
+  adds the test versions. That switch starts on if you're already on a test version.
 * Stop the helper: `adb shell touch /data/local/tmp/naglab_watchdog.disabled`
 * Remove: turn the Keep off switches off, then `adb uninstall au.jaso.naglab`
 
@@ -459,9 +469,13 @@ Seat fans: same `CarAdapterService`, transact 2 with `"setting"` to get
 | Passenger seat heat | 459: same | 351: same |
 | Rear left seat heat | 348: 1 off, 2 low, 3 high | 352: 1 high, 2 low, 3 off |
 | Rear right seat heat | 349: same | 353: same |
-| Heated steering wheel | 381: 1 off, 2 on | 382: 1 off, 2 on |
+| Heated steering wheel | 381: 1 off, 2 low, 3 med, 4 high | 382: same |
 | Driver seat to a saved position | | 173 `resetSeatParamsDriver`: 1 or 2 |
 | Save the driver seat's position | | 254 `saveSeatParamsAllDriver`: 1 or 2 |
+
+Sunshade: `"body"` sub-binder (`ICarBodyService`), write 102 `setVoiceCtlSunshadePanelS` with 1 to
+open (the reply is always 0), read 75 `getWindowOpenPercentPanel` for how far open it is, 0 to
+100. Same numbers on the EU firmware.
 
 Temperature (for Auto seat mode): `"hvac"` sub-binder (`IHvacAdapterService`), 18
 `getTempratureOut` (int, °C; `getTemperatureSensorValue` on `"sensor"` stays 0 on the Sealion 7).

@@ -31,8 +31,9 @@ public final class SunshadeTest {
 
         // summary & nowLine
         eq(Sunshade.summary(Sunshade.OFF, 20), "Off");
-        eq(Sunshade.summary(Sunshade.OPEN, 20), "Auto open");
-        eq(Sunshade.summary(Sunshade.COOL, 18), "Below 18°C");
+        eq(Sunshade.summary(Sunshade.OPEN, 20), "Opens at every start");
+        eq(Sunshade.summary(Sunshade.COOL, 18), "Opens below 18°C");
+        eq(Sunshade.nowLine(Sunshade.OPEN, Float.NaN, 20), "Opens at every car start.");
         eq(Sunshade.nowLine(Sunshade.COOL, Float.NaN, 20),
                 "The car hasn't given an outside temperature yet.");
         eq(Sunshade.nowLine(Sunshade.COOL, 16f, 20),

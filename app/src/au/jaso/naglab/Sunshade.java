@@ -10,7 +10,8 @@ final class Sunshade {
 
     /** Saved start-up modes. */
     static final int OFF = 0, OPEN = 1, COOL = 2;
-    static final String[] WORDS = {"Off", "Auto open", "When cool"};
+    /** "Always", not "Auto": Auto in this app means "decided by the outside temperature" (seats). */
+    static final String[] WORDS = {"Off", "Always", "When cool"};
 
     /** Default and bounds (°C) for "When cool" (open at start if outside temp < below). */
     static final int DEFAULT_BELOW = 20;
@@ -41,15 +42,15 @@ final class Sunshade {
 
     /** Value shown on the Start-up screen's "Sunshade" row. */
     static String summary(int mode, int below) {
-        if (mode == OPEN) return "Auto open";
-        if (mode == COOL) return "Below " + clampTemp(below) + "°C";
+        if (mode == OPEN) return "Opens at every start";
+        if (mode == COOL) return "Opens below " + clampTemp(below) + "°C";
         return "Off";
     }
 
     /** Live explanation shown inside the Sunshade dialog. */
     static String nowLine(int mode, float outsideTemp, int below) {
         if (mode == OFF) return "Left alone at start.";
-        if (mode == OPEN) return "Opens automatically at every car start.";
+        if (mode == OPEN) return "Opens at every car start.";
         if (Float.isNaN(outsideTemp)) return "The car hasn't given an outside temperature yet.";
         int t = Math.round(outsideTemp);
         int b = clampTemp(below);

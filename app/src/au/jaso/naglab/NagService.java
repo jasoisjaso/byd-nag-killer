@@ -423,10 +423,6 @@ public class NagService extends Service implements DmsClient.Listener {
                         applyWheel("app");
                         return;
                     }
-                    if ("sunshade_open".equals(target)) {
-                        openSunshadeNow("app");
-                        return;
-                    }
                     // A double tap on the car's screen arrives as two picks ~100 ms apart (seen on
                     // the car 13 Nov 2026): the same seat and choice again within a second is one.
                     int pick = seatPick(NagService.this, driver);
@@ -666,7 +662,9 @@ public class NagService extends Service implements DmsClient.Listener {
     // it stays off). Off = the app doesn't touch that seat.
     static final String KEY_SEAT_DRIVER = "seat_driver", KEY_SEAT_PASS = "seat_pass";
     static final String KEY_SEAT_REAR_LEFT = "seat_rear_left", KEY_SEAT_REAR_RIGHT = "seat_rear_right";
-    static final String KEY_WHEEL_HEAT = "wheel_heat";
+    /** "wheel_level" since the wheel got Low / Med / High; 0.10.0-exp3 saved Off / On / Auto
+     *  under "wheel_heat" with other numbers (see Seats.wheelFromExp3). */
+    static final String KEY_WHEEL_HEAT = "wheel_level", KEY_WHEEL_EXP3 = "wheel_heat";
     /** The car has been seen to have rear seat heat / a heated steering wheel. Remembered so the
      *  Start-up page shows them straight away; a car without them never shows them. */
     static final String KEY_HAS_REAR = "has_rear_heat", KEY_HAS_WHEEL = "has_wheel_heat";
@@ -751,7 +749,9 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     static int wheelPick(Context c) {
-        int v = c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_WHEEL_HEAT, Seats.WHEEL_OFF);
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        int v = p.contains(KEY_WHEEL_HEAT) ? p.getInt(KEY_WHEEL_HEAT, Seats.WHEEL_OFF)
+                : Seats.wheelFromExp3(p.getInt(KEY_WHEEL_EXP3, 0));
         return Seats.validWheel(v) ? v : Seats.WHEEL_OFF;
     }
 
@@ -768,6 +768,7 @@ public class NagService extends Service implements DmsClient.Listener {
     static void setSunshadePick(Context c, int mode) {
         c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putInt(KEY_SUNSHADE, Sunshade.valid(mode) ? mode : Sunshade.OFF).apply();
+        sunshadeDone = true;   // picking it now is not a car start (Open now is the button for now)
         sync(c);
     }
 
@@ -776,10 +777,16 @@ public class NagService extends Service implements DmsClient.Listener {
                 .putInt(KEY_SUNSHADE_BELOW, Sunshade.clampTemp(below)).apply();
     }
 
-    /** Open the electric sunshade right now (from the "Open now" button in the Sunshade box). */
+    /** Open the electric sunshade right now (the "Open now" button in the Sunshade box). A plain
+     *  call inside the app, not a service action: the service is exported for the watchdog, and
+     *  an action would let any other app on the car work the blind. */
     static void openSunshadeNow(Context c) {
-        c.startForegroundService(new Intent(c, NagService.class).setAction(ACTION_SEATS)
-                .putExtra("target", "sunshade_open"));
+        final NagService s = self;
+        if (s == null) {
+            sync(c);
+            return;
+        }
+        s.h.post(() -> s.openSunshadeNow("app"));
     }
 
     static boolean anySeatAuto(Context c) {
@@ -1031,6 +1038,12 @@ public class NagService extends Service implements DmsClient.Listener {
         if (sunshadeDone) return;
         int mode = sunshadePick(this);
         if (mode == Sunshade.OFF) return;
+        if (justUpdated(this)) {
+            // an install or update restarts us with the car on: not a start, leave the blind alone
+            Log.w(TAG, "sunshade: app just updated, not a car start");
+            sunshadeDone = true;
+            return;
+        }
         int below = sunshadeBelow(this);
         int decision = Sunshade.shouldOpen(mode, outsideTemp, below);
         if (decision == Sunshade.WAIT) {

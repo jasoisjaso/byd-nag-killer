@@ -21,6 +21,13 @@ final class Seats {
     static final int WHEEL_OFF = 0, WHEEL_LOW = 1, WHEEL_MED = 2, WHEEL_HIGH = 3, WHEEL_AUTO = 4;
     static final String[] WHEEL_WORDS = {"Off", "Low", "Med", "High", "Auto"};
 
+    /** The wheel choice as 0.10.0-exp3 saved it (0 Off, 1 On, 2 Auto) in today's numbers. That
+     *  build only ever sent the car a 2 for On, which is Low now; its Auto was 2, which is Med
+     *  now, so the old saved number can't be read as it stands. */
+    static int wheelFromExp3(int old) {
+        return old == 1 ? WHEEL_LOW : old == 2 ? WHEEL_AUTO : WHEEL_OFF;
+    }
+
     /** Auto mode defaults and bounds (°C). Below heatBelow -> heat, above fanAbove -> fan,
      *  between them -> off. autoLevel is 1 (low) or 2 (high). */
     static final int DEFAULT_HEAT_BELOW = 16, DEFAULT_FAN_ABOVE = 24;

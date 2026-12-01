@@ -87,6 +87,9 @@ public class SeatsTest {
                 && Seats.validWheel(Seats.WHEEL_MED) && Seats.validWheel(Seats.WHEEL_HIGH)
                 && Seats.validWheel(Seats.WHEEL_AUTO) && !Seats.validWheel(5), "wheel choices");
         check(Seats.resolveWheel(Seats.WHEEL_MED, 30f, 16) == Seats.WHEEL_MED, "wheel med passes through");
+        check(Seats.wheelFromExp3(0) == Seats.WHEEL_OFF && Seats.wheelFromExp3(1) == Seats.WHEEL_LOW
+                && Seats.wheelFromExp3(2) == Seats.WHEEL_AUTO && Seats.wheelFromExp3(9) == Seats.WHEEL_OFF,
+                "a wheel choice saved by 0.10.0-exp3 (Off / On / Auto) keeps its meaning: On is Low, Auto stays Auto");
         check(Seats.resolveWheel(Seats.WHEEL_AUTO, 12f, 16, 1) == Seats.WHEEL_LOW, "wheel auto cold low -> low");
         check(Seats.resolveWheel(Seats.WHEEL_AUTO, 12f, 16, 2) == Seats.WHEEL_HIGH, "wheel auto cold high -> high");
         check(Seats.resolveWheel(Seats.WHEEL_AUTO, 16f, 16) == Seats.WHEEL_OFF, "wheel auto at threshold -> off");
