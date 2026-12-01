@@ -1282,6 +1282,26 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
         rp.topMargin = dp(10);
         sh.body().addView(row, rp);
+
+        // Pre-release OTA opt-in switch
+        LinearLayout preRow = new LinearLayout(this);
+        preRow.setGravity(Gravity.CENTER_VERTICAL);
+        preRow.setMinimumHeight(dp(56));
+        LinearLayout preWords = new LinearLayout(this);
+        preWords.setOrientation(LinearLayout.VERTICAL);
+        preWords.addView(text("Include pre-releases", 19, TEXT, true));
+        preWords.addView(text("Offer experimental / pre-release builds when checking for updates.", 15, SUB, false));
+        preRow.addView(preWords, new LinearLayout.LayoutParams(0, -2, 1f));
+        final Toggle preToggle = new Toggle(this);
+        preToggle.setLabel("Include pre-releases");
+        preToggle.setOn(Updater.prereleases(this), false);
+        preToggle.setOnChange(on -> Updater.setPrereleases(this, on));
+        preRow.addView(preToggle, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
+        preRow.setOnClickListener(x -> preToggle.flip());
+        LinearLayout.LayoutParams prp = new LinearLayout.LayoutParams(-1, -2);
+        prp.topMargin = dp(8);
+        sh.body().addView(preRow, prp);
+
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
                 .button("Car report", false, this::runReport).button("Check for update", false, this::checkUpdate)
                 .button("Close", true, null).show();
