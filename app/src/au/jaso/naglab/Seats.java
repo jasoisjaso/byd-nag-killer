@@ -17,9 +17,9 @@ final class Seats {
     /** Rear seats have heaters only (no fans), reusing the same saved constants. */
     static final int[] REAR_PICKS = {OFF, HEAT_LOW, HEAT_HIGH, AUTO};
 
-    /** Heated steering wheel choice, as saved. */
-    static final int WHEEL_OFF = 0, WHEEL_ON = 1, WHEEL_AUTO = 2;
-    static final String[] WHEEL_WORDS = {"Off", "On", "Auto"};
+    /** Heated steering wheel choice, as saved (Off / Low / Med / High / Auto). */
+    static final int WHEEL_OFF = 0, WHEEL_LOW = 1, WHEEL_MED = 2, WHEEL_HIGH = 3, WHEEL_AUTO = 4;
+    static final String[] WHEEL_WORDS = {"Off", "Low", "Med", "High", "Auto"};
 
     /** Auto mode defaults and bounds (°C). Below heatBelow -> heat, above fanAbove -> fan,
      *  between them -> off. autoLevel is 1 (low) or 2 (high). */
@@ -81,12 +81,16 @@ final class Seats {
         return OFF;
     }
 
-    /** Steering wheel choice resolved: WHEEL_OFF, WHEEL_ON, or -1 if outsideTemp is NaN. */
+    /** Steering wheel choice resolved: WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH, or -1 if outsideTemp is NaN. */
     static int resolveWheel(int pick, float outsideTemp, int heatBelow) {
+        return resolveWheel(pick, outsideTemp, heatBelow, DEFAULT_AUTO_LEVEL);
+    }
+
+    static int resolveWheel(int pick, float outsideTemp, int heatBelow, int autoLevel) {
         if (!validWheel(pick)) return WHEEL_OFF;
         if (pick != WHEEL_AUTO) return pick;
         if (Float.isNaN(outsideTemp)) return -1;
-        return outsideTemp < heatBelow ? WHEEL_ON : WHEEL_OFF;
+        return outsideTemp < heatBelow ? (clampAutoLevel(autoLevel) == 2 ? WHEEL_HIGH : WHEEL_LOW) : WHEEL_OFF;
     }
 
     /** Whether the car has the part, from what its heater getter answers: 0 = not fitted (it
@@ -113,14 +117,17 @@ final class Seats {
         return s.length() == 0 ? "Off" : s.toString();
     }
 
-    /** Steering wheel heating reading from the car (1 off, 2 on) as 0/1, -1 = no reading. */
+    /** Steering wheel heating reading from the car (1 off, 2 low, 3 med, 4 high) as 0..3, -1 = no reading. */
     static int wheelState(int raw) {
-        return raw == 1 ? WHEEL_OFF : raw == 2 ? WHEEL_ON : -1;
+        return raw >= 1 && raw <= 4 ? raw - 1 : -1;
     }
 
-    /** What the car wants written for steering wheel heating: 2 on, 1 off. */
-    static int wheelWrite(boolean on) {
-        return on ? 2 : 1;
+    /** What the car wants written for steering wheel heating: 1 off, 2 low, 3 med, 4 high. */
+    static int wheelWrite(int level) {
+        if (level == WHEEL_LOW) return 2;
+        if (level == WHEEL_MED) return 3;
+        if (level == WHEEL_HIGH) return 4;
+        return 1;
     }
 
     /** The level inside a choice: 0 off, 1 low, 2 high. */

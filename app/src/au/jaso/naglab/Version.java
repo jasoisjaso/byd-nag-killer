@@ -39,7 +39,11 @@ final class Version {
      * a build with a suffix. Returns the tag, or null when there is nothing newer.
      */
     static String newest(String feed, String installed) {
-        boolean experimental = installed.contains("-");
+        return newest(feed, installed, false);
+    }
+
+    static String newest(String feed, String installed, boolean includePrereleases) {
+        boolean experimental = includePrereleases || (installed != null && installed.contains("-"));
         java.util.regex.Matcher m = java.util.regex.Pattern
                 .compile("<link\\b[^>]*\\bhref=[\"'][^\"']*/releases/tag/([A-Za-z0-9._-]+)[\"']").matcher(feed);
         String best = null;

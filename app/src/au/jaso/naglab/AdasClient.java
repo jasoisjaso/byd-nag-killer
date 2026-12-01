@@ -373,14 +373,14 @@ final class AdasClient {
         return settingCall(method, null);
     }
 
-    /** Heated steering wheel state (WHEEL_OFF / WHEEL_ON, or -1 unknown). */
+    /** Heated steering wheel state (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH, or -1 unknown). */
     int steeringWheelHeat() {
         return Seats.wheelState(settingCall("getSteeringWheelHeatingState", null));
     }
 
-    /** Switch heated steering wheel on or off. */
-    int setSteeringWheelHeat(boolean on) {
-        return settingCall("setSteeringWheelHeatingState", Seats.wheelWrite(on));
+    /** Set heated steering wheel level (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH). */
+    int setSteeringWheelHeat(int level) {
+        return settingCall("setSteeringWheelHeatingState", Seats.wheelWrite(level));
     }
 
     /** Move the driver's seat to one of the car's saved positions (1 or 2). The caller checks
@@ -430,6 +430,30 @@ final class AdasClient {
     int powerRaw() {
         Codes c = Codes.get();
         return call(body, BODY_DESC, c.code(c.body, "getPowerLevel"), "getPowerLevel", null);
+    }
+
+    /** Current sunshade open percent (0..100), or -1 if this firmware doesn't expose it. */
+    int sunshadePercent() {
+        Codes c = Codes.get();
+        int v = call(body, BODY_DESC, c.code(c.body, "getWindowOpenPercentPanel"),
+                "getWindowOpenPercentPanel", null);
+        return v >= 0 && v <= 100 ? v : -1;
+    }
+
+    /** Open the electric sunshade blind. Uses the first matching command exposed by this car's
+     *  ts-framework.jar (proven on Sealion 7 DiLink 5: ICarBodyService.setVoiceCtlSunshadePanelS(1)).
+     *  Returns the binder int reply, or Integer.MIN_VALUE if no sunshade command is available. */
+    int openSunshade() {
+        Codes c = Codes.get();
+        int code = c.code(c.body, "setVoiceCtlSunshadePanelS");
+        if (code > 0) return call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", 1);
+        code = c.code(c.body, "setWindowOpenPercentPanel");
+        if (code > 0) return call(body, BODY_DESC, code, "setWindowOpenPercentPanel", 100);
+        code = c.code(c.body, "setSunroofAndSunshade");
+        if (code > 0) return call(body, BODY_DESC, code, "setSunroofAndSunshade", 1);
+        code = c.code(c.cabin, "setSunShadeStatus");
+        if (code > 0) return call(cabin, CABIN_DESC, code, "setSunShadeStatus", 1);
+        return Integer.MIN_VALUE;
     }
 
     /** Float reply of a no-argument getter, NaN on any failure or missing command. */

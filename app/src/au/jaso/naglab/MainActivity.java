@@ -695,7 +695,7 @@ public class MainActivity extends Activity {
 
     // ---- Start-up page: what the app does once at each car start that isn't a nag.
 
-    private TextView seatNow, autoValue, extrasTitle, extrasValue;
+    private TextView seatNow, autoValue, extrasTitle, extrasValue, sunshadeValue;
     private View extrasRow;
     private final TextView[][] seatSegs = new TextView[2][];
     private LinearLayout openCard;
@@ -756,6 +756,8 @@ public class MainActivity extends Activity {
         seats.addView(er);
         seats.addView(linkRow("Move the driver's seat", text("Position 1, Position 2", 15, SUB, false),
                 this::memoryDialog));
+        sunshadeValue = text("", 15, SUB, false);
+        seats.addView(linkRow("Sunshade", sunshadeValue, this::sunshadeDialog));
 
         openCard = card();
         openCard.setPadding(dp(23), dp(20), dp(23), dp(16));
@@ -826,6 +828,7 @@ public class MainActivity extends Activity {
             extrasValue.setText(Seats.extrasSummary(rear, wheel, NagService.rearSeatPick(this, true),
                     NagService.rearSeatPick(this, false), NagService.wheelPick(this)));
         }
+        sunshadeValue.setText(Sunshade.summary(NagService.sunshadePick(this), NagService.sunshadeBelow(this)));
 
         String first = NagService.openPick(this, true), second = NagService.openPick(this, false);
         String last = getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getString(AutoOpen.KEY_LAST, null);
@@ -867,6 +870,57 @@ public class MainActivity extends Activity {
         auto.setPadding(0, dp(12), 0, 0);
         box.addView(auto);
         sh.button("Done", true, null).show();
+    }
+
+    /** Electric sunshade auto-open at car start (issue #12): Off, Auto open, or When cool. */
+    private void sunshadeDialog() {
+        Sheet sh = new Sheet(this, "Sunshade");
+        final int[] cfg = {NagService.sunshadePick(this), NagService.sunshadeBelow(this)};
+        final TextView now = text("", 19, TEXT, false);
+        now.setLineSpacing(dp(5), 1f);
+        final TextView belowVal = text("", 19, TEXT, true);
+        final LinearLayout trow = new LinearLayout(this);
+        trow.setGravity(Gravity.CENTER_VERTICAL);
+        final Runnable show = () -> {
+            now.setText(Sunshade.nowLine(cfg[0], NagService.outsideTemp, cfg[1]));
+            belowVal.setText(cfg[1] + "°C");
+            trow.setVisibility(cfg[0] == Sunshade.COOL ? View.VISIBLE : View.GONE);
+        };
+        final Runnable tick = new Runnable() {
+            @Override
+            public void run() {
+                show.run();
+                ui.postDelayed(this, 5_000);
+            }
+        };
+        ui.postDelayed(tick, 5_000);
+        sh.onDismiss(() -> ui.removeCallbacks(tick));
+        sh.view(now);
+        sh.note("Opens the electric sunshade once at each car start, then leaves it alone for the drive.");
+        LinearLayout box = sh.body();
+        extrasRowIn(box, "At start", "Sunshade ", Sunshade.WORDS, cfg[0], i -> {
+            cfg[0] = i;
+            NagService.setSunshadePick(this, i);
+            show.run();
+        });
+        trow.addView(text("Open below", 18, TEXT, false), new LinearLayout.LayoutParams(-2, -2));
+        addTempStepper(trow, belowVal, "Open below", () -> {
+            cfg[1] = Sunshade.clampTemp(cfg[1] - 1);
+            NagService.setSunshadeBelow(this, cfg[1]);
+            show.run();
+            render();
+        }, () -> {
+            cfg[1] = Sunshade.clampTemp(cfg[1] + 1);
+            NagService.setSunshadeBelow(this, cfg[1]);
+            show.run();
+            render();
+        });
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
+        tp.topMargin = dp(18);
+        box.addView(trow, tp);
+        show.run();
+        sh.button("Open now", false, () -> NagService.openSunshadeNow(this));
+        sh.button("Done", true, this::render).show();
     }
 
     private interface Picked {
@@ -1282,6 +1336,26 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
         rp.topMargin = dp(10);
         sh.body().addView(row, rp);
+
+        // Pre-release OTA opt-in switch
+        LinearLayout preRow = new LinearLayout(this);
+        preRow.setGravity(Gravity.CENTER_VERTICAL);
+        preRow.setMinimumHeight(dp(56));
+        LinearLayout preWords = new LinearLayout(this);
+        preWords.setOrientation(LinearLayout.VERTICAL);
+        preWords.addView(text("Include pre-releases", 19, TEXT, true));
+        preWords.addView(text("Offer experimental / pre-release builds when checking for updates.", 15, SUB, false));
+        preRow.addView(preWords, new LinearLayout.LayoutParams(0, -2, 1f));
+        final Toggle preToggle = new Toggle(this);
+        preToggle.setLabel("Include pre-releases");
+        preToggle.setOn(Updater.prereleases(this), false);
+        preToggle.setOnChange(on -> Updater.setPrereleases(this, on));
+        preRow.addView(preToggle, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
+        preRow.setOnClickListener(x -> preToggle.flip());
+        LinearLayout.LayoutParams prp = new LinearLayout.LayoutParams(-1, -2);
+        prp.topMargin = dp(8);
+        sh.body().addView(preRow, prp);
+
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
                 .button("Car report", false, this::runReport).button("Check for update", false, this::checkUpdate)
                 .button("Close", true, null).show();
