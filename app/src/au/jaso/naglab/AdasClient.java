@@ -432,6 +432,30 @@ final class AdasClient {
         return call(body, BODY_DESC, c.code(c.body, "getPowerLevel"), "getPowerLevel", null);
     }
 
+    /** Current sunshade open percent (0..100), or -1 if this firmware doesn't expose it. */
+    int sunshadePercent() {
+        Codes c = Codes.get();
+        int v = call(body, BODY_DESC, c.code(c.body, "getWindowOpenPercentPanel"),
+                "getWindowOpenPercentPanel", null);
+        return v >= 0 && v <= 100 ? v : -1;
+    }
+
+    /** Open the electric sunshade blind. Uses the first matching command exposed by this car's
+     *  ts-framework.jar (proven on Sealion 7 DiLink 5: ICarBodyService.setVoiceCtlSunshadePanelS(1)).
+     *  Returns the binder int reply, or Integer.MIN_VALUE if no sunshade command is available. */
+    int openSunshade() {
+        Codes c = Codes.get();
+        int code = c.code(c.body, "setVoiceCtlSunshadePanelS");
+        if (code > 0) return call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", 1);
+        code = c.code(c.body, "setWindowOpenPercentPanel");
+        if (code > 0) return call(body, BODY_DESC, code, "setWindowOpenPercentPanel", 100);
+        code = c.code(c.body, "setSunroofAndSunshade");
+        if (code > 0) return call(body, BODY_DESC, code, "setSunroofAndSunshade", 1);
+        code = c.code(c.cabin, "setSunShadeStatus");
+        if (code > 0) return call(cabin, CABIN_DESC, code, "setSunShadeStatus", 1);
+        return Integer.MIN_VALUE;
+    }
+
     /** Float reply of a no-argument getter, NaN on any failure or missing command. */
     private static float callFloat(IBinder b, String desc, int code, String method) {
         if (b == null || code <= 0) return Float.NaN;

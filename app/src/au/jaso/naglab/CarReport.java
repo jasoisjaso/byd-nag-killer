@@ -105,6 +105,9 @@ final class CarReport {
             top.append(String.format(Locale.US, "  %-40s %s / %s (alt %s / %s)%n", "rear seat heat L/R (457/458, 348/349)",
                     adas.readSetting("getSeatHeatingStateRearLeft"), adas.readSetting("getSeatHeatingStateRearRight"),
                     adas.readSetting("getSeatHeatingStateLeftRear"), adas.readSetting("getSeatHeatingStateRightRear")));
+            int shadePct = adas.sunshadePercent();
+            top.append(String.format(Locale.US, "  %-40s %s%n", "sunshade open percent",
+                    shadePct < 0 ? "no reading" : shadePct + "%"));
         }
         adas.disconnect();
         top.append("  DMS (driver monitoring) master/fatigue/attention  ")
@@ -137,6 +140,7 @@ final class CarReport {
                 .append(NagService.seatPick(c, false)).append(", auto heat below ").append(NagService.seatHeatBelow(c))
                 .append(" fan above ").append(NagService.seatFanAbove(c)).append(" level ")
                 .append(NagService.seatAutoLevel(c)).append('\n');
+        top.append("  sunshade       ").append(Sunshade.summary(NagService.sunshadePick(c), NagService.sunshadeBelow(c))).append('\n');
 
         rest.append("\nBYD / TS app versions:\n");
         List<String> pk = new ArrayList<>();

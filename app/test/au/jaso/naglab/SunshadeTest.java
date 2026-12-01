@@ -1,0 +1,56 @@
+package au.jaso.naglab;
+
+public final class SunshadeTest {
+    private static int fails;
+
+    public static void main(String[] a) {
+        // valid & clamp
+        eq(Sunshade.valid(Sunshade.OFF), true);
+        eq(Sunshade.valid(Sunshade.OPEN), true);
+        eq(Sunshade.valid(Sunshade.COOL), true);
+        eq(Sunshade.valid(-1), false);
+        eq(Sunshade.valid(3), false);
+        eq(Sunshade.clampTemp(0), 5);
+        eq(Sunshade.clampTemp(20), 20);
+        eq(Sunshade.clampTemp(50), 35);
+
+        // OFF never opens
+        eq(Sunshade.shouldOpen(Sunshade.OFF, 10f, 20), Sunshade.NO);
+        eq(Sunshade.shouldOpen(Sunshade.OFF, Float.NaN, 20), Sunshade.NO);
+
+        // OPEN always opens, even without outside temp
+        eq(Sunshade.shouldOpen(Sunshade.OPEN, 35f, 20), Sunshade.YES);
+        eq(Sunshade.shouldOpen(Sunshade.OPEN, Float.NaN, 20), Sunshade.YES);
+
+        // COOL opens strictly below threshold, waits on NaN
+        eq(Sunshade.shouldOpen(Sunshade.COOL, Float.NaN, 20), Sunshade.WAIT);
+        eq(Sunshade.shouldOpen(Sunshade.COOL, 19.5f, 20), Sunshade.YES);
+        eq(Sunshade.shouldOpen(Sunshade.COOL, 14f, 20), Sunshade.YES);
+        eq(Sunshade.shouldOpen(Sunshade.COOL, 20f, 20), Sunshade.NO);
+        eq(Sunshade.shouldOpen(Sunshade.COOL, 28f, 20), Sunshade.NO);
+
+        // summary & nowLine
+        eq(Sunshade.summary(Sunshade.OFF, 20), "Off");
+        eq(Sunshade.summary(Sunshade.OPEN, 20), "Auto open");
+        eq(Sunshade.summary(Sunshade.COOL, 18), "Below 18°C");
+        eq(Sunshade.nowLine(Sunshade.COOL, Float.NaN, 20),
+                "The car hasn't given an outside temperature yet.");
+        eq(Sunshade.nowLine(Sunshade.COOL, 16f, 20),
+                "It's 16°C outside (under 20°C), so the sunshade opens at start.");
+        eq(Sunshade.nowLine(Sunshade.COOL, 24f, 20),
+                "It's 24°C outside (20°C or warmer), so the sunshade stays closed.");
+
+        if (fails > 0) {
+            System.out.println("SunshadeTest: " + fails + " FAILED");
+            System.exit(1);
+        }
+        System.out.println("SunshadeTest: ok");
+    }
+
+    private static void eq(Object got, Object want) {
+        if (!want.equals(got)) {
+            fails++;
+            System.out.println("FAIL want " + want + " got " + got);
+        }
+    }
+}
