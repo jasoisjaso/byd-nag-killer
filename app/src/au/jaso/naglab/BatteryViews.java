@@ -8,7 +8,6 @@ import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
 
-import java.util.List;
 
 /** The Charging and Health pages' drawings. Plain Canvas, nothing to load, nothing running unless the
  *  car is charging and the tab is on screen. */

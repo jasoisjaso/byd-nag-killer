@@ -48,6 +48,9 @@ else
   ./build.sh >/dev/null
   APK=build/naglab.apk
 fi
+# Already on the car? Then this is an update and the owner's choices are left as they are.
+# (grep without -q, and "|| true": under pipefail no match would stop the script)
+HAD=$("${A[@]}" shell pm list packages au.jaso.naglab 2>/dev/null | tr -d '\r' | grep -c '^package:au\.jaso\.naglab$' || true)
 "${A[@]}" install -r "$APK" | tail -1
 # Notification access = the system revives the app after BYD's force-stop and after a
 # head-unit reboot, with no ADB (NagListener). Proven on the car 2026-10-24.
@@ -76,5 +79,11 @@ else
   exit 1
 fi
 
-# Turn it on (opens the Nag Killer screen) and start the service.
-"${A[@]}" shell am start -n au.jaso.naglab/.MainActivity --ez enable true >/dev/null
+# Open the Nag Killer screen, which starts the service. A first install also switches driver
+# monitoring to Keep off (what the app is for); an update doesn't touch that switch, so a choice
+# to leave it on isn't undone by every reinstall.
+if [ "$HAD" = 0 ]; then
+  "${A[@]}" shell am start -n au.jaso.naglab/.MainActivity --ez enable true >/dev/null
+else
+  "${A[@]}" shell am start -n au.jaso.naglab/.MainActivity >/dev/null
+fi

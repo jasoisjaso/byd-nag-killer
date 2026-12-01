@@ -88,11 +88,8 @@ final class Seats {
         return OFF;
     }
 
-    /** Steering wheel choice resolved: WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH, or -1 if outsideTemp is NaN. */
-    static int resolveWheel(int pick, float outsideTemp, int heatBelow) {
-        return resolveWheel(pick, outsideTemp, heatBelow, DEFAULT_AUTO_LEVEL);
-    }
-
+    /** Steering wheel choice resolved: WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH, or -1 if
+     *  outsideTemp is NaN. Auto heats at the Auto seats' strength (autoLevel 1 low, 2 high). */
     static int resolveWheel(int pick, float outsideTemp, int heatBelow, int autoLevel) {
         if (!validWheel(pick)) return WHEEL_OFF;
         if (pick != WHEEL_AUTO) return pick;

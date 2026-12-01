@@ -1,7 +1,7 @@
 package au.jaso.naglab;
 
 /**
- * Electric sunshade auto-open at car start (issue #12).
+ * The electric sunshade opened at car start (issue #12): never, always, or only when it's cool.
  * Plain Java, no Android, so host-side unit tests cover every decision.
  */
 final class Sunshade {

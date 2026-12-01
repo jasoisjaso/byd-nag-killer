@@ -54,8 +54,13 @@ final class Share {
 
         /** What has been sent, as one word: a new test or a changed charger figure sends again. */
         String key() {
-            return endWall + ":" + (Float.isNaN(charger) ? "" : Trips.one(charger));
+            return Share.key(endWall, charger);
         }
+    }
+
+    /** Result.key() from its two parts, for checking "has this gone?" without building a result. */
+    static String key(long endWall, float charger) {
+        return endWall + ":" + (Float.isNaN(charger) ? "" : Trips.one(charger));
     }
 
     static String newId(java.util.Random rnd) {
@@ -175,7 +180,9 @@ final class Share {
     static Baseline reply(String json) {
         if (json == null || !json.contains("\"ok\":true")) return null;
         int at = json.indexOf("\"band\":{");
-        Baseline b = at < 0 ? new Baseline() : band(json.substring(at, json.indexOf('}', at) + 1));
+        int end = at < 0 ? -1 : json.indexOf('}', at);
+        if (at >= 0 && end < 0) at = -1;   // cut off mid-answer: counted as sent, with no band
+        Baseline b = at < 0 ? new Baseline() : band(json.substring(at, end + 1));
         float shared = num(at < 0 ? json : json.substring(0, at), "shared");
         b.shared = Float.isNaN(shared) ? -1 : (int) shared;
         return b;

@@ -93,6 +93,10 @@ public class ShareTest {
         Share.Baseline odd = Share.reply("{\"ok\":true,\"shared\":30,\"band\":{\"pack_kwh\":82.56,\"from_km\":0,\"to_km\":20000,"
                 + "\"results\":25,\"enough\":true,\"low\":99,\"mid\":97,\"high\":98}}");
         check(odd != null && !odd.enough, "figures out of order are not shown as a baseline");
+        Share.Baseline cut = Share.reply("{\"ok\":true,\"shared\":30,\"band\":{\"pack_kwh\":82.56,\"from_km\":0,\"to_");
+        check(cut != null && !cut.enough && cut.shared == 30, "an answer cut off part way still counts as sent, with no baseline");
+        check(Share.key(r.endWall, 81.4f).equals(r.key()) && Share.key(r.endWall, Float.NaN).equals(bare.key()),
+                "the has-it-gone check and the result agree on what was sent");
 
         // The baseline bundled with an update, for owners who haven't shared.
         String all2 = "{\"shared\":64,\"min_results\":20,\"bands\":[{\"pack_kwh\":82.56,\"from_km\":0,\"to_km\":20000,"

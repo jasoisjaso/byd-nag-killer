@@ -442,9 +442,10 @@ final class AdasClient {
 
     /** Open the electric sunshade: body setVoiceCtlSunshadePanelS(1), the command the car's own
      *  voice control uses. Seen on an AU car 2026-12-02 (the blind ran 0 -> 100% in under 40 s;
-     *  the reply is always 0) and the EU firmware has it under the same name and number. The other sunshade-looking
-     *  commands (setWindowOpenPercentPanel, setSunroofAndSunshade, cabin setSunShadeStatus) have
-     *  never been sent to a car, so a car without this one gets nothing rather than a guess.
+     *  the reply is always 0) and the EU firmware has it under the same name and number. The
+     *  other sunshade-looking commands (setWindowOpenPercentPanel, setSunroofAndSunshade, cabin
+     *  setSunShadeStatus) have never been sent to a car, so a car without this one gets nothing
+     *  rather than a guess.
      *  Returns the binder int reply, or Integer.MIN_VALUE if the car doesn't have the command. */
     int openSunshade() {
         Codes c = Codes.get();

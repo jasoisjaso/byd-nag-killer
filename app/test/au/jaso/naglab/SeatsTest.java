@@ -86,14 +86,14 @@ public class SeatsTest {
         check(Seats.validWheel(Seats.WHEEL_OFF) && Seats.validWheel(Seats.WHEEL_LOW)
                 && Seats.validWheel(Seats.WHEEL_MED) && Seats.validWheel(Seats.WHEEL_HIGH)
                 && Seats.validWheel(Seats.WHEEL_AUTO) && !Seats.validWheel(5), "wheel choices");
-        check(Seats.resolveWheel(Seats.WHEEL_MED, 30f, 16) == Seats.WHEEL_MED, "wheel med passes through");
+        check(Seats.resolveWheel(Seats.WHEEL_MED, 30f, 16, 1) == Seats.WHEEL_MED, "wheel med passes through");
         check(Seats.wheelFromExp3(0) == Seats.WHEEL_OFF && Seats.wheelFromExp3(1) == Seats.WHEEL_LOW
                 && Seats.wheelFromExp3(2) == Seats.WHEEL_AUTO && Seats.wheelFromExp3(9) == Seats.WHEEL_OFF,
                 "a wheel choice saved by 0.10.0-exp3 (Off / On / Auto) keeps its meaning: On is Low, Auto stays Auto");
         check(Seats.resolveWheel(Seats.WHEEL_AUTO, 12f, 16, 1) == Seats.WHEEL_LOW, "wheel auto cold low -> low");
         check(Seats.resolveWheel(Seats.WHEEL_AUTO, 12f, 16, 2) == Seats.WHEEL_HIGH, "wheel auto cold high -> high");
-        check(Seats.resolveWheel(Seats.WHEEL_AUTO, 16f, 16) == Seats.WHEEL_OFF, "wheel auto at threshold -> off");
-        check(Seats.resolveWheel(Seats.WHEEL_AUTO, Float.NaN, 16) == -1, "wheel auto no temp -> wait");
+        check(Seats.resolveWheel(Seats.WHEEL_AUTO, 16f, 16, 2) == Seats.WHEEL_OFF, "wheel auto at threshold -> off");
+        check(Seats.resolveWheel(Seats.WHEEL_AUTO, Float.NaN, 16, 1) == -1, "wheel auto no temp -> wait");
         check(Seats.wheelState(1) == Seats.WHEEL_OFF && Seats.wheelState(2) == Seats.WHEEL_LOW
                 && Seats.wheelState(3) == Seats.WHEEL_MED && Seats.wheelState(4) == Seats.WHEEL_HIGH
                 && Seats.wheelState(0) == -1, "wheelState mapping");

@@ -470,11 +470,6 @@ public class NagService extends Service implements DmsClient.Listener {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(key, false);
     }
 
-    static void setPref(Context c, String key, boolean v) {
-        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(key, v).apply();
-        sync(c);
-    }
-
     // ---- The nags. Each one can be kept off; the buttons re-apply that set.
     static final String NAG_DMS = "dms", NAG_LANE = "lane", NAG_CHIME = "chime", NAG_CPD = "cpd",
             NAG_FCTB = "fctb", NAG_ELKA = "elka", NAG_AEB = "aeb";
@@ -1033,7 +1028,7 @@ public class NagService extends Service implements DmsClient.Listener {
         }
     }
 
-    /** Open the sunshade once per car start when configured (Auto open, or When cool under threshold). */
+    /** Open the sunshade once per car start when that is picked (Always, or When cool and it is). */
     private void sunshadeTick() {
         if (sunshadeDone) return;
         int mode = sunshadePick(this);

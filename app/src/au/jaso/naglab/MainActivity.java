@@ -872,7 +872,7 @@ public class MainActivity extends Activity {
         sh.button("Done", true, null).show();
     }
 
-    /** Electric sunshade auto-open at car start (issue #12): Off, Auto open, or When cool. */
+    /** The sunshade opened at car start (issue #12): Off, Always, or When cool. */
     private void sunshadeDialog() {
         Sheet sh = new Sheet(this, "Sunshade");
         final int[] cfg = {NagService.sunshadePick(this), NagService.sunshadeBelow(this)};
@@ -1524,6 +1524,15 @@ public class MainActivity extends Activity {
         if (battery != null) battery.closeReport();   // the report is only served while its box is up
         NagService.sync(this);   // stops the service again if nothing else needs it
         super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        // A box left open when the screen is rebuilt (turned upright, say) never gets its
+        // dismiss call, so its 5-second "what Auto does now" refresh would run on for good,
+        // holding this dead screen. Nothing queued for it is worth keeping.
+        ui.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     private void startHelper() {

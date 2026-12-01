@@ -906,6 +906,8 @@ final class BatteryScreen {
     // ---- Prices: what the owner pays. Nothing is assumed; no price = no dollar figures.
     static final String KEY_PRICE = "price_cents", KEY_PRICE_DC = "price_dc_cents",
             KEY_PETROL = "petrol_cents", KEY_L100 = "petrol_l100_x10";
+    /** + the test's end time: the kWh the charger showed for that battery test, typed in by the owner. */
+    static final String KEY_TEST_KWH = "test_kwh_";
 
     static android.content.SharedPreferences prefs(android.content.Context c) {
         return c.getSharedPreferences(NagService.PREFS, android.content.Context.MODE_PRIVATE);
@@ -930,7 +932,7 @@ final class BatteryScreen {
     }
 
     private float testCharger(long to) {
-        return prefs(a).getFloat("test_kwh_" + to, Float.NaN);
+        return prefs(a).getFloat(KEY_TEST_KWH + to, Float.NaN);
     }
 
     private android.widget.EditText field(LinearLayout into, String label, String hint, String value, boolean decimal) {
@@ -1015,8 +1017,8 @@ final class BatteryScreen {
             sh.button("Save", true, () -> {
                 float v = toInt(eK, 10) / 10f;
                 android.content.SharedPreferences.Editor e = prefs(a).edit();
-                if (v > 0) e.putFloat("test_kwh_" + run.endWall, v);
-                else e.remove("test_kwh_" + run.endWall);
+                if (v > 0) e.putFloat(KEY_TEST_KWH + run.endWall, v);
+                else e.remove(KEY_TEST_KWH + run.endWall);
                 e.apply();
                 shownVersion = -1;
                 render();

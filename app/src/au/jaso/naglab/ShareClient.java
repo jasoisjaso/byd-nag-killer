@@ -71,7 +71,7 @@ final class ShareClient {
         Trips.Reading live = NagService.live;
         r.odo = !Float.isNaN(run.lowOdo) ? run.lowOdo : live != null ? live.odo : Float.NaN;
         if (Float.isNaN(r.odo)) return null;   // can't be put in a band: wait until the car says
-        r.charger = p.getFloat("test_kwh_" + run.endWall, Float.NaN);
+        r.charger = p.getFloat(BatteryScreen.KEY_TEST_KWH + run.endWall, Float.NaN);
         if (live != null && !Float.isNaN(live.odo) && !Float.isNaN(live.life) && live.odo >= 100) {
             r.life100 = live.life / live.odo * 100f;
         }
@@ -185,8 +185,8 @@ final class ShareClient {
         Trips.TestRun run = NagService.testRun(c);
         if (run.state != Trips.TestRun.DONE) return;
         if (run.endWall != p.getLong(Share.KEY_DUE_FOR, 0) || now < p.getLong(Share.KEY_DUE, 0)) return;
-        float charger = p.getFloat("test_kwh_" + run.endWall, Float.NaN);
-        if ((run.endWall + ":" + (Float.isNaN(charger) ? "" : Trips.one(charger))).equals(p.getString(Share.KEY_SENT, null))) return;
+        float charger = p.getFloat(BatteryScreen.KEY_TEST_KWH + run.endWall, Float.NaN);
+        if (Share.key(run.endWall, charger).equals(p.getString(Share.KEY_SENT, null))) return;
         final Share.Result r = build(c);
         if (r == null || sent(c, r)) return;
         final String body = Share.json(r, Calendar.getInstance());
@@ -196,7 +196,15 @@ final class ShareClient {
                 Log.w(NagService.TAG, "share: not sent (" + (reply == null ? "no answer" : reply) + ")");
                 return;
             }
-            if (!on(c)) return;   // switched off while it was going: setOn has queued the forget
+            if (!on(c)) {
+                // Switched off while it was on its way. setOn only asks for a forget when a
+                // result is marked as sent, and this one wasn't yet, so ask here: otherwise
+                // "Don't share" tapped in that second would leave the result with the collector.
+                p.edit().putBoolean(Share.KEY_FORGET, true).apply();
+                lastTry = 0;   // the next poll sends the forget, no ten-minute wait
+                Log.w(NagService.TAG, "share: switched off while sending, asking the collector to forget it");
+                return;
+            }
             p.edit().putString(Share.KEY_SENT, r.key()).putString(Share.KEY_REPLY, reply).apply();
             NagService.testVersion++;   // the Health page redraws
             Log.w(NagService.TAG, "share: battery test result sent");

@@ -155,8 +155,9 @@ final class Sheet {
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
             w.setLayout(width, panel.getMeasuredHeight() > max ? max : WindowManager.LayoutParams.WRAP_CONTENT);
             w.setDimAmount(0.72f);
+            // the buttons stay above the keyboard, and the keyboard only comes up when a field is tapped
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);   // keyboard only when a field is tapped   // buttons stay above the keyboard
+                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         }
         // settles in: a small rise and fade, like the tabs
         panel.setAlpha(0f);
