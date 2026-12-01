@@ -26,7 +26,7 @@ final class Share {
     static final String URL = "https://nag-killer.tbsonline.workers.dev";
     /** The baseline as it stood when this version was made (the collector's /v1/baseline), for
      *  owners who haven't shared. Updated at release. */
-    static final String BUNDLED = "{\"shared\":0,\"min_results\":20,\"bands\":[]}";
+    static final String BUNDLED = "{\"shared\":1,\"min_results\":20,\"bands\":[]}";
 
     static final String KEY_ON = "share_on", KEY_ID = "share_id", KEY_SENT = "share_sent",
             KEY_DUE = "share_due", KEY_DUE_FOR = "share_due_for", KEY_PACK = "share_pack",
