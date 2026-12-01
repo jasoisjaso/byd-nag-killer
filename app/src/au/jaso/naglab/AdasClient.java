@@ -373,14 +373,14 @@ final class AdasClient {
         return settingCall(method, null);
     }
 
-    /** Heated steering wheel state (WHEEL_OFF / WHEEL_ON, or -1 unknown). */
+    /** Heated steering wheel state (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH, or -1 unknown). */
     int steeringWheelHeat() {
         return Seats.wheelState(settingCall("getSteeringWheelHeatingState", null));
     }
 
-    /** Switch heated steering wheel on or off. */
-    int setSteeringWheelHeat(boolean on) {
-        return settingCall("setSteeringWheelHeatingState", Seats.wheelWrite(on));
+    /** Set heated steering wheel level (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH). */
+    int setSteeringWheelHeat(int level) {
+        return settingCall("setSteeringWheelHeatingState", Seats.wheelWrite(level));
     }
 
     /** Move the driver's seat to one of the car's saved positions (1 or 2). The caller checks

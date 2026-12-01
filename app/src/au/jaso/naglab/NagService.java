@@ -696,7 +696,7 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         if (wheelKnown == 0 || (wheelKnown > 0 && (wheelPick(this) != Seats.WHEEL_OFF || uiOpen))) {
             int raw = adas.readSetting("getSteeringWheelHeatingState");
-            int k = Seats.fitted(raw, 2);
+            int k = Seats.fitted(raw, 4);
             if (k < 0 && hasWheelHeat(this)) k = 0;   // seen before on this car: keep asking
             wheelHeat = Seats.wheelState(raw);
             if (k != 0 && k != wheelKnown) {
@@ -715,7 +715,7 @@ public class NagService extends Service implements DmsClient.Listener {
     private static volatile boolean seatDone;
     static volatile int seatDriver = -1, seatPass = -1;   // what each front seat is doing now, a Seats choice or -1
     static volatile int seatRearLeft = -1, seatRearRight = -1;   // rear seat heat level (Seats.OFF/HEAT_LOW/HEAT_HIGH) or -1
-    static volatile int wheelHeat = -1;                   // steering wheel heat (WHEEL_OFF/WHEEL_ON) or -1
+    static volatile int wheelHeat = -1;                   // steering wheel heat (WHEEL_OFF..WHEEL_HIGH) or -1
     static volatile float outsideTemp = Float.NaN;          // last outside temperature reading (°C), or NaN
     private int seatTries;
     private final int[] lastSeatPick = {-1, -1};
@@ -895,17 +895,17 @@ public class NagService extends Service implements DmsClient.Listener {
         if (Seats.isWheelAuto(pick)) {
             float t = adas.outsideTemp();
             if (!Float.isNaN(t)) outsideTemp = t;
-            want = Seats.resolveWheel(pick, outsideTemp, seatHeatBelow(this));
+            want = Seats.resolveWheel(pick, outsideTemp, seatHeatBelow(this), seatAutoLevel(this));
             if (want < 0) {
                 Log.w(TAG, "wheel heat auto: no outside temp yet (" + why + ")");
                 return;
             }
             Log.w(TAG, "wheel heat auto: outside " + outsideTemp + "C -> " + Seats.WHEEL_WORDS[want] + " (" + why + ")");
         }
-        boolean on = want == Seats.WHEEL_ON;
-        if (!on && adas.steeringWheelHeat() != Seats.WHEEL_ON) return;   // off only when it reads on
-        int r = adas.setSteeringWheelHeat(on);
-        Log.w(TAG, "wheel heat -> " + (on ? "On" : "Off") + " (" + why + ") reply " + r);
+        boolean off = want == Seats.WHEEL_OFF;
+        if (off && adas.steeringWheelHeat() <= Seats.WHEEL_OFF) return;   // off only when it reads on
+        int r = adas.setSteeringWheelHeat(want);
+        Log.w(TAG, "wheel heat -> " + Seats.WHEEL_WORDS[want] + " (" + why + ") reply " + r);
         busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
         h.postDelayed(() -> {
             wheelHeat = adas.steeringWheelHeat();
@@ -971,10 +971,10 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         int wPick = wheelPick(this);
         if (wPick != Seats.WHEEL_OFF) {
-            int wWant = Seats.resolveWheel(wPick, outsideTemp, heatBelow);
+            int wWant = Seats.resolveWheel(wPick, outsideTemp, heatBelow, autoLevel);
             if (wWant < 0) {
                 ok = false;
-            } else if (wWant == Seats.WHEEL_ON && wheelHeat != Seats.WHEEL_ON) {
+            } else if (wWant != Seats.WHEEL_OFF && wheelHeat != wWant) {
                 ok = false;
                 applyWheel("car start");
             }
