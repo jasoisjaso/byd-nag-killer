@@ -9,6 +9,10 @@ side if you like, move the driver's seat to a saved position in one tap, and it 
 your trips and charges and a battery health figure
 ([see below](#trips-charging-and-health)).
 
+<a href="https://youtu.be/Y4R-WaEi63g"><img src="img/video.jpg" width="640" alt="Video: what Nag Killer does, in two minutes"></a>
+
+[Watch the two-minute video](https://youtu.be/Y4R-WaEi63g) of what it does.
+
 It can turn off:
 
 * Driver monitoring (DMS), the fatigue and distraction alerts from the steering column camera
