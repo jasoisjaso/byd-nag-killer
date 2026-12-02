@@ -167,7 +167,9 @@ public class MainActivity extends Activity {
         }
         setContentView(outer);
         showTab(getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getInt(KEY_TAB, TAB_NAGS));
+        boolean fromNotif = getIntent() != null && getIntent().getBooleanExtra(Updater.EXTRA_UPDATE_PROMPT, false);
         handle(getIntent());
+        if (!fromNotif) checkUpdateOnStart();
     }
 
     // ---- The menu: Nags, Start-up, Trips, Charging, Health. Down the left with the car and the
@@ -1334,6 +1336,11 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
         rp.topMargin = dp(10);
         sh.body().addView(pair, rp);
+        LinearLayout.LayoutParams arp = new LinearLayout.LayoutParams(-1, -2);
+        arp.topMargin = dp(8);
+        sh.body().addView(aboutSwitch("Check for updates on start",
+                "Notify when a new version is out so you can install it.",
+                Updater.autoCheck(this), on -> Updater.setAutoCheck(this, on)), arp);
 
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
                 .button("Car report", false, this::runReport).button("Check for update", false, this::checkUpdate)
@@ -1361,6 +1368,26 @@ public class MainActivity extends Activity {
         return row;
     }
 
+    /** Silent update check on startup: notifies and offers to install if a newer version is out. */
+    private void checkUpdateOnStart() {
+        final String have = version();
+        Updater.checkOnStart(this, (tag, url, name, err) -> ui.post(() -> {
+            if (isFinishing() || isDestroyed() || tag == null || url == null) return;
+            if (tag.equals(Updater.dismissedTag)) return;
+            showUpdatePrompt(tag, url, name, have);
+        }));
+    }
+
+    private void showUpdatePrompt(final String tag, final String url, String name, String have) {
+        Updater.clearNotification(this);
+        new Sheet(this, "Update available")
+                .text(name + " is out. You have " + have + ".")
+                .note("Debugging has to be on in the car, the same way as when you installed. The app closes "
+                        + "and comes back by itself. Your settings and trip log are kept.")
+                .button("Not now", false, () -> Updater.dismissedTag = tag)
+                .button("Install", true, () -> runUpdate(url)).show();
+    }
+
     /** Only on a tap. (The other time the app goes online: a shared battery test, ShareClient.) */
     private void checkUpdate() {
         android.widget.Toast.makeText(this, "Checking for an update...", android.widget.Toast.LENGTH_SHORT).show();
@@ -1373,11 +1400,7 @@ public class MainActivity extends Activity {
                 new Sheet(this, "You're up to date").text("Nag Killer " + have + " is the newest version.")
                         .button("Close", true, null).show();
             } else {
-                new Sheet(this, "Update available")
-                        .text(name + " is out. You have " + have + ".")
-                        .note("Debugging has to be on in the car, the same way as when you installed. The app closes "
-                                + "and comes back by itself. Your settings and trip log are kept.")
-                        .button("Not now", false, null).button("Install", true, () -> runUpdate(url)).show();
+                showUpdatePrompt(tag, url, name, have);
             }
         }));
     }
@@ -1487,6 +1510,14 @@ public class MainActivity extends Activity {
         if (i != null && i.getBooleanExtra("report", false)) {
             i.removeExtra("report");
             runReport();   // adb shell am start -n au.jaso.naglab/.MainActivity --ez report true
+        }
+        if (i != null && i.getBooleanExtra(Updater.EXTRA_UPDATE_PROMPT, false)) {
+            i.removeExtra(Updater.EXTRA_UPDATE_PROMPT);
+            if (Updater.pendingTag != null && Updater.pendingUrl != null) {
+                showUpdatePrompt(Updater.pendingTag, Updater.pendingUrl, Updater.pendingName, version());
+            } else {
+                checkUpdate();
+            }
         }
         if (i != null && i.hasExtra("enable")) {
             NagService.setEnabled(this, i.getBooleanExtra("enable", false));

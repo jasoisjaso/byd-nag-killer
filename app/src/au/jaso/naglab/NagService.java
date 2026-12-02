@@ -967,6 +967,7 @@ public class NagService extends Service implements DmsClient.Listener {
             seatTries = 0;
             sunshadeDone = false;
             sunshadeTries = 0;
+            Updater.resetRun();
             outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
             return;
         }
@@ -976,6 +977,7 @@ public class NagService extends Service implements DmsClient.Listener {
             if (!Float.isNaN(t)) outsideTemp = t;
         }
         sunshadeTick();
+        Updater.checkOnStart(this, null);
         if (seatDone || !seatsPicked(this)) return;
         int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);
         if (seatTries == 0) {
