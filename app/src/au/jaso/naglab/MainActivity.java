@@ -830,7 +830,8 @@ public class MainActivity extends Activity {
             extrasValue.setText(Seats.extrasSummary(rear, wheel, NagService.rearSeatPick(this, true),
                     NagService.rearSeatPick(this, false), NagService.wheelPick(this)));
         }
-        sunshadeValue.setText(Sunshade.summary(NagService.sunshadePick(this), NagService.sunshadeBelow(this)));
+        sunshadeValue.setText(Sunshade.summary(NagService.sunshadePick(this),
+                NagService.sunshadeBelow(this), NagService.sunshadePercent(this)));
 
         String first = NagService.openPick(this, true), second = NagService.openPick(this, false);
         String last = getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getString(AutoOpen.KEY_LAST, null);
@@ -874,19 +875,25 @@ public class MainActivity extends Activity {
         sh.button("Done", true, null).show();
     }
 
-    /** The sunshade opened at car start (issue #12): Off, Always, or When cool. */
+    /** The sunshade opened at car start (issue #12): Off, Always, or When cool, with open % slider. */
     private void sunshadeDialog() {
         Sheet sh = new Sheet(this, "Sunshade");
-        final int[] cfg = {NagService.sunshadePick(this), NagService.sunshadeBelow(this)};
+        final int[] cfg = {NagService.sunshadePick(this), NagService.sunshadeBelow(this),
+                NagService.sunshadePercent(this)};
         final TextView now = text("", 19, TEXT, false);
         now.setLineSpacing(dp(5), 1f);
         final TextView belowVal = text("", 19, TEXT, true);
+        final TextView pctVal = text("", 19, TEXT, true);
         final LinearLayout trow = new LinearLayout(this);
         trow.setGravity(Gravity.CENTER_VERTICAL);
+        final LinearLayout prow = new LinearLayout(this);
+        prow.setOrientation(LinearLayout.VERTICAL);
         final Runnable show = () -> {
-            now.setText(Sunshade.nowLine(cfg[0], NagService.outsideTemp, cfg[1]));
+            now.setText(Sunshade.nowLine(cfg[0], NagService.outsideTemp, cfg[1], cfg[2]));
             belowVal.setText(cfg[1] + "°C");
+            pctVal.setText(cfg[2] >= 100 ? "100% (Full)" : cfg[2] + "%");
             trow.setVisibility(cfg[0] == Sunshade.COOL ? View.VISIBLE : View.GONE);
+            prow.setVisibility(cfg[0] == Sunshade.OFF ? View.GONE : View.VISIBLE);
         };
         final Runnable tick = new Runnable() {
             @Override
@@ -905,6 +912,42 @@ public class MainActivity extends Activity {
             NagService.setSunshadePick(this, i);
             show.run();
         });
+
+        LinearLayout phead = new LinearLayout(this);
+        phead.setGravity(Gravity.CENTER_VERTICAL);
+        phead.addView(text("Open amount", 18, TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        phead.addView(pctVal, new LinearLayout.LayoutParams(-2, -2));
+        prow.addView(phead, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.SeekBar bar = new android.widget.SeekBar(this);
+        int steps = (Sunshade.MAX_PERCENT - Sunshade.MIN_PERCENT) / Sunshade.STEP_PERCENT;
+        bar.setMax(steps);
+        bar.setProgress((cfg[2] - Sunshade.MIN_PERCENT) / Sunshade.STEP_PERCENT);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        bar.setThumbTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar s, int progress, boolean fromUser) {
+                cfg[2] = Sunshade.clampPercent(Sunshade.MIN_PERCENT + progress * Sunshade.STEP_PERCENT);
+                show.run();
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar s) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar s) {
+                NagService.setSunshadePercent(MainActivity.this, cfg[2]);
+                render();
+            }
+        });
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.topMargin = dp(8);
+        prow.addView(bar, bp);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
+        pp.topMargin = dp(18);
+        box.addView(prow, pp);
+
         trow.addView(text("Open below", 18, TEXT, false), new LinearLayout.LayoutParams(-2, -2));
         addTempStepper(trow, belowVal, "Open below", () -> {
             cfg[1] = Sunshade.clampTemp(cfg[1] - 1);
@@ -921,7 +964,10 @@ public class MainActivity extends Activity {
         tp.topMargin = dp(18);
         box.addView(trow, tp);
         show.run();
-        sh.button("Open now", false, () -> NagService.openSunshadeNow(this));
+        sh.button("Open now", false, () -> {
+            NagService.setSunshadePercent(this, cfg[2]);
+            NagService.openSunshadeNow(this);
+        });
         sh.button("Done", true, this::render).show();
     }
 

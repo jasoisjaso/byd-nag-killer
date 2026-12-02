@@ -17,6 +17,10 @@ final class Sunshade {
     static final int DEFAULT_BELOW = 20;
     static final int MIN_TEMP = 5, MAX_TEMP = 35;
 
+    /** Default and bounds (%) for how far to open the sunshade. */
+    static final int DEFAULT_PERCENT = 100;
+    static final int MIN_PERCENT = 10, MAX_PERCENT = 100, STEP_PERCENT = 5;
+
     /** Decision results for shouldOpen(). */
     static final int WAIT = -1, NO = 0, YES = 1;
 
@@ -32,6 +36,10 @@ final class Sunshade {
         return Math.max(MIN_TEMP, Math.min(MAX_TEMP, temp));
     }
 
+    static int clampPercent(int pct) {
+        return Math.max(MIN_PERCENT, Math.min(MAX_PERCENT, pct));
+    }
+
     /** Whether to open the sunshade at this car start: YES, NO, or WAIT (outside temp not ready yet). */
     static int shouldOpen(int mode, float outsideTemp, int below) {
         if (!valid(mode) || mode == OFF) return NO;
@@ -42,20 +50,31 @@ final class Sunshade {
 
     /** Value shown on the Start-up screen's "Sunshade" row. */
     static String summary(int mode, int below) {
-        if (mode == OPEN) return "Opens at every start";
-        if (mode == COOL) return "Opens below " + clampTemp(below) + "°C";
+        return summary(mode, below, DEFAULT_PERCENT);
+    }
+
+    static String summary(int mode, int below, int pct) {
+        int p = clampPercent(pct);
+        if (mode == OPEN) return p >= 100 ? "Opens at every start" : "Opens to " + p + "% at every start";
+        if (mode == COOL) return p >= 100 ? "Opens below " + clampTemp(below) + "°C" : "Opens to " + p + "% below " + clampTemp(below) + "°C";
         return "Off";
     }
 
     /** Live explanation shown inside the Sunshade dialog. */
     static String nowLine(int mode, float outsideTemp, int below) {
+        return nowLine(mode, outsideTemp, below, DEFAULT_PERCENT);
+    }
+
+    static String nowLine(int mode, float outsideTemp, int below, int pct) {
         if (mode == OFF) return "Left alone at start.";
-        if (mode == OPEN) return "Opens at every car start.";
+        int p = clampPercent(pct);
+        String to = p >= 100 ? "" : " to " + p + "%";
+        if (mode == OPEN) return "Opens" + to + " at every car start.";
         if (Float.isNaN(outsideTemp)) return "The car hasn't given an outside temperature yet.";
         int t = Math.round(outsideTemp);
         int b = clampTemp(below);
         if (outsideTemp < b) {
-            return "It's " + t + "°C outside (under " + b + "°C), so the sunshade opens at start.";
+            return "It's " + t + "°C outside (under " + b + "°C), so the sunshade opens" + to + " at start.";
         }
         return "It's " + t + "°C outside (" + b + "°C or warmer), so the sunshade stays closed.";
     }

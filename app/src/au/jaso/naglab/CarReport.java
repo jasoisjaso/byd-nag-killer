@@ -141,7 +141,8 @@ final class CarReport {
                 .append(NagService.seatPick(c, false)).append(", auto heat below ").append(NagService.seatHeatBelow(c))
                 .append(" fan above ").append(NagService.seatFanAbove(c)).append(" level ")
                 .append(NagService.seatAutoLevel(c)).append('\n');
-        top.append("  sunshade       ").append(Sunshade.summary(NagService.sunshadePick(c), NagService.sunshadeBelow(c))).append('\n');
+        top.append("  sunshade       ").append(Sunshade.summary(NagService.sunshadePick(c),
+                NagService.sunshadeBelow(c), NagService.sunshadePercent(c))).append('\n');
 
         rest.append("\nBYD / TS app versions:\n");
         List<String> pk = new ArrayList<>();

@@ -709,7 +709,8 @@ public class NagService extends Service implements DmsClient.Listener {
     }
     static final String KEY_SEAT_HEAT_BELOW = "seat_heat_below", KEY_SEAT_FAN_ABOVE = "seat_fan_above";
     static final String KEY_SEAT_AUTO_LEVEL = "seat_auto_level";
-    static final String KEY_SUNSHADE = "sunshade_mode", KEY_SUNSHADE_BELOW = "sunshade_below";
+    static final String KEY_SUNSHADE = "sunshade_mode", KEY_SUNSHADE_BELOW = "sunshade_below",
+            KEY_SUNSHADE_PCT = "sunshade_pct";
     /** This drive's start has been handled. In memory on purpose: BYD force-stops every
      *  third-party app at each ACC off, so a fresh process means a new start (seen on the car
      *  2026-11-08: a quick off/on killed us before we ever read the car as off). Also cleared
@@ -760,6 +761,11 @@ public class NagService extends Service implements DmsClient.Listener {
                 .getInt(KEY_SUNSHADE_BELOW, Sunshade.DEFAULT_BELOW));
     }
 
+    static int sunshadePercent(Context c) {
+        return Sunshade.clampPercent(c.getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getInt(KEY_SUNSHADE_PCT, Sunshade.DEFAULT_PERCENT));
+    }
+
     static void setSunshadePick(Context c, int mode) {
         c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putInt(KEY_SUNSHADE, Sunshade.valid(mode) ? mode : Sunshade.OFF).apply();
@@ -770,6 +776,11 @@ public class NagService extends Service implements DmsClient.Listener {
     static void setSunshadeBelow(Context c, int below) {
         c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putInt(KEY_SUNSHADE_BELOW, Sunshade.clampTemp(below)).apply();
+    }
+
+    static void setSunshadePercent(Context c, int pct) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt(KEY_SUNSHADE_PCT, Sunshade.clampPercent(pct)).apply();
     }
 
     /** Open the electric sunshade right now (the "Open now" button in the Sunshade box). A plain
@@ -1059,15 +1070,16 @@ public class NagService extends Service implements DmsClient.Listener {
             sunshadeTries = 0;
             return;
         }
+        int targetPct = sunshadePercent(this);
         int pct = adas.sunshadePercent();
-        if (pct >= 95) {
-            Log.w(TAG, "sunshade: already open (" + pct + "%)");
+        if (pct >= targetPct - 3) {
+            Log.w(TAG, "sunshade: already open (" + pct + "% >= " + targetPct + "%)");
             sunshadeDone = true;
             sunshadeTries = 0;
             return;
         }
-        int r = adas.openSunshade();
-        Log.w(TAG, "sunshade: open (car start" + (mode == Sunshade.COOL ? ", outside " + outsideTemp + "C < " + below + "C" : "")
+        int r = adas.openSunshade(targetPct);
+        Log.w(TAG, "sunshade: open to " + targetPct + "% (car start" + (mode == Sunshade.COOL ? ", outside " + outsideTemp + "C < " + below + "C" : "")
                 + ") reply " + r);
         if (r != Integer.MIN_VALUE || ++sunshadeTries > 3) {
             sunshadeDone = true;
@@ -1081,8 +1093,9 @@ public class NagService extends Service implements DmsClient.Listener {
             adas.connect();
             return;
         }
-        int r = adas.openSunshade();
-        Log.w(TAG, "sunshade: open (" + why + ") reply " + r);
+        int targetPct = sunshadePercent(this);
+        int r = adas.openSunshade(targetPct);
+        Log.w(TAG, "sunshade: open to " + targetPct + "% (" + why + ") reply " + r);
         busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
     }
 
