@@ -212,6 +212,7 @@ final class Updater {
                 try (FileOutputStream o = new FileOutputStream(f)) {
                     o.write(apk);
                 }
+                f.setReadable(true, false);
                 // Is it this app, and not older? (The system checks the signature itself.)
                 PackageInfo pi = ctx.getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
                 PackageInfo mine = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
@@ -229,7 +230,8 @@ final class Updater {
                 adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(ctx), "naglab@sealion7", 3000,
                         true, 90_000, () -> p.step("The car is asking \"Allow USB debugging?\"\n"
                                 + "Tick \"Always allow\" and tap Allow."));
-                String copied = adb.shell("rm -f " + LOG + "; cp '" + f.getPath() + "' " + TMP + " && wc -c < " + TMP).trim();
+                String copied = adb.shell("rm -f " + LOG + " " + TMP + " && cat '" + f.getPath() + "' > " + TMP
+                        + " && chmod 644 " + TMP + " && wc -c < " + TMP).trim();
                 f.delete();   // the car's shell has its own copy now
                 if (!copied.equals(String.valueOf(apk.length))) {
                     throw new Exception("copy failed (" + copied + " vs " + apk.length + ")");
