@@ -101,6 +101,7 @@ final class AdasClient {
             {"getSeatHeatingStateLeftRear", "348"}, {"getSeatHeatingStateRightRear", "349"},
             {"setSeatHeatingStateLeftRear", "352"}, {"setSeatHeatingStateRightRear", "353"},
             {"getSteeringWheelHeatingState", "381"}, {"setSteeringWheelHeatingState", "382"},
+            {"getSteeringWheelHeatingGear", "512"}, {"setSteeringWheelHeatingGear", "511"},
             {"resetSeatParamsDriver", "173"}, {"saveSeatParamsAllDriver", "254"},
             {"getTempratureOut", "18"}, {"getTempratureMain", "15"},
             {"getPowerLevel", "304"},
@@ -373,14 +374,26 @@ final class AdasClient {
         return settingCall(method, null);
     }
 
-    /** Heated steering wheel state (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH, or -1 unknown). */
+    /** Heated steering wheel state (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH, or -1 unknown).
+     *  State register (381) is 1=off, 2=on; gear register (512) is 1=low, 2=med, 3=high. */
     int steeringWheelHeat() {
-        return Seats.wheelState(settingCall("getSteeringWheelHeatingState", null));
+        int state = settingCall("getSteeringWheelHeatingState", null);
+        if (state != 2) return Seats.wheelState(state, -1);
+        int gear = settingCall("getSteeringWheelHeatingGear", null);
+        return Seats.wheelState(state, gear);
     }
 
-    /** Set heated steering wheel level (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH). */
+    /** Set heated steering wheel level (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH).
+     *  Matches the car's own UI: setSteeringWheelHeatingState (1=off, 2=on), plus
+     *  setSteeringWheelHeatingGear (1=low, 2=med, 3=high) when turning on. */
     int setSteeringWheelHeat(int level) {
-        return settingCall("setSteeringWheelHeatingState", Seats.wheelWrite(level));
+        int r = settingCall("setSteeringWheelHeatingState", Seats.wheelWriteState(level));
+        int gear = Seats.wheelWriteGear(level);
+        if (gear > 0) {
+            int gr = settingCall("setSteeringWheelHeatingGear", gear);
+            if (r == Integer.MIN_VALUE) r = gr;
+        }
+        return r;
     }
 
     /** Move the driver's seat to one of the car's saved positions (1 or 2). The caller checks

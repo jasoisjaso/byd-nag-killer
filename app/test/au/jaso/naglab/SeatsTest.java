@@ -94,11 +94,15 @@ public class SeatsTest {
         check(Seats.resolveWheel(Seats.WHEEL_AUTO, 12f, 16, 2) == Seats.WHEEL_HIGH, "wheel auto cold high -> high");
         check(Seats.resolveWheel(Seats.WHEEL_AUTO, 16f, 16, 2) == Seats.WHEEL_OFF, "wheel auto at threshold -> off");
         check(Seats.resolveWheel(Seats.WHEEL_AUTO, Float.NaN, 16, 1) == -1, "wheel auto no temp -> wait");
-        check(Seats.wheelState(1) == Seats.WHEEL_OFF && Seats.wheelState(2) == Seats.WHEEL_LOW
-                && Seats.wheelState(3) == Seats.WHEEL_MED && Seats.wheelState(4) == Seats.WHEEL_HIGH
-                && Seats.wheelState(0) == -1, "wheelState mapping");
-        check(Seats.wheelWrite(Seats.WHEEL_OFF) == 1 && Seats.wheelWrite(Seats.WHEEL_LOW) == 2
-                && Seats.wheelWrite(Seats.WHEEL_MED) == 3 && Seats.wheelWrite(Seats.WHEEL_HIGH) == 4, "wheelWrite mapping");
+        check(Seats.wheelState(1, -1) == Seats.WHEEL_OFF && Seats.wheelState(2, 1) == Seats.WHEEL_LOW
+                && Seats.wheelState(2, 2) == Seats.WHEEL_MED && Seats.wheelState(2, 3) == Seats.WHEEL_HIGH
+                && Seats.wheelState(2, -1) == Seats.WHEEL_HIGH && Seats.wheelState(0, -1) == -1, "wheelState mapping");
+        check(Seats.wheelWriteState(Seats.WHEEL_OFF) == 1 && Seats.wheelWriteState(Seats.WHEEL_LOW) == 2
+                && Seats.wheelWriteState(Seats.WHEEL_MED) == 2 && Seats.wheelWriteState(Seats.WHEEL_HIGH) == 2,
+                "wheelWriteState mapping");
+        check(Seats.wheelWriteGear(Seats.WHEEL_OFF) == 0 && Seats.wheelWriteGear(Seats.WHEEL_LOW) == 1
+                && Seats.wheelWriteGear(Seats.WHEEL_MED) == 2 && Seats.wheelWriteGear(Seats.WHEEL_HIGH) == 3,
+                "wheelWriteGear mapping");
         check("Rear left auto · Wheel auto (heat below 16°C), at every start."
                 .equals(Seats.summary(Seats.OFF, Seats.OFF, Seats.AUTO, Seats.OFF, Seats.WHEEL_AUTO, 16, 24)),
                 "heat-only auto summary omits fan threshold");

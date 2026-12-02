@@ -697,9 +697,9 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         if (wheelKnown == 0 || (wheelKnown > 0 && (wheelPick(this) != Seats.WHEEL_OFF || uiOpen))) {
             int raw = adas.readSetting("getSteeringWheelHeatingState");
-            int k = Seats.fitted(raw, 4);
+            int k = Seats.fitted(raw, 2);
             if (k < 0 && hasWheelHeat(this)) k = 0;   // seen before on this car: keep asking
-            wheelHeat = Seats.wheelState(raw);
+            wheelHeat = Seats.wheelState(raw, raw == 2 ? adas.readSetting("getSteeringWheelHeatingGear") : -1);
             if (k != 0 && k != wheelKnown) {
                 wheelKnown = k;
                 Log.w(TAG, "seat: heated steering wheel " + (k > 0 ? "fitted" : "not fitted") + " (car says " + raw + ")");
@@ -947,7 +947,9 @@ public class NagService extends Service implements DmsClient.Listener {
         busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
         h.postDelayed(() -> {
             wheelHeat = adas.steeringWheelHeat();
-            Log.w(TAG, "wheel heat: now=" + wheelHeat + " (raw " + adas.readSetting("getSteeringWheelHeatingState") + ")");
+            Log.w(TAG, "wheel heat: now=" + wheelHeat + " (raw state="
+                    + adas.readSetting("getSteeringWheelHeatingState") + " gear="
+                    + adas.readSetting("getSteeringWheelHeatingGear") + ")");
         }, 2500);
     }
 

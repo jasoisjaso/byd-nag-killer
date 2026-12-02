@@ -121,17 +121,28 @@ final class Seats {
         return s.length() == 0 ? "Off" : s.toString();
     }
 
-    /** Steering wheel heating reading from the car (1 off, 2 low, 3 med, 4 high) as 0..3, -1 = no reading. */
-    static int wheelState(int raw) {
-        return raw >= 1 && raw <= 4 ? raw - 1 : -1;
+    /** Steering wheel heating reading from the car: state (1 off, 2 on) and gear (1 low, 2 med, 3 high).
+     *  Returns WHEEL_OFF..WHEEL_HIGH, or -1 if no reading. */
+    static int wheelState(int stateRaw, int gearRaw) {
+        if (stateRaw == 1) return WHEEL_OFF;
+        if (stateRaw == 2) {
+            if (gearRaw >= 1 && gearRaw <= 3) return gearRaw;
+            return WHEEL_HIGH;   // on, car without 3-level gear defaults to high/on
+        }
+        return -1;
     }
 
-    /** What the car wants written for steering wheel heating: 1 off, 2 low, 3 med, 4 high. */
-    static int wheelWrite(int level) {
-        if (level == WHEEL_LOW) return 2;
-        if (level == WHEEL_MED) return 3;
-        if (level == WHEEL_HIGH) return 4;
-        return 1;
+    /** What the car wants written to setSteeringWheelHeatingState: 1 off, 2 on. */
+    static int wheelWriteState(int level) {
+        return level == WHEEL_OFF ? 1 : 2;
+    }
+
+    /** What the car wants written to setSteeringWheelHeatingGear: 1 low, 2 med, 3 high (0 = don't send). */
+    static int wheelWriteGear(int level) {
+        if (level == WHEEL_LOW) return 1;
+        if (level == WHEEL_MED) return 2;
+        if (level == WHEEL_HIGH) return 3;
+        return 0;
     }
 
     /** The level inside a choice: 0 off, 1 low, 2 high. */
