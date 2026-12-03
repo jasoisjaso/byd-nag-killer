@@ -134,6 +134,22 @@ public class SeatsTest {
         check(!Seats.mayMove(-1, 0f), "not when the gear can't be read");
         check(Seats.mayMove(1, Float.NaN), "in Park with no speed reading is still Park");
 
+        // Dynamic seat occupancy & seatbelt edge transitions
+        check(Seats.beltBuckled(2) == 1 && Seats.beltBuckled(1) == 0 && Seats.beltBuckled(0) == -1,
+                "beltBuckled: 2=buckled, 1=unbuckled, 0=unknown");
+        check(Seats.passengerPresent(1, 2) == 1 && Seats.passengerPresent(2, 1) == 1,
+                "passengerPresent: either belt or seat sensor = occupied");
+        check(Seats.passengerPresent(1, 1) == 0 && Seats.passengerPresent(0, 0) == -1,
+                "passengerPresent: empty vs unknown");
+        check(Seats.occupancyAction(0, 1, Seats.FAN_HIGH) == Seats.FAN_HIGH,
+                "plugging in turns seat ON");
+        check(Seats.occupancyAction(1, 1, Seats.FAN_HIGH) == -1,
+                "staying buckled leaves manual adjustments alone");
+        check(Seats.occupancyAction(1, 0, Seats.FAN_HIGH) == Seats.OFF,
+                "unplugging turns seat OFF");
+        check(Seats.occupancyAction(0, 0, Seats.FAN_HIGH) == -1,
+                "staying empty does nothing");
+
         if (fails > 0) {
             System.out.println(fails + " FAILED");
             System.exit(1);

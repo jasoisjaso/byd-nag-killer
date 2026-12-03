@@ -723,6 +723,9 @@ public class NagService extends Service implements DmsClient.Listener {
     }
     static final String KEY_SEAT_HEAT_BELOW = "seat_heat_below", KEY_SEAT_FAN_ABOVE = "seat_fan_above";
     static final String KEY_SEAT_AUTO_LEVEL = "seat_auto_level";
+    static final String KEY_SEAT_OCCUPANCY = "seat_occupancy_only";
+    private int prevOccPass = -1, prevOccRearL = -1, prevOccRearR = -1;
+    private String lastOccLog = "";
     static final String KEY_SUNSHADE = "sunshade_mode", KEY_SUNSHADE_BELOW = "sunshade_below",
             KEY_SUNSHADE_PCT = "sunshade_pct";
     /** This drive's start has been handled. In memory on purpose: BYD force-stops every
@@ -834,6 +837,15 @@ public class NagService extends Service implements DmsClient.Listener {
     static int seatAutoLevel(Context c) {
         return Seats.clampAutoLevel(c.getSharedPreferences(PREFS, MODE_PRIVATE)
                 .getInt(KEY_SEAT_AUTO_LEVEL, Seats.DEFAULT_AUTO_LEVEL));
+    }
+
+    static boolean seatOccupancyOnly(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_SEAT_OCCUPANCY, false);
+    }
+
+    static void setSeatOccupancyOnly(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_SEAT_OCCUPANCY, on).apply();
+        sync(c);
     }
 
     /** Save a seat's choice and switch that seat to it now. */
@@ -992,6 +1004,10 @@ public class NagService extends Service implements DmsClient.Listener {
             seatTries = 0;
             sunshadeDone = false;
             sunshadeTries = 0;
+            prevOccPass = -1;
+            prevOccRearL = -1;
+            prevOccRearR = -1;
+            lastOccLog = "";
             Updater.resetRun();
             outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
             return;
@@ -1003,6 +1019,58 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         sunshadeTick();
         Updater.checkOnStart(this, null);
+        boolean occOnly = seatOccupancyOnly(this);
+        int occPass = -1, occRL = -1, occRR = -1;
+        if (occOnly && (seatPick(this, false) != Seats.OFF
+                || rearSeatPick(this, true) != Seats.OFF
+                || rearSeatPick(this, false) != Seats.OFF)) {
+            int pRaw = adas.passengerStatusRaw();
+            int bpRaw = adas.seatBeltDeputyRaw();
+            int brlRaw = adas.seatBeltRearRaw(true);
+            int brrRaw = adas.seatBeltRearRaw(false);
+            occPass = Seats.passengerPresent(pRaw, bpRaw);
+            occRL = Seats.beltBuckled(brlRaw);
+            occRR = Seats.beltBuckled(brrRaw);
+            String sig = pRaw + "/" + bpRaw + "/" + brlRaw + "/" + brrRaw;
+            if (!sig.equals(lastOccLog)) {
+                lastOccLog = sig;
+                Log.w(TAG, "seat: occ raw pass=" + pRaw + " beltPass=" + bpRaw
+                        + " beltRL=" + brlRaw + " beltRR=" + brrRaw
+                        + " -> pass=" + occPass + " rl=" + occRL + " rr=" + occRR);
+            }
+            if (seatDone) {
+                int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);
+                int pPick = seatPick(this, false);
+                if (pPick != Seats.OFF) {
+                    int want = Seats.resolve(pPick, outsideTemp, heatBelow, fanAbove, autoLevel);
+                    int act = Seats.occupancyAction(prevOccPass, occPass, want);
+                    if (act > Seats.OFF) {
+                        applySeat(false, "passenger buckled");
+                    } else if (act == Seats.OFF && seatPass > Seats.OFF) {
+                        adas.setSeatFan(false, 0);
+                        adas.setSeatHeat(false, 0);
+                        seatPass = Seats.OFF;
+                        Log.w(TAG, "seat: passenger unbuckled -> Off");
+                    }
+                }
+                for (boolean left : new boolean[]{true, false}) {
+                    int rPick = rearSeatPick(this, left);
+                    if (rPick == Seats.OFF) continue;
+                    int want = Seats.resolveRear(rPick, outsideTemp, heatBelow, autoLevel);
+                    int act = Seats.occupancyAction(left ? prevOccRearL : prevOccRearR, left ? occRL : occRR, want);
+                    if (act > Seats.OFF) {
+                        applyRearSeat(left, "rear buckled");
+                    } else if (act == Seats.OFF && (left ? seatRearLeft : seatRearRight) > Seats.OFF) {
+                        adas.setRearSeatHeat(left, 0);
+                        if (left) seatRearLeft = Seats.OFF; else seatRearRight = Seats.OFF;
+                        Log.w(TAG, "seat: rear " + (left ? "left" : "right") + " unbuckled -> Off");
+                    }
+                }
+            }
+            prevOccPass = occPass;
+            prevOccRearL = occRL;
+            prevOccRearR = occRR;
+        }
         if (seatDone || !seatsPicked(this)) return;
         int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);
         if (seatTries == 0) {
@@ -1014,6 +1082,7 @@ public class NagService extends Service implements DmsClient.Listener {
         for (boolean driver : new boolean[]{true, false}) {
             int pick = seatPick(this, driver);
             if (pick == Seats.OFF) continue;
+            if (!driver && occOnly && occPass == 0) continue;   // empty passenger seat: wait until buckled
             int want = Seats.resolve(pick, outsideTemp, heatBelow, fanAbove, autoLevel);
             if (want < 0) {
                 ok = false;   // waiting for the outside temperature reading at power-on
@@ -1028,6 +1097,7 @@ public class NagService extends Service implements DmsClient.Listener {
         for (boolean left : new boolean[]{true, false}) {
             int pick = rearSeatPick(this, left);
             if (pick == Seats.OFF) continue;
+            if (occOnly && (left ? occRL : occRR) == 0) continue;   // empty rear seat: wait until buckled
             int want = Seats.resolveRear(pick, outsideTemp, heatBelow, autoLevel);
             if (want < 0) {
                 ok = false;

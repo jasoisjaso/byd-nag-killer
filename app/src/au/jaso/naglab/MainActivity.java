@@ -698,6 +698,7 @@ public class MainActivity extends Activity {
     // ---- Start-up page: what the app does once at each car start that isn't a nag.
 
     private TextView seatNow, autoValue, extrasTitle, extrasValue, sunshadeValue;
+    private Toggle occToggle;
     private View extrasRow;
     private final TextView[][] seatSegs = new TextView[2][];
     private LinearLayout openCard;
@@ -761,6 +762,23 @@ public class MainActivity extends Activity {
         sunshadeValue = text("", 15, SUB, false);
         seats.addView(linkRow("Sunshade", sunshadeValue, this::sunshadeDialog));
 
+        LinearLayout occRow = new LinearLayout(this);
+        occRow.setGravity(Gravity.CENTER_VERTICAL);
+        occRow.setMinimumHeight(dp(54));
+        LinearLayout occText = new LinearLayout(this);
+        occText.setOrientation(LinearLayout.VERTICAL);
+        occText.addView(text("Only when buckled", 17, TEXT, true));
+        occText.addView(text("Passenger & rear seats turn on/off as belts plug in", 13, SUB, false));
+        occRow.addView(occText, new LinearLayout.LayoutParams(0, -2, 1f));
+        occToggle = new Toggle(this);
+        occToggle.setLabel("Only when buckled");
+        occToggle.setOn(NagService.seatOccupancyOnly(this), false);
+        occToggle.setOnChange(on -> NagService.setSeatOccupancyOnly(this, on));
+        occRow.addView(occToggle, new LinearLayout.LayoutParams(dp(64), dp(34)));
+        occRow.setClickable(true);
+        occRow.setOnClickListener(v -> occToggle.flip());
+        seats.addView(occRow);
+
         openCard = card();
         openCard.setPadding(dp(23), dp(20), dp(23), dp(16));
 
@@ -822,6 +840,7 @@ public class MainActivity extends Activity {
         seatNow.setText(anyAuto ? Seats.autoNow(NagService.outsideTemp, heat, fan, NagService.seatAutoLevel(this))
                 : "Switched on at each start, then left alone for the drive.");
         autoValue.setText("Heat below " + heat + "°C, fan above " + fan + "°C");
+        if (occToggle != null) occToggle.setOn(NagService.seatOccupancyOnly(this), false);
         boolean rear = NagService.hasRearHeat(this), wheel = NagService.hasWheelHeat(this);
         String et = Seats.extrasTitle(rear, wheel);
         extrasRow.setVisibility(et == null ? View.GONE : View.VISIBLE);

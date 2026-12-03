@@ -590,4 +590,25 @@ final class AdasClient {
     int read(String method) {
         return call(method, null);
     }
+
+    /** Front passenger seat occupancy sensor (ICarGeneralService.getPassengerStatus). */
+    int passengerStatusRaw() {
+        Codes c = Codes.get();
+        return call(general, GENERAL_DESC, c.code(c.general, "getPassengerStatus"), "getPassengerStatus", null);
+    }
+
+    /** Front passenger seatbelt status (ICarGeneralService.getSafetyBeltStatusDeputy). */
+    int seatBeltDeputyRaw() {
+        Codes c = Codes.get();
+        return call(general, GENERAL_DESC, c.code(c.general, "getSafetyBeltStatusDeputy"), "getSafetyBeltStatusDeputy", null);
+    }
+
+    /** Rear left/right seatbelt status (ICarGeneralService first, ISettingService fallback). */
+    int seatBeltRearRaw(boolean left) {
+        Codes c = Codes.get();
+        String gm = left ? "getSafetyBeltStatusLeftTwoRear" : "getSafetyBeltStatusRightTwoRear";
+        int v = call(general, GENERAL_DESC, c.code(c.general, gm), gm, null);
+        if (v > 0) return v;
+        return settingCall(left ? "getLeftRearSafebeltStatus" : "getRightRearSafebeltStatus", null);
+    }
 }
