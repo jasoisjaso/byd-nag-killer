@@ -1659,7 +1659,7 @@ public class MainActivity extends Activity {
         Trips.Reading r = NagService.live;
         int soc = r == null ? -1 : r.soc;
         menuPct.setText(soc < 0 ? "–" : soc + "%");
-        menuRange.setText(r != null && r.range >= 0 ? r.range + " km" : "");
+        menuRange.setText(Trips.rangeText(r == null ? -1 : r.range, NagService.realRangeKm(this)));
         if (menuBar != null) {
             menuBar.setLow(soc >= 0 && soc <= BatteryScreen.LOW_PCT);
             menuBar.set(-1, Math.max(0, soc), false);

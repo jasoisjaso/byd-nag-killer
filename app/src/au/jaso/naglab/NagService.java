@@ -130,6 +130,20 @@ public class NagService extends Service implements DmsClient.Listener {
     static volatile Trips.Trip tripNow;
     /** Bumped when a trip is finished and written (the screen reloads the list). */
     static volatile int tripsVersion;
+    private static List<Trips.Trip> cachedTripsForRange;
+    private static int cachedTripsForRangeVer = -1;
+
+    /** Real-world remaining range (km) from cached trips + live BMS kWh, or -1 if unknown. */
+    static int realRangeKm(Context c) {
+        Trips.Reading r = live;
+        if (r == null) return -1;
+        int ver = tripsVersion;
+        if (cachedTripsForRange == null || cachedTripsForRangeVer != ver) {
+            cachedTripsForRange = Trips.load(new java.io.File(c.getFilesDir(), TRIPS_FILE));
+            cachedTripsForRangeVer = ver;
+        }
+        return Trips.realRangeKm(cachedTripsForRange, r);
+    }
     /** A tab that shows live readings (Trips, Charging or Health) is on screen: read every LIVE_MS. */
     static volatile boolean tripsVisible;
     private final Trips.Tracker tracker = new Trips.Tracker();

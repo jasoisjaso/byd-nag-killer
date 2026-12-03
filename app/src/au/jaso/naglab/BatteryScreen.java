@@ -1153,7 +1153,8 @@ final class BatteryScreen {
         chargingRow.setVisibility(charging ? View.VISIBLE : View.GONE);
         int soc = r == null ? -1 : r.soc;
         livePct.setText(soc < 0 ? "–" : soc + "%");
-        String range = r != null && r.range >= 0 ? r.range + " km range" : "";
+        String rt = Trips.rangeText(r == null ? -1 : r.range, NagService.realRangeKm(a));
+        String range = rt.isEmpty() ? "" : (rt.contains("(") ? rt : rt + " range");
         if (!charging) {
             rightLabel.setText("BATTERY");
             rightSum.setText(plugged ? (soc >= 100 || NagService.chargeDone ? "Charge complete" : "Plugged in, not charging")
