@@ -114,7 +114,7 @@ public class NagService extends Service implements DmsClient.Listener {
         SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
         return uiOpen || SystemClock.elapsedRealtime() < busyUntil || !kept(c).isEmpty()
                 || p.getBoolean(QuickButton.KEY_SHOW, false) || seatsPicked(c)
-                || sunshadePick(c) != Sunshade.OFF || tripsOn(c) || openOn(c);
+                || sunshadePick(c) != Sunshade.OFF || keepWifiOn(c) || tripsOn(c) || openOn(c);
     }
 
     // ---- Trips: copies of the car's own trip counters (see Trips). No extra polling: one
@@ -287,9 +287,75 @@ public class NagService extends Service implements DmsClient.Listener {
         sync(c);
     }
 
+    static final String KEY_KEEP_WIFI = "keep_wifi_on";
+    private static volatile long lastWifiEnableMs;
+
+    static boolean keepWifiOn(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_KEEP_WIFI, false);
+    }
+
+    static void setKeepWifiOn(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_KEEP_WIFI, on).apply();
+        sync(c);
+    }
+
+    /**
+     * Re-enables Wi-Fi via local ADB (never prompting from background) only after Wi-Fi drops
+     * while CarPlay or Android Auto is active (#18). Leaves manual Wi-Fi toggles alone.
+     */
+    static void ensureWifiAfterProjectionDrop(final Context ctx) {
+        if (ctx == null || !keepWifiOn(ctx)) return;
+        boolean wifiOff = false;
+        try {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager)
+                    ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wm != null && !wm.isWifiEnabled()) wifiOff = true;
+        } catch (Throwable t) {
+            Log.w(TAG, "keep-wifi: WifiManager check failed: " + t.getMessage());
+            int s = android.provider.Settings.Global.getInt(
+                    ctx.getContentResolver(), android.provider.Settings.Global.WIFI_ON, 1);
+            if (s == 0) wifiOff = true;
+        }
+        if (!wifiOff) return;
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastWifiEnableMs < 15_000L) return;
+        lastWifiEnableMs = now;
+        final Context app = ctx.getApplicationContext();
+        new Thread(() -> {
+            AdbLocal adb = null;
+            try {
+                // offerKey=false: never pop up "Allow USB debugging?" while driving
+                adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app), "naglab@sealion7",
+                        3000, false, 10_000, null);
+                String resumed = adb.shell(AutoOpen.RESUMED);
+                String p2p = adb.shell("ip link show | grep -E '(p2p-wlan|ap0|wlan1).*UP' || true");
+                boolean projection = AutoOpen.phoneOnScreen(resumed)
+                        || (p2p != null && !p2p.trim().isEmpty());
+                if (!projection) {
+                    Log.w(TAG, "keep-wifi: Wi-Fi off without CarPlay/AA -> leaving off");
+                    return;
+                }
+                String out = adb.shell("cmd wifi set-wifi-enabled enabled 2>&1");
+                Log.w(TAG, "keep-wifi: re-enabled via local ADB after CarPlay/AA drop"
+                        + (out == null || out.trim().isEmpty() ? "" : " -> " + out.trim()));
+            } catch (Throwable t) {
+                Log.w(TAG, "keep-wifi: local ADB failed: " + t.getMessage());
+            } finally {
+                if (adb != null) adb.close();
+            }
+        }, "naglab-keep-wifi").start();
+    }
+
     private final BroadcastReceiver wake = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
+            if (android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION.equals(i.getAction())) {
+                int st = i.getIntExtra(android.net.wifi.WifiManager.EXTRA_WIFI_STATE, -1);
+                if (st == android.net.wifi.WifiManager.WIFI_STATE_DISABLED && keepWifiOn(c)) {
+                    h.postDelayed(() -> ensureWifiAfterProjectionDrop(NagService.this), 1500L);
+                }
+                return;
+            }
             Log.w(TAG, "wake event " + i.getAction());
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
                 // The screen going dark is not always the car switching off (the screen-off
@@ -355,6 +421,7 @@ public class NagService extends Service implements DmsClient.Listener {
         f.addAction(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_USER_PRESENT);
         f.addAction(Intent.ACTION_SCREEN_OFF);
+        f.addAction(android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION);
         registerReceiver(wake, f);
 
         quick = new QuickButton(this, new QuickButton.Action() {
