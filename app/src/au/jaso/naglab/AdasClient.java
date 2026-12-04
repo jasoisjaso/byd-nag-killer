@@ -592,7 +592,11 @@ final class AdasClient {
     }
 
     /** Front passenger seat occupancy sensor (ICarGeneralService.getPassengerStatus). */
+    /** Front passenger seat occupancy sensor: ISettingService.getPassengerStatePassenger
+     *  (verified on Sealion 7: 1 = empty, 2 = occupied), falling back to ICarGeneralService. */
     int passengerStatusRaw() {
+        int v = settingCall("getPassengerStatePassenger", null);
+        if (v == 1 || v == 2) return v;
         Codes c = Codes.get();
         return call(general, GENERAL_DESC, c.code(c.general, "getPassengerStatus"), "getPassengerStatus", null);
     }
@@ -603,8 +607,11 @@ final class AdasClient {
         return call(general, GENERAL_DESC, c.code(c.general, "getSafetyBeltStatusDeputy"), "getSafetyBeltStatusDeputy", null);
     }
 
-    /** Rear left/right seatbelt status (ICarGeneralService first, ISettingService fallback). */
+    /** Rear left/right occupancy & seatbelt status: ISettingService.getPassengerStateBackLeft/Right
+     *  (1 = empty, 2 = occupied) first, falling back to rear seatbelt getters. */
     int seatBeltRearRaw(boolean left) {
+        int s = settingCall(left ? "getPassengerStateBackLeft" : "getPassengerStateBackRight", null);
+        if (s == 1 || s == 2) return s;
         Codes c = Codes.get();
         String gm = left ? "getSafetyBeltStatusLeftTwoRear" : "getSafetyBeltStatusRightTwoRear";
         int v = call(general, GENERAL_DESC, c.code(c.general, gm), gm, null);
