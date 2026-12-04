@@ -1104,12 +1104,15 @@ public class NagService extends Service implements DmsClient.Listener {
                 Log.w(TAG, "seat: someone sitting? passenger=" + pRaw + " rear left=" + lRaw
                         + " rear right=" + rRaw + " (1 empty, 2 someone)");
             }
-            if (seatDone) {
+            // Switching ON waits for the start to be handled (the start loop below puts occupied
+            // seats on). Switching OFF an empty seat happens any time, including the first look
+            // after a start or an app restart: a fan left running from before (#17) goes off too.
+            {
                 int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);
                 if (pPicked) {
                     int want = Seats.resolve(seatPick(this, false), outsideTemp, heatBelow, fanAbove, autoLevel);
                     int act = Seats.occupancyAction(prevOccPass, occPass, want);
-                    if (act > Seats.OFF) {
+                    if (act > Seats.OFF && seatDone) {
                         applySeat(false, "someone sat down");
                     } else if (act == Seats.OFF && seatPass > Seats.OFF) {
                         adas.setSeatFan(false, 0);
@@ -1122,7 +1125,7 @@ public class NagService extends Service implements DmsClient.Listener {
                     if (!(left ? rlPicked : rrPicked)) continue;
                     int want = Seats.resolveRear(rearSeatPick(this, left), outsideTemp, heatBelow, autoLevel);
                     int act = Seats.occupancyAction(left ? prevOccRearL : prevOccRearR, left ? occRL : occRR, want);
-                    if (act > Seats.OFF) {
+                    if (act > Seats.OFF && seatDone) {
                         applyRearSeat(left, "someone sat down");
                     } else if (act == Seats.OFF && (left ? seatRearLeft : seatRearRight) > Seats.OFF) {
                         adas.setRearSeatHeat(left, 0);

@@ -59,7 +59,8 @@ Also by @m1ckyb, who has them; my car doesn't.
 
 "Only when someone's in it" (the switch next to Passenger) leaves the passenger seat, and the
 rear seats if you have rear heat, off until the car says someone is sitting there, and switches
-them off again when they get out. The driver's seat isn't affected. New in 0.10.1, by @m1ckyb.
+them off again when they get out, or if they're running with nobody in them. The driver's seat
+isn't affected. Confirmed on two cars, one on the newer 2609 software. New in 0.10.1, by @m1ckyb.
 
 "Sunshade" opens the roof blind at each start: Off, Always, or When cool (only when it's colder
 outside than the temperature you set, 20°C to begin with). Handy if you have the car close the

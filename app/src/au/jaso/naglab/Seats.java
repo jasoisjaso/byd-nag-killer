@@ -244,15 +244,18 @@ final class Seats {
         return -1;
     }
 
-    /** What to do when the seat answer moves during a drive: the pick (someone sat down),
-     *  OFF (they got out), or -1 = leave the seat alone. Only a real empty -> taken change turns a
-     *  seat on: an unknown reading, or the first reading after the app restarts mid-drive, is not
-     *  a person sitting down, so a seat someone switched off by hand stays off. */
+    /** What to do with a seat from its "someone there?" answer: the pick (someone sat down),
+     *  OFF (empty), or -1 = leave the seat alone.
+     *  On: only a real empty -> taken change. The first reading after a start or an app restart
+     *  is not someone sitting down, so a seat switched off by hand stays off.
+     *  Off: someone got out, or the FIRST known reading says empty (prev -1), so a fan or heat
+     *  left running from before the app started goes off too (#17, CRCinAU after an update).
+     *  An unknown reading never switches anything. */
     static int occupancyAction(int prevOcc, int curOcc, int resolvedPick) {
         if (curOcc == 1 && prevOcc == 0) {
             return resolvedPick > OFF ? resolvedPick : -1;
         }
-        if (curOcc == 0 && prevOcc == 1) {
+        if (curOcc == 0 && prevOcc != 0) {
             return OFF;
         }
         return -1;
