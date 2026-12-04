@@ -1049,4 +1049,59 @@ final class Trips {
         }
         return out;
     }
+
+    /** Real-world remaining range (km) from BMS remaining kWh / recent driving efficiency (last ~500 km),
+     *  falling back to the car's lifetime counter if < 10 km of logged trips exist. Returns -1 if unknown. */
+    static int realRangeKm(List<Trip> trips, Reading live) {
+        if (live == null) return -1;
+        float remKwh = Float.NaN;
+        float fullKwh = Float.NaN;
+        if (!Float.isNaN(live.bat) && live.bat > 0f) {
+            remKwh = live.bat;
+            if (live.soc >= 5) fullKwh = live.bat * 100f / live.soc;
+        }
+        if (Float.isNaN(fullKwh) && trips != null) {
+            for (int i = trips.size() - 1; i >= 0; i--) {
+                Trip t = trips.get(i);
+                if (t != null && !Float.isNaN(t.batEnd) && t.batEnd > 0f && t.socEnd >= 10) {
+                    fullKwh = t.batEnd * 100f / t.socEnd;
+                    break;
+                }
+            }
+        }
+        if (Float.isNaN(remKwh) && !Float.isNaN(fullKwh) && live.soc >= 0) {
+            remKwh = fullKwh * live.soc / 100f;
+        }
+        if (Float.isNaN(remKwh) || remKwh <= 0f) return -1;
+
+        float recKm = 0f, recKwh = 0f;
+        if (trips != null) {
+            for (int i = trips.size() - 1; i >= 0; i--) {
+                Trip t = trips.get(i);
+                if (t == null || t.km < 1f || Float.isNaN(t.kwh) || t.kwh <= 0f) continue;
+                float eff = t.kwh / t.km * 100f;
+                if (eff < 5f || eff > 60f) continue;
+                recKm += t.km;
+                recKwh += t.kwh;
+                if (recKm >= 500f) break;
+            }
+        }
+        float eff = Float.NaN;
+        if (recKm >= 10f && recKwh > 0f) {
+            eff = recKwh / recKm * 100f;
+        } else if (!Float.isNaN(live.life) && !Float.isNaN(live.odo) && live.odo >= 100f && live.life > 0f) {
+            float lifeEff = live.life / live.odo * 100f;
+            if (lifeEff >= 8f && lifeEff <= 45f) eff = lifeEff;
+        }
+        if (Float.isNaN(eff) || eff <= 0f) return -1;
+        return Math.round(remKwh / eff * 100f);
+    }
+
+    /** Format BYD dash range with real-world range beside it: e.g. "415 km (~344 km)". */
+    static String rangeText(int carKm, int realKm) {
+        if (carKm >= 0 && realKm >= 0) return carKm + " km (~" + realKm + " km)";
+        if (carKm >= 0) return carKm + " km";
+        if (realKm >= 0) return "~" + realKm + " km";
+        return "";
+    }
 }

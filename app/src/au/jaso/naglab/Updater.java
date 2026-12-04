@@ -1,6 +1,11 @@
 package au.jaso.naglab;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.util.Log;
 
@@ -34,10 +39,19 @@ final class Updater {
 
     private static final String TAG = DmsClient.TAG;
     static final String KEY_PRERELEASE = "update_prereleases";
+    static final String KEY_AUTO_CHECK = "update_auto_check";
+    static final String EXTRA_UPDATE_PROMPT = "update_prompt";
+    private static final String UPDATE_CHANNEL = "updates";
+    private static final int NOTIFY_UPDATE_ID = 2;
     private static final String REPO = "https://github.com/jasoisjaso/byd-nag-killer";
     private static final String FEED = REPO + "/releases.atom";
     private static final String TMP = "/data/local/tmp/naglab-update.apk";
     private static final String LOG = "/data/local/tmp/naglab-update.log";
+
+    /** Latest update found by a startup/background check in this process. */
+    static volatile String pendingTag, pendingUrl, pendingName, dismissedTag;
+    private static volatile boolean checkedThisRun, checkingAuto;
+    private static volatile int autoTries;
 
     private Updater() {
     }
@@ -59,6 +73,106 @@ final class Updater {
     static void setPrereleases(Context ctx, boolean on) {
         ctx.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
                 .edit().putBoolean(KEY_PRERELEASE, on).apply();
+    }
+
+    static boolean autoCheck(Context ctx) {
+        return ctx.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY_AUTO_CHECK, true);
+    }
+
+    static void setAutoCheck(Context ctx, boolean on) {
+        ctx.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_AUTO_CHECK, on).apply();
+    }
+
+    /** Re-arm the startup update check when the car powers off. */
+    static void resetRun() {
+        checkedThisRun = false;
+        autoTries = 0;
+    }
+
+    static String installedVersion(Context ctx) {
+        try {
+            return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "0";
+        }
+    }
+
+    /** Silent once-per-start update check. Posts a tap-to-install notification if a newer version
+     *  is found, and optionally notifies onFound (for in-app prompt). Retries up to 3 times if
+     *  the car isn't online yet right at boot. */
+    static void checkOnStart(final Context ctx, final Found onFound) {
+        if (!autoCheck(ctx)) return;
+        if (pendingTag != null && pendingUrl != null) {
+            if (onFound != null && !pendingTag.equals(dismissedTag)) {
+                onFound.result(pendingTag, pendingUrl, pendingName, null);
+            }
+            return;
+        }
+        if (checkedThisRun || checkingAuto || autoTries >= 3) return;
+        checkingAuto = true;
+        final Context app = ctx.getApplicationContext();
+        final String installed = installedVersion(app);
+        final boolean includePre = prereleases(app);
+        new Thread(() -> {
+            try {
+                String tag = Version.newest(new String(get(FEED, 1 << 20), StandardCharsets.UTF_8), installed, includePre);
+                checkedThisRun = true;
+                if (tag != null) {
+                    String url = REPO + "/releases/download/" + tag + "/naglab.apk";
+                    String name = "Nag Killer " + (tag.startsWith("v") ? tag.substring(1) : tag);
+                    pendingTag = tag;
+                    pendingUrl = url;
+                    pendingName = name;
+                    Log.w(TAG, "update available on start: " + name + " (installed " + installed + ")");
+                    notifyUpdate(app, name);
+                    if (onFound != null && !tag.equals(dismissedTag)) {
+                        onFound.result(tag, url, name, null);
+                    }
+                }
+            } catch (java.net.UnknownHostException | java.net.SocketTimeoutException | java.net.ConnectException e) {
+                autoTries++;
+                Log.w(TAG, "startup update check offline (try " + autoTries + "/3)");
+            } catch (Throwable t) {
+                checkedThisRun = true;
+                Log.w(TAG, "startup update check failed: " + t.getMessage());
+            } finally {
+                checkingAuto = false;
+            }
+        }, "bydpulse-auto-update").start();
+    }
+
+    static void notifyUpdate(Context ctx, String name) {
+        try {
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (nm == null) return;
+            nm.createNotificationChannel(new NotificationChannel(UPDATE_CHANNEL, "Updates",
+                    NotificationManager.IMPORTANCE_DEFAULT));
+            Intent open = new Intent(ctx, MainActivity.class)
+                    .putExtra(EXTRA_UPDATE_PROMPT, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pi = PendingIntent.getActivity(ctx, NOTIFY_UPDATE_ID, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            Notification n = new Notification.Builder(ctx, UPDATE_CHANNEL)
+                    .setContentTitle("Nag Killer update available")
+                    .setContentText(name + " is out — tap to update and install.")
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentIntent(pi)
+                    .setAutoCancel(true)
+                    .build();
+            nm.notify(NOTIFY_UPDATE_ID, n);
+        } catch (Throwable t) {
+            Log.w(TAG, "update notification failed: " + t);
+        }
+    }
+
+    static void clearNotification(Context ctx) {
+        try {
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (nm != null) nm.cancel(NOTIFY_UPDATE_ID);
+        } catch (Throwable ignored) {
+        }
     }
 
     static void check(final Context ctx, final String installed, final Found cb) {
@@ -98,6 +212,7 @@ final class Updater {
                 try (FileOutputStream o = new FileOutputStream(f)) {
                     o.write(apk);
                 }
+                f.setReadable(true, false);
                 // Is it this app, and not older? (The system checks the signature itself.)
                 PackageInfo pi = ctx.getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
                 PackageInfo mine = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
@@ -115,7 +230,8 @@ final class Updater {
                 adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(ctx), "naglab@sealion7", 3000,
                         true, 90_000, () -> p.step("The car is asking \"Allow USB debugging?\"\n"
                                 + "Tick \"Always allow\" and tap Allow."));
-                String copied = adb.shell("rm -f " + LOG + "; cp '" + f.getPath() + "' " + TMP + " && wc -c < " + TMP).trim();
+                String copied = adb.shell("rm -f " + LOG + " " + TMP + " && cat '" + f.getPath() + "' > " + TMP
+                        + " && chmod 644 " + TMP + " && wc -c < " + TMP).trim();
                 f.delete();   // the car's shell has its own copy now
                 if (!copied.equals(String.valueOf(apk.length))) {
                     throw new Exception("copy failed (" + copied + " vs " + apk.length + ")");

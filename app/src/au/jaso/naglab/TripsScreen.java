@@ -23,7 +23,7 @@ import java.util.List;
 final class TripsScreen {
     private final MainActivity a;
     private final View root;
-    private TextView heroLabel, heroFoot, kmVal, effVal, timeVal, timeUnit, weekSum, rangeVal;
+    private TextView heroLabel, heroFoot, kmVal, effVal, timeVal, timeUnit, weekSum, rangeVal, rangeUnit;
     private View rightParked, rightNote;
     private LinearLayout list;
     private WeekBars bars;
@@ -280,7 +280,9 @@ final class TripsScreen {
         drive.addView(rl);
         Figures rf = new Figures(a);
         rf.setPadding(0, a.dp(16), 0, 0);
-        rangeVal = rf.add("km left", "888")[0];
+        TextView[] rPair = rf.add("km left", "888");
+        rangeVal = rPair[0];
+        rangeUnit = rPair[1];
         drive.addView(rf, new LinearLayout.LayoutParams(-1, -2));
         TextView rn = a.text("Trip history shows when you're parked.", 20, MainActivity.SUB, false);
         rn.setPadding(0, a.dp(20), 0, 0);
@@ -448,9 +450,10 @@ final class TripsScreen {
                 if (foot.length() > 0) foot.append("  ·  ");
                 foot.append(hero.socStart).append("% → ").append(hero.socEnd).append("%");
             }
+            int realKm = NagService.realRangeKm(a);
             if (!last && !moving && r != null && r.range >= 0) {   // moving: it's the big figure on the right
                 if (foot.length() > 0) foot.append("  ·  ");
-                foot.append(r.range).append(" km left");
+                foot.append(Trips.rangeText(r.range, realKm)).append(" left");
             }
             heroFoot.setText(last ? "" : foot);   // a finished trip's battery figures are in the list
             heroFoot.setVisibility(last ? View.GONE : View.VISIBLE);
@@ -460,7 +463,9 @@ final class TripsScreen {
         recRow.setVisibility(moving ? View.GONE : View.VISIBLE);
         rightParked.setVisibility(moving ? View.GONE : View.VISIBLE);
         rightNote.setVisibility(moving ? View.VISIBLE : View.GONE);
+        int realKmDrive = NagService.realRangeKm(a);
         rangeVal.setText(r != null && r.range >= 0 ? String.valueOf(r.range) : "–");
+        rangeUnit.setText(realKmDrive >= 0 ? "km left (~" + realKmDrive + " km)" : "km left");
         recWord.setText(recToggle.isOn() ? "On" : "Off");
         float curKm = cur == null ? -1 : cur.km;
         if (!moving && (shownVersion != NagService.tripsVersion

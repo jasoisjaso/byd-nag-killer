@@ -101,6 +101,7 @@ final class AdasClient {
             {"getSeatHeatingStateLeftRear", "348"}, {"getSeatHeatingStateRightRear", "349"},
             {"setSeatHeatingStateLeftRear", "352"}, {"setSeatHeatingStateRightRear", "353"},
             {"getSteeringWheelHeatingState", "381"}, {"setSteeringWheelHeatingState", "382"},
+            {"getSteeringWheelHeatingGear", "512"}, {"setSteeringWheelHeatingGear", "511"},
             {"resetSeatParamsDriver", "173"}, {"saveSeatParamsAllDriver", "254"},
             {"getTempratureOut", "18"}, {"getTempratureMain", "15"},
             {"getPowerLevel", "304"},
@@ -373,14 +374,26 @@ final class AdasClient {
         return settingCall(method, null);
     }
 
-    /** Heated steering wheel state (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH, or -1 unknown). */
+    /** Heated steering wheel state (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH, or -1 unknown).
+     *  State register (381) is 1=off, 2=on; gear register (512) is 1=low, 2=med, 3=high. */
     int steeringWheelHeat() {
-        return Seats.wheelState(settingCall("getSteeringWheelHeatingState", null));
+        int state = settingCall("getSteeringWheelHeatingState", null);
+        if (state != 2) return Seats.wheelState(state, -1);
+        int gear = settingCall("getSteeringWheelHeatingGear", null);
+        return Seats.wheelState(state, gear);
     }
 
-    /** Set heated steering wheel level (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH). */
+    /** Set heated steering wheel level (WHEEL_OFF / WHEEL_LOW / WHEEL_MED / WHEEL_HIGH).
+     *  Matches the car's own UI: setSteeringWheelHeatingState (1=off, 2=on), plus
+     *  setSteeringWheelHeatingGear (1=low, 2=med, 3=high) when turning on. */
     int setSteeringWheelHeat(int level) {
-        return settingCall("setSteeringWheelHeatingState", Seats.wheelWrite(level));
+        int r = settingCall("setSteeringWheelHeatingState", Seats.wheelWriteState(level));
+        int gear = Seats.wheelWriteGear(level);
+        if (gear > 0) {
+            int gr = settingCall("setSteeringWheelHeatingGear", gear);
+            if (r == Integer.MIN_VALUE) r = gr;
+        }
+        return r;
     }
 
     /** Move the driver's seat to one of the car's saved positions (1 or 2). The caller checks
@@ -440,15 +453,23 @@ final class AdasClient {
         return v >= 0 && v <= 100 ? v : -1;
     }
 
-    /** Open the electric sunshade: body setVoiceCtlSunshadePanelS(1), the command the car's own
-     *  voice control uses. Seen on an AU car 2026-12-02 (the blind ran 0 -> 100% in under 40 s;
-     *  the reply is always 0) and the EU firmware has it under the same name and number. The
-     *  other sunshade-looking commands (setWindowOpenPercentPanel, setSunroofAndSunshade, cabin
-     *  setSunShadeStatus) have never been sent to a car, so a car without this one gets nothing
-     *  rather than a guess.
+    /** Open the electric sunshade to a target percent (10..100): body setWindowOpenPercentPanel(pct)
+     *  for partial positions, and setVoiceCtlSunshadePanelS(1) for full 100% open (seen on an AU
+     *  car 2026-12-02, EU firmware has the same name and number).
      *  Returns the binder int reply, or Integer.MIN_VALUE if the car doesn't have the command. */
     int openSunshade() {
+        return openSunshade(Sunshade.DEFAULT_PERCENT);
+    }
+
+    int openSunshade(int percent) {
+        int pct = Sunshade.clampPercent(percent);
         Codes c = Codes.get();
+        if (pct < 100) {
+            int code = c.code(c.body, "setWindowOpenPercentPanel");
+            if (code > 0) return call(body, BODY_DESC, code, "setWindowOpenPercentPanel", pct);
+            code = c.code(c.body, "setVoiceCtlSunshadePanelS");
+            if (code > 0) return call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", pct <= 75 ? 3 : 1);
+        }
         int code = c.code(c.body, "setVoiceCtlSunshadePanelS");
         if (code <= 0) return Integer.MIN_VALUE;
         return call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", 1);
@@ -568,5 +589,33 @@ final class AdasClient {
     /** For the car report: raw int reply of any no-argument getter by name. */
     int read(String method) {
         return call(method, null);
+    }
+
+    /** Front passenger seat occupancy sensor (ICarGeneralService.getPassengerStatus). */
+    /** Front passenger seat occupancy sensor: ISettingService.getPassengerStatePassenger
+     *  (verified on Sealion 7: 1 = empty, 2 = occupied), falling back to ICarGeneralService. */
+    int passengerStatusRaw() {
+        int v = settingCall("getPassengerStatePassenger", null);
+        if (v == 1 || v == 2) return v;
+        Codes c = Codes.get();
+        return call(general, GENERAL_DESC, c.code(c.general, "getPassengerStatus"), "getPassengerStatus", null);
+    }
+
+    /** Front passenger seatbelt status (ICarGeneralService.getSafetyBeltStatusDeputy). */
+    int seatBeltDeputyRaw() {
+        Codes c = Codes.get();
+        return call(general, GENERAL_DESC, c.code(c.general, "getSafetyBeltStatusDeputy"), "getSafetyBeltStatusDeputy", null);
+    }
+
+    /** Rear left/right occupancy & seatbelt status: ISettingService.getPassengerStateBackLeft/Right
+     *  (1 = empty, 2 = occupied) first, falling back to rear seatbelt getters. */
+    int seatBeltRearRaw(boolean left) {
+        int s = settingCall(left ? "getPassengerStateBackLeft" : "getPassengerStateBackRight", null);
+        if (s == 1 || s == 2) return s;
+        Codes c = Codes.get();
+        String gm = left ? "getSafetyBeltStatusLeftTwoRear" : "getSafetyBeltStatusRightTwoRear";
+        int v = call(general, GENERAL_DESC, c.code(c.general, gm), gm, null);
+        if (v > 0) return v;
+        return settingCall(left ? "getLeftRearSafebeltStatus" : "getRightRearSafebeltStatus", null);
     }
 }
