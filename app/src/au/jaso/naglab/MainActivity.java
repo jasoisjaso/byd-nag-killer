@@ -1158,30 +1158,56 @@ public class MainActivity extends Activity {
         tlp.topMargin = dp(14);
         openCard.addView(tiles, tlp);
 
-        if (first == null) return;
-        LinearLayout acts = new LinearLayout(this);
-        acts.addView(btn("Try it now", () -> NagService.runOpen(this, false, words -> {
-            android.widget.Toast.makeText(getApplicationContext(), "Open at start: " + words,
-                    android.widget.Toast.LENGTH_LONG).show();
-            render();
-        })), new LinearLayout.LayoutParams(0, dp(50), 1f));
-        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, dp(50), 1f);
-        fp.leftMargin = dp(10);
-        acts.addView(btn("Turn off", () -> {
-            NagService.setOpenPick(this, null, null);
-            render();
-        }), fp);
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
-        ap.topMargin = dp(12);
-        openCard.addView(acts, ap);
-        String foot = (second != null ? "Side by side goes through the car's debugging, so leave it on." : "")
-                + (last != null ? (second != null ? "\n" : "") + "Last time: " + last : "");
-        if (!foot.isEmpty()) {
-            TextView f = text(foot, 15, SUB, false);
-            f.setPadding(0, dp(10), 0, 0);
-            f.setLineSpacing(dp(3), 1f);
-            openCard.addView(f);
+        if (first != null) {
+            LinearLayout acts = new LinearLayout(this);
+            acts.addView(btn("Try it now", () -> NagService.runOpen(this, false, words -> {
+                android.widget.Toast.makeText(getApplicationContext(), "Open at start: " + words,
+                        android.widget.Toast.LENGTH_LONG).show();
+                render();
+            })), new LinearLayout.LayoutParams(0, dp(50), 1f));
+            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(0, dp(50), 1f);
+            fp.leftMargin = dp(10);
+            acts.addView(btn("Turn off", () -> {
+                NagService.setOpenPick(this, null, null);
+                render();
+            }), fp);
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
+            ap.topMargin = dp(12);
+            openCard.addView(acts, ap);
+            String foot = (second != null ? "Side by side goes through the car's debugging, so leave it on." : "")
+                    + (last != null ? (second != null ? "\n" : "") + "Last time: " + last : "");
+            if (!foot.isEmpty()) {
+                TextView f = text(foot, 15, SUB, false);
+                f.setPadding(0, dp(10), 0, 0);
+                f.setLineSpacing(dp(3), 1f);
+                openCard.addView(f);
+            }
         }
+
+        // Issue #18: keep Wi-Fi on when wireless CarPlay / Android Auto turns it off (off by default).
+        View wSep = new View(this);
+        wSep.setBackgroundColor(LINE);
+        LinearLayout.LayoutParams wsp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+        wsp.topMargin = dp(14);
+        wsp.bottomMargin = dp(10);
+        openCard.addView(wSep, wsp);
+        LinearLayout wRow = new LinearLayout(this);
+        wRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout wTxt = new LinearLayout(this);
+        wTxt.setOrientation(LinearLayout.VERTICAL);
+        wTxt.addView(text("Keep Wi-Fi on", 17, TEXT, true));
+        wTxt.addView(text("Re-enables Wi-Fi if CarPlay / Android Auto turns it off.", 14, SUB, false));
+        LinearLayout.LayoutParams wtp = new LinearLayout.LayoutParams(0, -2, 1f);
+        wtp.rightMargin = dp(10);
+        wRow.addView(wTxt, wtp);
+        Toggle wTog = new Toggle(this);
+        wTog.setLabel("Keep Wi-Fi on with CarPlay / Android Auto");
+        wTog.setOn(NagService.keepWifiOn(this), false);
+        wTog.setOnChange(on -> NagService.setKeepWifiOn(this, on));
+        wRow.addView(wTog, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
+        wRow.setClickable(true);
+        wRow.setOnClickListener(v -> wTog.flip());
+        openCard.addView(wRow, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private android.graphics.drawable.Drawable appIcon(String component) {
