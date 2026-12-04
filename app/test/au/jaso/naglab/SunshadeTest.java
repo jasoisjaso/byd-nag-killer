@@ -30,14 +30,22 @@ public final class SunshadeTest {
         eq(Sunshade.shouldOpen(Sunshade.COOL, 28f, 20), Sunshade.NO);
 
         // summary & nowLine
+        eq(Sunshade.clampPercent(0), 10);
+        eq(Sunshade.clampPercent(65), 65);
+        eq(Sunshade.clampPercent(120), 100);
         eq(Sunshade.summary(Sunshade.OFF, 20), "Off");
         eq(Sunshade.summary(Sunshade.OPEN, 20), "Opens at every start");
+        eq(Sunshade.summary(Sunshade.OPEN, 20, 60), "Opens to 60% at every start");
         eq(Sunshade.summary(Sunshade.COOL, 18), "Opens below 18°C");
+        eq(Sunshade.summary(Sunshade.COOL, 18, 50), "Opens to 50% below 18°C");
         eq(Sunshade.nowLine(Sunshade.OPEN, Float.NaN, 20), "Opens at every car start.");
+        eq(Sunshade.nowLine(Sunshade.OPEN, 20f, 20, 50), "Opens to 50% at every car start.");
         eq(Sunshade.nowLine(Sunshade.COOL, Float.NaN, 20),
                 "The car hasn't given an outside temperature yet.");
         eq(Sunshade.nowLine(Sunshade.COOL, 16f, 20),
                 "It's 16°C outside (under 20°C), so the sunshade opens at start.");
+        eq(Sunshade.nowLine(Sunshade.COOL, 16f, 20, 75),
+                "It's 16°C outside (under 20°C), so the sunshade opens to 75% at start.");
         eq(Sunshade.nowLine(Sunshade.COOL, 24f, 20),
                 "It's 24°C outside (20°C or warmer), so the sunshade stays closed.");
 

@@ -167,7 +167,9 @@ public class MainActivity extends Activity {
         }
         setContentView(outer);
         showTab(getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getInt(KEY_TAB, TAB_NAGS));
+        boolean fromNotif = getIntent() != null && getIntent().getBooleanExtra(Updater.EXTRA_UPDATE_PROMPT, false);
         handle(getIntent());
+        if (!fromNotif) checkUpdateOnStart();
     }
 
     // ---- The menu: Nags, Start-up, Trips, Charging, Health. Down the left with the car and the
@@ -696,6 +698,7 @@ public class MainActivity extends Activity {
     // ---- Start-up page: what the app does once at each car start that isn't a nag.
 
     private TextView seatNow, autoValue, extrasTitle, extrasValue, sunshadeValue;
+    private Toggle occToggle;
     private View extrasRow;
     private final TextView[][] seatSegs = new TextView[2][];
     private LinearLayout openCard;
@@ -759,6 +762,23 @@ public class MainActivity extends Activity {
         sunshadeValue = text("", 15, SUB, false);
         seats.addView(linkRow("Sunshade", sunshadeValue, this::sunshadeDialog));
 
+        LinearLayout occRow = new LinearLayout(this);
+        occRow.setGravity(Gravity.CENTER_VERTICAL);
+        occRow.setMinimumHeight(dp(54));
+        LinearLayout occText = new LinearLayout(this);
+        occText.setOrientation(LinearLayout.VERTICAL);
+        occText.addView(text("Only when buckled", 17, TEXT, true));
+        occText.addView(text("Passenger & rear seats turn on/off as belts plug in", 13, SUB, false));
+        occRow.addView(occText, new LinearLayout.LayoutParams(0, -2, 1f));
+        occToggle = new Toggle(this);
+        occToggle.setLabel("Only when buckled");
+        occToggle.setOn(NagService.seatOccupancyOnly(this), false);
+        occToggle.setOnChange(on -> NagService.setSeatOccupancyOnly(this, on));
+        occRow.addView(occToggle, new LinearLayout.LayoutParams(dp(64), dp(34)));
+        occRow.setClickable(true);
+        occRow.setOnClickListener(v -> occToggle.flip());
+        seats.addView(occRow);
+
         openCard = card();
         openCard.setPadding(dp(23), dp(20), dp(23), dp(16));
 
@@ -820,6 +840,7 @@ public class MainActivity extends Activity {
         seatNow.setText(anyAuto ? Seats.autoNow(NagService.outsideTemp, heat, fan, NagService.seatAutoLevel(this))
                 : "Switched on at each start, then left alone for the drive.");
         autoValue.setText("Heat below " + heat + "°C, fan above " + fan + "°C");
+        if (occToggle != null) occToggle.setOn(NagService.seatOccupancyOnly(this), false);
         boolean rear = NagService.hasRearHeat(this), wheel = NagService.hasWheelHeat(this);
         String et = Seats.extrasTitle(rear, wheel);
         extrasRow.setVisibility(et == null ? View.GONE : View.VISIBLE);
@@ -828,7 +849,8 @@ public class MainActivity extends Activity {
             extrasValue.setText(Seats.extrasSummary(rear, wheel, NagService.rearSeatPick(this, true),
                     NagService.rearSeatPick(this, false), NagService.wheelPick(this)));
         }
-        sunshadeValue.setText(Sunshade.summary(NagService.sunshadePick(this), NagService.sunshadeBelow(this)));
+        sunshadeValue.setText(Sunshade.summary(NagService.sunshadePick(this),
+                NagService.sunshadeBelow(this), NagService.sunshadePercent(this)));
 
         String first = NagService.openPick(this, true), second = NagService.openPick(this, false);
         String last = getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getString(AutoOpen.KEY_LAST, null);
@@ -872,19 +894,25 @@ public class MainActivity extends Activity {
         sh.button("Done", true, null).show();
     }
 
-    /** The sunshade opened at car start (issue #12): Off, Always, or When cool. */
+    /** The sunshade opened at car start (issue #12): Off, Always, or When cool, with open % slider. */
     private void sunshadeDialog() {
         Sheet sh = new Sheet(this, "Sunshade");
-        final int[] cfg = {NagService.sunshadePick(this), NagService.sunshadeBelow(this)};
+        final int[] cfg = {NagService.sunshadePick(this), NagService.sunshadeBelow(this),
+                NagService.sunshadePercent(this)};
         final TextView now = text("", 19, TEXT, false);
         now.setLineSpacing(dp(5), 1f);
         final TextView belowVal = text("", 19, TEXT, true);
+        final TextView pctVal = text("", 19, TEXT, true);
         final LinearLayout trow = new LinearLayout(this);
         trow.setGravity(Gravity.CENTER_VERTICAL);
+        final LinearLayout prow = new LinearLayout(this);
+        prow.setOrientation(LinearLayout.VERTICAL);
         final Runnable show = () -> {
-            now.setText(Sunshade.nowLine(cfg[0], NagService.outsideTemp, cfg[1]));
+            now.setText(Sunshade.nowLine(cfg[0], NagService.outsideTemp, cfg[1], cfg[2]));
             belowVal.setText(cfg[1] + "°C");
+            pctVal.setText(cfg[2] >= 100 ? "100% (Full)" : cfg[2] + "%");
             trow.setVisibility(cfg[0] == Sunshade.COOL ? View.VISIBLE : View.GONE);
+            prow.setVisibility(cfg[0] == Sunshade.OFF ? View.GONE : View.VISIBLE);
         };
         final Runnable tick = new Runnable() {
             @Override
@@ -903,6 +931,42 @@ public class MainActivity extends Activity {
             NagService.setSunshadePick(this, i);
             show.run();
         });
+
+        LinearLayout phead = new LinearLayout(this);
+        phead.setGravity(Gravity.CENTER_VERTICAL);
+        phead.addView(text("Open amount", 18, TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        phead.addView(pctVal, new LinearLayout.LayoutParams(-2, -2));
+        prow.addView(phead, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.SeekBar bar = new android.widget.SeekBar(this);
+        int steps = (Sunshade.MAX_PERCENT - Sunshade.MIN_PERCENT) / Sunshade.STEP_PERCENT;
+        bar.setMax(steps);
+        bar.setProgress((cfg[2] - Sunshade.MIN_PERCENT) / Sunshade.STEP_PERCENT);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        bar.setThumbTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar s, int progress, boolean fromUser) {
+                cfg[2] = Sunshade.clampPercent(Sunshade.MIN_PERCENT + progress * Sunshade.STEP_PERCENT);
+                show.run();
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar s) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar s) {
+                NagService.setSunshadePercent(MainActivity.this, cfg[2]);
+                render();
+            }
+        });
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.topMargin = dp(8);
+        prow.addView(bar, bp);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
+        pp.topMargin = dp(18);
+        box.addView(prow, pp);
+
         trow.addView(text("Open below", 18, TEXT, false), new LinearLayout.LayoutParams(-2, -2));
         addTempStepper(trow, belowVal, "Open below", () -> {
             cfg[1] = Sunshade.clampTemp(cfg[1] - 1);
@@ -919,7 +983,10 @@ public class MainActivity extends Activity {
         tp.topMargin = dp(18);
         box.addView(trow, tp);
         show.run();
-        sh.button("Open now", false, () -> NagService.openSunshadeNow(this));
+        sh.button("Open now", false, () -> {
+            NagService.setSunshadePercent(this, cfg[2]);
+            NagService.openSunshadeNow(this);
+        });
         sh.button("Done", true, this::render).show();
     }
 
@@ -1334,6 +1401,11 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
         rp.topMargin = dp(10);
         sh.body().addView(pair, rp);
+        LinearLayout.LayoutParams arp = new LinearLayout.LayoutParams(-1, -2);
+        arp.topMargin = dp(8);
+        sh.body().addView(aboutSwitch("Check for updates on start",
+                "Notify when a new version is out so you can install it.",
+                Updater.autoCheck(this), on -> Updater.setAutoCheck(this, on)), arp);
 
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
                 .button("Car report", false, this::runReport).button("Check for update", false, this::checkUpdate)
@@ -1361,6 +1433,26 @@ public class MainActivity extends Activity {
         return row;
     }
 
+    /** Silent update check on startup: notifies and offers to install if a newer version is out. */
+    private void checkUpdateOnStart() {
+        final String have = version();
+        Updater.checkOnStart(this, (tag, url, name, err) -> ui.post(() -> {
+            if (isFinishing() || isDestroyed() || tag == null || url == null) return;
+            if (tag.equals(Updater.dismissedTag)) return;
+            showUpdatePrompt(tag, url, name, have);
+        }));
+    }
+
+    private void showUpdatePrompt(final String tag, final String url, String name, String have) {
+        Updater.clearNotification(this);
+        new Sheet(this, "Update available")
+                .text(name + " is out. You have " + have + ".")
+                .note("Debugging has to be on in the car, the same way as when you installed. The app closes "
+                        + "and comes back by itself. Your settings and trip log are kept.")
+                .button("Not now", false, () -> Updater.dismissedTag = tag)
+                .button("Install", true, () -> runUpdate(url)).show();
+    }
+
     /** Only on a tap. (The other time the app goes online: a shared battery test, ShareClient.) */
     private void checkUpdate() {
         android.widget.Toast.makeText(this, "Checking for an update...", android.widget.Toast.LENGTH_SHORT).show();
@@ -1373,11 +1465,7 @@ public class MainActivity extends Activity {
                 new Sheet(this, "You're up to date").text("Nag Killer " + have + " is the newest version.")
                         .button("Close", true, null).show();
             } else {
-                new Sheet(this, "Update available")
-                        .text(name + " is out. You have " + have + ".")
-                        .note("Debugging has to be on in the car, the same way as when you installed. The app closes "
-                                + "and comes back by itself. Your settings and trip log are kept.")
-                        .button("Not now", false, null).button("Install", true, () -> runUpdate(url)).show();
+                showUpdatePrompt(tag, url, name, have);
             }
         }));
     }
@@ -1488,6 +1576,14 @@ public class MainActivity extends Activity {
             i.removeExtra("report");
             runReport();   // adb shell am start -n au.jaso.naglab/.MainActivity --ez report true
         }
+        if (i != null && i.getBooleanExtra(Updater.EXTRA_UPDATE_PROMPT, false)) {
+            i.removeExtra(Updater.EXTRA_UPDATE_PROMPT);
+            if (Updater.pendingTag != null && Updater.pendingUrl != null) {
+                showUpdatePrompt(Updater.pendingTag, Updater.pendingUrl, Updater.pendingName, version());
+            } else {
+                checkUpdate();
+            }
+        }
         if (i != null && i.hasExtra("enable")) {
             NagService.setEnabled(this, i.getBooleanExtra("enable", false));
             i.removeExtra("enable");   // a recreated activity must not re-apply a stale extra
@@ -1582,7 +1678,7 @@ public class MainActivity extends Activity {
         Trips.Reading r = NagService.live;
         int soc = r == null ? -1 : r.soc;
         menuPct.setText(soc < 0 ? "–" : soc + "%");
-        menuRange.setText(r != null && r.range >= 0 ? r.range + " km" : "");
+        menuRange.setText(Trips.rangeText(r == null ? -1 : r.range, NagService.realRangeKm(this)));
         if (menuBar != null) {
             menuBar.setLow(soc >= 0 && soc <= BatteryScreen.LOW_PCT);
             menuBar.set(-1, Math.max(0, soc), false);

@@ -121,17 +121,28 @@ final class Seats {
         return s.length() == 0 ? "Off" : s.toString();
     }
 
-    /** Steering wheel heating reading from the car (1 off, 2 low, 3 med, 4 high) as 0..3, -1 = no reading. */
-    static int wheelState(int raw) {
-        return raw >= 1 && raw <= 4 ? raw - 1 : -1;
+    /** Steering wheel heating reading from the car: state (1 off, 2 on) and gear (1 low, 2 med, 3 high).
+     *  Returns WHEEL_OFF..WHEEL_HIGH, or -1 if no reading. */
+    static int wheelState(int stateRaw, int gearRaw) {
+        if (stateRaw == 1) return WHEEL_OFF;
+        if (stateRaw == 2) {
+            if (gearRaw >= 1 && gearRaw <= 3) return gearRaw;
+            return WHEEL_HIGH;   // on, car without 3-level gear defaults to high/on
+        }
+        return -1;
     }
 
-    /** What the car wants written for steering wheel heating: 1 off, 2 low, 3 med, 4 high. */
-    static int wheelWrite(int level) {
-        if (level == WHEEL_LOW) return 2;
-        if (level == WHEEL_MED) return 3;
-        if (level == WHEEL_HIGH) return 4;
-        return 1;
+    /** What the car wants written to setSteeringWheelHeatingState: 1 off, 2 on. */
+    static int wheelWriteState(int level) {
+        return level == WHEEL_OFF ? 1 : 2;
+    }
+
+    /** What the car wants written to setSteeringWheelHeatingGear: 1 low, 2 med, 3 high (0 = don't send). */
+    static int wheelWriteGear(int level) {
+        if (level == WHEEL_LOW) return 1;
+        if (level == WHEEL_MED) return 2;
+        if (level == WHEEL_HIGH) return 3;
+        return 0;
     }
 
     /** The level inside a choice: 0 off, 1 low, 2 high. */
@@ -220,5 +231,38 @@ final class Seats {
     /** The seat is only moved with the car in Park and standing still. */
     static boolean mayMove(int gear, float speed) {
         return gear == GEAR_PARK && !(speed > 0.5f);
+    }
+
+    // ---- Dynamic seat occupancy / seatbelt state (DiLink 5 ICarGeneralService / ISettingService) ----
+
+    /** Tri-state seatbelt status: 1 = buckled, 0 = unbuckled, -1 = unknown.
+     *  BYD DiLink 5 1-based enums typically report 1 = unbuckled, 2 = buckled, 0 = invalid. */
+    static int beltBuckled(int raw) {
+        if (raw == 2) return 1;
+        if (raw == 1) return 0;
+        return -1;
+    }
+
+    /** Tri-state passenger occupancy combining seat sensor (getPassengerStatus) and seatbelt
+     *  (getSafetyBeltStatusDeputy): 1 = occupied/buckled, 0 = empty/unbuckled, -1 = unknown. */
+    static int passengerPresent(int passStatusRaw, int beltRaw) {
+        int belt = beltBuckled(beltRaw);
+        if (belt == 1 || passStatusRaw == 2) return 1;
+        if (belt == 0 || passStatusRaw == 1) return 0;
+        return -1;
+    }
+
+    /** Edge-triggered dynamic action while driving:
+     *  - unoccupied/unknown -> occupied: turn ON to resolvedPick (if > OFF)
+     *  - occupied -> unoccupied: turn OFF
+     *  - no transition: -1 (leave alone so manual changes are respected). */
+    static int occupancyAction(int prevOcc, int curOcc, int resolvedPick) {
+        if (curOcc == 1 && prevOcc != 1) {
+            return resolvedPick > OFF ? resolvedPick : -1;
+        }
+        if (curOcc == 0 && prevOcc == 1) {
+            return OFF;
+        }
+        return -1;
     }
 }
