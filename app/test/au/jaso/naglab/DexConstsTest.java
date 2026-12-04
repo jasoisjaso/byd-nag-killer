@@ -50,12 +50,19 @@ public final class DexConstsTest {
         eq(st.get("TRANSACTION_setSteeringWheelHeatingState"), 382);
         eq(st.get("TRANSACTION_resetSeatParamsDriver"), 173);
         eq(st.get("TRANSACTION_saveSeatParamsAllDriver"), 254);
+        // wheel heat levels + someone-in-the-seat answers (PR #16, @m1ckyb's AU car)
+        eq(st.get("TRANSACTION_setSteeringWheelHeatingGear"), 511);
+        eq(st.get("TRANSACTION_getSteeringWheelHeatingGear"), 512);
+        eq(st.get("TRANSACTION_getPassengerStatePassenger"), 75);
+        eq(st.get("TRANSACTION_getPassengerStateBackLeft"), 76);
+        eq(st.get("TRANSACTION_getPassengerStateBackRight"), 77);
         Map<String, Integer> bo = DexConsts.read(new File(a[0]),
                 "Lcom/ts/lib/caradapter/body/ICarBodyService$Stub;");
         eq(bo.get("TRANSACTION_getPowerLevel"), 304);
         // sunshade, seen opening the blind on the car 2026-12-02
         eq(bo.get("TRANSACTION_setVoiceCtlSunshadePanelS"), 102);
         eq(bo.get("TRANSACTION_getWindowOpenPercentPanel"), 75);
+        eq(bo.get("TRANSACTION_setWindowOpenPercentPanel"), 82);
         Map<String, Integer> hv = DexConsts.read(new File(a[0]),
                 "Lcom/ts/lib/caradapter/hvac/IHvacAdapterService$Stub;");
         eq(hv.get("TRANSACTION_getTempratureOut"), 18);
@@ -75,10 +82,15 @@ public final class DexConstsTest {
             eq(es.get("TRANSACTION_setSeatHeatingStateDriver"), 350);
             eq(es.get("TRANSACTION_setSteeringWheelHeatingState"), 382);
             eq(es.get("TRANSACTION_resetSeatParamsDriver"), 173);
+            eq(es.get("TRANSACTION_setSteeringWheelHeatingGear"), 511);
+            eq(es.get("TRANSACTION_getSteeringWheelHeatingGear"), 512);
+            eq(es.get("TRANSACTION_getPassengerStatePassenger"), 75);
+            eq(es.get("TRANSACTION_getPassengerStateBackRight"), 77);
             Map<String, Integer> eb = DexConsts.read(eu, "Lcom/ts/lib/caradapter/body/ICarBodyService$Stub;");
             eq(eb.get("TRANSACTION_getPowerLevel"), 304);
             eq(eb.get("TRANSACTION_setVoiceCtlSunshadePanelS"), 102);
             eq(eb.get("TRANSACTION_getWindowOpenPercentPanel"), 75);
+            eq(eb.get("TRANSACTION_setWindowOpenPercentPanel"), 82);
             Map<String, Integer> eh = DexConsts.read(eu, "Lcom/ts/lib/caradapter/hvac/IHvacAdapterService$Stub;");
             eq(eh.get("TRANSACTION_getTempratureOut"), 18);
             System.out.println("DexConstsTest: EU jar " + (fails > 0 ? "FAILED" : "ok"));

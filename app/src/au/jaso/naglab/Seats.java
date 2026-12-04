@@ -233,31 +233,23 @@ final class Seats {
         return gear == GEAR_PARK && !(speed > 0.5f);
     }
 
-    // ---- Dynamic seat occupancy / seatbelt state (DiLink 5 ICarGeneralService / ISettingService) ----
+    // ---- "Only when someone's sitting there" (issue #17, PR #16) ----
 
-    /** Tri-state seatbelt status: 1 = buckled, 0 = unbuckled, -1 = unknown.
-     *  BYD DiLink 5 1-based enums typically report 1 = unbuckled, 2 = buckled, 0 = invalid. */
-    static int beltBuckled(int raw) {
+    static final int SEAT_PASSENGER = 0, SEAT_REAR_LEFT = 1, SEAT_REAR_RIGHT = 2;
+
+    /** The car's seat answer (setting 75/76/77) as 1 someone there, 0 empty, -1 unknown. */
+    static int taken(int raw) {
         if (raw == 2) return 1;
         if (raw == 1) return 0;
         return -1;
     }
 
-    /** Tri-state passenger occupancy combining seat sensor (getPassengerStatus) and seatbelt
-     *  (getSafetyBeltStatusDeputy): 1 = occupied/buckled, 0 = empty/unbuckled, -1 = unknown. */
-    static int passengerPresent(int passStatusRaw, int beltRaw) {
-        int belt = beltBuckled(beltRaw);
-        if (belt == 1 || passStatusRaw == 2) return 1;
-        if (belt == 0 || passStatusRaw == 1) return 0;
-        return -1;
-    }
-
-    /** Edge-triggered dynamic action while driving:
-     *  - unoccupied/unknown -> occupied: turn ON to resolvedPick (if > OFF)
-     *  - occupied -> unoccupied: turn OFF
-     *  - no transition: -1 (leave alone so manual changes are respected). */
+    /** What to do when the seat answer moves during a drive: the pick (someone sat down),
+     *  OFF (they got out), or -1 = leave the seat alone. Only a real empty -> taken change turns a
+     *  seat on: an unknown reading, or the first reading after the app restarts mid-drive, is not
+     *  a person sitting down, so a seat someone switched off by hand stays off. */
     static int occupancyAction(int prevOcc, int curOcc, int resolvedPick) {
-        if (curOcc == 1 && prevOcc != 1) {
+        if (curOcc == 1 && prevOcc == 0) {
             return resolvedPick > OFF ? resolvedPick : -1;
         }
         if (curOcc == 0 && prevOcc == 1) {

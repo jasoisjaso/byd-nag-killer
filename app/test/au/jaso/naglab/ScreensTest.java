@@ -126,6 +126,7 @@ public class ScreensTest {
         try (PrintWriter w = new PrintWriter(new File(app().getFilesDir(), NagService.TRIPS_FILE), "UTF-8")) {
             for (Trips.Trip t : trips) w.println(t.line());
         }
+        NagService.tripsVersion++;   // the screens' cached trip list (realRangeKm) reloads
     }
 
     private static Trips.Reading car(boolean driving, float km, int min, float kwh, int soc, int range,
@@ -137,6 +138,7 @@ public class ScreensTest {
         r.kwh = kwh;
         r.soc = soc;
         r.range = range;
+        r.bat = soc * 0.81f;   // the car's battery kWh (general 133): about 81 kWh at 100% on the owner's car
         r.odo = odo;
         r.life = life;
         r.gear = driving ? 4 : Trips.GEAR_P;

@@ -22,7 +22,7 @@ import java.util.Map;
  * "Don't share". On by default; the switch is in About and on the Health page. Switching it off
  * after a result has gone asks the collector to forget it.
  *
- * Apart from Check for update this is the only time the app goes online. One small POST per
+ * Apart from the update check this is the only time the app goes online. One small POST per
  * test (and one more if the charger's figure is typed in later). The car is often offline, so a
  * failed try is left for ten minutes and tried again from the service's normal poll.
  */

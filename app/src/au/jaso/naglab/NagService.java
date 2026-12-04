@@ -1021,55 +1021,53 @@ public class NagService extends Service implements DmsClient.Listener {
         Updater.checkOnStart(this, null);
         boolean occOnly = seatOccupancyOnly(this);
         int occPass = -1, occRL = -1, occRR = -1;
-        if (occOnly && (seatPick(this, false) != Seats.OFF
-                || rearSeatPick(this, true) != Seats.OFF
-                || rearSeatPick(this, false) != Seats.OFF)) {
-            int pRaw = adas.passengerStatusRaw();
-            int bpRaw = adas.seatBeltDeputyRaw();
-            int brlRaw = adas.seatBeltRearRaw(true);
-            int brrRaw = adas.seatBeltRearRaw(false);
-            occPass = Seats.passengerPresent(pRaw, bpRaw);
-            occRL = Seats.beltBuckled(brlRaw);
-            occRR = Seats.beltBuckled(brrRaw);
-            String sig = pRaw + "/" + bpRaw + "/" + brlRaw + "/" + brrRaw;
+        boolean pPicked = seatPick(this, false) != Seats.OFF;
+        boolean rlPicked = rearSeatPick(this, true) != Seats.OFF, rrPicked = rearSeatPick(this, false) != Seats.OFF;
+        if (occOnly && (pPicked || rlPicked || rrPicked)) {
+            // Only the seats with a pick are asked about (a car without rear heat never is).
+            int pRaw = pPicked ? adas.seatTakenRaw(Seats.SEAT_PASSENGER) : 0;
+            int lRaw = rlPicked ? adas.seatTakenRaw(Seats.SEAT_REAR_LEFT) : 0;
+            int rRaw = rrPicked ? adas.seatTakenRaw(Seats.SEAT_REAR_RIGHT) : 0;
+            occPass = Seats.taken(pRaw);
+            occRL = Seats.taken(lRaw);
+            occRR = Seats.taken(rRaw);
+            String sig = pRaw + "/" + lRaw + "/" + rRaw;
             if (!sig.equals(lastOccLog)) {
                 lastOccLog = sig;
-                Log.w(TAG, "seat: occ raw pass=" + pRaw + " beltPass=" + bpRaw
-                        + " beltRL=" + brlRaw + " beltRR=" + brrRaw
-                        + " -> pass=" + occPass + " rl=" + occRL + " rr=" + occRR);
+                Log.w(TAG, "seat: someone sitting? passenger=" + pRaw + " rear left=" + lRaw
+                        + " rear right=" + rRaw + " (1 empty, 2 someone)");
             }
             if (seatDone) {
                 int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);
-                int pPick = seatPick(this, false);
-                if (pPick != Seats.OFF) {
-                    int want = Seats.resolve(pPick, outsideTemp, heatBelow, fanAbove, autoLevel);
+                if (pPicked) {
+                    int want = Seats.resolve(seatPick(this, false), outsideTemp, heatBelow, fanAbove, autoLevel);
                     int act = Seats.occupancyAction(prevOccPass, occPass, want);
                     if (act > Seats.OFF) {
-                        applySeat(false, "passenger buckled");
+                        applySeat(false, "someone sat down");
                     } else if (act == Seats.OFF && seatPass > Seats.OFF) {
                         adas.setSeatFan(false, 0);
                         adas.setSeatHeat(false, 0);
                         seatPass = Seats.OFF;
-                        Log.w(TAG, "seat: passenger unbuckled -> Off");
+                        Log.w(TAG, "seat: passenger seat empty -> Off");
                     }
                 }
                 for (boolean left : new boolean[]{true, false}) {
-                    int rPick = rearSeatPick(this, left);
-                    if (rPick == Seats.OFF) continue;
-                    int want = Seats.resolveRear(rPick, outsideTemp, heatBelow, autoLevel);
+                    if (!(left ? rlPicked : rrPicked)) continue;
+                    int want = Seats.resolveRear(rearSeatPick(this, left), outsideTemp, heatBelow, autoLevel);
                     int act = Seats.occupancyAction(left ? prevOccRearL : prevOccRearR, left ? occRL : occRR, want);
                     if (act > Seats.OFF) {
-                        applyRearSeat(left, "rear buckled");
+                        applyRearSeat(left, "someone sat down");
                     } else if (act == Seats.OFF && (left ? seatRearLeft : seatRearRight) > Seats.OFF) {
                         adas.setRearSeatHeat(left, 0);
                         if (left) seatRearLeft = Seats.OFF; else seatRearRight = Seats.OFF;
-                        Log.w(TAG, "seat: rear " + (left ? "left" : "right") + " unbuckled -> Off");
+                        Log.w(TAG, "seat: rear " + (left ? "left" : "right") + " seat empty -> Off");
                     }
                 }
             }
-            prevOccPass = occPass;
-            prevOccRearL = occRL;
-            prevOccRearR = occRR;
+            // An unknown answer keeps the last known one, so empty -> unknown -> someone still counts.
+            if (occPass >= 0) prevOccPass = occPass;
+            if (occRL >= 0) prevOccRearL = occRL;
+            if (occRR >= 0) prevOccRearR = occRR;
         }
         if (seatDone || !seatsPicked(this)) return;
         int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);

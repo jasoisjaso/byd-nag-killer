@@ -191,7 +191,7 @@ final class BatteryScreen {
         livePct = thin("–", 100, MainActivity.TEXT);
         nums.addView(livePct);
         pctSub = a.text("", 20, MainActivity.SUB, false);
-        pctSub.setSingleLine(true);
+        pctSub.setMaxLines(2);
         pctSub.setPadding(a.dp(14), 0, 0, a.dp(20));
         nums.addView(pctSub);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
@@ -1153,8 +1153,11 @@ final class BatteryScreen {
         chargingRow.setVisibility(charging ? View.VISIBLE : View.GONE);
         int soc = r == null ? -1 : r.soc;
         livePct.setText(soc < 0 ? "–" : soc + "%");
-        String rt = Trips.rangeText(r == null ? -1 : r.range, NagService.realRangeKm(a));
-        String range = rt.isEmpty() ? "" : (rt.contains("(") ? rt : rt + " range");
+        // The car's range, and under it the same battery at your own recent driving (PR #16).
+        // Two lines: side by side doesn't fit under the battery % at 500+ km.
+        int realKm = NagService.realRangeKm(a);
+        String range = r != null && r.range >= 0 ? r.range + " km range" : "";
+        if (realKm >= 0) range += (range.isEmpty() ? "" : "\n") + "~" + realKm + " km real";
         if (!charging) {
             rightLabel.setText("BATTERY");
             rightSum.setText(plugged ? (soc >= 100 || NagService.chargeDone ? "Charge complete" : "Plugged in, not charging")

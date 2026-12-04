@@ -29,9 +29,9 @@ to confirm, and they're not on the quick button unless you add them.
 BYD turns these back on at every start. Nag Killer switches them off again a few seconds after
 you start the car. It uses the same BYD settings services as the car's own Settings screen, so
 Settings always shows the real state. No root and nothing on the system is modified. It goes
-online for two things only: Check for update when you tap it, and sending a finished battery
-test result so owners can compare batteries, which you can switch off
-([what's sent](#sharing-your-battery-result)).
+online for two things only: checking for an update (when you tap Check for update, or once per
+drive if you switch that on), and sending a finished battery test result so owners can compare
+batteries, which you can switch off ([what's sent](#sharing-your-battery-result)).
 
 ![Nag Killer on the Sealion 7 screen](img/main-screen.png)
 
@@ -57,11 +57,16 @@ Heat low, Heat high or Auto for each rear seat, and Off, Low, Med, High or Auto 
 puts the heat on below your "Heat below" temperature). On a car without them the row isn't there.
 Also by @m1ckyb, who has them; my car doesn't.
 
+"Only when someone's in it" (the switch next to Passenger) leaves the passenger seat, and the
+rear seats if you have rear heat, off until the car says someone is sitting there, and switches
+them off again when they get out. The driver's seat isn't affected. New in 0.10.1, by @m1ckyb.
+
 "Sunshade" opens the roof blind at each start: Off, Always, or When cool (only when it's colder
 outside than the temperature you set, 20°C to begin with). Handy if you have the car close the
 blind when you lock it and would rather drive with it open. It opens once, about 10 seconds
 after the car comes on, then leaves the blind alone, and "Open now" in the same box opens it
-on the spot. It only ever opens the blind, it never closes it. New in 0.10.0, by @m1ckyb.
+on the spot. "Open amount" sets how far, 10% to 100% (new in 0.10.1); fully open uses the
+car's own voice command, part open its blind position command. Apart from that it never closes the blind. New in 0.10.0, by @m1ckyb.
 
 "Move the driver's seat" has Position 1 and Position 2 buttons that move the driver's seat to the positions
 saved in the car's own seat screen. Handy when the last driver was a lot shorter than you: lean
@@ -105,7 +110,8 @@ Every drive: distance, time, energy used, kWh/100km and battery % at the start a
 chart you can switch between week, month and year. It copies the car's own trip counter (the
 one the dash shows when you turn the car off), so the numbers match the car. Stops under 10
 minutes count as one trip. While you're driving it only shows the current trip and the range
-left, in big figures; the history appears in Park.
+left, in big figures; the history appears in Park. Next to the car's range is a second figure,
+"~", worked out from the battery's kWh and your own last 500 km or so of driving (by @m1ckyb).
 
 If you enter a petrol price and what a petrol car would use, it shows what you've saved against
 petrol. A copy of the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
@@ -344,8 +350,8 @@ Open at start with two apps side by side has been confirmed by an owner in Austr
 real starts, and on my car with BYD's map and Brave. Auto seats, rear seat heat and the heated
 steering wheel were tested by @m1ckyb on his Sealion 7 (my car has neither of the last two, and
 shows no row for them). The sunshade opens from the app on my car, and opened by itself after
-a real car off and on. The wheel's Med and High haven't been confirmed
-by me, my car has no heated wheel. Sharing a battery result has worked once, from my car on home Wi-Fi. Trips, Charging and Health have
+a real car off and on. The wheel's Low, Med and High, part-open sunshade and "Only when
+someone's in it" were tested by @m1ckyb on his car, not yet by me (no heated wheel here). Sharing a battery result has worked once, from my car on home Wi-Fi. Trips, Charging and Health have
 their own list above. The over-limit warning switch hasn't been confirmed yet because it
 was already off on my car.
 
@@ -391,7 +397,9 @@ If both print a path it's worth a try. Open an issue and say how it went.
 * Update: `adb install -r naglab.apk`. Settings are kept. From 0.9.0 the app can also update
   itself from the car's screen: turn debugging on, then About > Check for update. It offers
   full releases only, unless you switch on "Include pre-releases" in About (by @m1ckyb), which
-  adds the test versions. That switch starts on if you're already on a test version.
+  adds the test versions. That switch starts on if you're already on a test version. The box
+  Check for update opens also has "Check at every start" (off unless you switch it on, by
+  @m1ckyb): once per drive, and a notification when there's a new version.
 * Stop the helper: `adb shell touch /data/local/tmp/naglab_watchdog.disabled`
 * Remove: turn the Keep off switches off, then `adb uninstall au.jaso.naglab`
 
@@ -402,7 +410,7 @@ ship: Watch > Custom > Releases.
 
 Being worked on:
 
-* Range worked out from your own driving, and distance since the last full charge.
+* Distance since the last full charge.
 * Leave lock. The car locks itself once you've turned it off, got out and shut every door.
   Locking from the app works on my car, the hard part is making sure nobody's still inside.
   On my car only until it's proven.
@@ -473,13 +481,16 @@ Seat fans: same `CarAdapterService`, transact 2 with `"setting"` to get
 | Passenger seat heat | 459: same | 351: same |
 | Rear left seat heat | 348: 1 off, 2 low, 3 high | 352: 1 high, 2 low, 3 off |
 | Rear right seat heat | 349: same | 353: same |
-| Heated steering wheel | 381: 1 off, 2 low, 3 med, 4 high | 382: same |
+| Heated steering wheel on/off | 381: 1 off, 2 on | 382: 1 off, 2 on |
+| Heated steering wheel level | 512: 1 low, 2 med, 3 high | 511: same |
+| Someone in the passenger / rear left / rear right seat | 75 / 76 / 77: 1 empty, 2 someone | |
 | Driver seat to a saved position | | 173 `resetSeatParamsDriver`: 1 or 2 |
 | Save the driver seat's position | | 254 `saveSeatParamsAllDriver`: 1 or 2 |
 
 Sunshade: `"body"` sub-binder (`ICarBodyService`), write 102 `setVoiceCtlSunshadePanelS` with 1 to
-open (the reply is always 0), read 75 `getWindowOpenPercentPanel` for how far open it is, 0 to
-100. Same numbers on the EU firmware.
+open (the reply is always 0), write 82 `setWindowOpenPercentPanel` with 10-100 for part open,
+read 75 `getWindowOpenPercentPanel` for how far open it is, 0 to 100. Same numbers on the EU
+firmware.
 
 Temperature (for Auto seat mode): `"hvac"` sub-binder (`IHvacAdapterService`), 18
 `getTempratureOut` (int, °C; `getTemperatureSensorValue` on `"sensor"` stays 0 on the Sealion 7).

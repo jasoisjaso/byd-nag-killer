@@ -102,6 +102,8 @@ final class AdasClient {
             {"setSeatHeatingStateLeftRear", "352"}, {"setSeatHeatingStateRightRear", "353"},
             {"getSteeringWheelHeatingState", "381"}, {"setSteeringWheelHeatingState", "382"},
             {"getSteeringWheelHeatingGear", "512"}, {"setSteeringWheelHeatingGear", "511"},
+            {"getPassengerStatePassenger", "75"}, {"getPassengerStateBackLeft", "76"},
+            {"getPassengerStateBackRight", "77"},
             {"resetSeatParamsDriver", "173"}, {"saveSeatParamsAllDriver", "254"},
             {"getTempratureOut", "18"}, {"getTempratureMain", "15"},
             {"getPowerLevel", "304"},
@@ -453,22 +455,18 @@ final class AdasClient {
         return v >= 0 && v <= 100 ? v : -1;
     }
 
-    /** Open the electric sunshade to a target percent (10..100): body setWindowOpenPercentPanel(pct)
-     *  for partial positions, and setVoiceCtlSunshadePanelS(1) for full 100% open (seen on an AU
-     *  car 2026-12-02, EU firmware has the same name and number).
+    /** Open the electric sunshade to a target percent (10..100). Fully open = body
+     *  setVoiceCtlSunshadePanelS(1), the car's own voice command (owner's AU car 2026-12-02, same
+     *  name and number on EU firmware). Part open = body setWindowOpenPercentPanel(pct) (@m1ckyb's
+     *  AU car, PR #16). A car without the part-open command gets nothing rather than a guess.
      *  Returns the binder int reply, or Integer.MIN_VALUE if the car doesn't have the command. */
-    int openSunshade() {
-        return openSunshade(Sunshade.DEFAULT_PERCENT);
-    }
-
     int openSunshade(int percent) {
         int pct = Sunshade.clampPercent(percent);
         Codes c = Codes.get();
         if (pct < 100) {
             int code = c.code(c.body, "setWindowOpenPercentPanel");
-            if (code > 0) return call(body, BODY_DESC, code, "setWindowOpenPercentPanel", pct);
-            code = c.code(c.body, "setVoiceCtlSunshadePanelS");
-            if (code > 0) return call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", pct <= 75 ? 3 : 1);
+            if (code <= 0) return Integer.MIN_VALUE;
+            return call(body, BODY_DESC, code, "setWindowOpenPercentPanel", pct);
         }
         int code = c.code(c.body, "setVoiceCtlSunshadePanelS");
         if (code <= 0) return Integer.MIN_VALUE;
@@ -591,31 +589,13 @@ final class AdasClient {
         return call(method, null);
     }
 
-    /** Front passenger seat occupancy sensor (ICarGeneralService.getPassengerStatus). */
-    /** Front passenger seat occupancy sensor: ISettingService.getPassengerStatePassenger
-     *  (verified on Sealion 7: 1 = empty, 2 = occupied), falling back to ICarGeneralService. */
-    int passengerStatusRaw() {
-        int v = settingCall("getPassengerStatePassenger", null);
-        if (v == 1 || v == 2) return v;
-        Codes c = Codes.get();
-        return call(general, GENERAL_DESC, c.code(c.general, "getPassengerStatus"), "getPassengerStatus", null);
-    }
-
-    /** Front passenger seatbelt status (ICarGeneralService.getSafetyBeltStatusDeputy). */
-    int seatBeltDeputyRaw() {
-        Codes c = Codes.get();
-        return call(general, GENERAL_DESC, c.code(c.general, "getSafetyBeltStatusDeputy"), "getSafetyBeltStatusDeputy", null);
-    }
-
-    /** Rear left/right occupancy & seatbelt status: ISettingService.getPassengerStateBackLeft/Right
-     *  (1 = empty, 2 = occupied) first, falling back to rear seatbelt getters. */
-    int seatBeltRearRaw(boolean left) {
-        int s = settingCall(left ? "getPassengerStateBackLeft" : "getPassengerStateBackRight", null);
-        if (s == 1 || s == 2) return s;
-        Codes c = Codes.get();
-        String gm = left ? "getSafetyBeltStatusLeftTwoRear" : "getSafetyBeltStatusRightTwoRear";
-        int v = call(general, GENERAL_DESC, c.code(c.general, gm), gm, null);
-        if (v > 0) return v;
-        return settingCall(left ? "getLeftRearSafebeltStatus" : "getRightRearSafebeltStatus", null);
+    /** Is someone in a seat, as the car answers it (setting getPassengerStatePassenger 75 /
+     *  BackLeft 76 / BackRight 77: 1 empty, 2 someone there; seen changing on @m1ckyb's AU car,
+     *  PR #16). Only these three: the general-binder belt getters (160-164) and getPassengerStatus
+     *  (169) never move on the owner's car (1 with the driver buckled in, every snapshot). */
+    int seatTakenRaw(int seat) {
+        String m = seat == Seats.SEAT_PASSENGER ? "getPassengerStatePassenger"
+                : seat == Seats.SEAT_REAR_LEFT ? "getPassengerStateBackLeft" : "getPassengerStateBackRight";
+        return settingCall(m, null);
     }
 }

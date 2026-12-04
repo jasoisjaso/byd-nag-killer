@@ -530,6 +530,32 @@ public class TripsTest {
                 && "Above BYD's warranty level".equals(Trips.verdict(70f)), "70 to under 90% is above the warranty level");
         check(Trips.verdict(69.9f).startsWith("Below BYD's warranty level"), "under 70% is below the warranty level");
 
+        // Range at your own driving (PR #16): battery kWh / recent kWh per km.
+        java.util.List<Trips.Trip> rr = new java.util.ArrayList<>();
+        Trips.Trip r1 = new Trips.Trip();
+        r1.km = 46.5f;
+        r1.kwh = 8.28f;   // 17.8 kWh/100km, a real drive of the owner's
+        rr.add(r1);
+        Trips.Trip r2 = new Trips.Trip();
+        r2.km = 0.4f;
+        r2.kwh = 0.6f;    // under 1 km: left out
+        rr.add(r2);
+        Trips.Reading rl = new Trips.Reading();
+        rl.soc = 50;
+        rl.bat = 40.5f;
+        check(Trips.realRangeKm(rr, rl) == 227, "40.5 kWh at 17.8 kWh/100km is 227 km, got " + Trips.realRangeKm(rr, rl));
+        rl.bat = Float.NaN;
+        check(Trips.realRangeKm(rr, rl) == -1, "no battery kWh and no trip with one: no figure");
+        check(Trips.realRangeKm(new java.util.ArrayList<>(), null) == -1, "no reading: no figure");
+        Trips.Reading nl = new Trips.Reading();
+        nl.soc = 50;
+        nl.bat = 40.5f;
+        nl.odo = 5000f;
+        nl.life = 925f;   // 18.5 kWh/100km over the car's life, under 10 km of logged trips
+        check(Trips.realRangeKm(new java.util.ArrayList<>(), nl) == 219, "falls back to the lifetime figure");
+        check("415 km (~344 km)".equals(Trips.rangeText(415, 344)) && "415 km".equals(Trips.rangeText(415, -1))
+                && "".equals(Trips.rangeText(-1, -1)), "range text");
+
         if (fails > 0) {
             System.out.println(fails + " FAILED");
             System.exit(1);

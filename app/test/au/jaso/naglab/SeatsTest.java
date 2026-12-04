@@ -135,14 +135,16 @@ public class SeatsTest {
         check(Seats.mayMove(1, Float.NaN), "in Park with no speed reading is still Park");
 
         // Dynamic seat occupancy & seatbelt edge transitions
-        check(Seats.beltBuckled(2) == 1 && Seats.beltBuckled(1) == 0 && Seats.beltBuckled(0) == -1,
-                "beltBuckled: 2=buckled, 1=unbuckled, 0=unknown");
-        check(Seats.passengerPresent(1, 2) == 1 && Seats.passengerPresent(2, 1) == 1,
-                "passengerPresent: either belt or seat sensor = occupied");
-        check(Seats.passengerPresent(1, 1) == 0 && Seats.passengerPresent(0, 0) == -1,
-                "passengerPresent: empty vs unknown");
+        check(Seats.taken(2) == 1 && Seats.taken(1) == 0 && Seats.taken(0) == -1
+                && Seats.taken(Integer.MIN_VALUE) == -1, "taken: 2 someone, 1 empty, else unknown");
         check(Seats.occupancyAction(0, 1, Seats.FAN_HIGH) == Seats.FAN_HIGH,
-                "plugging in turns seat ON");
+                "someone sitting down turns the seat on");
+        check(Seats.occupancyAction(-1, 1, Seats.FAN_HIGH) == -1,
+                "first reading after a mid-drive restart is not someone sitting down");
+        check(Seats.occupancyAction(0, 1, Seats.OFF) == -1 && Seats.occupancyAction(0, 1, -1) == -1,
+                "Auto in its dead band or no temperature yet: leave it");
+        check(Seats.occupancyAction(1, -1, Seats.FAN_HIGH) == -1,
+                "an unknown reading never switches a seat off");
         check(Seats.occupancyAction(1, 1, Seats.FAN_HIGH) == -1,
                 "staying buckled leaves manual adjustments alone");
         check(Seats.occupancyAction(1, 0, Seats.FAN_HIGH) == Seats.OFF,

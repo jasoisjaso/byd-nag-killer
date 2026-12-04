@@ -725,7 +725,31 @@ public class MainActivity extends Activity {
             final boolean driver = w == 0;
             TextView who = eyebrow(driver ? "DRIVER" : "PASSENGER");
             who.setPadding(0, dp(12), 0, dp(6));
-            seats.addView(who);
+            if (driver) {
+                seats.addView(who);
+            } else {
+                // Issue #17: passenger (and rear) seats only when someone's sitting there. On the
+                // Passenger heading line so the card doesn't grow (it fills the screen already).
+                LinearLayout head = new LinearLayout(this);
+                head.setGravity(Gravity.BOTTOM);
+                head.addView(who, new LinearLayout.LayoutParams(0, -2, 1f));
+                TextView occWord = text("Only when someone's in it", 15, SUB, false);
+                occWord.setPadding(0, 0, dp(10), dp(6));
+                head.addView(occWord, new LinearLayout.LayoutParams(-2, -2));
+                occToggle = new Toggle(this);
+                occToggle.setLabel("Passenger seat only when someone's in it");
+                occToggle.setOn(NagService.seatOccupancyOnly(this), false);
+                occToggle.setOnChange(on -> {
+                    NagService.setSeatOccupancyOnly(this, on);
+                    render();
+                });
+                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(56), dp(30));
+                tp.bottomMargin = dp(4);
+                head.addView(occToggle, tp);
+                head.setClickable(true);
+                head.setOnClickListener(v -> occToggle.flip());
+                seats.addView(head, new LinearLayout.LayoutParams(-1, -2));
+            }
             LinearLayout row = new LinearLayout(this);
             final TextView[] opts = new TextView[Seats.WORDS.length];
             for (int i = 0; i < opts.length; i++) {
@@ -762,22 +786,6 @@ public class MainActivity extends Activity {
         sunshadeValue = text("", 15, SUB, false);
         seats.addView(linkRow("Sunshade", sunshadeValue, this::sunshadeDialog));
 
-        LinearLayout occRow = new LinearLayout(this);
-        occRow.setGravity(Gravity.CENTER_VERTICAL);
-        occRow.setMinimumHeight(dp(54));
-        LinearLayout occText = new LinearLayout(this);
-        occText.setOrientation(LinearLayout.VERTICAL);
-        occText.addView(text("Only when buckled", 17, TEXT, true));
-        occText.addView(text("Passenger & rear seats turn on/off as belts plug in", 13, SUB, false));
-        occRow.addView(occText, new LinearLayout.LayoutParams(0, -2, 1f));
-        occToggle = new Toggle(this);
-        occToggle.setLabel("Only when buckled");
-        occToggle.setOn(NagService.seatOccupancyOnly(this), false);
-        occToggle.setOnChange(on -> NagService.setSeatOccupancyOnly(this, on));
-        occRow.addView(occToggle, new LinearLayout.LayoutParams(dp(64), dp(34)));
-        occRow.setClickable(true);
-        occRow.setOnClickListener(v -> occToggle.flip());
-        seats.addView(occRow);
 
         openCard = card();
         openCard.setPadding(dp(23), dp(20), dp(23), dp(16));
@@ -868,9 +876,12 @@ public class MainActivity extends Activity {
         String title = Seats.extrasTitle(rear, wheel);
         if (title == null) return;
         Sheet sh = new Sheet(this, title);
-        sh.note(rear ? "Switched on at each start, then left alone for the drive. The rear seats heat whether or "
-                + "not anyone is sitting there, child seats included."
-                : "Switched on at each start, then left alone for the drive.");
+        sh.note(!rear ? "Switched on at each start, then left alone for the drive."
+                : NagService.seatOccupancyOnly(this)
+                ? "Only when someone's in the seat (the switch next to Passenger): on when the car says someone "
+                + "sat down, off when they get out. A child seat may or may not count."
+                : "Switched on at each start, then left alone for the drive. The rear seats heat whether or "
+                + "not anyone is sitting there, child seats included.");
         LinearLayout box = sh.body();
         if (rear) {
             for (final boolean left : new boolean[]{true, false}) {
@@ -1401,11 +1412,6 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
         rp.topMargin = dp(10);
         sh.body().addView(pair, rp);
-        LinearLayout.LayoutParams arp = new LinearLayout.LayoutParams(-1, -2);
-        arp.topMargin = dp(8);
-        sh.body().addView(aboutSwitch("Check for updates on start",
-                "Notify when a new version is out so you can install it.",
-                Updater.autoCheck(this), on -> Updater.setAutoCheck(this, on)), arp);
 
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
                 .button("Car report", false, this::runReport).button("Check for update", false, this::checkUpdate)
@@ -1445,15 +1451,27 @@ public class MainActivity extends Activity {
 
     private void showUpdatePrompt(final String tag, final String url, String name, String have) {
         Updater.clearNotification(this);
-        new Sheet(this, "Update available")
+        Sheet sh = new Sheet(this, "Update available")
                 .text(name + " is out. You have " + have + ".")
                 .note("Debugging has to be on in the car, the same way as when you installed. The app closes "
-                        + "and comes back by itself. Your settings and trip log are kept.")
-                .button("Not now", false, () -> Updater.dismissedTag = tag)
+                        + "and comes back by itself. Your settings and trip log are kept.");
+        addAutoCheckSwitch(sh);
+        sh.button("Not now", false, () -> Updater.dismissedTag = tag)
                 .button("Install", true, () -> runUpdate(url)).show();
     }
 
-    /** Only on a tap. (The other time the app goes online: a shared battery test, ShareClient.) */
+    /** The once-per-start check (PR #16, @m1ckyb), off unless switched on. It lives in the boxes
+     *  Check for update opens: About has no room left above the fold on the car. */
+    private void addAutoCheckSwitch(Sheet sh) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(10);
+        sh.body().addView(aboutSwitch("Check at every start",
+                "Once per drive, and a notification when there's a new version.",
+                Updater.autoCheck(this), on -> Updater.setAutoCheck(this, on)), lp);
+    }
+
+    /** On a tap. (The app also goes online for a shared battery test, ShareClient, and for the
+     *  once-per-start check if the owner switched it on, Updater.checkOnStart.) */
     private void checkUpdate() {
         android.widget.Toast.makeText(this, "Checking for an update...", android.widget.Toast.LENGTH_SHORT).show();
         final String have = version();
@@ -1462,8 +1480,9 @@ public class MainActivity extends Activity {
             if (err != null) {
                 new Sheet(this, "Update").text(err).button("Close", true, null).show();
             } else if (tag == null) {
-                new Sheet(this, "You're up to date").text("Nag Killer " + have + " is the newest version.")
-                        .button("Close", true, null).show();
+                Sheet up = new Sheet(this, "You're up to date").text("Nag Killer " + have + " is the newest version.");
+                addAutoCheckSwitch(up);
+                up.button("Close", true, null).show();
             } else {
                 showUpdatePrompt(tag, url, name, have);
             }
@@ -1678,7 +1697,9 @@ public class MainActivity extends Activity {
         Trips.Reading r = NagService.live;
         int soc = r == null ? -1 : r.soc;
         menuPct.setText(soc < 0 ? "–" : soc + "%");
-        menuRange.setText(Trips.rangeText(r == null ? -1 : r.range, NagService.realRangeKm(this)));
+        // The car's own figure only: the menu column has no room for both at 500+ km (the
+        // from-your-driving figure is on Trips and Charging).
+        menuRange.setText(r != null && r.range >= 0 ? r.range + " km" : "");
         if (menuBar != null) {
             menuBar.setLow(soc >= 0 && soc <= BatteryScreen.LOW_PCT);
             menuBar.set(-1, Math.max(0, soc), false);

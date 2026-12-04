@@ -18,8 +18,8 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Update from the car's own screen. Only ever runs when the owner taps "Check for update":
- * the app goes online for nothing else.
+ * Update from the car's own screen. Runs when the owner taps "Check for update", or once per car
+ * start if they switched on "Check for updates at start" in About (off unless they do).
  *
  * It reads GitHub's release feed for the newest release, downloads its naglab.apk, and installs
  * it through the car's own debugging connection on 127.0.0.1:5555 (the same one the background
@@ -77,7 +77,7 @@ final class Updater {
 
     static boolean autoCheck(Context ctx) {
         return ctx.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
-                .getBoolean(KEY_AUTO_CHECK, true);
+                .getBoolean(KEY_AUTO_CHECK, false);   // opt-in: the app stays offline unless asked
     }
 
     static void setAutoCheck(Context ctx, boolean on) {
@@ -140,7 +140,7 @@ final class Updater {
             } finally {
                 checkingAuto = false;
             }
-        }, "bydpulse-auto-update").start();
+        }, "naglab-start-update").start();
     }
 
     static void notifyUpdate(Context ctx, String name) {
