@@ -237,6 +237,12 @@ final class Seats {
 
     static final int SEAT_PASSENGER = 0, SEAT_REAR_LEFT = 1, SEAT_REAR_RIGHT = 2;
 
+    /** "Only when someone's in it" is on and the car last said this seat is empty: whatever asks
+     *  for the seat (a pick, new Auto temperatures, a car start) gets Off. Unknown = no hold. */
+    static boolean holdOff(boolean occOnly, int known) {
+        return occOnly && known == 0;
+    }
+
     /** The car's seat answer (setting 75/76/77) as 1 someone there, 0 empty, -1 unknown. */
     static int taken(int raw) {
         if (raw == 2) return 1;

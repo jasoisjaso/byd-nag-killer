@@ -145,6 +145,8 @@ public class SeatsTest {
                 "Auto in its dead band or no temperature yet: leave it");
         check(Seats.occupancyAction(1, -1, Seats.FAN_HIGH) == -1,
                 "an unknown reading never switches a seat off");
+        check(Seats.holdOff(true, 0) && !Seats.holdOff(true, 1) && !Seats.holdOff(true, -1) && !Seats.holdOff(false, 0),
+                "an empty seat is held off only with the switch on and a known empty reading (#17: new Auto temps)");
         check(Seats.occupancyAction(-1, 0, Seats.FAN_HIGH) == Seats.OFF,
                 "first look says empty: a fan left running from before goes off (#17)");
         check(Seats.occupancyAction(0, 0, Seats.HEAT_LOW) == -1,

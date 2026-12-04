@@ -792,6 +792,10 @@ public class NagService extends Service implements DmsClient.Listener {
     static final String KEY_SEAT_AUTO_LEVEL = "seat_auto_level";
     static final String KEY_SEAT_OCCUPANCY = "seat_occupancy_only";
     private int prevOccPass = -1, prevOccRearL = -1, prevOccRearR = -1;
+    /** The latest known "someone there?" per seat (1 / 0, -1 not known this drive). Every write to
+     *  a passenger or rear seat checks it, not just the start: changing the Auto temperatures or a
+     *  pick used to switch on an empty seat (#17). */
+    private int occNowPass = -1, occNowRearL = -1, occNowRearR = -1;
     private String lastOccLog = "";
     static final String KEY_SUNSHADE = "sunshade_mode", KEY_SUNSHADE_BELOW = "sunshade_below",
             KEY_SUNSHADE_PCT = "sunshade_pct";
@@ -963,7 +967,10 @@ public class NagService extends Service implements DmsClient.Listener {
         int pick = seatPick(this, driver);
         String seat = driver ? "driver" : "passenger";
         int want = pick;
-        if (Seats.isAuto(pick)) {
+        if (!driver && Seats.holdOff(seatOccupancyOnly(this), occNowPass)) {
+            Log.w(TAG, "seat passenger: nobody in it, stays off (" + why + ")");
+            want = Seats.OFF;
+        } else if (Seats.isAuto(pick)) {
             float t = adas.outsideTemp();
             if (!Float.isNaN(t)) outsideTemp = t;
             want = Seats.resolve(pick, outsideTemp, seatHeatBelow(this), seatFanAbove(this), seatAutoLevel(this));
@@ -1003,7 +1010,10 @@ public class NagService extends Service implements DmsClient.Listener {
         int pick = rearSeatPick(this, left);
         String seat = left ? "rear left" : "rear right";
         int want = pick;
-        if (Seats.isAuto(pick)) {
+        if (Seats.holdOff(seatOccupancyOnly(this), left ? occNowRearL : occNowRearR)) {
+            Log.w(TAG, "seat " + seat + ": nobody in it, stays off (" + why + ")");
+            want = Seats.OFF;
+        } else if (Seats.isAuto(pick)) {
             float t = adas.outsideTemp();
             if (!Float.isNaN(t)) outsideTemp = t;
             want = Seats.resolveRear(pick, outsideTemp, seatHeatBelow(this), seatAutoLevel(this));
@@ -1074,6 +1084,9 @@ public class NagService extends Service implements DmsClient.Listener {
             prevOccPass = -1;
             prevOccRearL = -1;
             prevOccRearR = -1;
+            occNowPass = -1;
+            occNowRearL = -1;
+            occNowRearR = -1;
             lastOccLog = "";
             Updater.resetRun();
             outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
@@ -1098,6 +1111,9 @@ public class NagService extends Service implements DmsClient.Listener {
             occPass = Seats.taken(pRaw);
             occRL = Seats.taken(lRaw);
             occRR = Seats.taken(rRaw);
+            if (occPass >= 0) occNowPass = occPass;
+            if (occRL >= 0) occNowRearL = occRL;
+            if (occRR >= 0) occNowRearR = occRR;
             String sig = pRaw + "/" + lRaw + "/" + rRaw;
             if (!sig.equals(lastOccLog)) {
                 lastOccLog = sig;
