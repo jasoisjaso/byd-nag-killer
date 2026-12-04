@@ -846,6 +846,7 @@ public class MainActivity extends Activity {
         // What Auto does right now, in words: the temperatures alone don't say it (owner, 28 Nov:
         // Fan above 24 with 24°C outside looked broken).
         seatNow.setText(anyAuto ? Seats.autoNow(NagService.outsideTemp, heat, fan, NagService.seatAutoLevel(this))
+                : NagService.seatOccupancyOnly(this) ? "Switched on at each start. The passenger's goes on and off with whoever's in it."
                 : "Switched on at each start, then left alone for the drive.");
         autoValue.setText("Heat below " + heat + "°C, fan above " + fan + "°C");
         if (occToggle != null) occToggle.setOn(NagService.seatOccupancyOnly(this), false);
@@ -921,7 +922,7 @@ public class MainActivity extends Activity {
         final Runnable show = () -> {
             now.setText(Sunshade.nowLine(cfg[0], NagService.outsideTemp, cfg[1], cfg[2]));
             belowVal.setText(cfg[1] + "°C");
-            pctVal.setText(cfg[2] >= 100 ? "100% (Full)" : cfg[2] + "%");
+            pctVal.setText(cfg[2] >= 100 ? "All the way" : cfg[2] + "%");
             trow.setVisibility(cfg[0] == Sunshade.COOL ? View.VISIBLE : View.GONE);
             prow.setVisibility(cfg[0] == Sunshade.OFF ? View.GONE : View.VISIBLE);
         };
@@ -952,8 +953,9 @@ public class MainActivity extends Activity {
         int steps = (Sunshade.MAX_PERCENT - Sunshade.MIN_PERCENT) / Sunshade.STEP_PERCENT;
         bar.setMax(steps);
         bar.setProgress((cfg[2] - Sunshade.MIN_PERCENT) / Sunshade.STEP_PERCENT);
-        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
-        bar.setThumbTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        // White, like every other control that's set: orange is kept for "needs attention".
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(TEXT));
+        bar.setThumbTintList(android.content.res.ColorStateList.valueOf(TEXT));
         bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(android.widget.SeekBar s, int progress, boolean fromUser) {
@@ -1274,7 +1276,7 @@ public class MainActivity extends Activity {
         LinearLayout wTxt = new LinearLayout(this);
         wTxt.setOrientation(LinearLayout.VERTICAL);
         wTxt.addView(text("Keep Wi-Fi on", 17, TEXT, true));
-        wTxt.addView(text("Re-enables Wi-Fi if CarPlay / Android Auto turns it off.", 14, SUB, false));
+        wTxt.addView(text("Switches Wi-Fi back on when CarPlay or Android Auto turns it off.", 15, SUB, false));
         LinearLayout.LayoutParams wtp = new LinearLayout.LayoutParams(0, -2, 1f);
         wtp.rightMargin = dp(10);
         wRow.addView(wTxt, wtp);
@@ -1625,7 +1627,10 @@ public class MainActivity extends Activity {
             i.removeExtra(Updater.EXTRA_UPDATE_PROMPT);
             if (Updater.pendingTag != null && Updater.pendingUrl != null) {
                 showUpdatePrompt(Updater.pendingTag, Updater.pendingUrl, Updater.pendingName, version());
-            } else {
+            } else if (Updater.autoCheck(this)) {
+                // The notification outlived the app (the car was off in between). Only with the
+                // at-start check switched on: this screen can be opened by any app on the car,
+                // and the app doesn't go online on another app's say-so.
                 checkUpdate();
             }
         }

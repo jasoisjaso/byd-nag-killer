@@ -428,6 +428,7 @@ final class TripsScreen {
         }
         heroLabel.setText(last ? "LAST TRIP  ·  " + Trips.day(hero.start, now, cal) + " "
                 + Trips.clock(hero.start, cal) : "THIS TRIP");
+        int realKm = NagService.realRangeKm(a);   // from the owner's own recent driving, -1 not known
         if (hero == null) {
             kmVal.setText("–");
             effVal.setText("–");
@@ -451,7 +452,6 @@ final class TripsScreen {
                 if (foot.length() > 0) foot.append("  ·  ");
                 foot.append(hero.socStart).append("% → ").append(hero.socEnd).append("%");
             }
-            int realKm = NagService.realRangeKm(a);
             if (!last && !moving && r != null && r.range >= 0) {   // moving: it's the big figure on the right
                 if (foot.length() > 0) foot.append("  ·  ");
                 foot.append(Trips.rangeText(r.range, realKm)).append(" left");
@@ -464,9 +464,8 @@ final class TripsScreen {
         recRow.setVisibility(moving ? View.GONE : View.VISIBLE);
         rightParked.setVisibility(moving ? View.GONE : View.VISIBLE);
         rightNote.setVisibility(moving ? View.VISIBLE : View.GONE);
-        int realKmDrive = NagService.realRangeKm(a);
         rangeVal.setText(r != null && r.range >= 0 ? String.valueOf(r.range) : "–");
-        rangeUnit.setText(realKmDrive >= 0 ? "km left (~" + realKmDrive + " km)" : "km left");
+        rangeUnit.setText(realKm >= 0 ? "km left (~" + realKm + " km)" : "km left");
         recWord.setText(recToggle.isOn() ? "On" : "Off");
         float curKm = cur == null ? -1 : cur.km;
         if (!moving && (shownVersion != NagService.tripsVersion

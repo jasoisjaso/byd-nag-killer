@@ -302,7 +302,10 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     static final String KEY_KEEP_WIFI = "keep_wifi_on";
-    private static volatile long lastWifiEnableMs;
+    private final KeepWifi keepWifi = new KeepWifi();
+    /** On the handler thread: a look is under way / giving up has been logged for this drive. */
+    private boolean wifiBusy, wifiGaveUpLogged;
+    private final Runnable wifiCheck = this::keepWifiCheck;
 
     static boolean keepWifiOn(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_KEEP_WIFI, false);
@@ -313,49 +316,60 @@ public class NagService extends Service implements DmsClient.Listener {
         sync(c);
     }
 
-    /**
-     * Re-enables Wi-Fi via local ADB (never prompting from background) only after Wi-Fi drops
-     * while CarPlay or Android Auto is active (#18). Leaves manual Wi-Fi toggles alone.
-     */
-    static void ensureWifiAfterProjectionDrop(final Context ctx) {
-        if (ctx == null || !keepWifiOn(ctx)) return;
-        boolean wifiOff = false;
+    private boolean wifiIsOff() {
         try {
             android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager)
-                    ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            if (wm != null && !wm.isWifiEnabled()) wifiOff = true;
+                    getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            return wm != null && !wm.isWifiEnabled();
         } catch (Throwable t) {
             Log.w(TAG, "keep-wifi: WifiManager check failed: " + t.getMessage());
-            int s = android.provider.Settings.Global.getInt(
-                    ctx.getContentResolver(), android.provider.Settings.Global.WIFI_ON, 1);
-            if (s == 0) wifiOff = true;
+            return android.provider.Settings.Global.getInt(
+                    getContentResolver(), android.provider.Settings.Global.WIFI_ON, 1) == 0;
         }
-        if (!wifiOff) return;
-        long now = SystemClock.elapsedRealtime();
-        if (now - lastWifiEnableMs < 15_000L) return;
-        lastWifiEnableMs = now;
-        final Context app = ctx.getApplicationContext();
+    }
+
+    /**
+     * On the handler thread, after the car's Wi-Fi went off: with CarPlay or Android Auto
+     * connected, switch it back on through the car's debugging connection (#18). The rules,
+     * and what this can't tell apart, are in KeepWifi. Never asks "Allow USB debugging?".
+     */
+    private void keepWifiCheck() {
+        if (!keepWifiOn(this) || wifiBusy || !wifiIsOff()) return;
+        long wait = keepWifi.next(SystemClock.elapsedRealtime());
+        if (wait == KeepWifi.GIVE_UP) {
+            if (!wifiGaveUpLogged) {
+                wifiGaveUpLogged = true;
+                Log.w(TAG, "keep-wifi: the car keeps switching Wi-Fi off (" + KeepWifi.MAX_IN_WINDOW
+                        + " times), leaving it off until the next start");
+            }
+            return;
+        }
+        if (wait > 0) {   // switched on a moment ago and off again: look once more, don't drop it
+            h.removeCallbacks(wifiCheck);
+            h.postDelayed(wifiCheck, wait);
+            return;
+        }
+        wifiBusy = true;
+        final Context app = getApplicationContext();
         new Thread(() -> {
             AdbLocal adb = null;
             try {
                 // offerKey=false: never pop up "Allow USB debugging?" while driving
                 adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app), "naglab@sealion7",
                         3000, false, 10_000, null);
-                String resumed = adb.shell(AutoOpen.RESUMED);
-                String p2p = adb.shell("ip link show | grep -E '(p2p-wlan|ap0|wlan1).*UP' || true");
-                boolean projection = AutoOpen.phoneOnScreen(resumed)
-                        || (p2p != null && !p2p.trim().isEmpty());
-                if (!projection) {
+                if (!KeepWifi.phoneLinked(adb.shell(AutoOpen.RESUMED), adb.shell(KeepWifi.LINKS))) {
                     Log.w(TAG, "keep-wifi: Wi-Fi off without CarPlay/AA -> leaving off");
                     return;
                 }
                 String out = adb.shell("cmd wifi set-wifi-enabled enabled 2>&1");
-                Log.w(TAG, "keep-wifi: re-enabled via local ADB after CarPlay/AA drop"
+                keepWifi.switchedOn(SystemClock.elapsedRealtime());
+                Log.w(TAG, "keep-wifi: switched back on after CarPlay/AA turned it off"
                         + (out == null || out.trim().isEmpty() ? "" : " -> " + out.trim()));
             } catch (Throwable t) {
                 Log.w(TAG, "keep-wifi: local ADB failed: " + t.getMessage());
             } finally {
                 if (adb != null) adb.close();
+                h.post(() -> wifiBusy = false);
             }
         }, "naglab-keep-wifi").start();
     }
@@ -366,7 +380,11 @@ public class NagService extends Service implements DmsClient.Listener {
             if (android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION.equals(i.getAction())) {
                 int st = i.getIntExtra(android.net.wifi.WifiManager.EXTRA_WIFI_STATE, -1);
                 if (st == android.net.wifi.WifiManager.WIFI_STATE_DISABLED && keepWifiOn(c)) {
-                    h.postDelayed(() -> ensureWifiAfterProjectionDrop(NagService.this), 1500L);
+                    // The state as it stood when we started listening, right after an update:
+                    // that's us restarting mid-drive, not a phone taking the radio.
+                    if (isInitialStickyBroadcast() && justUpdated(c)) return;
+                    h.removeCallbacks(wifiCheck);
+                    h.postDelayed(wifiCheck, 1500L);
                 }
                 return;
             }
@@ -791,12 +809,19 @@ public class NagService extends Service implements DmsClient.Listener {
     static final String KEY_SEAT_HEAT_BELOW = "seat_heat_below", KEY_SEAT_FAN_ABOVE = "seat_fan_above";
     static final String KEY_SEAT_AUTO_LEVEL = "seat_auto_level";
     static final String KEY_SEAT_OCCUPANCY = "seat_occupancy_only";
-    private int prevOccPass = -1, prevOccRearL = -1, prevOccRearR = -1;
-    /** The latest known "someone there?" per seat (1 / 0, -1 not known this drive). Every write to
-     *  a passenger or rear seat checks it, not just the start: changing the Auto temperatures or a
-     *  pick used to switch on an empty seat (#17). */
-    private int occNowPass = -1, occNowRearL = -1, occNowRearR = -1;
+    /** The last known "someone there?" per seat (by Seats.SEAT_*): 1 / 0, -1 not known this drive. */
+    private final int[] occ = {-1, -1, -1};
     private String lastOccLog = "";
+
+    /** Ask the car whether someone is in this seat and remember a known answer. Returns the
+     *  latest known one. Every write to a passenger or rear seat asks first, not just the
+     *  start: new Auto temperatures or a pick used to switch on an empty seat (#17), and a
+     *  remembered answer can be a minute old, or missing for a seat that had no pick. */
+    private int seatTaken(int seat) {
+        int now = Seats.taken(adas.seatTakenRaw(seat));
+        if (now >= 0) occ[seat] = now;
+        return occ[seat];
+    }
     static final String KEY_SUNSHADE = "sunshade_mode", KEY_SUNSHADE_BELOW = "sunshade_below",
             KEY_SUNSHADE_PCT = "sunshade_pct";
     /** This drive's start has been handled. In memory on purpose: BYD force-stops every
@@ -967,7 +992,8 @@ public class NagService extends Service implements DmsClient.Listener {
         int pick = seatPick(this, driver);
         String seat = driver ? "driver" : "passenger";
         int want = pick;
-        if (!driver && Seats.holdOff(seatOccupancyOnly(this), occNowPass)) {
+        boolean occOnly = !driver && seatOccupancyOnly(this);
+        if (Seats.holdOff(occOnly, occOnly ? seatTaken(Seats.SEAT_PASSENGER) : -1)) {
             Log.w(TAG, "seat passenger: nobody in it, stays off (" + why + ")");
             want = Seats.OFF;
         } else if (Seats.isAuto(pick)) {
@@ -1010,7 +1036,8 @@ public class NagService extends Service implements DmsClient.Listener {
         int pick = rearSeatPick(this, left);
         String seat = left ? "rear left" : "rear right";
         int want = pick;
-        if (Seats.holdOff(seatOccupancyOnly(this), left ? occNowRearL : occNowRearR)) {
+        boolean occOnly = seatOccupancyOnly(this);
+        if (Seats.holdOff(occOnly, occOnly ? seatTaken(left ? Seats.SEAT_REAR_LEFT : Seats.SEAT_REAR_RIGHT) : -1)) {
             Log.w(TAG, "seat " + seat + ": nobody in it, stays off (" + why + ")");
             want = Seats.OFF;
         } else if (Seats.isAuto(pick)) {
@@ -1081,13 +1108,10 @@ public class NagService extends Service implements DmsClient.Listener {
             seatTries = 0;
             sunshadeDone = false;
             sunshadeTries = 0;
-            prevOccPass = -1;
-            prevOccRearL = -1;
-            prevOccRearR = -1;
-            occNowPass = -1;
-            occNowRearL = -1;
-            occNowRearR = -1;
+            java.util.Arrays.fill(occ, -1);
             lastOccLog = "";
+            keepWifi.reset();
+            wifiGaveUpLogged = false;
             Updater.resetRun();
             outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
             return;
@@ -1100,63 +1124,49 @@ public class NagService extends Service implements DmsClient.Listener {
         sunshadeTick();
         Updater.checkOnStart(this, null);
         boolean occOnly = seatOccupancyOnly(this);
-        int occPass = -1, occRL = -1, occRR = -1;
-        boolean pPicked = seatPick(this, false) != Seats.OFF;
-        boolean rlPicked = rearSeatPick(this, true) != Seats.OFF, rrPicked = rearSeatPick(this, false) != Seats.OFF;
-        if (occOnly && (pPicked || rlPicked || rrPicked)) {
+        int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);
+        boolean[] picked = {seatPick(this, false) != Seats.OFF, rearSeatPick(this, true) != Seats.OFF,
+                rearSeatPick(this, false) != Seats.OFF};   // by Seats.SEAT_*
+        if (occOnly && (picked[0] || picked[1] || picked[2])) {
             // Only the seats with a pick are asked about (a car without rear heat never is).
-            int pRaw = pPicked ? adas.seatTakenRaw(Seats.SEAT_PASSENGER) : 0;
-            int lRaw = rlPicked ? adas.seatTakenRaw(Seats.SEAT_REAR_LEFT) : 0;
-            int rRaw = rrPicked ? adas.seatTakenRaw(Seats.SEAT_REAR_RIGHT) : 0;
-            occPass = Seats.taken(pRaw);
-            occRL = Seats.taken(lRaw);
-            occRR = Seats.taken(rRaw);
-            if (occPass >= 0) occNowPass = occPass;
-            if (occRL >= 0) occNowRearL = occRL;
-            if (occRR >= 0) occNowRearR = occRR;
-            String sig = pRaw + "/" + lRaw + "/" + rRaw;
-            if (!sig.equals(lastOccLog)) {
-                lastOccLog = sig;
-                Log.w(TAG, "seat: someone sitting? passenger=" + pRaw + " rear left=" + lRaw
-                        + " rear right=" + rRaw + " (1 empty, 2 someone)");
-            }
             // Switching ON waits for the start to be handled (the start loop below puts occupied
             // seats on). Switching OFF an empty seat happens any time, including the first look
             // after a start or an app restart: a fan left running from before (#17) goes off too.
-            {
-                int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);
-                if (pPicked) {
-                    int want = Seats.resolve(seatPick(this, false), outsideTemp, heatBelow, fanAbove, autoLevel);
-                    int act = Seats.occupancyAction(prevOccPass, occPass, want);
-                    if (act > Seats.OFF && seatDone) {
-                        applySeat(false, "someone sat down");
-                    } else if (act == Seats.OFF && seatPass > Seats.OFF) {
-                        adas.setSeatFan(false, 0);
-                        adas.setSeatHeat(false, 0);
-                        seatPass = Seats.OFF;
-                        Log.w(TAG, "seat: passenger seat empty -> Off");
-                    }
-                }
-                for (boolean left : new boolean[]{true, false}) {
-                    if (!(left ? rlPicked : rrPicked)) continue;
-                    int want = Seats.resolveRear(rearSeatPick(this, left), outsideTemp, heatBelow, autoLevel);
-                    int act = Seats.occupancyAction(left ? prevOccRearL : prevOccRearR, left ? occRL : occRR, want);
-                    if (act > Seats.OFF && seatDone) {
-                        applyRearSeat(left, "someone sat down");
-                    } else if (act == Seats.OFF && (left ? seatRearLeft : seatRearRight) > Seats.OFF) {
-                        adas.setRearSeatHeat(left, 0);
-                        if (left) seatRearLeft = Seats.OFF; else seatRearRight = Seats.OFF;
-                        Log.w(TAG, "seat: rear " + (left ? "left" : "right") + " seat empty -> Off");
-                    }
+            int[] raw = new int[3];
+            for (int s = 0; s < 3; s++) {
+                if (!picked[s]) continue;
+                boolean rear = s != Seats.SEAT_PASSENGER, left = s == Seats.SEAT_REAR_LEFT;
+                int before = occ[s];
+                raw[s] = adas.seatTakenRaw(s);
+                int now = Seats.taken(raw[s]);
+                // An unknown answer keeps the last known one, so empty -> unknown -> someone still counts.
+                if (now >= 0) occ[s] = now;
+                int want = rear ? Seats.resolveRear(rearSeatPick(this, left), outsideTemp, heatBelow, autoLevel)
+                        : Seats.resolve(seatPick(this, false), outsideTemp, heatBelow, fanAbove, autoLevel);
+                int act = Seats.occupancyAction(before, now, want);
+                int running = !rear ? seatPass : left ? seatRearLeft : seatRearRight;
+                String why = act == Seats.OFF ? "nobody in it" : "someone sat down";
+                // Off also when the seat couldn't be read just now: the apply reads it again
+                // and only writes to a fan or heater that's running.
+                if (act > Seats.OFF ? seatDone : act == Seats.OFF && running != Seats.OFF) {
+                    if (rear) applyRearSeat(left, why); else applySeat(false, why);
                 }
             }
-            // An unknown answer keeps the last known one, so empty -> unknown -> someone still counts.
-            if (occPass >= 0) prevOccPass = occPass;
-            if (occRL >= 0) prevOccRearL = occRL;
-            if (occRR >= 0) prevOccRearR = occRR;
+            String sig = raw[0] + "/" + raw[1] + "/" + raw[2];
+            if (!sig.equals(lastOccLog)) {
+                lastOccLog = sig;
+                Log.w(TAG, "seat: someone sitting? passenger=" + raw[0] + " rear left=" + raw[1]
+                        + " rear right=" + raw[2] + " (1 empty, 2 someone)");
+            }
         }
         if (seatDone || !seatsPicked(this)) return;
-        int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);
+        if (justUpdated(this)) {
+            // An install or update restarts us with the car on: not a start. A seat someone
+            // switched off by hand this drive stays off (empty seats were handled above).
+            Log.w(TAG, "seat: app just updated, not a car start");
+            seatDone = true;
+            return;
+        }
         if (seatTries == 0) {
             Log.w(TAG, "seat: car on, now driver=" + seatDriver + " passenger=" + seatPass
                     + " rear=" + seatRearLeft + "/" + seatRearRight + " wheel=" + wheelHeat
@@ -1166,7 +1176,14 @@ public class NagService extends Service implements DmsClient.Listener {
         for (boolean driver : new boolean[]{true, false}) {
             int pick = seatPick(this, driver);
             if (pick == Seats.OFF) continue;
-            if (!driver && occOnly && occPass == 0) continue;   // empty passenger seat: wait until buckled
+            if (!driver) {
+                int hold = Seats.startHold(occOnly, occ[Seats.SEAT_PASSENGER], seatTries);
+                if (hold == Seats.START_SKIP) continue;   // empty: someone sitting down switches it on
+                if (hold == Seats.START_WAIT) {
+                    ok = false;   // the car hasn't said yet whether anyone is in it
+                    continue;
+                }
+            }
             int want = Seats.resolve(pick, outsideTemp, heatBelow, fanAbove, autoLevel);
             if (want < 0) {
                 ok = false;   // waiting for the outside temperature reading at power-on
@@ -1181,7 +1198,12 @@ public class NagService extends Service implements DmsClient.Listener {
         for (boolean left : new boolean[]{true, false}) {
             int pick = rearSeatPick(this, left);
             if (pick == Seats.OFF) continue;
-            if (occOnly && (left ? occRL : occRR) == 0) continue;   // empty rear seat: wait until buckled
+            int hold = Seats.startHold(occOnly, occ[left ? Seats.SEAT_REAR_LEFT : Seats.SEAT_REAR_RIGHT], seatTries);
+            if (hold == Seats.START_SKIP) continue;
+            if (hold == Seats.START_WAIT) {
+                ok = false;
+                continue;
+            }
             int want = Seats.resolveRear(pick, outsideTemp, heatBelow, autoLevel);
             if (want < 0) {
                 ok = false;
@@ -1240,10 +1262,19 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         int targetPct = sunshadePercent(this);
         int pct = adas.sunshadePercent();
-        if (pct >= targetPct - 3) {
+        int step = Sunshade.openStep(targetPct, pct);
+        if (step == Sunshade.ALREADY) {
             Log.w(TAG, "sunshade: already open (" + pct + "% >= " + targetPct + "%)");
             sunshadeDone = true;
             sunshadeTries = 0;
+            return;
+        }
+        if (step == Sunshade.CANT_TELL) {
+            if (++sunshadeTries > 3) {
+                Log.w(TAG, "sunshade: no reading of where the blind is, left alone (part open could close it)");
+                sunshadeDone = true;
+                sunshadeTries = 0;
+            }
             return;
         }
         int r = adas.openSunshade(targetPct);
@@ -1262,6 +1293,13 @@ public class NagService extends Service implements DmsClient.Listener {
             return;
         }
         int targetPct = sunshadePercent(this);
+        int pct = adas.sunshadePercent();
+        int step = Sunshade.openStep(targetPct, pct);
+        if (step != Sunshade.SEND) {   // it only ever opens: never pull back a blind that's further open
+            Log.w(TAG, "sunshade: " + (step == Sunshade.ALREADY ? "already open (" + pct + "% >= " + targetPct + "%)"
+                    : "no reading of where the blind is, left alone") + " (" + why + ")");
+            return;
+        }
         int r = adas.openSunshade(targetPct);
         Log.w(TAG, "sunshade: open to " + targetPct + "% (" + why + ") reply " + r);
         busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);

@@ -52,6 +52,7 @@ final class Updater {
     static volatile String pendingTag, pendingUrl, pendingName, dismissedTag;
     private static volatile boolean checkedThisRun, checkingAuto;
     private static volatile int autoTries;
+    private static volatile long lastAutoTry;
 
     private Updater() {
     }
@@ -111,6 +112,11 @@ final class Updater {
             return;
         }
         if (checkedThisRun || checkingAuto || autoTries >= 3) return;
+        // A minute between tries: the first looks after a start are 10 s apart, and the car's
+        // own data can take longer than that to come up.
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (autoTries > 0 && now - lastAutoTry < 60_000L) return;
+        lastAutoTry = now;
         checkingAuto = true;
         final Context app = ctx.getApplicationContext();
         final String installed = installedVersion(app);
@@ -156,7 +162,7 @@ final class Updater {
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification n = new Notification.Builder(ctx, UPDATE_CHANNEL)
                     .setContentTitle("Nag Killer update available")
-                    .setContentText(name + " is out — tap to update and install.")
+                    .setContentText(name + " is out. Tap to install it.")
                     .setSmallIcon(R.mipmap.ic_launcher)
                     .setContentIntent(pi)
                     .setAutoCancel(true)

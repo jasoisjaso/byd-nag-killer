@@ -243,6 +243,21 @@ final class Seats {
         return occOnly && known == 0;
     }
 
+    /** What a car start does with a passenger or rear seat that has a pick. */
+    static final int START_GO = 0, START_SKIP = 1, START_WAIT = 2;
+    /** Looks a start waits for the car to say whether someone is in the seat. */
+    static final int START_WAIT_LOOKS = 3;
+
+    /** With "Only when someone's in it" on: an empty seat is skipped (someone sitting down
+     *  switches it on later), and while the car hasn't said yet the start waits a few looks
+     *  rather than heat an empty seat. A car that never says gets the seat switched on, the
+     *  same as with the switch off. */
+    static int startHold(boolean occOnly, int known, int looksSoFar) {
+        if (!occOnly || known == 1) return START_GO;
+        if (known == 0) return START_SKIP;
+        return looksSoFar < START_WAIT_LOOKS ? START_WAIT : START_GO;
+    }
+
     /** The car's seat answer (setting 75/76/77) as 1 someone there, 0 empty, -1 unknown. */
     static int taken(int raw) {
         if (raw == 2) return 1;

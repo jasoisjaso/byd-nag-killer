@@ -40,6 +40,20 @@ final class Sunshade {
         return Math.max(MIN_PERCENT, Math.min(MAX_PERCENT, pct));
     }
 
+    /** Answers from openStep(). */
+    static final int SEND = 1, ALREADY = 0, CANT_TELL = -1;
+
+    /** The app only ever opens the blind. Fully open is one command that can't close it. Part
+     *  open sets a position, which would pull back a blind that's already further open, so it
+     *  is only sent when the car says where the blind is (0-100, -1 no reading) and that's
+     *  short of the target. */
+    static int openStep(int targetPct, int nowPct) {
+        int target = clampPercent(targetPct);
+        if (nowPct >= target - 3) return ALREADY;
+        if (target < MAX_PERCENT && nowPct < 0) return CANT_TELL;
+        return SEND;
+    }
+
     /** Whether to open the sunshade at this car start: YES, NO, or WAIT (outside temp not ready yet). */
     static int shouldOpen(int mode, float outsideTemp, int below) {
         if (!valid(mode) || mode == OFF) return NO;

@@ -157,6 +157,16 @@ public class SeatsTest {
                 "unplugging turns seat OFF");
         check(Seats.occupancyAction(0, 0, Seats.FAN_HIGH) == -1,
                 "staying empty does nothing");
+        // A car start with the switch on
+        check(Seats.startHold(false, 0, 0) == Seats.START_GO && Seats.startHold(false, -1, 0) == Seats.START_GO,
+                "switch off: a start never waits on who's sitting where");
+        check(Seats.startHold(true, 1, 0) == Seats.START_GO, "someone in the seat at start: on");
+        check(Seats.startHold(true, 0, 0) == Seats.START_SKIP && Seats.startHold(true, 0, 3) == Seats.START_SKIP,
+                "empty at start: skipped, however many looks");
+        check(Seats.startHold(true, -1, 0) == Seats.START_WAIT && Seats.startHold(true, -1, 2) == Seats.START_WAIT,
+                "the car hasn't said yet: wait, don't heat a seat that may be empty");
+        check(Seats.startHold(true, -1, Seats.START_WAIT_LOOKS) == Seats.START_GO,
+                "a car that never says: on after a few looks, as with the switch off");
 
         if (fails > 0) {
             System.out.println(fails + " FAILED");

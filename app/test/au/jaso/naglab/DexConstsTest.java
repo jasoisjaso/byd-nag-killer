@@ -85,6 +85,7 @@ public final class DexConstsTest {
             eq(es.get("TRANSACTION_setSteeringWheelHeatingGear"), 511);
             eq(es.get("TRANSACTION_getSteeringWheelHeatingGear"), 512);
             eq(es.get("TRANSACTION_getPassengerStatePassenger"), 75);
+            eq(es.get("TRANSACTION_getPassengerStateBackLeft"), 76);
             eq(es.get("TRANSACTION_getPassengerStateBackRight"), 77);
             Map<String, Integer> eb = DexConsts.read(eu, "Lcom/ts/lib/caradapter/body/ICarBodyService$Stub;");
             eq(eb.get("TRANSACTION_getPowerLevel"), 304);

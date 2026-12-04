@@ -14,6 +14,16 @@ public final class SunshadeTest {
         eq(Sunshade.clampTemp(20), 20);
         eq(Sunshade.clampTemp(50), 35);
 
+        // It only ever opens: part open is a position, and is never sent to a blind that's
+        // already further open or one the car can't place.
+        eq(Sunshade.openStep(100, 0), Sunshade.SEND);
+        eq(Sunshade.openStep(100, -1), Sunshade.SEND);      // fully open can't close it
+        eq(Sunshade.openStep(100, 98), Sunshade.ALREADY);
+        eq(Sunshade.openStep(50, 0), Sunshade.SEND);
+        eq(Sunshade.openStep(50, 48), Sunshade.ALREADY);
+        eq(Sunshade.openStep(50, 100), Sunshade.ALREADY);   // would have closed it half way
+        eq(Sunshade.openStep(50, -1), Sunshade.CANT_TELL);  // no reading: could be wide open
+
         // OFF never opens
         eq(Sunshade.shouldOpen(Sunshade.OFF, 10f, 20), Sunshade.NO);
         eq(Sunshade.shouldOpen(Sunshade.OFF, Float.NaN, 20), Sunshade.NO);

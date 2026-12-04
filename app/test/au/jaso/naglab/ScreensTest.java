@@ -611,6 +611,28 @@ public class ScreensTest {
         }
     }
 
+    /** "Only when someone's in it" on with plain picks (no Auto line), a part-open sunshade and
+     *  Keep Wi-Fi on, on a car with every row: the longest words the page gets (#17, #18). */
+    @Test
+    public void startupSeatSwitch() throws Exception {
+        twoApps();
+        rearAndWheel();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SEAT_DRIVER, Seats.HEAT_HIGH).putInt(NagService.KEY_SEAT_PASS, Seats.FAN_LOW)
+                .putBoolean(NagService.KEY_SEAT_OCCUPANCY, true).putBoolean(NagService.KEY_KEEP_WIFI, true)
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20)
+                .putInt(NagService.KEY_SUNSHADE_PCT, 50).commit();
+        List<TextView> shown = check("startup-seat-switch", MainActivity.TAB_START);
+        if (!shows(shown, "Only when someone's in it")
+                || !shows(shown, "Switched on at each start. The passenger's goes on and off with whoever's in it.")) {
+            fail("startup-seat-switch: the switch or the line saying what it does isn't on the screen");
+        }
+        if (!shows(shown, "Opens to 50% below 20°C")) fail("startup-seat-switch: the sunshade row doesn't say how far");
+        if (!shows(shown, "Keep Wi-Fi on") || !shows(shown, "Switches Wi-Fi back on when CarPlay or Android Auto turns it off.")) {
+            fail("startup-seat-switch: Keep Wi-Fi on isn't on the screen without scrolling");
+        }
+    }
+
     @Test
     public void sunshadeSheet() throws Exception {
         NagService.outsideTemp = 18f;

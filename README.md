@@ -59,15 +59,20 @@ Also by @m1ckyb, who has them; my car doesn't.
 
 "Only when someone's in it" (the switch next to Passenger) leaves the passenger seat, and the
 rear seats if you have rear heat, off until the car says someone is sitting there, and switches
-them off again when they get out, or if they're running with nobody in them. The driver's seat
-isn't affected. Confirmed on two cars, one on the newer 2609 software. New in 0.10.1, by @m1ckyb.
+them off again when they get out, or if they're running with nobody in them. Picking a setting
+or changing the Auto temperatures won't switch on an empty seat either. The driver's seat isn't
+affected. If your car doesn't say who's sitting where, the seats come on at start as if the
+switch was off (the car report shows what it says). Confirmed on two cars, one on the newer
+2609 software. New in 0.10.1, by @m1ckyb.
 
 "Sunshade" opens the roof blind at each start: Off, Always, or When cool (only when it's colder
 outside than the temperature you set, 20°C to begin with). Handy if you have the car close the
 blind when you lock it and would rather drive with it open. It opens once, about 10 seconds
 after the car comes on, then leaves the blind alone, and "Open now" in the same box opens it
 on the spot. "Open amount" sets how far, 10% to 100% (new in 0.10.1); fully open uses the
-car's own voice command, part open its blind position command. Apart from that it never closes the blind. New in 0.10.0, by @m1ckyb.
+car's own voice command, part open its blind position command. It only ever opens the blind:
+if it's already further open than your amount, or the car won't say where it is, it's left
+alone. New in 0.10.0, by @m1ckyb.
 
 "Move the driver's seat" has Position 1 and Position 2 buttons that move the driver's seat to the positions
 saved in the car's own seat screen. Handy when the last driver was a lot shorter than you: lean
@@ -93,6 +98,20 @@ as a single app.
 
 Side by side goes through the car's debugging connection, so leave debugging on in the car.
 One app on its own opens without it.
+
+### Keep Wi-Fi on
+
+Wireless CarPlay and Android Auto turn the car's Wi-Fi off, so the apps on the car lose their
+internet. With "Keep Wi-Fi on" switched on (bottom of the Open at start card, off unless you
+switch it on), the app turns Wi-Fi back on a couple of seconds later. It goes through the car's
+debugging connection, so leave debugging on.
+
+Two things to know. If the car turns Wi-Fi off again four times within ten minutes, the app
+leaves it off until the next start instead of fighting the car. And it can't tell you turning
+Wi-Fi off by hand from your phone doing it, so with a phone connected a Wi-Fi you turned off
+comes back on; turn this switch off first. With no phone connected, Wi-Fi you turned off stays
+off. New in 0.10.1, by @m1ckyb, who runs it with wireless Android Auto. Nobody has reported on
+it with CarPlay yet.
 
 ## Trips, Charging and Health
 
@@ -356,7 +375,8 @@ real starts, and on my car with BYD's map and Brave. Auto seats, rear seat heat 
 steering wheel were tested by @m1ckyb on his Sealion 7 (my car has neither of the last two, and
 shows no row for them). The sunshade opens from the app on my car, and opened by itself after
 a real car off and on. The wheel's Low, Med and High, part-open sunshade and "Only when
-someone's in it" were tested by @m1ckyb on his car, not yet by me (no heated wheel here). Sharing a battery result has worked once, from my car on home Wi-Fi. Trips, Charging and Health have
+someone's in it" were tested by @m1ckyb on his car, not yet by me (no heated wheel here). Keep
+Wi-Fi on was tested by @m1ckyb with wireless Android Auto, not yet by anyone with CarPlay. Sharing a battery result has worked once, from my car on home Wi-Fi. Trips, Charging and Health have
 their own list above. The over-limit warning switch hasn't been confirmed yet because it
 was already off on my car.
 
