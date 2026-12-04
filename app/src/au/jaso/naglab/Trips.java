@@ -702,10 +702,28 @@ final class Trips {
 
     // ---- Money. Prices are what the owner typed; nothing is assumed.
 
-    /** Dollars for a charge at the price for its kind, NaN when that price isn't set. */
-    static float chargeCost(Charge c, boolean dc, int acCents, int dcCents) {
+    /** kWh the car's figures count are what reached the BATTERY (the dash shows the same, after
+     *  charging losses), but the bill is for what came out of the wall. On AC that's more: on the
+     *  owner's car the charger put in 81.4 kWh for 75.6 kWh into the battery (15 Nov 2026, one
+     *  full AC charge from 8%, = 1.077). Used until the owner's own battery test says better. */
+    static final float AC_LOSS_DEFAULT = 1.08f;
+
+    /** Wall kWh per battery kWh on AC: from the owner's battery test when the charger's figure
+     *  was typed in (believed between 1.0 and 1.3), else AC_LOSS_DEFAULT. */
+    static float acLoss(float chargerKwh, float batteryKwh) {
+        if (chargerKwh > 0 && batteryKwh > 0) {
+            float f = chargerKwh / batteryKwh;
+            if (f >= 1.0f && f <= 1.3f) return f;
+        }
+        return AC_LOSS_DEFAULT;
+    }
+
+    /** Dollars for a charge at the price for its kind, NaN when that price isn't set. AC is
+     *  billed at the wall, so battery kWh x acLoss. DC: battery kWh as it is (fast chargers meter
+     *  close to the car and BYD's DC losses aren't measured, so nothing is added). */
+    static float chargeCost(Charge c, boolean dc, int acCents, int dcCents, float acLoss) {
         int cents = dc ? dcCents : acCents;
-        return cents > 0 ? c.kwh() * cents / 100f : Float.NaN;
+        return cents > 0 ? c.kwh() * (dc ? 1f : acLoss) * cents / 100f : Float.NaN;
     }
 
     /** What the same km would have cost in the petrol car the owner picked (litres per 100 km

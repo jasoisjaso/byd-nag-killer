@@ -551,13 +551,16 @@ final class BatteryScreen {
         int at = running ? 2 : ready ? 1 : 0;
         uHead.setText(running ? "Test running" : run.state == Trips.TestRun.FAILED ? "Test stopped" : "Not tested yet");
         uSub.setText(run.state == Trips.TestRun.FAILED ? run.reason
-                : "One full home charge measures what the battery really holds.");
+                : "BYD asks for this calibration charge every 3 to 6 months. It also measures what the battery really holds.");
         uSub.setTextColor(run.state == Trips.TestRun.FAILED ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
         step(0, at, "Run the battery down to " + low, at > 0 ? (running ? "Started at " + run.lowSoc + "%." : "It's at "
                 + soc + "%: low enough.") : soc >= 0 ? "It's at " + soc + "% now. Just drive as normal." : "Just drive as normal.");
         uBar.setVisibility(at == 0 && soc >= 0 ? View.VISIBLE : View.GONE);
         if (soc >= 0) uBar.set(-1, Math.round((100 - soc) * 100f / (100 - Trips.TEST_FROM_PCT)), false);
-        step(1, at, "Tap Start test, then plug in at home", "A home (AC) charger, not a fast charger. The car can be off.");
+        // Below 10% the car stops keeping its 12V battery charged while parked; left like that too
+        // long it won't wake (sealion7.wordpress.com FAQ). The test takes people there, so say it.
+        step(1, at, "Tap Start test, then plug in at home", "A home (AC) charger, not a fast charger. The car can be off. "
+                + "Plug in the same day: under 10% the car stops charging its small 12V battery while parked.");
         step(2, at, "Leave it until 100%", !running ? "About 11 to 13 hours on a 7 kW wallbox. Don't drive it in between."
                 : NagService.plugged ? "Charging" + (soc >= 0 ? ", " + soc + "%" : "") + ". Leave it until 100%."
                 : run.lastSoc > run.lowSoc + 1 ? "Part way: " + run.lastSoc + "%. Plug back in and leave it until 100%. Don't drive."
@@ -928,7 +931,17 @@ final class BatteryScreen {
         android.content.SharedPreferences p = prefs(c);
         float paid = p.getFloat("chg_paid_" + ch.from, Float.NaN);
         if (!Float.isNaN(paid)) return paid;   // what it really cost beats any sum
-        return Trips.chargeCost(ch, isDc(c, ch), p.getInt(KEY_PRICE, 0), p.getInt(KEY_PRICE_DC, 0));
+        return Trips.chargeCost(ch, isDc(c, ch), p.getInt(KEY_PRICE, 0), p.getInt(KEY_PRICE_DC, 0), acLoss(c));
+    }
+
+    /** Wall kWh per battery kWh on AC, from this car's battery test if the charger's figure was
+     *  typed in (Trips.acLoss), else the default. */
+    static float acLoss(android.content.Context c) {
+        Trips.TestRun t = NagService.testRun(c);
+        if (t == null || t.state != Trips.TestRun.DONE || Float.isNaN(t.lowBat) || Float.isNaN(t.endBat)) {
+            return Trips.AC_LOSS_DEFAULT;
+        }
+        return Trips.acLoss(prefs(c).getFloat(KEY_TEST_KWH + t.endWall, Float.NaN), t.endBat - t.lowBat);
     }
 
     private float testCharger(long to) {

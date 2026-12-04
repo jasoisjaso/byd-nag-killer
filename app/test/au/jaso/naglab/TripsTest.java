@@ -353,8 +353,13 @@ public class TripsTest {
         e2.socEnd = 40; e2.batEnd = 32.4f;
         Trips.Charge fastC = Trips.charges(Arrays.asList(e2, e3), null).get(0);
         check(fastC.mustBeDc(), "44.6 kWh in half an hour can only be a fast charger");
-        check(Math.abs(Trips.chargeCost(fastC, true, 28, 65) - 44.6f * 0.65f) < 0.01 && Math.abs(Trips.chargeCost(fastC, false, 28, 65) - 44.6f * 0.28f) < 0.01
-                && Float.isNaN(Trips.chargeCost(fastC, true, 28, 0)), "cost by kind of charger; no price = no figure");
+        check(Math.abs(Trips.chargeCost(fastC, true, 28, 65, 1.08f) - 44.6f * 0.65f) < 0.01
+                && Math.abs(Trips.chargeCost(fastC, false, 28, 65, 1.08f) - 44.6f * 1.08f * 0.28f) < 0.01
+                && Float.isNaN(Trips.chargeCost(fastC, true, 28, 0, 1.08f)),
+                "cost by kind of charger, AC billed at the wall (battery kWh x losses); no price = no figure");
+        check(Math.abs(Trips.acLoss(81.4f, 75.6f) - 1.0767f) < 0.001, "the owner's 15 Nov test: 81.4 kWh in, 75.6 reached the battery");
+        check(Trips.acLoss(Float.NaN, 75.6f) == Trips.AC_LOSS_DEFAULT && Trips.acLoss(60f, 75.6f) == Trips.AC_LOSS_DEFAULT
+                && Trips.acLoss(120f, 75.6f) == Trips.AC_LOSS_DEFAULT, "no charger figure or one that can't be right: the default");
         check(Math.abs(Trips.petrolCost(100f, 74, 237) - 17.54f) < 0.01 && Float.isNaN(Trips.petrolCost(100f, 0, 237)), "100 km at 7.4 L/100km and 237c = $17.54");
         check(Trips.dollars(17.538f).equals("$17.54") && Trips.dollars(1234.5f).equals("$1,234") || Trips.dollars(1234.5f).equals("$1,235"), "dollars");
         // The battery test: started by the owner, followed step by step.

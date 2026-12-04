@@ -128,8 +128,10 @@ while it's plugged in you also get kW and the car's own time to full.
 * The app tries to tell AC from DC fast charging by itself. You can change it on any charge.
 * Enter what you pay per kWh for AC and for DC and each charge gets a cost. If a charge cost
   something different, type what you actually paid for that one.
-* Costs are worked out from the kWh that reached the battery, so your real bill is a little
-  higher (charging losses).
+* The car counts the kWh that reached the battery, but you pay for what came out of the wall.
+  AC costs add the charging losses: 8% to begin with (measured on my car, 81.4 kWh from the
+  charger for 75.6 kWh into the battery), or your own figure once you've done a battery test
+  and typed in what the charger showed. DC costs use the battery figure as it is.
 
 ![Charging](img/battery.png)
 
@@ -147,7 +149,9 @@ it shows the three steps and where your battery is up to.
   without driving, and the app works out the figure from that one charge. The car can be off
   while it charges. It can't be started above 10%, it has to reach 100%, and it tells you if
   something spoiled it. Type in the kWh your charger showed and it also shows how much of it
-  reached the battery. You can run it again later; the new result replaces the old one.
+  reached the battery. You can run it again later; the new result replaces the old one. It's
+  the same charge BYD asks for every 3 to 6 months to calibrate the battery. Plug in the same
+  day you get under 10%: parked that low, the car stops charging its small 12V battery.
 * Battery report: a one-page report with the car's VIN, odometer, the test result and what it
   rests on, and your charging and trip totals. With the car on Wi-Fi you can open it on your
   phone to save or print. While the report box is open, anyone on the same Wi-Fi can open it

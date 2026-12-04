@@ -78,11 +78,11 @@ final class CarReport {
         int moved = 0;
         for (String[] p : AdasClient.BUILT_IN) {
             int here = codes.code(p[0]), au = codes.builtIn(p[0]);
-            String mark = here < 0 ? "  MISSING on this car" : here != au ? "  moved (AU car: " + au + ")" : "";
+            String mark = here < 0 ? "  MISSING on this car" : here != au ? "  moved (2604 firmware: " + au + ")" : "";
             if (here != au) moved++;
             top.append(String.format(Locale.US, "  %-40s %4s%s%n", p[0], here < 0 ? "-" : String.valueOf(here), mark));
         }
-        top.append(moved == 0 ? "  same as the AU car\n" : "  " + moved + " differ from the AU car\n");
+        top.append(moved == 0 ? "  same as the 2604 firmware\n" : "  " + moved + " differ from the 2604 firmware\n");
 
         top.append("\nReadings (raw values from the car, nothing is changed):\n");
         AdasClient adas = new AdasClient(c);
@@ -144,6 +144,7 @@ final class CarReport {
                 .append(NagService.seatPick(c, false)).append(", auto heat below ").append(NagService.seatHeatBelow(c))
                 .append(" fan above ").append(NagService.seatFanAbove(c)).append(" level ")
                 .append(NagService.seatAutoLevel(c)).append('\n');
+        top.append("  only if sat in ").append(NagService.seatOccupancyOnly(c) ? "on" : "off").append('\n');
         top.append("  sunshade       ").append(Sunshade.summary(NagService.sunshadePick(c),
                 NagService.sunshadeBelow(c), NagService.sunshadePercent(c))).append('\n');
 

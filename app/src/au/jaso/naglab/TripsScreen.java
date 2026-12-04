@@ -382,7 +382,8 @@ final class TripsScreen {
         float petrol = Trips.petrolCost(p.km, pp.getInt(BatteryScreen.KEY_L100, 0), pp.getInt(BatteryScreen.KEY_PETROL, 0));
         int home = pp.getInt(BatteryScreen.KEY_PRICE, 0);
         if (!Float.isNaN(petrol) && home > 0 && p.kwh > 0 && p.km >= 1) {
-            float elec = p.kwh * home / 100f, diff = petrol - elec;
+            // p.kwh came out of the battery; the bill is for what went in at the wall (losses).
+            float elec = p.kwh * BatteryScreen.acLoss(a) * home / 100f, diff = petrol - elec;
             // The answer first, bright; how it was worked out after it, dimmer.
             String head = "About " + Trips.dollars(Math.abs(diff)) + (diff >= 0 ? " less" : " more") + " than petrol";
             android.text.SpannableString sp = new android.text.SpannableString(head + "  ("
