@@ -63,6 +63,11 @@ public final class DexConstsTest {
         eq(bo.get("TRANSACTION_setVoiceCtlSunshadePanelS"), 102);
         eq(bo.get("TRANSACTION_getWindowOpenPercentPanel"), 75);
         eq(bo.get("TRANSACTION_setWindowOpenPercentPanel"), 82);
+        // lifetime counter and the car's own lifetime average (issue #21)
+        Map<String, Integer> ge = DexConsts.read(new File(a[0]),
+                "Lcom/ts/lib/caradapter/general/ICarGeneralService$Stub;");
+        eq(ge.get("TRANSACTION_getTotalElecConPHMValue"), 132);
+        eq(ge.get("TRANSACTION_getTotalElecConValue"), 138);
         Map<String, Integer> hv = DexConsts.read(new File(a[0]),
                 "Lcom/ts/lib/caradapter/hvac/IHvacAdapterService$Stub;");
         eq(hv.get("TRANSACTION_getTempratureOut"), 18);
@@ -92,6 +97,9 @@ public final class DexConstsTest {
             eq(eb.get("TRANSACTION_setVoiceCtlSunshadePanelS"), 102);
             eq(eb.get("TRANSACTION_getWindowOpenPercentPanel"), 75);
             eq(eb.get("TRANSACTION_setWindowOpenPercentPanel"), 82);
+            Map<String, Integer> eg = DexConsts.read(eu, "Lcom/ts/lib/caradapter/general/ICarGeneralService$Stub;");
+            eq(eg.get("TRANSACTION_getTotalElecConPHMValue"), 132);
+            eq(eg.get("TRANSACTION_getTotalElecConValue"), 138);
             Map<String, Integer> eh = DexConsts.read(eu, "Lcom/ts/lib/caradapter/hvac/IHvacAdapterService$Stub;");
             eq(eh.get("TRANSACTION_getTempratureOut"), 18);
             System.out.println("DexConstsTest: EU jar " + (fails > 0 ? "FAILED" : "ok"));

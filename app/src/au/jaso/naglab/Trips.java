@@ -40,9 +40,19 @@ final class Trips {
          *  charging (about the power at the wall, not what reaches the battery), so it is kept
          *  only to compare with a charger's own kWh count. Not used for anything shown yet. */
         float grid = Float.NaN;
-        /** kWh the car has used since new (its own counter). */
+        /** kWh the car has used since new (its own counter). Counts more than driving: divided
+         *  by the odometer it comes out 7-9% over the car's own average (owner's car 18.5 vs
+         *  16.9, issue #21 20.7 vs 19.4), so it is never shown as kWh/100km. */
         float life = Float.NaN;
+        /** The car's own lifetime average, kWh/100km (general getTotalElecConPHMValue, 0.1
+         *  steps): the figure the dash and the BYD app show as the accumulated average. */
+        float life100 = Float.NaN;
         int min = -1, soc = -1, range = -1, gear = -1;
+
+        /** 102.3 (all ones) = no data; 0 = not read. Anything outside 5-60 isn't a real average. */
+        static float life100(float v) {
+            return v >= 5 && v <= 60 ? v : Float.NaN;
+        }
 
         /** BYD uses all-ones values (2047, 511, 1048575, ...) for "no data". */
         static float km(float v) {
@@ -764,9 +774,9 @@ final class Trips {
      *  the car's battery computer reported, not a certificate.
      *  test = the battery test (only a finished one is shown); it leads the page. testCharger =
      *  kWh the charger showed for that test if the owner typed it. lifeKwh = kWh the car has
-     *  used since new (its own counter). */
+     *  used since new (its own counter). life100 = the car's own lifetime average. */
     static String report(List<Trip> done, Trip current, TestRun test,
-                         float testCharger, String vin, float odo, float lifeKwh,
+                         float testCharger, String vin, float odo, float lifeKwh, float life100,
                          String appVersion, long now, Calendar cal) {
         List<Charge> ch = charges(done, current);
         if (test != null && test.state != TestRun.DONE) test = null;
@@ -819,12 +829,8 @@ final class Trips {
         h.append("</p>");
 
 
-        if (!Float.isNaN(lifeKwh) && !Float.isNaN(odo) && odo >= 1) {
-            h.append("<h2>Use since new</h2><p>").append(String.format(Locale.US, "%,.0f km, %,.0f kWh", odo, lifeKwh))
-                    .append(" (the car's own counters). That is about ").append(Math.round(lifeKwh / PACK_KWH))
-                    .append(" full charge cycles, at an average of ").append(one(lifeKwh / odo * 100f))
-                    .append(" kWh/100km.</p>");
-        }
+        String since = sinceNew(odo, lifeKwh, life100);
+        if (since != null) h.append("<h2>Use since new</h2><p>").append(since).append("</p>");
         h.append("<h2>Charging</h2>");
         if (ch.isEmpty()) {
             h.append("<p>No charges logged yet.</p>");
@@ -865,6 +871,34 @@ final class Trips {
                 .append("kWh is what went into the battery, not what a charger delivered. For a sale, back it with a dealer or ")
                 .append("independent battery test.</div></body></html>");
         return h.toString();
+    }
+
+    /** The report's "Use since new" line, or null with no odometer. The average is the car's own
+     *  (what the dash and the BYD app show), never the kWh counter over the km: that counter
+     *  takes in more than driving and comes out 7-9% higher (issue #21). */
+    static String sinceNew(float odo, float lifeKwh, float life100) {
+        if (Float.isNaN(odo) || odo < 1) return null;
+        boolean kwh = !Float.isNaN(lifeKwh), avg = !Float.isNaN(life100);
+        if (!kwh && !avg) return null;
+        StringBuilder s = new StringBuilder(String.format(Locale.US, "%,.0f km", odo));
+        if (avg) s.append(" at an average of ").append(one(life100)).append(" kWh/100km (the car's own figure)");
+        s.append('.');
+        if (kwh) {
+            s.append(String.format(Locale.US, " The car counts %,.0f kWh used since new", lifeKwh))
+                    .append(", about ").append(Math.round(lifeKwh / PACK_KWH)).append(" full charge cycles")
+                    .append(avg ? ". Divided by the km that count comes out higher than the car's own average,"
+                            + " so go by the average above." : ".");
+        }
+        return s.toString();
+    }
+
+    /** The one grey line on the Health page, "" with no odometer. Same rule as sinceNew. */
+    static String sinceNewLine(float odo, float lifeKwh, float life100) {
+        if (Float.isNaN(odo) || odo < 1 || (Float.isNaN(lifeKwh) && Float.isNaN(life100))) return "";
+        StringBuilder s = new StringBuilder(String.format(Locale.US, "Since new: %,.0f km", odo));
+        if (!Float.isNaN(lifeKwh)) s.append(String.format(Locale.US, "  \u00B7  %,.0f kWh", lifeKwh));
+        if (!Float.isNaN(life100)) s.append("  \u00B7  ").append(one(life100)).append(" kWh/100km");
+        return s.toString();
     }
 
     /** The health ring as a picture for the report (three quarters of a circle, notch at 70%). */
@@ -1107,6 +1141,8 @@ final class Trips {
         float eff = Float.NaN;
         if (recKm >= 10f && recKwh > 0f) {
             eff = recKwh / recKm * 100f;
+        } else if (!Float.isNaN(live.life100)) {
+            eff = live.life100;
         } else if (!Float.isNaN(live.life) && !Float.isNaN(live.odo) && live.odo >= 100f && live.life > 0f) {
             float lifeEff = live.life / live.odo * 100f;
             if (lifeEff >= 8f && lifeEff <= 45f) eff = lifeEff;

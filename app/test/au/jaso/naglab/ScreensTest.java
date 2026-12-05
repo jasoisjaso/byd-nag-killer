@@ -141,6 +141,7 @@ public class ScreensTest {
         r.bat = soc * 0.81f;   // the car's battery kWh (general 133): about 81 kWh at 100% on the owner's car
         r.odo = odo;
         r.life = life;
+        r.life100 = Float.isNaN(life) ? Float.NaN : 16.9f;   // the car's own average (owner's car)
         r.gear = driving ? 4 : Trips.GEAR_P;
         r.speed = driving ? 72 : 0;
         return r;

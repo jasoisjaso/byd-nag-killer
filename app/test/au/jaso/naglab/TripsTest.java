@@ -214,7 +214,7 @@ public class TripsTest {
         nx.start = day0 + 4 * 86_400_000L; nx.end = nx.start + 600_000L; nx.km = 5; nx.min = 10;
         nx.socStart = 80; nx.socEnd = 79; nx.batStart = bat; nx.batEnd = bat - 0.8f; nx.odoStart = odoH;
         hl.add(nx);
-        String rep = Trips.report(hl, null, null, Float.NaN, "LGXTESTVIN0000001", 1805f, Float.NaN, "0.8.6",
+        String rep = Trips.report(hl, null, null, Float.NaN, "LGXTESTVIN0000001", 1805f, Float.NaN, Float.NaN, "0.8.6",
                 at(2026, 11, 12, 20, 0), CAL);
         check(rep.contains("No battery test yet") && rep.contains("VIN LGXTESTVIN0000001")
                 && rep.contains("1,805 km") && rep.contains("not a certificate") && rep.contains("4 charges logged")
@@ -453,7 +453,7 @@ public class TripsTest {
                 && Trips.guessPack(88.0f, 150000f) == Trips.PACK_BIG, "pack guess: big, standard, or can't tell");
         check(!idle.update(b4, false) && idle.state == Trips.TestRun.IDLE, "nothing counts unless a test was started");
         check(Trips.TestRun.parse("1\t5\t0\t0\t-1\t57\tNaN\tNaN\tNaN\tNaN\t").state == Trips.TestRun.IDLE, "an old drive-it-down test is dropped");
-        String rep2 = Trips.report(Arrays.asList(e1, e2), null, run, 86.0f, null, 6000f, 1100f, "0.8.6", at(2026, 12, 3, 9, 0), CAL);
+        String rep2 = Trips.report(Arrays.asList(e1, e2), null, run, 86.0f, null, 6000f, 1100f, Float.NaN, "0.8.6", at(2026, 12, 3, 9, 0), CAL);
         check(rep2.contains("Battery test") && rep2.contains("The charger's own display showed 86.0 kWh") && rep2.contains("98% of new")
                 && rep2.contains("tested 2 Dec 2026 at 6,050 km") && !rep2.contains("on an AC charger") && rep2.contains("State of health") && !rep2.contains("Since the test") && rep2.contains("Use since new"),
                 "report leads with the test, the charger check, then day-to-day readings");
@@ -464,7 +464,7 @@ public class TripsTest {
         Trips.TestRun nov = Trips.TestRun.parse(Trips.TestRun.parse(onDisk).line());
         nov.state = Trips.TestRun.DONE; nov.lowSoc = 8; nov.lowBat = 6.8f; nov.endBat = 82.4f; nov.lowOdo = 5560f;
         nov.endWall = at(2026, 11, 15, 8, 36); nov.fullKwh = (82.4f - 6.8f) / (100f - 8.5f) * 100f;
-        String rep3 = Trips.report(new ArrayList<Trips.Trip>(), null, nov, 81.4f, null, 5684f, 1052f, "0.9.0",
+        String rep3 = Trips.report(new ArrayList<Trips.Trip>(), null, nov, 81.4f, null, 5684f, 1052f, 16.9f, "0.9.0",
                 at(2026, 11, 17, 9, 0), CAL);
         check(rep3.contains("100% of new") && rep3.contains("tested 15 Nov 2026 at 5,560 km") && rep3.contains("75.6 kWh")
                 && rep3.contains("82.6 kWh") && rep3.contains("93% of it reached the battery") && !rep3.contains("about 97"),
@@ -558,6 +558,28 @@ public class TripsTest {
         nl.odo = 5000f;
         nl.life = 925f;   // 18.5 kWh/100km over the car's life, under 10 km of logged trips
         check(Trips.realRangeKm(new java.util.ArrayList<>(), nl) == 219, "falls back to the lifetime figure");
+        nl.life100 = 16.9f;   // the car's own average wins over the counter
+        check(Trips.realRangeKm(new java.util.ArrayList<>(), nl) == 240, "falls back to the car's own average, got "
+                + Trips.realRangeKm(new java.util.ArrayList<>(), nl));
+
+        // Issue #21: 16,929 km, the counter says 3,500 kWh (20.7 over the km), the car and the BYD
+        // app say 19.4. The report and the Health line give the car's 19.4, never the 20.7.
+        String sn = Trips.sinceNew(16929f, 3500f, 19.4f);
+        check(sn.contains("16,929 km at an average of 19.4 kWh/100km (the car's own figure)") && sn.contains("3,500 kWh")
+                && sn.contains("about 42 full charge cycles") && !sn.contains("20.7"), "since new: the car's average, got " + sn);
+        String sn2 = Trips.sinceNew(16929f, 3500f, Float.NaN);
+        check(sn2.contains("3,500 kWh") && !sn2.contains("kWh/100km") && !sn2.contains("20.7"),
+                "since new without the car's average: no worked-out average, got " + sn2);
+        check(Trips.sinceNew(Float.NaN, 3500f, 19.4f) == null && Trips.sinceNew(16929f, Float.NaN, Float.NaN) == null,
+                "since new: nothing without km or figures");
+        String ln = Trips.sinceNewLine(16929f, 3500f, 19.4f);
+        check(ln.equals("Since new: 16,929 km  \u00B7  3,500 kWh  \u00B7  19.4 kWh/100km"), "health line, got " + ln);
+        check(Trips.sinceNewLine(16929f, 3500f, Float.NaN).equals("Since new: 16,929 km  \u00B7  3,500 kWh")
+                && Trips.sinceNewLine(Float.NaN, 3500f, 19.4f).isEmpty(), "health line without an average / km");
+        check(Float.isNaN(Trips.Reading.life100(102.3f)) && Float.isNaN(Trips.Reading.life100(0f))
+                && Trips.Reading.life100(16.9f) == 16.9f, "car average: 102.3 and 0 are no data");
+        check(rep3.contains("5,684 km at an average of 16.9 kWh/100km") && !rep3.contains("18.5"),
+                "report: the car's own average, got the since-new part wrong");
         check("415 km (~344 km)".equals(Trips.rangeText(415, 344)) && "415 km".equals(Trips.rangeText(415, -1))
                 && "".equals(Trips.rangeText(-1, -1)), "range text");
 

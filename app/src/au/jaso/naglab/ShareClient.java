@@ -72,9 +72,8 @@ final class ShareClient {
         r.odo = !Float.isNaN(run.lowOdo) ? run.lowOdo : live != null ? live.odo : Float.NaN;
         if (Float.isNaN(r.odo)) return null;   // can't be put in a band: wait until the car says
         r.charger = p.getFloat(BatteryScreen.KEY_TEST_KWH + run.endWall, Float.NaN);
-        if (live != null && !Float.isNaN(live.odo) && !Float.isNaN(live.life) && live.odo >= 100) {
-            r.life100 = live.life / live.odo * 100f;
-        }
+        // the car's own average, as the dash shows it (the kWh counter over the km runs 7-9% high, #21)
+        if (live != null && !Float.isNaN(live.odo) && live.odo >= 100) r.life100 = live.life100;
         try {
             List<Trips.Trip> done = Trips.load(new File(c.getFilesDir(), NagService.TRIPS_FILE));
             List<Trips.Charge> charges = Trips.charges(done, null);

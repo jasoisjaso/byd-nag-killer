@@ -823,6 +823,7 @@ final class BatteryScreen {
             applyPack();
             html = Trips.report(all, currentTrip(), test, testCharger(test.endWall),
                     NagService.vin, r == null ? Float.NaN : r.odo, r == null ? Float.NaN : r.life,
+                    r == null ? Float.NaN : r.life100,
                     ver, System.currentTimeMillis(), cal);
         } catch (Exception e) {
             new Sheet(a, "Battery report").text("Couldn't write the report: " + e.getMessage())
@@ -1149,9 +1150,8 @@ final class BatteryScreen {
         rightParked.setVisibility(moving ? View.GONE : View.VISIBLE);
         rightNote.setVisibility(moving ? View.VISIBLE : View.GONE);
 
-        boolean lifeOk = r != null && !Float.isNaN(r.odo) && !Float.isNaN(r.life) && r.odo >= 1;
-        String life = !lifeOk ? "" : String.format(java.util.Locale.US,
-                "Since new: %,.0f km  \u00B7  %,.0f kWh  \u00B7  %.1f kWh/100km", r.odo, r.life, r.life / r.odo * 100f);
+        String life = r == null ? "" : Trips.sinceNewLine(r.odo, r.life, r.life100);
+        boolean lifeOk = !life.isEmpty();
         if (!life.equals(lifeShown)) {
             lifeShown = life;
             for (TextView l : lifeLines) {

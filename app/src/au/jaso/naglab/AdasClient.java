@@ -516,6 +516,8 @@ final class AdasClient {
                 c.code(c.general, "getRemainingBatteryPower"), "getRemainingBatteryPower"));
         float life = callFloat(general, GENERAL_DESC, c.code(c.general, "getTotalElecConValue"), "getTotalElecConValue");
         r.life = life > 0 && life < 100_000 ? life : Float.NaN;   // 104857.5 = no data
+        r.life100 = Trips.Reading.life100(callFloat(general, GENERAL_DESC,
+                c.code(c.general, "getTotalElecConPHMValue"), "getTotalElecConPHMValue"));
         r.soc = Trips.Reading.soc(orMinus(settingCall("getSocValue", null)));
         r.gear = orMinus(call(cabin, CABIN_DESC, c.code(c.cabin, "getGear"), "getGear", null));
         r.speed = Trips.Reading.speed(callFloat(sensor, SENSOR_DESC,
