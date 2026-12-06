@@ -110,8 +110,8 @@ final class CarReport {
                     adas.readSetting("getSeatHeatingStateRearLeft"), adas.readSetting("getSeatHeatingStateRearRight"),
                     adas.readSetting("getSeatHeatingStateLeftRear"), adas.readSetting("getSeatHeatingStateRightRear")));
             int shadePct = adas.sunshadePercent();
-            top.append(String.format(Locale.US, "  %-40s %s%n", "sunshade open percent",
-                    shadePct < 0 ? "no reading" : shadePct + "%"));
+            top.append(String.format(Locale.US, "  %-40s %s (state %s)%n", "sunshade open percent",
+                    shadePct < 0 ? "no reading" : shadePct + "%", adas.sunshadeStateRaw()));
         }
         adas.disconnect();
         top.append("  DMS (driver monitoring) master/fatigue/attention  ")

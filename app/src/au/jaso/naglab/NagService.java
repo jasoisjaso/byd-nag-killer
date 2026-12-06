@@ -761,9 +761,15 @@ public class NagService extends Service implements DmsClient.Listener {
     static final String KEY_WHEEL_HEAT = "wheel_level", KEY_WHEEL_EXP3 = "wheel_heat";
     /** The car has been seen to have rear seat heat / a heated steering wheel. Remembered so the
      *  Start-up page shows them straight away; a car without them never shows them. */
-    static final String KEY_HAS_REAR = "has_rear_heat", KEY_HAS_WHEEL = "has_wheel_heat";
+    static final String KEY_HAS_REAR = "has_rear_heat", KEY_HAS_WHEEL = "has_wheel_heat",
+            KEY_SUNSHADE_FITTED = "sunshade_fitted";
     /** This run: 1 the car has it, -1 it said it doesn't (not asked again), 0 not known yet. */
-    private int rearKnown, wheelKnown;
+    private int rearKnown, wheelKnown, shadeKnown;
+
+    static boolean sunshadeFitted(Context c) {
+        int saved = c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_SUNSHADE_FITTED, Sunshade.FIT_UNKNOWN);
+        return saved != Sunshade.FIT_NO || sunshadePick(c) != Sunshade.OFF;
+    }
 
     static boolean hasRearHeat(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_HAS_REAR, false)
@@ -803,6 +809,16 @@ public class NagService extends Service implements DmsClient.Listener {
                 wheelKnown = k;
                 Log.w(TAG, "seat: heated steering wheel " + (k > 0 ? "fitted" : "not fitted") + " (car says " + raw + ")");
                 if (k > 0) getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_HAS_WHEEL, true).apply();
+            }
+        }
+        if (shadeKnown == 0) {
+            int st = adas.sunshadeStateRaw(), pct = adas.sunshadePercent();
+            int f = Sunshade.fitted(st, pct);
+            if (f != Sunshade.FIT_UNKNOWN) {
+                shadeKnown = f == Sunshade.FIT_YES ? 1 : -1;
+                Log.w(TAG, "sunshade: " + (f == Sunshade.FIT_YES ? "fitted" : "not fitted")
+                        + " (state=" + st + " pct=" + pct + ")");
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_SUNSHADE_FITTED, f).apply();
             }
         }
     }
@@ -1338,7 +1354,7 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     static boolean openOn(Context c) {
-        return openPick(c, true) != null;
+        return openPick(c, true) != null || openMediaPick(c) != null;
     }
 
     static void setOpenPick(Context c, String first, String second) {
@@ -1388,12 +1404,26 @@ public class NagService extends Service implements DmsClient.Listener {
      * screen). atStart: never pops "Allow USB debugging?" on the driver's screen and steps
      * back if CarPlay or Android Auto is up. One app with debugging off: opened directly.
      */
+    static String openMediaPick(Context c) {
+        String s = c.getSharedPreferences(PREFS, MODE_PRIVATE).getString(AutoOpen.KEY_MEDIA, null);
+        return s != null && AutoOpen.validComponent(s) ? s : null;
+    }
+
+    static void setOpenMediaPick(Context c, String comp) {
+        SharedPreferences.Editor e = c.getSharedPreferences(PREFS, MODE_PRIVATE).edit();
+        if (comp != null && AutoOpen.validComponent(comp)) e.putString(AutoOpen.KEY_MEDIA, comp);
+        else e.remove(AutoOpen.KEY_MEDIA);
+        e.apply();
+        sync(c);
+    }
+
     static void runOpen(final Context ctx, final boolean atStart, final Opened cb) {
         final Context c = ctx.getApplicationContext();
         final String first = openPick(c, true), second = openPick(c, false);
-        if (first == null) return;
+        final String media = openMediaPick(c);
+        if (first == null && media == null) return;
         new Thread(() -> {
-            String words;
+            String words = "";
             AdbLocal adb = null;
             StringBuilder log = new StringBuilder(new java.util.Date() + (atStart ? " car start\n" : " try now\n"));
             try {
@@ -1412,23 +1442,58 @@ public class NagService extends Service implements DmsClient.Listener {
                     }
                 }
                 final AdbLocal a = adb;
-                AutoOpener op = new AutoOpener(a::shell, Thread::sleep);
-                AutoOpener.Result r;
-                try {
-                    r = op.open(first, second, atStart);
-                } finally {
-                    log.append(op.log);
+                boolean phoneUp = atStart && AutoOpen.phoneOnScreen(a.shell(AutoOpen.RESUMED));
+                if (phoneUp) {
+                    log.append("# phone projection on screen, leaving it\n");
+                    words = AutoOpener.Result.SKIPPED.words;
+                } else {
+                    if (media != null) {
+                        if (MediaWake.trySilentPlay(c, AutoOpen.pkg(media), 4_000)) {
+                            log.append("# background resume via MediaBrowserService (").append(AutoOpen.pkg(media)).append(")\n");
+                            words = "Resumed in background.";
+                        } else {
+                            AutoOpener mop = new AutoOpener(a::shell, Thread::sleep);
+                            AutoOpener.Result mr = mop.open(media, null, false);
+                            log.append(mop.log);
+                            if (mr == AutoOpener.Result.OPENED || (mr == AutoOpener.Result.FAILED && openDirect(c, media))) {
+                                Thread.sleep(4_000);
+                                if (first == null) a.shell(AutoOpen.HOME);
+                                log.append("# opened background app").append(first == null ? " and returned to Home\n" : "\n");
+                                words = first == null ? "Opened, then returned to Home." : "Background app opened.";
+                            }
+                        }
+                    }
+                    if (first != null) {
+                        AutoOpener op = new AutoOpener(a::shell, Thread::sleep);
+                        AutoOpener.Result r;
+                        try {
+                            r = op.open(first, second, atStart);
+                        } finally {
+                            log.append(op.log);
+                        }
+                        log.append("# result ").append(r).append('\n');
+                        String openWords = r.words;
+                        if (r == AutoOpener.Result.FAILED && second == null && openDirect(c, first)) openWords = "Opened.";
+                        words = words.isEmpty() ? openWords : (openWords + " " + words);
+                    }
                 }
-                log.append("# result ").append(r).append('\n');
-                words = r.words;
-                if (r == AutoOpener.Result.FAILED && second == null && openDirect(c, first)) words = "Opened.";
             } catch (Throwable t) {
                 log.append("# ").append(t).append('\n');
-                if (second == null) {
-                    words = openDirect(c, first) ? "Opened." : "Couldn't open it.";
-                } else {
-                    words = (openDirect(c, first) ? "Opened the first app only: " : "")
-                            + "side by side needs debugging on (and Always allow tapped once).";
+                if (media != null && MediaWake.trySilentPlay(c, AutoOpen.pkg(media), 4_000)) {
+                    log.append("# background resume via MediaBrowserService (no ADB)\n");
+                    words = "Resumed in background.";
+                }
+                if (first != null) {
+                    String openWords;
+                    if (second == null) {
+                        openWords = openDirect(c, first) ? "Opened." : "Couldn't open it.";
+                    } else {
+                        openWords = (openDirect(c, first) ? "Opened the first app only: " : "")
+                                + "side by side needs debugging on (and Always allow tapped once).";
+                    }
+                    words = words.isEmpty() ? openWords : (openWords + " " + words);
+                } else if (words.isEmpty()) {
+                    words = "Couldn't resume in background.";
                 }
             } finally {
                 if (adb != null) adb.close();

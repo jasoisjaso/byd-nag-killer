@@ -699,7 +699,7 @@ public class MainActivity extends Activity {
 
     private TextView seatNow, autoValue, extrasTitle, extrasValue, sunshadeValue;
     private Toggle occToggle;
-    private View extrasRow;
+    private View extrasRow, sunshadeRow;
     private final TextView[][] seatSegs = new TextView[2][];
     private LinearLayout openCard;
     private String openShown;
@@ -784,7 +784,8 @@ public class MainActivity extends Activity {
         seats.addView(linkRow("Move the driver's seat", text("Position 1, Position 2", 15, SUB, false),
                 this::memoryDialog));
         sunshadeValue = text("", 15, SUB, false);
-        seats.addView(linkRow("Sunshade", sunshadeValue, this::sunshadeDialog));
+        sunshadeRow = linkRow("Sunshade", sunshadeValue, this::sunshadeDialog);
+        seats.addView(sunshadeRow);
 
 
         openCard = card();
@@ -858,12 +859,16 @@ public class MainActivity extends Activity {
             extrasValue.setText(Seats.extrasSummary(rear, wheel, NagService.rearSeatPick(this, true),
                     NagService.rearSeatPick(this, false), NagService.wheelPick(this)));
         }
+        if (sunshadeRow != null) {
+            sunshadeRow.setVisibility(NagService.sunshadeFitted(this) ? View.VISIBLE : View.GONE);
+        }
         sunshadeValue.setText(Sunshade.summary(NagService.sunshadePick(this),
                 NagService.sunshadeBelow(this), NagService.sunshadePercent(this)));
 
         String first = NagService.openPick(this, true), second = NagService.openPick(this, false);
+        String media = NagService.openMediaPick(this);
         String last = getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getString(AutoOpen.KEY_LAST, null);
-        String sig = first + "|" + second + "|" + last;
+        String sig = first + "|" + second + "|" + media + "|" + last;
         if (!sig.equals(openShown)) {
             openShown = sig;
             fillOpenCard(first, second, last);
@@ -1238,7 +1243,15 @@ public class MainActivity extends Activity {
         tlp.topMargin = dp(14);
         openCard.addView(tiles, tlp);
 
-        if (first != null) {
+        final String media = NagService.openMediaPick(this);
+        String mediaName = media != null ? appName(media) : null;
+        TextView mediaVal = text(mediaName != null ? mediaName : "Off", 15, SUB, false);
+        LinearLayout mediaRow = linkRow("Background app", mediaVal, () -> pickMediaApp(media));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
+        mlp.topMargin = dp(10);
+        openCard.addView(mediaRow, mlp);
+
+        if (first != null || media != null) {
             LinearLayout acts = new LinearLayout(this);
             acts.addView(btn("Try it now", () -> NagService.runOpen(this, false, words -> {
                 android.widget.Toast.makeText(getApplicationContext(), "Open at start: " + words,
@@ -1249,6 +1262,7 @@ public class MainActivity extends Activity {
             fp.leftMargin = dp(10);
             acts.addView(btn("Turn off", () -> {
                 NagService.setOpenPick(this, null, null);
+                NagService.setOpenMediaPick(this, null);
                 render();
             }), fp);
             LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
@@ -1316,6 +1330,80 @@ public class MainActivity extends Activity {
     private static boolean projection(String pkg) {
         String p = pkg.toLowerCase(java.util.Locale.US);
         return p.contains("carplay") || p.contains("gearhead") || p.contains("androidauto") || p.contains("carlife");
+    }
+
+    /** Independent background app picker (issue #22): resumes music silently via MediaBrowserService
+     *  when supported (Spotify, YTM, etc.), or opens briefly and returns to Home. */
+    private void pickMediaApp(final String current) {
+        android.content.pm.PackageManager pm = getPackageManager();
+        Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        List<Object[]> apps = new ArrayList<>();   // {label, component, icon, silentSupported}
+        for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(q, 0)) {
+            String pkg = r.activityInfo.packageName;
+            String comp = pkg + "/" + r.activityInfo.name;
+            if (pkg.equals(getPackageName()) || projection(pkg) || !AutoOpen.validComponent(comp)) continue;
+            String label = r.loadLabel(pm).toString();
+            if (projection(label.replace(" ", ""))) continue;
+            boolean silent = MediaWake.findBrowserService(this, pkg) != null;
+            apps.add(new Object[]{label, comp, r.loadIcon(pm), silent});
+        }
+        Collections.sort(apps, (a, b) -> {
+            int sa = (Boolean) a[3] ? 0 : 1, sb = (Boolean) b[3] ? 0 : 1;
+            return sa != sb ? sa - sb : ((String) a[0]).compareToIgnoreCase((String) b[0]);
+        });
+        apps.add(0, new Object[]{"Off", null, null, false});
+        final Sheet sh = new Sheet(this, "Background app at start")
+                .note("Resumes music silently in the background if supported, or opens briefly and returns to Home.");
+        final int cols = 5;
+        LinearLayout gridRow = null;
+        for (int i = 0; i < apps.size(); i++) {
+            final Object[] app = apps.get(i);
+            final String comp = (String) app[1];
+            if (i % cols == 0) {
+                gridRow = new LinearLayout(this);
+                LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, -2);
+                gp.topMargin = dp(i == 0 ? 4 : 10);
+                sh.body().addView(gridRow, gp);
+            }
+            LinearLayout tile = new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER_HORIZONTAL);
+            tile.setPadding(dp(6), dp(12), dp(6), dp(10));
+            boolean on = comp == null ? current == null : comp.equals(current);
+            tile.setBackground(buttonBg(on ? TEXT : RAISED, LINE, RAISED, dp(12), 0));
+            tile.setClickable(true);
+            tile.setContentDescription((String) app[0]);
+            android.widget.ImageView icon = new android.widget.ImageView(this);
+            if (app[2] != null) icon.setImageDrawable((android.graphics.drawable.Drawable) app[2]);
+            tile.addView(icon, new LinearLayout.LayoutParams(dp(52), dp(52)));
+            TextView label = text((String) app[0], 16, on ? BG : TEXT, on);
+            label.setGravity(Gravity.CENTER);
+            label.setMaxLines(2);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(8);
+            tile.addView(label, lp);
+            if ((Boolean) app[3]) {
+                TextView ns = text("Silent play", 13, on ? BG : SUB, false);
+                ns.setGravity(Gravity.CENTER);
+                tile.addView(ns, new LinearLayout.LayoutParams(-1, -2));
+            }
+            tile.setOnClickListener(v -> {
+                sh.dismiss();
+                NagService.setOpenMediaPick(this, comp);
+                render();
+            });
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(146), 1f);
+            if (i % cols > 0) tp.leftMargin = dp(10);
+            gridRow.addView(tile, tp);
+        }
+        for (int i = apps.size() % cols; i > 0 && i < cols; i++) {
+            View pad = new View(this);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(146), 1f);
+            tp.leftMargin = dp(10);
+            gridRow.addView(pad, tp);
+        }
+        sh.button("Cancel", false, null).show();
     }
 
     /** The car's apps with a launcher icon, as a grid of icons with their names. */
