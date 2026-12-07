@@ -107,6 +107,9 @@ final class Trips {
         /** When the battery last went UP before this trip moved (charged with the car on): the
          *  real end of that charge. 0 = it didn't. */
         long rise;
+        /** Who drove (driver profile 1 or 2, the driver when the trip began); 0 = from before
+         *  driver profiles. Column 15. */
+        int driver;
         /** Shown only: made by merge(), or contains the trip in progress. Not stored. */
         boolean merged, live;
 
@@ -116,7 +119,7 @@ final class Trips {
             t.start = start; t.end = end; t.km = km; t.kwh = kwh; t.odoStart = odoStart; t.odoEnd = odoEnd;
             t.batStart = batStart; t.batEnd = batEnd; t.gridStart = gridStart; t.gridEnd = gridEnd;
             t.min = min; t.socStart = socStart; t.socEnd = socEnd; t.rise = rise;
-            t.merged = merged; t.live = live;
+            t.merged = merged; t.live = live; t.driver = driver;
             return t;
         }
 
@@ -167,7 +170,7 @@ final class Trips {
 
         String line() {
             return start + "\t" + end + "\t" + km + "\t" + min + "\t" + kwh + "\t" + odoStart + "\t"
-                    + odoEnd + "\t" + socStart + "\t" + socEnd + "\t" + batStart + "\t" + batEnd + "\t" + gridStart + "\t" + gridEnd + "\t" + rise;
+                    + odoEnd + "\t" + socStart + "\t" + socEnd + "\t" + batStart + "\t" + batEnd + "\t" + gridStart + "\t" + gridEnd + "\t" + rise + "\t" + driver;
         }
 
         static Trip parse(String s) {
@@ -190,6 +193,7 @@ final class Trips {
                     t.gridStart = Float.parseFloat(f[11]);
                     t.gridEnd = Float.parseFloat(f[12]);
                     if (f.length >= 14) t.rise = Long.parseLong(f[13]);
+                    if (f.length >= 15) t.driver = Integer.parseInt(f[14]);
                 }
                 return t;
             } catch (NumberFormatException e) {
@@ -393,7 +397,8 @@ final class Trips {
         for (Trip t : chrono) {
             Trip prev = out.isEmpty() ? null : out.get(out.size() - 1);
             if (prev != null && t.start - prev.end < MERGE_GAP_MS && t.start >= prev.start
-                    && Charge.between(prev, t) == null) {   // a fast-charge stop stays visible
+                    && Charge.between(prev, t) == null   // a fast-charge stop stays visible
+                    && (prev.driver == 0 || t.driver == 0 || prev.driver == t.driver)) {   // a driver change stays two trips
                 out.set(out.size() - 1, join(prev, t));
             } else {
                 out.add(t);
@@ -419,6 +424,7 @@ final class Trips {
         j.gridEnd = b.gridEnd;
         j.merged = true;
         j.live = b.live;
+        j.driver = a.driver != 0 ? a.driver : b.driver;
         return j;
     }
 

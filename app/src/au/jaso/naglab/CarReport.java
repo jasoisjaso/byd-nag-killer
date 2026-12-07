@@ -71,6 +71,10 @@ final class CarReport {
                 + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(jar.lastModified()))
                 : "  NOT READABLE").append('\n');
 
+        // Driver profiles: counts only, never names (the report gets shared).
+        top.append("drivers  ").append(Drivers.count(c)).append(", driving: ")
+                .append(Drivers.current(c)).append('\n');
+
         Codes codes = Codes.get();
         top.append("\nCommand numbers: ").append("car".equals(codes.source)
                 ? "read from this car (" + codes.assist.size() + " commands)"

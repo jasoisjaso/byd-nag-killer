@@ -188,6 +188,19 @@ public class TripsTest {
         Trips.Trip rt = Trips.Trip.parse(c2.line());
         check(rt.batStart == 44.8f && rt.batEnd == 41.5f, "battery kWh stored and loaded");
         check(Float.isNaN(Trips.Trip.parse("1\t2\t3.0\t4\t1.0\tNaN\tNaN\t50\t49").batStart), "0.8.5 line still loads");
+        // Driver profiles: column 15, and a swap of drivers at a quick stop stays two trips.
+        check(rt.driver == 0, "trip from before driver profiles: no driver");
+        Trips.Trip dr1 = new Trips.Trip();
+        dr1.start = at(2026, 11, 15, 9, 0); dr1.end = at(2026, 11, 15, 9, 20); dr1.km = 15; dr1.kwh = 3; dr1.min = 20; dr1.socStart = 60; dr1.socEnd = 57; dr1.driver = 1;
+        Trips.Trip dr2 = new Trips.Trip();
+        dr2.start = at(2026, 11, 15, 9, 23); dr2.end = at(2026, 11, 15, 9, 40); dr2.km = 12; dr2.kwh = 2; dr2.min = 17; dr2.socStart = 57; dr2.socEnd = 55; dr2.driver = 2;
+        check(Trips.Trip.parse(dr2.line()).driver == 2, "driver stored and loaded");
+        check(Trips.merge(Arrays.asList(dr1, dr2)).size() == 2, "different drivers at a 3 min stop: two trips");
+        dr2.driver = 1;
+        check(Trips.merge(Arrays.asList(dr1, dr2)).size() == 1, "same driver at a 3 min stop: one trip");
+        dr2.driver = 0;
+        List<Trips.Trip> dm = Trips.merge(Arrays.asList(dr1, dr2));
+        check(dm.size() == 1 && dm.get(0).driver == 1, "old trip joins, keeps the known driver");
         c2.socStart = 25; c2.socEnd = 21;
         check(Trips.charges(Arrays.asList(c1, c2), null).isEmpty(), "1% up is not a charge");
         check(Trips.lastShown(Arrays.asList(c1, c2)).km == 50f, "last trip card = the merged trip the list shows");

@@ -301,7 +301,29 @@ final class TripsScreen {
         LinearLayout l = new LinearLayout(a);
         l.setOrientation(LinearLayout.VERTICAL);
         String when = Trips.day(t.start, now, cal) + "  " + Trips.clock(t.start, cal);
-        l.addView(a.text(current ? when + "  ·  now" : when, 22, MainActivity.TEXT, true));
+        TextView whenView = a.text(current ? when + "  ·  now" : when, 22, MainActivity.TEXT, true);
+        if (t.driver > 0 && Drivers.two(a)) {
+            // Who drove: a small badge in their colour after the time.
+            LinearLayout top = new LinearLayout(a);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            top.addView(whenView);
+            TextView tag = a.text(Drivers.initials(a, t.driver), 13, 0xFFFFFFFF, true);
+            tag.setGravity(Gravity.CENTER);
+            tag.setSingleLine(true);
+            tag.setPadding(a.dp(7), 0, a.dp(7), 0);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setColor(Drivers.colour(a, t.driver));
+            g.setCornerRadius(a.dp(11));
+            tag.setBackground(g);
+            tag.setMinWidth(a.dp(22));
+            tag.setContentDescription("Driven by " + Drivers.name(a, t.driver));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, a.dp(22));
+            tl.leftMargin = a.dp(12);
+            top.addView(tag, tl);
+            l.addView(top);
+        } else {
+            l.addView(whenView);
+        }
         String sub = Trips.duration(t.min);
         if (t.socStart >= 0 && t.socEnd >= 0) sub += "  ·  " + t.socStart + "% → " + t.socEnd + "%";
         TextView s = a.text(sub, 18, MainActivity.SUB, false);

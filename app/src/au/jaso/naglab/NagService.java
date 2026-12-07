@@ -88,7 +88,77 @@ public class NagService extends Service implements DmsClient.Listener {
     private long fastUntil;
     private long lastEnforce;
     private QuickButton quick;
+    private DriverOverlay drivers;
     private final Handler mainH = new Handler(Looper.getMainLooper());
+
+    /** The quick button and the driver button, to match the saved choices. Main thread. */
+    private void syncOverlays() {
+        quick.sync();
+        if (drivers != null) drivers.sync();
+    }
+
+    // ---- Driver profiles (see Drivers, DriverKeys). A switch puts the new driver's choices into
+    // effect at once, except the seat position, which only moves in Park.
+    /** A seat position waiting for Park (0 = none). Handler thread. */
+    private int pendingSeat;
+    /** The driver notice has been shown for this start (armed when the car reads off). */
+    private static volatile boolean noticeDone;
+
+    /**
+     * Make driver n the current driver: from a tap in the app or on the switch card. A plain
+     * method, never a service action (the service is exported, and a switch can turn a safety
+     * system off for a person: docs/adr/0002).
+     */
+    static void switchDriver(Context c, int n, String why) {
+        Context app = c.getApplicationContext();
+        List<String> before = kept(app);
+        if (!Drivers.swapTo(app, n)) return;
+        Log.w(TAG, "driver " + n + " (" + why + ")");
+        NagService s = self;
+        if (s == null) {   // nothing running: the keep-off loop puts the new set into effect when it starts
+            sync(app);
+            return;
+        }
+        s.driverSwitched(before, n);
+    }
+
+    private void driverSwitched(List<String> before, final int n) {
+        List<String> after = kept(this);
+        List<String> on = new ArrayList<>(), off = new ArrayList<>();
+        for (String x : NAGS) {
+            boolean b = before.contains(x), a = after.contains(x);
+            if (b && !a) on.add(x);
+            if (!b && a) off.add(x);
+        }
+        // Same as each driver flipping their own Keep off switches: off now, or back on.
+        if (!off.isEmpty()) apply(off, true, "driver " + n, false);
+        if (!on.isEmpty()) apply(on, false, "driver " + n, false);
+        h.post(() -> {
+            lastBadge = -2;
+            badge();
+            boolean now = false;
+            if (adas.isReady()) {
+                if (seatPick(this, true) != Seats.OFF) applySeat(true, "driver switch");
+                now = seatToPosition(n, "driver switch");
+            }
+            pendingSeat = now ? 0 : n;
+            final boolean moved = now;
+            mainH.post(() -> {
+                syncOverlays();
+                if (drivers != null) drivers.switched(n, moved, !moved);
+            });
+        });
+    }
+
+    /** Handler thread: move the driver's seat to driver n's position if in Park and still. */
+    private boolean seatToPosition(int n, String why) {
+        int gear = adas.gear();
+        float speed = adas.speed();
+        if (gear < 0 || !Seats.mayMove(gear, speed)) return false;
+        int r = adas.recallDriverSeat(n);
+        Log.w(TAG, "seat memory: move to position " + n + " (" + why + ") reply " + r);
+        return r != Integer.MIN_VALUE;
+    }
 
     /** Send an action to the service if it should be running. */
     static void send(Context c, String action) {
@@ -114,7 +184,7 @@ public class NagService extends Service implements DmsClient.Listener {
         SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
         return uiOpen || SystemClock.elapsedRealtime() < busyUntil || !kept(c).isEmpty()
                 || p.getBoolean(QuickButton.KEY_SHOW, false) || seatsPicked(c)
-                || sunshadePick(c) != Sunshade.OFF || keepWifiOn(c) || tripsOn(c) || openOn(c);
+                || sunshadePick(c) != Sunshade.OFF || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c);
     }
 
     // ---- Trips: copies of the car's own trip counters (see Trips). No extra polling: one
@@ -245,6 +315,11 @@ public class NagService extends Service implements DmsClient.Listener {
                     + (run.state == Trips.TestRun.FAILED ? " (" + run.reason + ")" : ""));
         }
         Trips.Trip done = tracker.update(r);
+        // Who drove: the driver when the car first moved. A switch after the notice at the start,
+        // before driving off, still counts; a switch mid-trip doesn't move it.
+        if (tracker.current != null && (tracker.current.driver == 0 || tracker.current.km < 0.3f)) {
+            tracker.current.driver = Drivers.current(this);
+        }
         tripNow = tracker.current == null ? null : tracker.current.copy();
         long now = SystemClock.elapsedRealtime();
         try {
@@ -462,7 +537,8 @@ public class NagService extends Service implements DmsClient.Listener {
                 killButtonSet("quick button", true);
             }
         });
-        quick.sync();
+        drivers = new DriverOverlay(this, who -> switchDriver(this, who, "driver button"));
+        syncOverlays();
 
         running = true;
         self = this;
@@ -480,7 +556,7 @@ public class NagService extends Service implements DmsClient.Listener {
             return START_NOT_STICKY;
         }
         if (ACTION_SYNC.equals(action)) {
-            quick.sync();
+            syncOverlays();
             h.removeCallbacks(liveLoop);
             if (tripsVisible) h.post(liveLoop);
             h.post(new Runnable() {
@@ -547,10 +623,10 @@ public class NagService extends Service implements DmsClient.Listener {
                 one.add(nag);
                 apply(one, kill, "switch", false);
             }
-            quick.sync();
+            syncOverlays();
             return START_STICKY;
         }
-        quick.sync();
+        syncOverlays();
         // Every start (watchdog revive after ACC off, watchdog's power-on kick, app button)
         // reopens the fast-poll window: DMS resets to ON right after power level 0->2.
         h.removeCallbacks(poll);
@@ -747,6 +823,7 @@ public class NagService extends Service implements DmsClient.Listener {
             }, 1500);
         }
         seatTick();
+        if (pendingSeat > 0 && seatToPosition(pendingSeat, "in Park now")) pendingSeat = 0;
         openTick(adas.powerRaw());
         tripTick();
     }
@@ -1130,7 +1207,18 @@ public class NagService extends Service implements DmsClient.Listener {
             wifiGaveUpLogged = false;
             Updater.resetRun();
             outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
+            noticeDone = false;
             return;
+        }
+        if (!noticeDone) {
+            noticeDone = true;
+            // Who's driving, once per start (an update restarting us mid-drive isn't a start).
+            if (Drivers.two(this) && !justUpdated(this)) {
+                Log.w(TAG, "driver notice: " + Drivers.current(this));
+                mainH.post(() -> {
+                    if (drivers != null) drivers.notice();
+                });
+            }
         }
         readExtras();
         if (anyAuto || uiOpen) {
@@ -1926,6 +2014,7 @@ public class NagService extends Service implements DmsClient.Listener {
         self = null;
         connected = false;
         quick.hide();
+        if (drivers != null) drivers.hide();
         try {
             unregisterReceiver(wake);
         } catch (Throwable ignored) {

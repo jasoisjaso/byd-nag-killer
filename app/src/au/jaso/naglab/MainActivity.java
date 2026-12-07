@@ -240,7 +240,235 @@ public class MainActivity extends Activity {
         return t;
     }
 
+    /** Top of the menu. Two drivers: who's driving (tap = switch). One: the brand, and a small
+     *  person button that leads to adding a driver. */
     private LinearLayout brand() {
+        if (Drivers.two(this)) return whoPill();
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(brandOnly(), new LinearLayout.LayoutParams(0, -1, 1f));
+        row.addView(personButton(), new LinearLayout.LayoutParams(dp(36), dp(36)));
+        return row;
+    }
+
+    /** A small round person mark: the way in to driver profiles with one driver. */
+    private View personButton() {
+        FrameLayout f = new FrameLayout(this);
+        f.setBackground(round(CARD, dp(18)));
+        View head = new View(this);
+        head.setBackground(round(SUB, dp(4)));
+        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(dp(8), dp(8), Gravity.CENTER_HORIZONTAL);
+        hp.topMargin = dp(9);
+        f.addView(head, hp);
+        View body = new View(this);
+        GradientDrawable b = new GradientDrawable();
+        b.setColor(SUB);
+        b.setCornerRadii(new float[]{dp(7), dp(7), dp(7), dp(7), 0, 0, 0, 0});
+        body.setBackground(b);
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(dp(14), dp(7), Gravity.CENTER_HORIZONTAL);
+        bp.topMargin = dp(19);
+        f.addView(body, bp);
+        f.setContentDescription("Driver profiles: add a driver");
+        f.setClickable(true);
+        f.setOnClickListener(v -> driverSheet());
+        return f;
+    }
+
+    /** Who's driving: their badge and name, and a chevron. Tap = the switch box. */
+    private LinearLayout whoPill() {
+        int n = Drivers.current(this);
+        LinearLayout pill = new LinearLayout(this);
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        pill.setPadding(dp(4), 0, dp(14), 0);
+        pill.setBackground(buttonBg(CARD, RAISED, CARD, dp(20), 0));
+        pill.addView(DriverOverlay.avatar(this, n, 15), new LinearLayout.LayoutParams(dp(32), dp(32)));
+        TextView name = text(Drivers.name(this, n), 19, TEXT, true);
+        name.setSingleLine(true);
+        name.setPadding(dp(10), 0, 0, 0);
+        pill.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView chev = text("\u2304", 18, SUB, false);
+        chev.setPadding(dp(8), 0, 0, dp(6));
+        chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        pill.addView(chev);
+        pill.setClickable(true);
+        pill.setContentDescription("Driving: " + Drivers.name(this, n) + ". Tap to change driver.");
+        pill.setOnClickListener(v -> driverSheet());
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setGravity(Gravity.CENTER_VERTICAL);
+        wrap.addView(pill, new LinearLayout.LayoutParams(-1, dp(40)));
+        return wrap;
+    }
+
+    /** The page label, and with two drivers whose settings these are: "NAGS · ● JASO'S SETTINGS". */
+    private View ownerEyebrow(String label) {
+        if (!Drivers.two(this)) return eyebrow(label);
+        int n = Drivers.current(this);
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(eyebrow(label));
+        TextView sep = eyebrow("  \u00B7  ");
+        row.addView(sep);
+        View dot = new View(this);
+        dot.setBackground(round(Drivers.colour(this, n), dp(4)));
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(9), dp(9));
+        dl.rightMargin = dp(7);
+        row.addView(dot, dl);
+        row.addView(eyebrow(DriverKeys.possessive(Drivers.name(this, n)).toUpperCase(java.util.Locale.ROOT) + " SETTINGS"));
+        return row;
+    }
+
+    /** Who's driving: the two drivers (or the one, and Add driver), the driver button switch,
+     *  and Edit drivers. */
+    void driverSheet() {
+        final boolean two = Drivers.two(this);
+        final Sheet sh = new Sheet(this, two ? "Who's driving" : "Driver profiles");
+        if (!two) {
+            sh.note("Add a second driver and each of you keeps your own seat position, seat heat, "
+                    + "nags kept off, quick button and start-up apps. Switch with one tap.");
+        }
+        final Sheet[] self = {sh};
+        LinearLayout t = DriverOverlay.tiles(this, n -> {
+            self[0].dismiss();
+            if (n != Drivers.current(this)) {
+                NagService.switchDriver(this, n, "app");
+                ui.postDelayed(this::recreate, 150);
+            }
+        }, () -> {
+            self[0].dismiss();
+            addDriverSheet();
+        });
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, dp(168));
+        tp.topMargin = dp(two ? 0 : 6);
+        sh.body().addView(t, tp);
+        if (two) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dp(56));
+            TextView tt = text("Driver button", 18, TEXT, true);
+            LinearLayout words = new LinearLayout(this);
+            words.setOrientation(LinearLayout.VERTICAL);
+            words.addView(tt);
+            words.addView(text("Floats over the map. Tap it to change driver.", 15, SUB, false));
+            row.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
+            final Toggle tg = new Toggle(this);
+            tg.setLabel("Driver button");
+            tg.setOn(Drivers.buttonWanted(this), false);
+            tg.setOnChange(on -> Drivers.setButton(this, on));
+            row.addView(tg, new LinearLayout.LayoutParams(dp(56), dp(30)));
+            row.setClickable(true);
+            row.setOnClickListener(v -> tg.flip());
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+            rp.topMargin = dp(14);
+            sh.body().addView(row, rp);
+            sh.button("Edit drivers", false, this::editDriversSheet);
+        }
+        sh.button("Done", true, null).show();
+    }
+
+    /** One name field and a row of colour dots. Returns {field, chosen colour holder}. */
+    private Object[] nameAndColour(LinearLayout into, String label, String name, int colour) {
+        into.addView(eyebrow(label));
+        final android.widget.EditText f = new android.widget.EditText(this);
+        f.setText(name);
+        f.setSingleLine(true);
+        f.setTextSize(22);
+        f.setTextColor(TEXT);
+        f.setHint("Name");
+        f.setHintTextColor(SUB);
+        f.setPadding(dp(16), 0, dp(16), 0);
+        f.setBackground(round(RAISED, dp(10)));
+        f.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        f.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(16)});
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-1, dp(56));
+        fl.topMargin = dp(8);
+        into.addView(f, fl);
+        final int[] chosen = {colour};
+        final LinearLayout dots = new LinearLayout(this);
+        final Runnable[] paint = new Runnable[1];
+        paint[0] = () -> {
+            dots.removeAllViews();
+            for (int i = 0; i < DriverKeys.COLOURS.length; i++) {
+                final int ci = i;
+                View d = new View(this);
+                GradientDrawable g = new GradientDrawable();
+                g.setShape(GradientDrawable.OVAL);
+                g.setColor(DriverKeys.COLOURS[i]);
+                if (i == chosen[0]) g.setStroke(dp(3), TEXT);
+                d.setBackground(g);
+                d.setContentDescription(DriverKeys.COLOUR_NAMES[i] + (i == chosen[0] ? ", chosen" : ""));
+                d.setClickable(true);
+                d.setOnClickListener(v -> {
+                    chosen[0] = ci;
+                    paint[0].run();
+                });
+                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(44), dp(44));
+                if (i > 0) dl.leftMargin = dp(14);
+                dots.addView(d, dl);
+            }
+        };
+        paint[0].run();
+        LinearLayout.LayoutParams dpl = new LinearLayout.LayoutParams(-2, -2);
+        dpl.topMargin = dp(12);
+        into.addView(dots, dpl);
+        return new Object[]{f, chosen};
+    }
+
+    private void addDriverSheet() {
+        final Sheet sh = new Sheet(this, "Add a driver");
+        sh.note("Starts with the same settings as you. Each of you changes your own after that.");
+        LinearLayout cols = new LinearLayout(this);
+        LinearLayout a = new LinearLayout(this), b = new LinearLayout(this);
+        a.setOrientation(LinearLayout.VERTICAL);
+        b.setOrientation(LinearLayout.VERTICAL);
+        final Object[] you = nameAndColour(a, "YOU", Drivers.named(this, 1) ? Drivers.name(this, 1) : "",
+                Drivers.colourIndex(this, 1));
+        final Object[] them = nameAndColour(b, "NEW DRIVER", "", 3);
+        cols.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
+        bl.leftMargin = dp(28);
+        cols.addView(b, bl);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
+        cl.topMargin = dp(14);
+        sh.body().addView(cols, cl);
+        sh.note("Seat: you keep Position 1, the new driver gets Position 2. To save theirs, sit "
+                + "the seat the way they like it, then hold Position 2 under Move the driver's seat.");
+        sh.button("Cancel", false, null);
+        sh.button("Add driver", true, () -> {
+            Drivers.add(this, ((android.widget.EditText) you[0]).getText().toString(), ((int[]) you[1])[0],
+                    ((android.widget.EditText) them[0]).getText().toString(), ((int[]) them[1])[0]);
+            ui.postDelayed(this::recreate, 150);
+        }).show();
+    }
+
+    private void editDriversSheet() {
+        final Sheet sh = new Sheet(this, "Edit drivers");
+        LinearLayout cols = new LinearLayout(this);
+        LinearLayout a = new LinearLayout(this), b = new LinearLayout(this);
+        a.setOrientation(LinearLayout.VERTICAL);
+        b.setOrientation(LinearLayout.VERTICAL);
+        final Object[] one = nameAndColour(a, "POSITION 1", Drivers.name(this, 1), Drivers.colourIndex(this, 1));
+        final Object[] two = nameAndColour(b, "POSITION 2", Drivers.name(this, 2), Drivers.colourIndex(this, 2));
+        cols.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
+        bl.leftMargin = dp(28);
+        cols.addView(b, bl);
+        sh.body().addView(cols, new LinearLayout.LayoutParams(-1, -2));
+        final String second = Drivers.name(this, 2);
+        sh.button("Remove " + second, false, () -> new Sheet(this, "Remove " + second + "?")
+                .text(second + "'s settings are deleted. Their trips stay in the log.")
+                .button("Cancel", false, null)
+                .button("Remove", true, () -> {
+                    Drivers.removeSecond(this);
+                    ui.postDelayed(this::recreate, 150);
+                }).show());
+        sh.button("Save", true, () -> {
+            Drivers.rename(this, 1, ((android.widget.EditText) one[0]).getText().toString(), ((int[]) one[1])[0]);
+            Drivers.rename(this, 2, ((android.widget.EditText) two[0]).getText().toString(), ((int[]) two[1])[0]);
+            ui.postDelayed(this::recreate, 150);
+        }).show();
+    }
+
+    private LinearLayout brandOnly() {
         LinearLayout brand = new LinearLayout(this);
         brand.setGravity(Gravity.CENTER_VERTICAL);
         ImageView icon = new ImageView(this);
@@ -438,7 +666,7 @@ public class MainActivity extends Activity {
 
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
-        words.addView(eyebrow("NAGS"));
+        words.addView(ownerEyebrow("NAGS"));
         // The one headline: thin and large, like the figures on the other pages.
         headline = text("", 45, TEXT, false);
         headline.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
@@ -707,7 +935,7 @@ public class MainActivity extends Activity {
     private View buildStartup() {
         LinearLayout pg = new LinearLayout(this);
         pg.setOrientation(LinearLayout.VERTICAL);
-        pg.addView(eyebrow("START-UP"));
+        pg.addView(ownerEyebrow("START-UP"));
         TextView h = text("Done for you at every start", 36, TEXT, false);
         h.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         h.setIncludeFontPadding(false);
@@ -723,7 +951,7 @@ public class MainActivity extends Activity {
         seats.addView(seatNow);
         for (int w = 0; w < 2; w++) {
             final boolean driver = w == 0;
-            TextView who = eyebrow(driver ? "DRIVER" : "PASSENGER");
+            TextView who = eyebrow(driver ? "DRIVER" : (Drivers.two(this) ? "PASSENGER  ·  ALL DRIVERS" : "PASSENGER"));
             who.setPadding(0, dp(12), 0, dp(6));
             if (driver) {
                 seats.addView(who);

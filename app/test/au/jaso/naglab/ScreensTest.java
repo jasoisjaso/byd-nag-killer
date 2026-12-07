@@ -72,6 +72,9 @@ public class ScreensTest {
                 .remove(NagService.KEY_SUNSHADE).remove(NagService.KEY_SUNSHADE_BELOW).remove(Updater.KEY_PRERELEASE)
                 .remove(Share.KEY_ON).remove(Share.KEY_SENT).remove(Share.KEY_REPLY).remove(Share.KEY_DUE)
                 .remove(Share.KEY_DUE_FOR).remove(Share.KEY_FORGET).remove(BatteryScreen.KEY_PACK)
+                .remove(Drivers.KEY_COUNT).remove(Drivers.KEY_CURRENT).remove(Drivers.KEY_BUTTON)
+                .remove(Drivers.KEY_NAME + 1).remove(Drivers.KEY_NAME + 2)
+                .remove(Drivers.KEY_COLOUR + 1).remove(Drivers.KEY_COLOUR + 2)
                 // the helper counts as running: the screen must not go looking for the car's adb
                 .putLong(HelperPing.KEY_PING, Math.max(1, SystemClock.elapsedRealtime()))
                 .putLong(HelperPing.KEY_BOOT, HelperPing.bootId())
@@ -697,6 +700,86 @@ public class ScreensTest {
         store(history());
         testedScene();
         check("charging-upright", MainActivity.TAB_BATTERY);
+    }
+
+    // ---- Driver profiles
+
+    /** Two drivers set up, the second (Jess, two safety systems kept off) not driving. */
+    private static void twoDrivers() {
+        Drivers.add(app(), "Jaso", 0, "Jess", 3);
+        app().getSharedPreferences(Drivers.STORE + 2, Context.MODE_PRIVATE).edit()
+                .putBoolean("aeb_off", true).putBoolean("elka_off", true).commit();
+    }
+
+    @Test
+    public void driversNags() throws Exception {
+        twoDrivers();
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        List<TextView> shown = check("drivers-nags", MainActivity.TAB_NAGS);
+        if (!shows(shown, "JASO'S SETTINGS") || !shows(shown, "Jaso")) fail("drivers-nags: whose settings isn't shown");
+    }
+
+    @Test
+    public void driversStartup() throws Exception {
+        twoDrivers();
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        List<TextView> shown = check("drivers-startup", MainActivity.TAB_START);
+        if (!shows(shown, "ALL DRIVERS") || !shows(shown, "JASO'S SETTINGS")) fail("drivers-startup: labels missing");
+    }
+
+    @Test
+    public void driversTrips() throws Exception {
+        twoDrivers();
+        List<Trips.Trip> l = history();
+        for (int i = 0; i < l.size(); i++) l.get(i).driver = i % 3 == 0 ? 2 : 1;
+        store(l);
+        NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
+        check("drivers-trips", MainActivity.TAB_TRIPS);
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void driversUpright() throws Exception {
+        twoDrivers();
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        check("drivers-upright", MainActivity.TAB_NAGS);
+    }
+
+    @Test
+    public void driverSheet() throws Exception {
+        twoDrivers();
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        List<TextView> shown = sheet("driver-sheet", MainActivity.TAB_NAGS, "driverSheet");
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        if (!shows(shown, "Jaso") || !shows(shown, "Jess") || !shows(shown, "Position 2")
+                || !shows(shown, "Edit drivers") || !shows(shown, "Driver button")) {
+            fail("driver-sheet: a driver, the switch or Edit drivers is missing");
+        }
+        if (!shows(shown, "Emergency lane keeping and emergency braking off")) fail("driver-sheet: Jess's safety line is missing");
+    }
+
+    @Test
+    public void driverSheetOne() throws Exception {
+        List<TextView> shown = sheet("driver-sheet-one", MainActivity.TAB_NAGS, "driverSheet");
+        if (!shows(shown, "Add driver")) fail("driver-sheet-one: no Add driver");
+    }
+
+    @Test
+    public void addDriverSheet() throws Exception {
+        List<TextView> shown = sheet("add-driver-sheet", MainActivity.TAB_NAGS, "addDriverSheet");
+        if (!shows(shown, "NEW DRIVER") || !shows(shown, "Add driver")) fail("add-driver-sheet: field or button missing");
+    }
+
+    @Test
+    public void editDriversSheet() throws Exception {
+        twoDrivers();
+        List<TextView> shown = sheet("edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
+        if (!shows(shown, "Remove Jess") || !shows(shown, "Save")) fail("edit-drivers-sheet: buttons missing");
     }
 
     /** Opens one of the app's boxes over a page, draws it and checks its words fit. */
