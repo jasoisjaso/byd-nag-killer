@@ -135,4 +135,24 @@ final class DriverKeys {
     private static String lower(String s) {
         return s.isEmpty() ? s : s.substring(0, 1).toLowerCase(Locale.ROOT) + s.substring(1);
     }
+
+    /**
+     * Where the driver button goes when nobody has dragged it: under the quick button and
+     * centred on it, or above it when there is no room below, or beside it (towards the middle
+     * of the screen) when there is no room either way. All in px; returns top-left {x, y}.
+     */
+    static int[] besideQuick(int qx, int qy, int quick, int size, int gap, int w, int h) {
+        int x = qx + (quick - size) / 2, y;
+        if (qy + quick + gap + size <= h) {
+            y = qy + quick + gap;
+        } else if (qy - gap - size >= 0) {
+            y = qy - gap - size;
+        } else {
+            y = qy + (quick - size) / 2;
+            x = qx + quick / 2 > w / 2 ? qx - gap - size : qx + quick + gap;
+        }
+        x = Math.max(0, Math.min(x, w - size));
+        y = Math.max(0, Math.min(y, h - size));
+        return new int[]{x, y};
+    }
 }

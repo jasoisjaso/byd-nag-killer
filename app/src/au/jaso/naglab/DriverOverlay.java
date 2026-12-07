@@ -105,12 +105,9 @@ final class DriverOverlay {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        // Default: just under the quick button's default spot on the right edge.
-        lp.x = prefs().getInt(KEY_X, dm.widthPixels - size - dp(28));
-        lp.y = prefs().getInt(KEY_Y, (int) (dm.heightPixels * 0.55f) + dp(96));
-        lp.x = Math.max(0, Math.min(lp.x, dm.widthPixels - size));
-        lp.y = Math.max(0, Math.min(lp.y, dm.heightPixels - size));
+        place();
         button.setOnTouchListener(new Drag());
+        prefs().registerOnSharedPreferenceChangeListener(follow);
         try {
             wm.addView(button, lp);
             Log.w(NagService.TAG, "driver button shown");
@@ -120,8 +117,37 @@ final class DriverOverlay {
         }
     }
 
+    /** Until the driver drags it, the driver button sits with the quick button wherever that is. */
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener follow = (p, key) -> {
+        if (button != null && lp != null && !p.contains(KEY_X)
+                && (QuickButton.POS_X.equals(key) || QuickButton.POS_Y.equals(key))) {
+            place();
+            try {
+                DriverOverlay.this.wm.updateViewLayout(button, lp);
+            } catch (RuntimeException ignored) {
+            }
+        }
+    };
+
+    /** The saved spot if the driver button was dragged, else next to the quick button. */
+    private void place() {
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        int size = dp(SIZE_DP);
+        if (prefs().contains(KEY_X)) {
+            lp.x = Math.max(0, Math.min(prefs().getInt(KEY_X, 0), dm.widthPixels - size));
+            lp.y = Math.max(0, Math.min(prefs().getInt(KEY_Y, 0), dm.heightPixels - size));
+            return;
+        }
+        int[] q = QuickButton.spot(c);
+        int[] at = DriverKeys.besideQuick(q[0], q[1], dp(QuickButton.SIZE_DP), size, dp(12),
+                dm.widthPixels, dm.heightPixels);
+        lp.x = at[0];
+        lp.y = at[1];
+    }
+
     void hide() {
         removeCard();
+        prefs().unregisterOnSharedPreferenceChangeListener(follow);
         if (button == null) return;
         try {
             wm.removeView(button);

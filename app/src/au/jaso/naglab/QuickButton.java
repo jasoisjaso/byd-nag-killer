@@ -33,7 +33,23 @@ import java.util.List;
 final class QuickButton {
     static final String KEY_SHOW = "quick_button";
     private static final String KEY_X = "quick_x", KEY_Y = "quick_y";
-    private static final int SIZE_DP = 80;
+    static final int SIZE_DP = 80;
+    static final String POS_X = KEY_X, POS_Y = KEY_Y;
+
+    /** Where the quick button sits (top-left, px): saved spot, or the default. The driver
+     *  button sits next to it. */
+    static int[] spot(Context c) {
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        float d = dm.density;
+        int size = Math.round(SIZE_DP * d);
+        // Default: right edge, a bit below the middle (clear of the BYD status bar and dock).
+        int x = prefs(c).getInt(KEY_X, dm.widthPixels - size - Math.round(16 * d));
+        int y = prefs(c).getInt(KEY_Y, (int) (dm.heightPixels * 0.55f));
+        // Saved from the old 64 dp button: keep the bigger one on screen.
+        x = Math.max(0, Math.min(x, dm.widthPixels - size));
+        y = Math.max(0, Math.min(y, dm.heightPixels - size));
+        return new int[]{x, y};
+    }
     private static final long HOLD_MS = 400;   // hold this long before a move drags the button
 
     interface Action {
@@ -106,12 +122,9 @@ final class QuickButton {
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        // Default: right edge, a bit below the middle (clear of the BYD status bar and dock).
-        lp.x = prefs(c).getInt(KEY_X, dm.widthPixels - size - dp(16));
-        lp.y = prefs(c).getInt(KEY_Y, (int) (dm.heightPixels * 0.55f));
-        // Saved from the old 64 dp button: keep the bigger one on screen.
-        lp.x = Math.max(0, Math.min(lp.x, dm.widthPixels - size));
-        lp.y = Math.max(0, Math.min(lp.y, dm.heightPixels - size));
+        int[] at = spot(c);
+        lp.x = at[0];
+        lp.y = at[1];
         view.setOnTouchListener(new Drag());
         try {
             wm.addView(view, lp);

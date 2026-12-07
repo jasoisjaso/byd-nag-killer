@@ -82,6 +82,13 @@ public final class DriversTest {
         eq(DriverKeys.safetyOff(s).size(), 2);
         eq(DriverKeys.safetyLine(Collections.<String>emptyList(), "off"), "");
 
+        // The driver button's first spot: with the quick button (80 px quick, 56 px button, 12 gap)
+        eq(Arrays.toString(DriverKeys.besideQuick(366, 111, 80, 56, 12, 1920, 1080)), "[378, 203]");   // under it
+        eq(Arrays.toString(DriverKeys.besideQuick(1800, 1000, 80, 56, 12, 1920, 1080)), "[1812, 932]"); // no room below: above
+        eq(Arrays.toString(DriverKeys.besideQuick(1800, 20, 80, 56, 12, 1920, 100)), "[1732, 32]");    // neither: beside, inwards
+        eq(Arrays.toString(DriverKeys.besideQuick(0, 20, 80, 56, 12, 1920, 100)), "[92, 32]");
+        eq(Arrays.toString(DriverKeys.besideQuick(1890, 111, 80, 56, 12, 1920, 1080)), "[1864, 203]"); // kept on screen
+
         if (fails > 0) {
             System.out.println("DriversTest: " + fails + " FAILED");
             System.exit(1);

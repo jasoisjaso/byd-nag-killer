@@ -442,6 +442,8 @@ Being worked on:
 
 Next:
 
+* Side mirrors in driver profiles. Switching driver moves the mirrors to that person's spot,
+  the same as the seat.
 * Rear cross traffic brake off, same idea as the front one.
 * Seatbelt chime off for a bag or a dog on the passenger seat.
 
