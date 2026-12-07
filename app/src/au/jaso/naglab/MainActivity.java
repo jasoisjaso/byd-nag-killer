@@ -360,6 +360,14 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
             rp.topMargin = dp(14);
             sh.body().addView(row, rp);
+            final int cur = Drivers.current(this);
+            sh.button("Save seat", false, () -> NagService.saveSeat(cur, result -> new Sheet(this,
+                    result == NagService.MOVE_SENT ? "Saved as " + seatName(cur) : "Seat not saved")
+                    .text(result == NagService.MOVE_SENT
+                            ? "Switching to " + Drivers.name(this, cur) + " moves the seat here."
+                            : result == NagService.MOVE_NOT_PARKED ? "Put the car in Park first, then try again."
+                            : "The car didn't answer. Try again.")
+                    .button("OK", true, null).show()));
             sh.button("Edit drivers", false, this::editDriversSheet);
         }
         sh.button("Done", true, null).show();
@@ -430,8 +438,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
         cl.topMargin = dp(14);
         sh.body().addView(cols, cl);
-        sh.note("Seat: you keep Position 1, the new driver gets Position 2. To save theirs, sit "
-                + "the seat the way they like it, then hold their seat under Move the driver's seat.");
+        sh.note("Seat: when the new driver first takes over, set the seat their way and tap Save seat. "
+                + "After that, switching driver moves the seat for you.");
         sh.button("Cancel", false, null);
         sh.button("Add driver", true, () -> {
             Drivers.add(this, ((android.widget.EditText) you[0]).getText().toString(), ((int[]) you[1])[0],

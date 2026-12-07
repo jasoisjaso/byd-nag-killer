@@ -1662,6 +1662,7 @@ public class NagService extends Service implements DmsClient.Listener {
                     } else {
                         int r = save ? s.adas.saveDriverSeat(slot) : s.adas.recallDriverSeat(slot);
                         result = r == Integer.MIN_VALUE ? MOVE_NO_CAR : MOVE_SENT;
+                        if (save && result == MOVE_SENT) Drivers.markSeatSaved(s, slot);
                     }
                     Log.w(TAG, "seat memory: " + (save ? "save as" : "move to") + " position " + slot + " gear " + gear + " speed " + speed
                             + " -> " + (result == MOVE_SENT ? "sent" : result == MOVE_NOT_PARKED ? "not in Park" : "no answer"));

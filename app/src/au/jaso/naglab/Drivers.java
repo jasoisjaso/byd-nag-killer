@@ -21,7 +21,8 @@ final class Drivers {
     }
 
     static final String KEY_COUNT = "drivers", KEY_CURRENT = "driver_current",
-            KEY_NAME = "driver_name_", KEY_COLOUR = "driver_colour_", KEY_BUTTON = "driver_button";
+            KEY_NAME = "driver_name_", KEY_COLOUR = "driver_colour_", KEY_BUTTON = "driver_button",
+            KEY_SEAT_SAVED = "driver_seat_saved_";
     static final String STORE = "naglab_driver_";
 
     private static SharedPreferences prefs(Context c) {
@@ -68,6 +69,16 @@ final class Drivers {
     }
 
     /** The driver button floats over other apps: on when a second driver is added. */
+    /** Has this driver's seat been saved from the app? Driver 1 = yes until told otherwise
+     *  (Position 1 is usually the owner's own saved seat); a new driver 2 = no. */
+    static boolean seatSaved(Context c, int n) {
+        return prefs(c).getBoolean(KEY_SEAT_SAVED + n, n == 1);
+    }
+
+    static void markSeatSaved(Context c, int n) {
+        prefs(c).edit().putBoolean(KEY_SEAT_SAVED + n, true).apply();
+    }
+
     static boolean buttonWanted(Context c) {
         return two(c) && prefs(c).getBoolean(KEY_BUTTON, true);
     }
@@ -95,7 +106,7 @@ final class Drivers {
         prefs(c).edit()
                 .putString(KEY_NAME + 1, DriverKeys.clean(name1, 1)).putInt(KEY_COLOUR + 1, colour1)
                 .putString(KEY_NAME + 2, DriverKeys.clean(name2, 2)).putInt(KEY_COLOUR + 2, colour2)
-                .putInt(KEY_CURRENT, 1).putBoolean(KEY_BUTTON, true)
+                .putInt(KEY_CURRENT, 1).putBoolean(KEY_BUTTON, true).putBoolean(KEY_SEAT_SAVED + 2, false)
                 .putInt(KEY_COUNT, 2).commit();
         Log.w(NagService.TAG, "drivers: second driver added");
         NagService.send(c, NagService.ACTION_SYNC);
@@ -112,7 +123,7 @@ final class Drivers {
         if (!two(c)) return;
         if (current(c) == 2) swapTo(c, 1);
         c.getSharedPreferences(STORE + 2, Context.MODE_PRIVATE).edit().clear().commit();
-        prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).commit();
+        prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2).commit();
         Log.w(NagService.TAG, "drivers: second driver removed");
         NagService.send(c, NagService.ACTION_SYNC);
     }

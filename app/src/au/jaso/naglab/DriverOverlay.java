@@ -38,7 +38,7 @@ final class DriverOverlay {
     private static final String KEY_X = "driver_x", KEY_Y = "driver_y";
     private static final int SIZE_DP = 56;
     private static final long HOLD_MS = 400;
-    static final long NOTICE_MS = 5_000, NOTICE_SAFETY_MS = 10_000, SWITCHED_MS = 4_500;
+    static final long NOTICE_MS = 5_000, NOTICE_SAFETY_MS = 10_000, SWITCHED_MS = 4_500, SEAT_HINT_MS = 30_000;
     private static final long CARD_MS = 12_000;
 
     interface Pick {
@@ -197,6 +197,9 @@ final class DriverOverlay {
             removeCard();
             if (n != Drivers.current(c)) onPick.pick(n);
         }, null), new LinearLayout.LayoutParams(dp(470), dp(180)));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(470), dp(56));
+        sp.topMargin = dp(14);
+        panel.addView(saveSeatButton(), sp);
         card = panel;
 
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
@@ -238,6 +241,40 @@ final class DriverOverlay {
         panel.setScaleY(0.96f);
         panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).setInterpolator(new DecelerateInterpolator(2f));
         panel.postDelayed(hideCard, CARD_MS);
+    }
+
+    /** "Save seat for Jaso": stores where the driver's seat is now as the current driver's
+     *  Position. The one place a driver needs to know about to set up their seat. */
+    private View saveSeatButton() {
+        final int n = Drivers.current(c);
+        LinearLayout b = new LinearLayout(c);
+        b.setGravity(Gravity.CENTER);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(MainActivity.RAISED);
+        g.setCornerRadius(dp(14));
+        b.setBackground(g);
+        final TextView t = text(c, "Save seat for " + Drivers.name(c, n), 19, MainActivity.TEXT, true);
+        t.setSingleLine(true);
+        b.addView(t);
+        b.setClickable(true);
+        b.setContentDescription("Save where the driver's seat is now as " + DriverKeys.possessive(Drivers.name(c, n)) + " seat");
+        b.setOnClickListener(v -> {
+            removeCard();
+            saveSeat(n);
+        });
+        return b;
+    }
+
+    /** Save the seat for driver n and say how it went on the chip. Main thread. */
+    void saveSeat(final int n) {
+        NagService.saveSeat(n, result -> {
+            SpannableStringBuilder s = new SpannableStringBuilder();
+            boolean ok = result == NagService.MOVE_SENT;
+            add(s, ok ? "Saved as " + DriverKeys.possessive(Drivers.name(c, n)) + " seat"
+                    : result == NagService.MOVE_NOT_PARKED ? "Put the car in Park, then save the seat"
+                    : "The car didn't answer. Try again.", ok ? MainActivity.TEXT : MainActivity.ACCENT_TEXT, ok);
+            showChip(n, s, null, null, !ok, SWITCHED_MS);
+        });
     }
 
     private void removeCard() {
@@ -391,7 +428,7 @@ final class DriverOverlay {
         add(s, "Driving: ", MainActivity.SUB, false);
         add(s, Drivers.name(c, n), MainActivity.TEXT, true);
         if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, "kept off"), MainActivity.ACCENT_TEXT, false);
-        showChip(n, s, true, !off.isEmpty(), off.isEmpty() ? NOTICE_MS : NOTICE_SAFETY_MS);
+        showChip(n, s, "Change", this::showCard, !off.isEmpty(), off.isEmpty() ? NOTICE_MS : NOTICE_SAFETY_MS);
     }
 
     /** After a switch. parked = the seat is moving now, else it waits for Park. */
@@ -399,10 +436,17 @@ final class DriverOverlay {
         List<String> off = Drivers.safetyOff(c, n);
         SpannableStringBuilder s = new SpannableStringBuilder();
         add(s, Drivers.name(c, n), MainActivity.TEXT, true);
+        if (!Drivers.seatSaved(c, n)) {
+            // No seat saved for them yet: say how, and keep the Save button up long enough to use.
+            add(s, "  \u00B7  Set the seat, then tap Save seat", MainActivity.SUB, false);
+            if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, "off"), MainActivity.ACCENT_TEXT, false);
+            showChip(n, s, "Save seat", () -> saveSeat(n), !off.isEmpty(), SEAT_HINT_MS);
+            return;
+        }
         String seat = seatNow ? "Seat moving" : seatLater ? "Seat moves when you're in Park" : "";
         if (!seat.isEmpty()) add(s, "  \u00B7  " + seat, MainActivity.SUB, false);
         if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, "off"), MainActivity.ACCENT_TEXT, false);
-        showChip(n, s, false, !off.isEmpty(), off.isEmpty() ? SWITCHED_MS : NOTICE_SAFETY_MS);
+        showChip(n, s, null, null, !off.isEmpty(), off.isEmpty() ? SWITCHED_MS : NOTICE_SAFETY_MS);
     }
 
     private static void add(SpannableStringBuilder s, String part, int color, boolean medium) {
@@ -412,7 +456,7 @@ final class DriverOverlay {
         if (medium) s.setSpan(new TypefaceSpan("sans-serif-medium"), a, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
-    private void showChip(int n, CharSequence words, boolean change, boolean warn, long ms) {
+    private void showChip(int n, CharSequence words, final String action, final Runnable onAction, boolean warn, long ms) {
         if (!QuickButton.allowed(c) || !Drivers.two(c)) return;
         removeChip();
         LinearLayout row = new LinearLayout(c);
@@ -430,13 +474,13 @@ final class DriverOverlay {
         t.setSingleLine(true);
         t.setPadding(dp(14), 0, 0, 0);
         row.addView(t);
-        if (change) {
+        if (action != null) {
             View bar = new View(c);
             bar.setBackgroundColor(0xFF3A3B40);
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(1), dp(30));
             bl.leftMargin = dp(18);
             row.addView(bar, bl);
-            TextView ch = text(c, "Change", 20, MainActivity.TEXT, true);
+            TextView ch = text(c, action, 20, MainActivity.TEXT, true);
             ch.setPadding(dp(18), 0, 0, 0);
             row.addView(ch);
         }
@@ -450,10 +494,10 @@ final class DriverOverlay {
         tl.bottomMargin = dp(6);
         wrap.addView(timer, tl);
         wrap.setClickable(true);
-        wrap.setContentDescription(words + (change ? ". Tap to change driver." : ""));
+        wrap.setContentDescription(words + (action != null ? ". Tap: " + action + "." : ""));
         wrap.setOnClickListener(v -> {
             removeChip();
-            if (change) showCard();
+            if (onAction != null) onAction.run();
         });
         chip = wrap;
 
