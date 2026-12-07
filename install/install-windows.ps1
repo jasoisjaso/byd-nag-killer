@@ -66,7 +66,7 @@ function Test-Port($ip) {
     $c = New-Object Net.Sockets.TcpClient
     try {
         $r = $c.BeginConnect($ip, 5555, $null, $null)
-        if ($r.AsyncWaitHandle.WaitOne(1000) -and $c.Connected) { return $true }
+        if ($r.AsyncWaitHandle.WaitOne(2000) -and $c.Connected) { return $true }
         return $false
     } catch { return $false } finally { $c.Close() }
 }
@@ -83,11 +83,21 @@ function Find-Cars {
             $c = New-Object Net.Sockets.TcpClient
             try { $tries += ,@("$base.$i", $c, $c.BeginConnect("$base.$i", 5555, $null, $null)) } catch { $c.Close() }
         }
-        Start-Sleep -Milliseconds 1500
+        # wait up to 4 s (1.5 s missed a car on some Wi-Fi, issue #26)
+        $deadline = (Get-Date).AddMilliseconds(4000)
+        while ((Get-Date) -lt $deadline) {
+            if (@($tries | Where-Object { $_[2].IsCompleted -and $_[1].Connected }).Count -gt 0) { Start-Sleep -Milliseconds 500; break }
+            Start-Sleep -Milliseconds 250
+        }
         foreach ($t in $tries) {
             if ($t[2].IsCompleted -and $t[1].Connected) { $found += $t[0] }
             $t[1].Close()
         }
+    }
+    # Nothing yet: try every device this computer has talked to recently (any subnet), slower.
+    if ($found.Count -eq 0) {
+        $seen = arp -a | ForEach-Object { if ($_ -match '^\s+(\d+\.\d+\.\d+\.\d+)\s+[0-9a-f-]{17}\s+dynamic') { $Matches[1] } }
+        foreach ($ip in $seen) { if (Test-Port $ip) { $found += $ip } }
     }
     return $found | Sort-Object -Unique
 }
