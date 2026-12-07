@@ -24,6 +24,14 @@ public final class SunshadeTest {
         eq(Sunshade.openStep(50, 100), Sunshade.ALREADY);   // would have closed it half way
         eq(Sunshade.openStep(50, -1), Sunshade.CANT_TELL);  // no reading: could be wide open
 
+        // Hardware fitted detection (issue #22: Shark 6 without sunshade)
+        eq(Sunshade.fitted(0, 0), Sunshade.FIT_YES);
+        eq(Sunshade.fitted(-1, 50), Sunshade.FIT_YES);
+        eq(Sunshade.fitted(1, -1), Sunshade.FIT_YES);
+        eq(Sunshade.fitted(0, -1), Sunshade.FIT_NO);
+        eq(Sunshade.fitted(0, 255), Sunshade.FIT_NO);
+        eq(Sunshade.fitted(Integer.MIN_VALUE, -1), Sunshade.FIT_UNKNOWN);
+
         // OFF never opens
         eq(Sunshade.shouldOpen(Sunshade.OFF, 10f, 20), Sunshade.NO);
         eq(Sunshade.shouldOpen(Sunshade.OFF, Float.NaN, 20), Sunshade.NO);

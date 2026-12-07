@@ -42,6 +42,17 @@ final class Sunshade {
 
     /** Answers from openStep(). */
     static final int SEND = 1, ALREADY = 0, CANT_TELL = -1;
+    /** Tri-state hardware detection (issue #22, e.g. Shark 6 without electric sunshade). */
+    static final int FIT_UNKNOWN = -1, FIT_NO = 0, FIT_YES = 1;
+
+    /** Whether this car has an electric sunshade, from getWindowStateSunShade + getWindowOpenPercentPanel.
+     *  Only returns FIT_NO when the car explicitly answers 0/invalid so a slow boot never hides it. */
+    static int fitted(int stateRaw, int pctRaw) {
+        if (pctRaw >= 0 && pctRaw <= 100) return FIT_YES;
+        if (stateRaw > 0 && stateRaw != 255) return FIT_YES;
+        if (stateRaw == 0 && (pctRaw < 0 || pctRaw == 255)) return FIT_NO;
+        return FIT_UNKNOWN;
+    }
 
     /** The app only ever opens the blind. Fully open is one command that can't close it. Part
      *  open sets a position, which would pull back a blind that's already further open, so it

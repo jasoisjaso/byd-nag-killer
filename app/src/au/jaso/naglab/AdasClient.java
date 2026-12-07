@@ -455,6 +455,13 @@ final class AdasClient {
         return v >= 0 && v <= 100 ? v : -1;
     }
 
+    /** Raw sunshade hardware state (ICarBodyService.getWindowStateSunShade), MIN_VALUE if unavailable. */
+    int sunshadeStateRaw() {
+        Codes c = Codes.get();
+        return call(body, BODY_DESC, c.code(c.body, "getWindowStateSunShade"),
+                "getWindowStateSunShade", null);
+    }
+
     /** Open the electric sunshade to a target percent (10..100). Fully open = body
      *  setVoiceCtlSunshadePanelS(1), the car's own voice command (owner's AU car 2026-12-02, same
      *  name and number on EU firmware). Part open = body setWindowOpenPercentPanel(pct) (@m1ckyb's

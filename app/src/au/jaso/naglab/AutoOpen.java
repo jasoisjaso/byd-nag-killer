@@ -15,7 +15,9 @@ import java.util.Locale;
  * into it with `am stack move-task`. Every step is checked against the dump.
  */
 final class AutoOpen {
-    static final String KEY_FIRST = "open_first", KEY_SECOND = "open_second";
+    static final String KEY_FIRST = "open_first", KEY_SECOND = "open_second", KEY_MEDIA = "open_media";
+    /** Press Android Home (KEYCODE_HOME = 3) to return to the launcher after opening an app. */
+    static final String HOME = "input keyevent 3";
     /** Last result, for the sheet and the car report: "time (why): words". */
     static final String KEY_LAST = "open_last";
     /** What the car said last time, in the app's own files (for the car report). */
