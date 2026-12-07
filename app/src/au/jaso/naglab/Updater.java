@@ -212,9 +212,10 @@ final class Updater {
             try {
                 p.step("Downloading the update...");
                 byte[] apk = get(url, 20 << 20);
-                File dir = ctx.getExternalFilesDir(null);
-                if (dir == null) throw new Exception("no storage");
-                File f = new File(dir, "update.apk");
+                // Stage in external files dir when available (fast shell cat), falling back to internal cache
+                // (never fails with "no storage" and still lets PackageManager inspect the APK).
+                File extDir = ctx.getExternalFilesDir(null);
+                File f = new File(extDir != null ? extDir : ctx.getCacheDir(), "update.apk");
                 try (FileOutputStream o = new FileOutputStream(f)) {
                     o.write(apk);
                 }
@@ -236,9 +237,19 @@ final class Updater {
                 adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(ctx), "naglab@sealion7", 3000,
                         true, 90_000, () -> p.step("The car is asking \"Allow USB debugging?\"\n"
                                 + "Tick \"Always allow\" and tap Allow."));
-                String copied = adb.shell("rm -f " + LOG + " " + TMP + " && cat '" + f.getPath() + "' > " + TMP
-                        + " && chmod 644 " + TMP + " && wc -c < " + TMP).trim();
-                f.delete();   // the car's shell has its own copy now
+                String copied = "";
+                if (extDir != null) {
+                    copied = adb.shell("rm -f " + LOG + " " + TMP + " && cat '" + f.getPath() + "' > " + TMP
+                            + " && chmod 644 " + TMP + " && wc -c < " + TMP).trim();
+                }
+                f.delete();   // no longer needed on app storage
+                if (!copied.equals(String.valueOf(apk.length))) {
+                    // Some Android 11 firmwares (e.g. Shark 6 SOC_260811_S) restrict shell access to
+                    // /storage/emulated/0/Android/data: stream directly to /data/local/tmp via ADB.
+                    Log.w(TAG, "update: ext copy returned '" + copied + "', falling back to ADB stream");
+                    p.step("Uploading update directly via debugging...");
+                    copied = uploadApkViaAdb(adb, apk);
+                }
                 if (!copied.equals(String.valueOf(apk.length))) {
                     throw new Exception("copy failed (" + copied + " vs " + apk.length + ")");
                 }
@@ -283,6 +294,22 @@ final class Updater {
                 if (adb != null) adb.close();
             }
         }, "naglab-update").start();
+    }
+
+    /** Fallback when shell cannot read /storage/emulated/0/Android/data: stream base64 chunks
+     *  directly to TMP over local ADB (each command stays well under adbd's 4096-byte OPEN limit). */
+    private static String uploadApkViaAdb(AdbLocal adb, byte[] apk) throws Exception {
+        adb.shell("rm -f " + LOG + " " + TMP + " && : > " + TMP);
+        final int step = 1800;   // 1800 raw bytes -> 2400 base64 chars
+        java.util.Base64.Encoder enc = java.util.Base64.getEncoder();
+        for (int off = 0; off < apk.length; off += step) {
+            int len = Math.min(step, apk.length - off);
+            byte[] slice = (off == 0 && len == apk.length)
+                    ? apk : java.util.Arrays.copyOfRange(apk, off, off + len);
+            String b64 = enc.encodeToString(slice);
+            adb.shell("printf '%s' '" + b64 + "' | base64 -d >> " + TMP);
+        }
+        return adb.shell("chmod 644 " + TMP + " && wc -c < " + TMP).trim();
     }
 
     private static byte[] get(String url, int max) throws Exception {

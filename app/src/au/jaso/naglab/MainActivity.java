@@ -1685,7 +1685,7 @@ public class MainActivity extends Activity {
             apps.add(new Object[]{label, comp, r.loadIcon(pm), noSplit(r.activityInfo)});
         }
         Collections.sort(apps, (a, b) -> ((String) a[0]).compareToIgnoreCase((String) b[0]));
-        if (!isFirst) apps.add(0, new Object[]{"None", null, null, false});
+        apps.add(0, new Object[]{"None", null, null, false});
         final Sheet sh = new Sheet(this, isFirst ? "Pick the first app" : "Pick the second app");
         final int cols = 5;
         LinearLayout gridRow = null;
@@ -1702,7 +1702,8 @@ public class MainActivity extends Activity {
             tile.setOrientation(LinearLayout.VERTICAL);
             tile.setGravity(Gravity.CENTER_HORIZONTAL);
             tile.setPadding(dp(6), dp(12), dp(6), dp(10));
-            boolean on = comp == null ? !isFirst && second == null : comp.equals(isFirst ? first : second);
+            boolean on = comp == null ? (isFirst ? first == null : second == null)
+                    : comp.equals(isFirst ? first : second);
             tile.setBackground(buttonBg(on ? TEXT : RAISED, LINE, RAISED, dp(12), 0));
             tile.setClickable(true);
             tile.setContentDescription((String) app[0]);
@@ -1723,7 +1724,7 @@ public class MainActivity extends Activity {
             }
             tile.setOnClickListener(v -> {
                 sh.dismiss();
-                if (isFirst) NagService.setOpenPick(this, comp, comp.equals(second) ? null : second);
+                if (isFirst) NagService.setOpenPick(this, comp, comp != null && comp.equals(second) ? null : second);
                 else NagService.setOpenPick(this, first, comp);
                 render();
             });
