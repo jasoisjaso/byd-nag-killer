@@ -41,6 +41,40 @@ in one tap.
 Tested on an Australian 2025 Sealion 7 (DiLink 5, Android 11). European Sealion 7 owners have
 confirmed it on theirs. Other models haven't been tried.
 
+## Driver profiles (test version)
+
+Two people sharing the car can each have their own settings. Tap the small person button at the
+top of the menu, then Add driver, and type both names. The new driver starts with a copy of your
+settings, and after that each of you changes your own.
+
+Each driver keeps their own:
+
+* Nags kept off, safety systems included, and the quick button set
+* Driver's seat: fan or heat, Auto temperatures, and seat position (driver 1 is the car's
+  Position 1, driver 2 is Position 2)
+* Open at start apps and the background app
+* Sunshade and Keep Wi-Fi on
+
+The passenger and rear seats, the steering wheel, prices, the battery test, sharing and updates
+are the same for everyone.
+
+Switching: a round button with your initial floats next to the quick button. Tap it and a card
+shows both drivers; tap the other one. Their nags and seat heat change straight away. The seat
+moves to their position in Park, otherwise at the next Park. The menu shows who's driving and
+pages say whose settings they are ("Jaso's settings").
+
+Setting up a seat: sit the seat the way that person likes it, then tap "Save seat for ..." on the
+card (car in Park). The first time you switch to a driver with no seat saved, the strip at the
+top asks you to do this and has a Save seat button.
+
+At every start a strip at the top says "Driving: Jaso" with a Change button. If that driver keeps
+a safety system off it's orange, stays up longer and names it. Trips get a small coloured badge
+for who drove. Switching only ever happens from a tap in the app or on the card.
+
+![Who's driving: the two drivers, Save seat and the driver button switch](img/drivers.png)
+
+![Start-up page with two drivers](img/drivers-startup.png)
+
 ## Seats
 
 No more pressing the seat buttons every drive. For the driver and the passenger seat pick Off,
@@ -340,7 +374,7 @@ touches that seat. A seat runs its fan or its heater, not both: that's the car, 
 "Move the driver's seat" has Position 1 and Position 2, which move the driver's seat to the
 positions saved in the car. Hold one and the app asks, then saves where the seat is now as that
 position (it replaces what was saved, the same as holding the button on the car's own seat
-screen). Park only.
+screen). Park only. With two drivers the buttons are named for them ("Jaso's seat").
 
 Open at start (on Start-up): tap "Pick an app" for the first and, if you want two, the one
 beside it, then tap Try it now. The first time, the car asks "Allow USB debugging?" for Nag

@@ -68,7 +68,6 @@ final class Drivers {
         return DriverKeys.initials(name(c, n), two(c) ? name(c, 3 - n) : null);
     }
 
-    /** The driver button floats over other apps: on when a second driver is added. */
     /** Has this driver's seat been saved from the app? Driver 1 = yes until told otherwise
      *  (Position 1 is usually the owner's own saved seat); a new driver 2 = no. */
     static boolean seatSaved(Context c, int n) {
@@ -79,6 +78,7 @@ final class Drivers {
         prefs(c).edit().putBoolean(KEY_SEAT_SAVED + n, true).apply();
     }
 
+    /** The driver button floats over other apps: on when a second driver is added. */
     static boolean buttonWanted(Context c) {
         return two(c) && prefs(c).getBoolean(KEY_BUTTON, true);
     }
