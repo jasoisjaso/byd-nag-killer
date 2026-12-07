@@ -431,7 +431,7 @@ public class MainActivity extends Activity {
         cl.topMargin = dp(14);
         sh.body().addView(cols, cl);
         sh.note("Seat: you keep Position 1, the new driver gets Position 2. To save theirs, sit "
-                + "the seat the way they like it, then hold Position 2 under Move the driver's seat.");
+                + "the seat the way they like it, then hold their seat under Move the driver's seat.");
         sh.button("Cancel", false, null);
         sh.button("Add driver", true, () -> {
             Drivers.add(this, ((android.widget.EditText) you[0]).getText().toString(), ((int[]) you[1])[0],
@@ -1009,7 +1009,8 @@ public class MainActivity extends Activity {
         er.setVisibility(View.GONE);
         extrasRow = er;
         seats.addView(er);
-        seats.addView(linkRow("Move the driver's seat", text("Position 1, Position 2", 15, SUB, false),
+        seats.addView(linkRow("Move the driver's seat", text(Drivers.two(this)
+                ? seatName(1) + ", " + seatName(2) : "Position 1, Position 2", 15, SUB, false),
                 this::memoryDialog));
         sunshadeValue = text("", 15, SUB, false);
         sunshadeRow = linkRow("Sunshade", sunshadeValue, this::sunshadeDialog);
@@ -1368,32 +1369,59 @@ public class MainActivity extends Activity {
         sh.button("Done", true, this::render).show();
     }
 
+    /** "Selma's seat": the driver whose Position this is. */
+    private String seatName(int n) {
+        return DriverKeys.possessive(Drivers.name(this, n)) + " seat";
+    }
+
     /** Seat memory: the positions saved with the car's own seat screen. Tap = go there,
      *  hold = save where the seat is now (it replaces a saved position, so that one asks). */
     private void memoryDialog() {
         Sheet sh = new Sheet(this, "Move the driver's seat");
-        final TextView said = text("Tap to move the seat there. Hold to save where it is now. Park only.",
+        // With two drivers each Position belongs to a person (driver n = Position n), so the
+        // buttons and the save say whose seat it is, the way a profile car would.
+        final boolean two = Drivers.two(this);
+        final int cur = two ? Drivers.current(this) : 0;
+        final TextView said = text(two
+                        ? "Tap to move the seat there. Hold to save where it is now as that person's seat. Park only."
+                        : "Tap to move the seat there. Hold to save where it is now. Park only.",
                 20, TEXT, false);
         said.setLineSpacing(dp(5), 1f);
         sh.view(said);
         LinearLayout mrow = new LinearLayout(this);
         for (int slot = 1; slot <= 2; slot++) {
             final int n = slot;
-            TextView b = btn("Position " + n, () -> NagService.recallSeat(n, result -> said.setText(
-                    result == NagService.MOVE_SENT ? "Moving to position " + n + "."
+            final String whose = two ? seatName(n) : "Position " + n;
+            TextView b = btn(two ? DriverKeys.possessive(Drivers.name(this, n)) + " seat" : "Position " + n,
+                    () -> NagService.recallSeat(n, result -> said.setText(
+                    result == NagService.MOVE_SENT ? "Moving to " + (two ? whose : "position " + n) + "."
                             : result == NagService.MOVE_NOT_PARKED ? "Put the car in Park first."
                             : "The car didn't answer. Try again.")));
             b.setTextSize(19);
-            b.setContentDescription("Move the driver's seat to position " + n + ". Hold to save.");
+            b.setSingleLine(true);
+            b.setContentDescription("Move the driver's seat to " + whose + ". Hold to save.");
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(64), 1f);
             if (slot > 1) lp.leftMargin = dp(12);
             mrow.addView(b, lp);
             b.setOnLongClickListener(v -> {
-                new Sheet(this, "Save as Position " + n + "?")
-                        .text("Saves where the driver's seat is now. It replaces what's saved in Position " + n + ".")
+                String title, words;
+                if (!two) {
+                    title = "Save as Position " + n + "?";
+                    words = "Saves where the driver's seat is now. It replaces what's saved in Position " + n + ".";
+                } else if (n == cur) {
+                    title = "Save as " + whose + "?";
+                    words = "Saves where the driver's seat is now. Switching to "
+                            + Drivers.name(this, n) + " moves the seat here.";
+                } else {
+                    title = "Save as " + whose + "?";
+                    words = Drivers.name(this, cur) + " is driving now. This replaces "
+                            + whose + " with where the seat is now.";
+                }
+                new Sheet(this, title)
+                        .text(words)
                         .button("Cancel", false, null)
                         .button("Save", true, () -> NagService.saveSeat(n, result -> said.setText(
-                                result == NagService.MOVE_SENT ? "Saved as position " + n + "."
+                                result == NagService.MOVE_SENT ? "Saved as " + (two ? whose : "position " + n) + "."
                                         : result == NagService.MOVE_NOT_PARKED ? "Put the car in Park first."
                                         : "The car didn't answer. Try again.")))
                         .show();

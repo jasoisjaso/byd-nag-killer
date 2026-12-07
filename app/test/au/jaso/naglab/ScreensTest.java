@@ -782,6 +782,13 @@ public class ScreensTest {
         if (!shows(shown, "Remove Jess") || !shows(shown, "Save")) fail("edit-drivers-sheet: buttons missing");
     }
 
+    @Test
+    public void driversSeatMemory() throws Exception {
+        twoDrivers();
+        List<TextView> shown = sheet("drivers-seat-memory", MainActivity.TAB_START, "memoryDialog");
+        if (!shows(shown, "Jaso's seat") || !shows(shown, "Jess's seat")) fail("drivers-seat-memory: whose seat isn't shown");
+    }
+
     /** Opens one of the app's boxes over a page, draws it and checks its words fit. */
     private List<TextView> sheet(String name, int tab, String method) throws Exception {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
