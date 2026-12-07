@@ -25,8 +25,11 @@ public final class SunshadeTest {
         eq(Sunshade.openStep(50, -1), Sunshade.CANT_TELL);  // no reading: could be wide open
 
         // Hardware fitted detection (issue #22: Shark 6 without sunshade)
-        eq(Sunshade.fitted(0, 0), Sunshade.FIT_YES);
+        eq(Sunshade.fitted(1, 0), Sunshade.FIT_YES);        // owner's car, blind shut
+        eq(Sunshade.fitted(1, 100), Sunshade.FIT_YES);      // owner's car, blind open
+        eq(Sunshade.fitted(0, 0), Sunshade.FIT_NO);         // 0/0 = what a missing part answers
         eq(Sunshade.fitted(-1, 50), Sunshade.FIT_YES);
+        eq(Sunshade.fitted(Integer.MIN_VALUE, 0), Sunshade.FIT_UNKNOWN);
         eq(Sunshade.fitted(1, -1), Sunshade.FIT_YES);
         eq(Sunshade.fitted(0, -1), Sunshade.FIT_NO);
         eq(Sunshade.fitted(0, 255), Sunshade.FIT_NO);

@@ -1453,7 +1453,7 @@ public class NagService extends Service implements DmsClient.Listener {
                             words = "Resumed in background.";
                         } else {
                             AutoOpener mop = new AutoOpener(a::shell, Thread::sleep);
-                            AutoOpener.Result mr = mop.open(media, null, false);
+                            AutoOpener.Result mr = mop.open(media, null, atStart);
                             log.append(mop.log);
                             if (mr == AutoOpener.Result.OPENED || (mr == AutoOpener.Result.FAILED && openDirect(c, media))) {
                                 Thread.sleep(4_000);

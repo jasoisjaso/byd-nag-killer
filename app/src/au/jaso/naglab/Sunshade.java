@@ -46,11 +46,14 @@ final class Sunshade {
     static final int FIT_UNKNOWN = -1, FIT_NO = 0, FIT_YES = 1;
 
     /** Whether this car has an electric sunshade, from getWindowStateSunShade + getWindowOpenPercentPanel.
-     *  Only returns FIT_NO when the car explicitly answers 0/invalid so a slow boot never hides it. */
+     *  A percent of 0 proves nothing: getters for parts a car doesn't have answer 0 (rear seat heat,
+     *  steering wheel heat on the owner's car). The owner's AU Sealion 7 (blind fitted) reads state 1
+     *  with the blind shut (0%) and open (100%). So: fitted when the state says so or the blind is
+     *  seen part/fully open; not fitted only when the state is 0 and the percent is 0 or invalid. */
     static int fitted(int stateRaw, int pctRaw) {
-        if (pctRaw >= 0 && pctRaw <= 100) return FIT_YES;
         if (stateRaw > 0 && stateRaw != 255) return FIT_YES;
-        if (stateRaw == 0 && (pctRaw < 0 || pctRaw == 255)) return FIT_NO;
+        if (pctRaw > 0 && pctRaw <= 100) return FIT_YES;
+        if (stateRaw == 0 && (pctRaw <= 0 || pctRaw == 255)) return FIT_NO;
         return FIT_UNKNOWN;
     }
 
