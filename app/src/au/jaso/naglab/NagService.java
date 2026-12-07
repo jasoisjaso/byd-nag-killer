@@ -157,8 +157,38 @@ public class NagService extends Service implements DmsClient.Listener {
         if (gear < 0 || !Seats.mayMove(gear, speed)) return false;
         int r = adas.recallDriverSeat(n);
         Log.w(TAG, "seat memory: move to position " + n + " (" + why + ") reply " + r);
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (r != Integer.MIN_VALUE && now - lastRecall < SEAT_TRAVEL_MS) {
+            // The seat was still moving from the last switch. A new recall mid-move only STOPS
+            // it (the car treats it like touching a seat switch; seen on the car 8 Dec), so
+            // ask again once it has stopped.
+            // Only if the seat has really stopped: a second recall while it moves would stop it.
+            final int want = n;
+            h.postDelayed(() -> {
+                if (Drivers.current(this) != want || !adas.isReady()) return;
+                final float a = adas.driverSeatPosition();
+                h.postDelayed(() -> {
+                    if (Drivers.current(this) != want || !adas.isReady()) return;
+                    float b = adas.driverSeatPosition();
+                    if (!Float.isNaN(a) && !Float.isNaN(b) && a != b) {
+                        Log.w(TAG, "seat memory: seat is moving (" + a + " -> " + b + "), not asking again");
+                        return;
+                    }
+                    int g = adas.gear();
+                    if (g < 0 || !Seats.mayMove(g, adas.speed())) return;
+                    Log.w(TAG, "seat memory: move to position " + want + " again (last move was cut short, seat "
+                            + a + ") reply " + adas.recallDriverSeat(want));
+                }, 600);
+            }, 1_200);
+        }
+        if (r != Integer.MIN_VALUE) lastRecall = now;
         return r != Integer.MIN_VALUE;
     }
+
+    /** When the last seat recall was sent (elapsedRealtime). Handler thread. */
+    private long lastRecall;
+    /** Longer than a full seat move from one end to the other. */
+    private static final long SEAT_TRAVEL_MS = 25_000;
 
     /** Send an action to the service if it should be running. */
     static void send(Context c, String action) {

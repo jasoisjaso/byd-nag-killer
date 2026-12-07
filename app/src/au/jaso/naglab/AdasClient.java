@@ -412,6 +412,20 @@ final class AdasClient {
         return settingCall("saveSeatParamsAllDriver", slot);
     }
 
+    /** Where the driver's seat is: slide + backrest + height added up, to see if it is still
+     *  moving. NaN when the car doesn't say. */
+    float driverSeatPosition() {
+        Codes c = Codes.get();
+        float sum = 0;
+        for (String m : new String[]{"getDriverSeatHorizontalPosition", "getDriverSeatBackrestPosition",
+                "getDriverSeatHeightPosition"}) {
+            float v = callFloat(body, BODY_DESC, c.code(c.body, m), m);
+            if (Float.isNaN(v)) return Float.NaN;
+            sum += v;
+        }
+        return sum;
+    }
+
     /** Gear (1 = Park), -1 unknown. */
     int gear() {
         Codes c = Codes.get();
