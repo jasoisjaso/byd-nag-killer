@@ -116,7 +116,7 @@ for TRY in $(seq 1 60); do
   "$ADB" connect "$SER" >/dev/null 2>&1
 done
 [ "${STATE:-}" = device ] || die "The car didn't allow the connection. Run this again and tap Allow on the car's screen."
-A() { "$ADB" -s "$SER" "$@"; }
+A() { "$ADB" -s "$SER" "$@" </dev/null; }   # (adb must not swallow what is typed at the questions)
 
 # ---- 5. make sure it's a BYD screen before installing anything
 if ! A shell pm list packages 2>/dev/null | grep -q -i "byd"; then
@@ -128,10 +128,23 @@ fi
 # ---- 6. install and set up
 note "Installing Nag Killer on the car..."
 OUT="$(A install -r "$APK" 2>&1)"
+# The car has a newer version than the latest release (a test version), or the kept settings
+# of one: put back the copy uninstall-mac.command saved when it took the app off.
+case "$OUT" in *VERSION_DOWNGRADE*)
+  SAVED=""
+  for f in "$HERE"/nag-killer-backup/naglab-*.apk; do
+    [ -f "$f" ] || continue
+    if [ -z "$SAVED" ] || [ "$f" -nt "$SAVED" ]; then SAVED="$f"; fi
+  done
+  if [ -n "$SAVED" ]; then
+    echo "The car had a newer version than the latest release. Putting that one back ($(basename "$SAVED"))..."
+    OUT="$(A install -r "$SAVED" 2>&1)"
+  fi ;;
+esac
 if ! printf '%s' "$OUT" | grep -q Success; then
   printf '%s\n' "$OUT" | tail -3
   case "$OUT" in
-    *VERSION_DOWNGRADE*) die "The car has a newer version than this one. To go back, remove it first:  \"$ADB\" -s $SER uninstall $PKG  (this clears its settings), then run this again." ;;
+    *VERSION_DOWNGRADE*) die "The car has a newer version than this one, or the kept settings of one. To go back to this version, remove everything first: run uninstall-mac.command (next to this installer on GitHub) and pick 2. That clears its settings. Then run this again." ;;
     *UPDATE_INCOMPATIBLE*|*SIGNATURES*) die "The car has a copy from a different source. Remove it first:  \"$ADB\" -s $SER uninstall $PKG  then run this again." ;;
     *) die "The install failed (the message is above)." ;;
   esac

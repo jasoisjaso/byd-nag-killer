@@ -1,0 +1,268 @@
+#!/bin/bash
+# Nag Killer remover for Mac (and Linux). Double-click it, or run it in Terminal.
+# Takes Nag Killer off the car, for example before a service or warranty visit. It can leave
+# your settings, trips and battery test in the car's storage, so they are back when you install
+# Nag Killer again with install-mac.command. Before it removes anything it saves a copy of the
+# app and of your trip log in a "nag-killer-backup" folder next to this file.
+#
+#   NAGKILLER_IP=192.168.1.50      skip the search and use this address
+#   NAGKILLER_REMOVE=keep          don't ask: take it off, keep the settings and trips
+#   NAGKILLER_REMOVE=all           don't ask: remove everything
+set -u
+REPO="jasoisjaso/byd-nag-killer"
+PKG="au.jaso.naglab"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+WORK="$HERE/nag-killer-install"
+SAVE="$HERE/nag-killer-backup"
+mkdir -p "$WORK"
+
+note() { printf '\n%s\n' "$*"; }   # not "say": that is the Mac's talking command
+die() { printf '\nSTOPPED: %s\n\n' "$*"; read -r -p "Press Enter to close." _; exit 1; }
+ask() { local a; read -r -p "$1 " a; printf '%s' "$a"; }
+
+echo "Nag Killer remover"
+echo "=================="
+echo "Takes Nag Killer off the car, for example before a service visit."
+echo "Before you start, in the car (parked, on the same Wi-Fi as this computer), turn"
+echo "debugging on the same way as for the install:"
+echo "  Settings > System > Version. Tap the white words \"Factory reset\" 7 times"
+echo "  (NOT the blue Reset button), turn the screen upright, and tap"
+echo "  \"CONNECT USB TO ENABLE DEBUGGING MODE\"."
+
+# ---- 1. adb (Google's platform-tools), shared with the installer
+case "$(uname -s)" in
+  Darwin) OS=darwin ;;
+  Linux)  OS=linux ;;
+  *) die "This is for Mac and Linux. On Windows use uninstall-windows.bat." ;;
+esac
+ADB="$(command -v adb || true)"
+if [ -z "$ADB" ]; then
+  ADB="$WORK/platform-tools/adb"
+  if [ ! -x "$ADB" ]; then
+    note "Downloading Google's adb tool..."
+    curl -fL --progress-bar -o "$WORK/platform-tools.zip" \
+      "https://dl.google.com/android/repository/platform-tools-latest-$OS.zip" \
+      || die "Couldn't download adb. Check this computer's internet connection."
+    (cd "$WORK" && unzip -q -o platform-tools.zip) || die "Couldn't unzip adb."
+    xattr -dr com.apple.quarantine "$WORK/platform-tools" 2>/dev/null || true
+  fi
+fi
+[ -x "$ADB" ] || die "adb is missing."
+
+# ---- 2. find the car: anything on this Wi-Fi answering on the debugging port
+# (-G is the Mac's connect timeout, -w everyone else's: see install-mac.command)
+if [ "$OS" = darwin ]; then probe() { nc -z -G 1 "$1" 5555 >/dev/null 2>&1; }
+else probe() { nc -z -w 1 "$1" 5555 >/dev/null 2>&1; }; fi
+find_cars() {
+  local ip base i
+  for ip in $(ifconfig 2>/dev/null | awk '/inet / && $2 !~ /^127\./ {print $2}'); do
+    base="${ip%.*}"
+    for i in $(seq 1 254); do
+      ( probe "$base.$i" && echo "$base.$i" ) &
+    done
+    wait
+  done | sort -u
+}
+IP="${NAGKILLER_IP:-}"
+while [ -z "$IP" ]; do
+  note "Looking for the car on your Wi-Fi (a few seconds)..."
+  FOUND="$(find_cars)"
+  N=$(printf '%s\n' "$FOUND" | grep -c . || true)
+  if [ "$N" = 1 ]; then
+    IP="$FOUND"; echo "Found it at $IP."
+  elif [ "$N" -gt 1 ]; then
+    echo "More than one device answered:"
+    # shellcheck disable=SC2086  # one address per line
+    printf '  %s\n' $FOUND
+    IP="$(ask "Type the car's address (Settings > Wi-Fi > your network on the car):")"
+  else
+    echo "Didn't find the car. Check debugging is on and the car is on the same Wi-Fi as this computer."
+    IP="$(ask "Press Enter to look again, or type the car's address (e.g. 192.168.1.50):")"
+  fi
+done
+SER="$IP:5555"
+probe "$IP" || die "Nothing is answering at $IP. Is debugging on in the car, and is it on this Wi-Fi?"
+
+# ---- 3. connect, and wait for "Allow USB debugging?" on the car
+"$ADB" disconnect "$SER" >/dev/null 2>&1
+"$ADB" connect "$SER" >/dev/null 2>&1
+TOLD=0
+KICKED=0
+for TRY in $(seq 1 60); do
+  STATE="$("$ADB" -s "$SER" get-state 2>&1 | tr -d '\r')"
+  [ "$STATE" = device ] && break
+  if [ "$TOLD" = 0 ]; then
+    note "Look at the car's screen: if it asks \"Allow USB debugging?\", tick \"Always allow\" and tap Allow."
+    TOLD=1
+  fi
+  case "$STATE" in
+    *unauthorized*) ;;
+    *) if [ "$TRY" -ge 8 ] && [ "$KICKED" = 0 ]; then "$ADB" kill-server >/dev/null 2>&1; KICKED=1; fi ;;
+  esac
+  sleep 2
+  "$ADB" connect "$SER" >/dev/null 2>&1
+done
+[ "${STATE:-}" = device ] || die "The car didn't allow the connection. Run this again and tap Allow on the car's screen."
+A() { "$ADB" -s "$SER" "$@" </dev/null; }   # (adb must not swallow what is typed at the questions)
+
+# ---- 4. what is on the car: the app, only its kept settings, or nothing
+listed() { A shell pm list packages "$@" 2>/dev/null | tr -d '\r' | grep -q "^package:$PKG\$"; }
+if listed "$PKG"; then HAVE=app
+elif listed -u "$PKG"; then HAVE=kept
+else HAVE=nothing; fi
+
+MODE="${NAGKILLER_REMOVE:-}"
+VER=""
+case "$HAVE" in
+  app)
+    VER="$(A shell dumpsys package "$PKG" 2>/dev/null | awk -F= '/versionName/ {print $2; exit}' | tr -d '\r')"
+    note "Found Nag Killer ${VER:-} on the car."
+    if [ "$MODE" != keep ] && [ "$MODE" != all ]; then
+      echo "  1  Take it off, but keep my settings, trips and battery test in the car's storage."
+      echo "     Nothing of it runs or shows on the home screen, and it all comes back when Nag Killer"
+      echo "     is installed again. An app list in the car's Settings may still show \"$PKG\"."
+      echo "  2  Remove everything, so nothing of Nag Killer is left on the car."
+      case "$(ask "Type 1 or 2 and press Enter (Enter alone = 1):")" in 2) MODE=all ;; *) MODE=keep ;; esac
+    fi ;;
+  kept)
+    note "Nag Killer is already off this car. Only its kept settings and trips are still in the car's storage."
+    if [ "$MODE" = keep ]; then MODE=tidy
+    elif [ "$MODE" != all ]; then
+      if [ "$(ask "Type yes to remove those as well, or press Enter to leave them:")" = yes ]; then MODE=all; else MODE=tidy; fi
+    fi ;;
+  *)
+    note "Nag Killer isn't installed on the device at $IP. Checking for anything it left behind..."
+    MODE=tidy ;;
+esac
+
+# ---- 5. copies to this computer, before anything is removed
+newest_saved() {   # the newest app file an earlier run saved
+  local f best=""
+  for f in "$SAVE"/naglab-*.apk; do
+    [ -f "$f" ] || continue
+    if [ -z "$best" ] || [ "$f" -nt "$best" ]; then best="$f"; fi
+  done
+  printf '%s' "$best"
+}
+SAVED=""
+GOT_TRIPS=no
+if [ "$HAVE" = app ]; then
+  mkdir -p "$SAVE"
+  note "Saving copies to this computer first..."
+  # The app as it is on the car: the same version can go back even if it's a test version
+  # that is newer than the latest release.
+  ON_CAR="$(A shell pm path "$PKG" 2>/dev/null | tr -d '\r' | sed -n 's/^package://p' | head -1)"
+  if [ -n "$ON_CAR" ] && A pull "$ON_CAR" "$SAVE/naglab-${VER:-car}.apk" >/dev/null 2>&1 \
+      && [ -s "$SAVE/naglab-${VER:-car}.apk" ]; then
+    SAVED="the app (naglab-${VER:-car}.apk)"
+  else
+    rm -f "$SAVE/naglab-${VER:-car}.apk"
+  fi
+  # What the app wrote where a computer can read it: the trip log, car and battery reports.
+  rm -rf "$SAVE/.pull"
+  if A pull "/sdcard/Android/data/$PKG/files" "$SAVE/.pull" >/dev/null 2>&1; then
+    [ -d "$SAVE/.pull/files" ] && mv "$SAVE"/.pull/files/* "$SAVE/.pull/" 2>/dev/null
+    for f in "$SAVE"/.pull/*; do
+      [ -f "$f" ] || continue
+      case "$(basename "$f")" in update.apk) continue ;; esac   # a downloaded update, not needed
+      mv -f "$f" "$SAVE/" && SAVED="${SAVED:+$SAVED, }$(basename "$f")"
+      [ "$(basename "$f")" = trips.csv ] && GOT_TRIPS=yes
+    done
+  fi
+  rm -rf "$SAVE/.pull"
+  if [ -n "$SAVED" ]; then echo "Saved in \"nag-killer-backup\": $SAVED"
+  else echo "Nothing could be copied (the car didn't let this computer read the files)."; fi
+  # Removing everything without a copy of the trips: make sure that is what's wanted.
+  if [ "$MODE" = all ] && [ "$GOT_TRIPS" = no ] && [ -z "${NAGKILLER_REMOVE:-}" ]; then
+    echo "Your trip log couldn't be copied: the car hasn't written one yet, or it doesn't let a"
+    echo "computer read it. Removing everything deletes your trips and battery test for good."
+    [ "$(ask "Type yes to remove everything anyway:")" = yes ] || die "Nothing was removed."
+  fi
+fi
+
+# ---- 6. remove the app
+# "pm uninstall -k" keeps the app's own data folder on the car; adb's own "uninstall -k"
+# refuses to run, so it goes through the car's shell.
+if [ "$MODE" = keep ] || [ "$MODE" = all ]; then
+  note "Removing Nag Killer from the car..."
+  if [ "$MODE" = keep ]; then OUT="$(A shell pm uninstall -k "$PKG" 2>&1)"
+  else OUT="$(A shell pm uninstall "$PKG" 2>&1)"; fi
+  if [ "$MODE" = all ] && [ "$HAVE" = kept ] && ! printf '%s' "$OUT" | grep -q Success; then
+    # Some cars can't clear kept settings by themselves: put the app back for a moment
+    # (same version or newer), then remove it completely.
+    APK="$(newest_saved)"
+    if [ -z "$APK" ]; then
+      APK="$WORK/naglab.apk"
+      curl -fsL -o "$APK" "https://github.com/$REPO/releases/latest/download/naglab.apk" || APK=""
+    fi
+    if [ -n "$APK" ] && A install -r "$APK" 2>&1 | grep -q Success; then
+      OUT="$(A shell pm uninstall "$PKG" 2>&1)"
+    fi
+  fi
+  if ! printf '%s' "$OUT" | grep -q Success; then
+    printf '%s\n' "$OUT" | tail -3
+    die "The car didn't remove it (the message is above). Nothing was changed."
+  fi
+fi
+
+# ---- 7. the background helper and the files outside the app
+# Tell the helper to stop (it checks every 5 seconds), stop it, wait until it is gone, then
+# remove its files and the app's folder of exports (trip log, reports; some cars don't let
+# a computer touch that folder, and then it stays with the kept settings or goes with the
+# app). These lines run on the car and have no double quotes on purpose: Windows PowerShell
+# drops them on the way to adb. Same lines as uninstall-windows.ps1.
+# shellcheck disable=SC2016  # runs on the car
+A shell 'for d in /data/local/tmp /sdcard/Download/.naglab; do [ -d $d ] || continue; touch $d/naglab_watchdog.disabled; p=$(tr -cd 0-9 < $d/naglab_watchdog.pid); case x$p in x) ;; *) grep -q naglab_watchdog /proc/$p/cmdline && { kill -- -$p || kill $p; } ;; esac; done 2>/dev/null' >/dev/null 2>&1
+running() { A shell "pgrep -f '[n]aglab_watchdog'" 2>/dev/null | tr -d '\r' | grep -E '^[0-9]+$'; }
+for _ in 1 2 3 4 5 6; do
+  [ -z "$(running)" ] && break
+  sleep 2
+done
+if [ -n "$(running)" ]; then
+  A shell "pkill -f '[n]aglab_watchdog'" >/dev/null 2>&1
+  sleep 1
+fi
+A shell "rm -f /data/local/tmp/naglab*; rm -rf /sdcard/Download/.naglab /sdcard/Android/data/$PKG" >/dev/null 2>&1
+
+# ---- 8. check what is left, and say so
+PROBLEM=""
+listed "$PKG" && PROBLEM="the app is still installed"
+[ -n "$(running)" ] && PROBLEM="${PROBLEM:+$PROBLEM; }the background helper is still running"
+KEPT=no
+listed -u "$PKG" && KEPT=yes
+LEFT="$(A shell "ls -d /data/local/tmp/naglab* /sdcard/Download/.naglab 2>/dev/null" | tr -d '\r' | tr '\n' ' ')"
+# the exports folder may stay only together with kept settings
+if [ "$KEPT" = no ] && A shell "ls -d /sdcard/Android/data/$PKG 2>/dev/null" | grep -q "$PKG"; then
+  LEFT="$LEFT/sdcard/Android/data/$PKG"
+fi
+[ -n "${LEFT// /}" ] && PROBLEM="${PROBLEM:+$PROBLEM; }files left: $LEFT"
+[ -n "$PROBLEM" ] && die "Not everything could be removed: $PROBLEM. Run this again, and if it stays, post it in an issue."
+
+case "$MODE" in
+  keep)
+    note "Done. Nag Killer is off the car: the app is gone and nothing of it is running."
+    if [ "$KEPT" = yes ]; then
+      echo "Your settings, trips and battery test are still in the car's storage. To put Nag Killer"
+      echo "back, turn debugging on and run install-mac.command from this folder: everything comes"
+      echo "back as it was."
+    else
+      echo "This car did NOT keep the settings: it cleared them with the app. Your trip log is in the"
+      echo "\"nag-killer-backup\" folder if it was copied above. Please post this in an issue."
+    fi ;;
+  all)
+    note "Done. Nag Killer and everything it saved are off the car." ;;
+  *)
+    if [ "$KEPT" = yes ]; then
+      note "Done. Nothing of Nag Killer is running on the car. Its kept settings and trips are still in"
+      echo "the car's storage; run install-mac.command to put Nag Killer back."
+    else
+      note "Done. Nothing of Nag Killer is on this car."
+    fi ;;
+esac
+if [ "$MODE" = keep ] || [ "$MODE" = all ]; then
+  echo "The car switches its own alerts back on the next time it's started. Debugging turns itself"
+  echo "off once the car has been parked a while."
+fi
+[ -d "$SAVE" ] && echo "Keep the \"nag-killer-backup\" folder. You can delete \"nag-killer-install\"."
+echo
+read -r -p "Press Enter to close." _

@@ -153,9 +153,19 @@ if ($pkgs -notmatch "(?i)byd") {
 Write-Host ""
 Write-Host "Installing Nag Killer on the car..."
 $out = (Adb install -r $Apk) -join "`n"
+# The car has a newer version than the latest release (a test version), or the kept settings
+# of one: put back the copy uninstall-windows.bat saved when it took the app off.
+if ($out -match "VERSION_DOWNGRADE") {
+    $savedApk = Get-ChildItem -Path (Join-Path $Here "nag-killer-backup") -Filter "naglab-*.apk" -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($savedApk) {
+        Write-Host "The car had a newer version than the latest release. Putting that one back ($($savedApk.Name))..."
+        $out = (Adb install -r $savedApk.FullName) -join "`n"
+    }
+}
 if ($out -notmatch "Success") {
     Write-Host $out
-    if ($out -match "VERSION_DOWNGRADE") { Stop-Install "The car has a newer version than this one. To go back, remove it first:  `"$Adb`" -s $Ser uninstall $Pkg  (this clears its settings), then run this again." }
+    if ($out -match "VERSION_DOWNGRADE") { Stop-Install "The car has a newer version than this one, or the kept settings of one. To go back to this version, remove everything first: run uninstall-windows.bat (next to this installer on GitHub) and pick 2. That clears its settings. Then run this again." }
     elseif ($out -match "UPDATE_INCOMPATIBLE|SIGNATURES") { Stop-Install "The car has a copy from a different source. Remove it first:  `"$Adb`" -s $Ser uninstall $Pkg  then run this again." }
     else { Stop-Install "The install failed (the message is above)." }
 }

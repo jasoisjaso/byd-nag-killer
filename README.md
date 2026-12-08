@@ -99,6 +99,12 @@ When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. T
 
 **Updating:** in the app, About > Check for update (debugging on). Settings are kept.
 
+**Taking it off** (before a service visit, say): turn debugging on and run `uninstall-mac.command`,
+or `uninstall-windows.bat` with `uninstall-windows.ps1`, from the [install](install) folder, the
+same way as the installer. It asks whether to keep your settings and trips on the car, so they're
+back when you install again, or to remove everything. Either way it first saves a copy of the app
+and your trip log on your computer.
+
 ## Using it
 
 The menu down the left has **Nags, Start-up, Trips, Charging and Health**. About, at the bottom,
@@ -208,7 +214,8 @@ an [issue](https://github.com/jasoisjaso/byd-nag-killer/issues).
   Make a car report and post it in an issue.
 * **A nag shows "Back on" or "Can't read":** tap Switch off now. If it keeps happening, post a
   car report.
-* **Remove the app:** turn the Keep off switches off, then `adb uninstall au.jaso.naglab`.
+* **Remove the app:** run the remover (see Taking it off, above). By hand: turn the Keep off
+  switches off, then `adb uninstall au.jaso.naglab`.
 
 </details>
 
