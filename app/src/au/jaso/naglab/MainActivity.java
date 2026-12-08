@@ -1596,9 +1596,34 @@ public class MainActivity extends Activity {
         return p.contains("carplay") || p.contains("gearhead") || p.contains("androidauto") || p.contains("carlife");
     }
 
+    /** True if the app is a music / audio / radio player (MediaBrowserService, CATEGORY_AUDIO,
+     *  MEDIA_BUTTON receiver, or known media package/label). */
+    private boolean isMusicPlayer(android.content.pm.PackageManager pm,
+                                  android.content.pm.ResolveInfo r, String label, boolean hasBrowser) {
+        if (hasBrowser) return true;
+        android.content.pm.ApplicationInfo ai = r.activityInfo.applicationInfo;
+        if (ai != null && ai.category == android.content.pm.ApplicationInfo.CATEGORY_AUDIO) return true;
+        String pkg = r.activityInfo.packageName;
+        Intent mb = new Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(pkg);
+        if (!pm.queryBroadcastReceivers(mb, 0).isEmpty()) return true;
+        String low = (pkg + " " + label).toLowerCase(java.util.Locale.US);
+        return low.contains("music") || low.contains("spotify") || low.contains("radio")
+                || low.contains("podcast") || low.contains("audible") || low.contains("soundcloud")
+                || low.contains("deezer") || low.contains("tidal") || low.contains("pandora")
+                || low.contains("iheart") || low.contains("tunein") || low.contains("plex")
+                || low.contains("jellyfin") || low.contains("symfonium") || low.contains("musicolet")
+                || low.contains("vlc") || low.contains("poweramp") || low.contains("neutron")
+                || low.contains("aimp") || low.contains("foobar") || low.contains("audiobook")
+                || low.contains("dab") || low.contains("mp3") || low.contains("media");
+    }
+
     /** Independent background app picker (issue #22): resumes music silently via MediaBrowserService
      *  when supported (Spotify, YTM, etc.), or opens briefly and returns to Home. */
     private void pickMediaApp(final String current) {
+        pickMediaApp(current, false);
+    }
+
+    private void pickMediaApp(final String current, final boolean showAll) {
         android.content.pm.PackageManager pm = getPackageManager();
         Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         List<Object[]> apps = new ArrayList<>();   // {label, component, icon, silentSupported}
@@ -1609,6 +1634,7 @@ public class MainActivity extends Activity {
             String label = r.loadLabel(pm).toString();
             if (projection(label.replace(" ", ""))) continue;
             boolean silent = MediaWake.findBrowserService(this, pkg) != null;
+            if (!showAll && !comp.equals(current) && !isMusicPlayer(pm, r, label, silent)) continue;
             apps.add(new Object[]{label, comp, r.loadIcon(pm), silent});
         }
         Collections.sort(apps, (a, b) -> {
@@ -1616,7 +1642,7 @@ public class MainActivity extends Activity {
             return sa != sb ? sa - sb : ((String) a[0]).compareToIgnoreCase((String) b[0]);
         });
         apps.add(0, new Object[]{"Off", null, null, false});
-        final Sheet sh = new Sheet(this, "Background app at start")
+        final Sheet sh = new Sheet(this, showAll ? "Background app (All apps)" : "Background music player")
                 .note("Resumes music silently in the background if supported, or opens briefly and returns to Home.");
         final int cols = 5;
         LinearLayout gridRow = null;
@@ -1667,6 +1693,7 @@ public class MainActivity extends Activity {
             tp.leftMargin = dp(10);
             gridRow.addView(pad, tp);
         }
+        sh.button(showAll ? "Music apps only" : "Show all apps", false, () -> pickMediaApp(current, !showAll));
         sh.button("Cancel", false, null).show();
     }
 
