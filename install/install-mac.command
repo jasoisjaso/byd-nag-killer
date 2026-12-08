@@ -144,14 +144,17 @@ A shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 \
   || echo "Note: couldn't set the floating button permission."
 # background helper (brings the app back within seconds of a restart)
 if [ -n "$WD" ] && [ -s "$WD" ]; then
-  A push "$WD" /data/local/tmp/naglab_watchdog.sh >/dev/null 2>&1
+  # /data/local/tmp, or shared storage where the car locks it (Shark 6, #22)
   # shellcheck disable=SC2016  # runs on the car
-  A shell 'D=/data/local/tmp; S=$D/naglab_watchdog.sh; chmod 755 $S; rm -f $D/naglab_watchdog.disabled;
+  DIR=$(A shell 'for d in /data/local/tmp /sdcard/Download/.naglab; do mkdir -p "$d" 2>/dev/null; if ( : > "$d/.naglab_w" ) 2>/dev/null; then rm -f "$d/.naglab_w"; echo "$d"; exit 0; fi; done; echo /data/local/tmp' | tr -d '\r')
+  A push "$WD" "$DIR/naglab_watchdog.sh" >/dev/null 2>&1
+  # shellcheck disable=SC2016  # runs on the car
+  A shell "D=$DIR; "'S=$D/naglab_watchdog.sh; chmod 755 $S; rm -f $D/naglab_watchdog.disabled;
     P=$(cat $D/naglab_watchdog.pid 2>/dev/null);
     if [ -n "$P" ] && kill -0 "$P" 2>/dev/null && grep -q naglab_watchdog /proc/$P/cmdline 2>/dev/null; then
       kill -- "-$P" 2>/dev/null || kill "$P" 2>/dev/null; fi;
     rm -f $D/naglab_watchdog.pid;
-    setsid nohup $S >/dev/null 2>&1 </dev/null &' >/dev/null 2>&1
+    setsid nohup sh $S >/dev/null 2>&1 </dev/null &' >/dev/null 2>&1
 fi
 A shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
 VER="$(A shell dumpsys package "$PKG" 2>/dev/null | awk -F= '/versionName/ {print $2; exit}' | tr -d '\r')"

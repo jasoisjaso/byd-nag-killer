@@ -15,7 +15,8 @@
 # Dies only when the head unit reboots. Then the system revives the app through its
 # notification listener (NagListener) and the app starts this again over local ADB with its
 # once-approved key; fallback: open Nag Killer with Wireless ADB on, or re-run app/install.sh.
-# Stop it for good: touch /data/local/tmp/naglab_watchdog.disabled
+# Stop it for good: touch naglab_watchdog.disabled beside this script (usually /data/local/tmp,
+# /sdcard/Download/.naglab on cars where that folder is locked).
 PKG=au.jaso.naglab
 # Our own folder: /data/local/tmp, or shared storage where the car won't let the shell write
 # there (Shark 6 SOC_260811_S, #22). Started as "sh <path>", so $0 is the path.
@@ -23,7 +24,7 @@ case "$0" in */naglab_watchdog.sh) DIR=${0%/*} ;; *) DIR=/data/local/tmp ;; esac
 LOG=$DIR/naglab_watchdog.log
 PIDFILE=$DIR/naglab_watchdog.pid
 OFF=$DIR/naglab_watchdog.disabled
-OD_MARKER=$DIR/overdrive_parked_shutdown
+OD_MARKER=/data/local/tmp/overdrive_parked_shutdown   # Overdrive's own file, wherever we run
 
 # The pid file survives a head-unit reboot: only trust a pid that is really us.
 is_watchdog() {

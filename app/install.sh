@@ -62,16 +62,20 @@ HAD=$("${A[@]}" shell pm list packages au.jaso.naglab 2>/dev/null | tr -d '\r' |
 # opened below already sees a heartbeat and does not try to start a second one itself.
 # Same stop/start logic as HelperScript.ensure(): a stale pid from before a reboot is only
 # trusted when /proc/<pid>/cmdline names the watchdog.
-"${A[@]}" push watchdog.sh /data/local/tmp/naglab_watchdog.sh >/dev/null
+# The folder: /data/local/tmp, or shared storage where the car won't let the shell write there
+# (Shark 6 SOC_260811_S, #22). Same list as HelperScript.WORK_DIRS.
+# shellcheck disable=SC2016  # runs on the car
+WD=$("${A[@]}" shell 'for d in /data/local/tmp /sdcard/Download/.naglab; do mkdir -p "$d" 2>/dev/null; if ( : > "$d/.naglab_w" ) 2>/dev/null; then rm -f "$d/.naglab_w"; echo "$d"; exit 0; fi; done; echo /data/local/tmp' | tr -d '\r')
+"${A[@]}" push watchdog.sh "$WD/naglab_watchdog.sh" >/dev/null
 # shellcheck disable=SC2016  # runs on the car; expansion is meant to happen there
-"${A[@]}" shell 'D=/data/local/tmp; S=$D/naglab_watchdog.sh; chmod 755 $S; rm -f $D/naglab_watchdog.disabled;
+"${A[@]}" shell "D=$WD; "'S=$D/naglab_watchdog.sh; chmod 755 $S; rm -f $D/naglab_watchdog.disabled;
   P=$(cat $D/naglab_watchdog.pid 2>/dev/null);
   if [ -n "$P" ] && kill -0 "$P" 2>/dev/null && grep -q naglab_watchdog /proc/$P/cmdline 2>/dev/null; then
     kill -- "-$P" 2>/dev/null || kill "$P" 2>/dev/null; fi;
   rm -f $D/naglab_watchdog.pid;
-  setsid nohup $S >/dev/null 2>&1 </dev/null &'
+  setsid nohup sh $S >/dev/null 2>&1 </dev/null &'
 sleep 2
-WPID=$("${A[@]}" shell cat /data/local/tmp/naglab_watchdog.pid 2>/dev/null | tr -d '\r' || true)
+WPID=$("${A[@]}" shell cat "$WD/naglab_watchdog.pid" 2>/dev/null | tr -d '\r' || true)
 if [ -n "$WPID" ] && "${A[@]}" shell "kill -0 $WPID" 2>/dev/null; then
   echo "watchdog running (pid $WPID)"
 else

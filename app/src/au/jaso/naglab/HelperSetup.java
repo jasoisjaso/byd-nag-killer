@@ -13,7 +13,8 @@ import java.nio.file.Files;
 /**
  * Starts the shell watchdog from inside the car, no Mac needed: connect to the car's own
  * adbd on 127.0.0.1:5555 (Wireless ADB must be on), upload the bundled watchdog script to
- * /data/local/tmp and start it with setsid. Idempotent: if the same script is already running
+ * /data/local/tmp (or shared storage where the car refuses that, see HelperScript.WORK_DIRS)
+ * and start it with setsid. Idempotent: if the same script is already running
  * it is left alone. Interactive (button): first time the car asks "Allow USB debugging?" for
  * this app's key, and an owner's naglab_watchdog.disabled marker is overridden. Automatic
  * (service): never offers the key (no dialog while driving) and honours the marker.
@@ -35,6 +36,16 @@ final class HelperSetup {
         if (err == null) e.remove(KEY_LAST_ERROR);
         else e.putString(KEY_LAST_ERROR, err.length() > 600 ? err.substring(0, 600) : err);
         e.apply();
+    }
+
+    /** The folder the shell may write (HelperScript.WORK_DIRS). If none, the exception says why
+     *  for each one, for the car report. */
+    static String workDir(AdbLocal adb) throws Exception {
+        String dir = adb.shell(HelperScript.workDir(HelperScript.WORK_DIRS)).trim();
+        if (dir.startsWith("/")) return dir;
+        StringBuilder why = new StringBuilder("the car won't let debugging write a file in any folder");
+        for (String d : HelperScript.WORK_DIRS) why.append('\n').append(d).append(": ").append(adb.shell(HelperScript.diagnose(d)).trim());
+        throw new Exception(why.toString());
     }
 
     static boolean isBusy() {
@@ -76,11 +87,12 @@ final class HelperSetup {
             p.step("Connected. Installing the background helper...");
             Log.w(TAG, "grants: " + adb.shell(HelperScript.grants(ctx.getPackageName())).trim());
 
-            final String dir = adb.shell(HelperScript.workDir(HelperScript.WORK_DIRS)).trim();
-            if (!dir.startsWith("/")) {
-                String err = "no folder the shell can write to\n" + adb.shell(HelperScript.diagnose(HelperScript.WORK_DIRS[0])).trim();
-                saveError(ctx, err);
-                throw new Exception(err);
+            final String dir;
+            try {
+                dir = workDir(adb);
+            } catch (Exception e) {
+                saveError(ctx, e.getMessage());
+                throw e;
             }
             Log.w(TAG, "helper folder: " + dir);
             final String NEW = dir + "/naglab_watchdog.sh.new";
