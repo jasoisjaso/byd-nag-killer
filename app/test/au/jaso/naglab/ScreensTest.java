@@ -632,7 +632,7 @@ public class ScreensTest {
             fail("startup-seat-switch: the switch or the line saying what it does isn't on the screen");
         }
         if (!shows(shown, "Opens to 50% below 20°C")) fail("startup-seat-switch: the sunshade row doesn't say how far");
-        if (!shows(shown, "Keep Wi-Fi on") || !shows(shown, "Switches Wi-Fi back on when CarPlay or Android Auto turns it off.")) {
+        if (!shows(shown, "Keep Wi-Fi on") || !shows(shown, "Back on when CarPlay or Android Auto turns it off.")) {
             fail("startup-seat-switch: Keep Wi-Fi on isn't on the screen without scrolling");
         }
     }

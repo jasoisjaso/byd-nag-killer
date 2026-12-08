@@ -62,6 +62,8 @@ public class MainActivity extends Activity {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView headline, subline, killBtn;
+    /** "Can't reach the car" is showing: the line under it opens a car report. */
+    private boolean unreachable;
     private String headlineWant, sublineWant;
     private final Map<String, Toggle> toggles = new HashMap<>();
     private final Map<String, TextView> states = new HashMap<>(), subs = new HashMap<>();
@@ -1547,7 +1549,7 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
             ap.topMargin = dp(12);
             openCard.addView(acts, ap);
-            String foot = (second != null ? "Side by side goes through the car's debugging, so leave it on." : "")
+            String foot = (second != null ? "Side by side needs debugging left on." : "")
                     + (last != null ? (second != null ? "\n" : "") + "Last time: " + last : "");
             if (!foot.isEmpty()) {
                 TextView f = text(foot, 15, SUB, false);
@@ -1569,7 +1571,7 @@ public class MainActivity extends Activity {
         LinearLayout wTxt = new LinearLayout(this);
         wTxt.setOrientation(LinearLayout.VERTICAL);
         wTxt.addView(text("Keep Wi-Fi on", 17, TEXT, true));
-        wTxt.addView(text("Switches Wi-Fi back on when CarPlay or Android Auto turns it off.", 15, SUB, false));
+        wTxt.addView(text("Back on when CarPlay or Android Auto turns it off.", 15, SUB, false));
         LinearLayout.LayoutParams wtp = new LinearLayout.LayoutParams(0, -2, 1f);
         wtp.rightMargin = dp(10);
         wRow.addView(wTxt, wtp);
@@ -2199,13 +2201,17 @@ public class MainActivity extends Activity {
         }
         boolean timedOut = waiting && now - connectingSince > CONNECT_TIMEOUT_MS;
         boolean showKill = false;
+        unreachable = false;
         if (waiting && !timedOut) {
             fadeTo(headline, "Connecting", TEXT, true);
             fadeTo(subline, "Talking to the car...", SUB, false);
         } else if (!connected && !adasKnown) {
             // 20 s and neither BYD service answered: say so instead of spinning forever
             fadeTo(headline, "Can't reach the car", WARN, true);
-            fadeTo(subline, "No answer from BYD's settings services. This car may not be supported.", SUB, false);
+            // Not a dead end: owners of other models land here first, and a car report is what
+            // tells us whether their car can be supported.
+            fadeTo(subline, "This car may not be supported. Tap here for a car report to post on GitHub.", SUB, false);
+            unreachable = true;
         } else if (!fixing.isEmpty()) {
             boolean one = fixing.size() == 1;
             fadeTo(headline, fixing.size() + " back on", ACCENT_TEXT, true);
@@ -2229,10 +2235,17 @@ public class MainActivity extends Activity {
         }
         killBtn.setVisibility(showKill ? View.VISIBLE : View.GONE);
         killBtn.setText(working ? "Switching off..." : "Switch off now");
+        if (unreachable && !subline.hasOnClickListeners()) subline.setOnClickListener(v -> {
+            if (unreachable) runReport();
+        });
 
         // Quick button row
         int inSet = NagService.buttonSet(this).size();
-        if (!QuickButton.allowed(this)) {
+        if (!QuickButton.wanted(this)) {
+            // Never switched on: nothing needs the owner, so no amber (orange/amber = attention).
+            quickSub.setText("Off");
+            quickSub.setTextColor(SUB);
+        } else if (!QuickButton.allowed(this)) {
             quickSub.setText("Needs setting up");
             quickSub.setTextColor(WARN);
         } else {

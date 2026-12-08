@@ -487,7 +487,8 @@ final class TripsScreen {
         rightParked.setVisibility(moving ? View.GONE : View.VISIBLE);
         rightNote.setVisibility(moving ? View.VISIBLE : View.GONE);
         rangeVal.setText(r != null && r.range >= 0 ? String.valueOf(r.range) : "–");
-        rangeUnit.setText(realKm >= 0 ? "km left (~" + realKm + " km)" : "km left");
+        // Same words as the Charging page (the narrow column there has no room for more).
+        rangeUnit.setText(realKm >= 0 ? "km left  ·  ~" + realKm + " km real" : "km left");
         recWord.setText(recToggle.isOn() ? "On" : "Off");
         float curKm = cur == null ? -1 : cur.km;
         if (!moving && (shownVersion != NagService.tripsVersion
