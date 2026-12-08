@@ -33,7 +33,8 @@ switches the ones you pick off again within seconds:
 tap.
 
 **Driver profiles** (new). Two drivers, each with their own nags, seat heat, seat position,
-apps and quick button. Tap your initial to switch, and the seat moves to your spot.
+regen braking, apps and quick button. Tap your initial to switch, and the seat moves to your
+spot, or let your phone pick you when you get in.
 
 **Seats.** Fan or heat on at every start, or Auto by the outside temperature. Passenger and rear
 seats can stay off until someone sits in them. Heated wheel, rear seat heat and roof sunshade
@@ -126,7 +127,9 @@ has the version, updates and the car report.
 
 **Driver profiles.** Per driver: nags kept off, quick button set, driver's seat heat/fan and
 Auto temperatures, seat position (driver 1 = the car's Position 1, driver 2 = Position 2), Open
-at start and background app, sunshade, Keep Wi-Fi on. The same for everyone: passenger and rear
+at start and background app, sunshade, Keep Wi-Fi on, regen braking (set in Park only) and
+their phone (in Edit drivers: if only that driver's phone connects at a start, in Park, the app
+switches to them). Ambient lights can follow the driver's colour. The same for everyone: passenger and rear
 seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
 once; the seat moves in Park, or at the next Park. At each start a strip says "Driving: Jaso"
 with a Change button. It's orange if that driver keeps a safety system off.

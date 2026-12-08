@@ -375,9 +375,10 @@ public class MainActivity extends Activity {
         sh.button("Done", true, null).show();
     }
 
-    /** One name field, 2 rows of 4 colour presets, plus an optional custom #RRGGBB hex box.
-     *  Returns {nameField, chosenIndexHolder, customHexField}. */
-    private Object[] nameAndColour(LinearLayout into, String label, String name, int colour, String customHex) {
+    /** One name field and a row of colour dots. Returns {field, chosen colour holder}. When
+     *  this is the current driver and the ambient lights follow the driver, a tap on a dot
+     *  shows it in the cabin straight away (put back by the sheet if it isn't saved). */
+    private Object[] nameAndColour(LinearLayout into, String label, String name, int colour, final boolean preview) {
         into.addView(eyebrow(label));
         final android.widget.EditText f = new android.widget.EditText(this);
         f.setText(name);
@@ -394,69 +395,35 @@ public class MainActivity extends Activity {
         fl.topMargin = dp(8);
         into.addView(f, fl);
         final int[] chosen = {colour};
-        final android.widget.EditText hexBox = new android.widget.EditText(this);
-        final View hexSwatch = new View(this);
-        final LinearLayout dotsWrap = new LinearLayout(this);
-        dotsWrap.setOrientation(LinearLayout.VERTICAL);
+        final LinearLayout dots = new LinearLayout(this);
         final Runnable[] paint = new Runnable[1];
         paint[0] = () -> {
-            String curHex = DriverKeys.cleanHex(hexBox.getText().toString());
-            boolean hasCustom = !curHex.isEmpty();
-            dotsWrap.removeAllViews();
-            LinearLayout row = null;
+            dots.removeAllViews();
             for (int i = 0; i < DriverKeys.COLOURS.length; i++) {
-                if (i % 4 == 0) {
-                    row = new LinearLayout(this);
-                    LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, -2);
-                    if (i > 0) rlp.topMargin = dp(10);
-                    dotsWrap.addView(row, rlp);
-                }
                 final int ci = i;
                 View d = new View(this);
                 GradientDrawable g = new GradientDrawable();
                 g.setShape(GradientDrawable.OVAL);
                 g.setColor(DriverKeys.COLOURS[i]);
-                if (!hasCustom && i == chosen[0]) g.setStroke(dp(3), TEXT);
+                if (i == chosen[0]) g.setStroke(dp(3), TEXT);
                 d.setBackground(g);
-                d.setContentDescription(DriverKeys.COLOUR_NAMES[i] + (!hasCustom && i == chosen[0] ? ", chosen" : ""));
+                d.setContentDescription(DriverKeys.COLOUR_NAMES[i] + (i == chosen[0] ? ", chosen" : ""));
                 d.setClickable(true);
                 d.setOnClickListener(v -> {
                     chosen[0] = ci;
-                    if (hexBox.getText().length() > 0) hexBox.setText("");
                     paint[0].run();
-                    if (Drivers.ambientSync(this)) NagService.applyAmbientColor(this, ci);
+                    if (preview && Drivers.ambientSync(this)) NagService.applyAmbientColor(this, ci);
                 });
-                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(40), dp(40));
-                if (i % 4 > 0) dl.leftMargin = dp(12);
-                row.addView(d, dl);
+                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(44), dp(44));
+                if (i > 0) dl.leftMargin = dp(14);
+                dots.addView(d, dl);
             }
-            GradientDrawable sg = new GradientDrawable();
-            sg.setShape(GradientDrawable.OVAL);
-            sg.setColor(hasCustom ? DriverKeys.parseHex(curHex)
-                    : DriverKeys.COLOURS[chosen[0] >= 0 && chosen[0] < DriverKeys.COLOURS.length ? chosen[0] : 0]);
-            if (hasCustom) sg.setStroke(dp(3), TEXT);
-            hexSwatch.setBackground(sg);
         };
-        hexBox.setText(DriverKeys.cleanHex(customHex));
-        hexBox.setSingleLine(true);
-        hexBox.setTextSize(16);
-        hexBox.setTextColor(TEXT);
-        hexBox.setHint("Custom #RRGGBB");
-        hexBox.setHintTextColor(SUB);
-        hexBox.setPadding(dp(12), 0, dp(12), 0);
-        hexBox.setBackground(round(RAISED, dp(8)));
-        hexBox.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-        hexBox.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(7)});
-        hexBox.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(android.text.Editable s) { paint[0].run(); }
-        });
         paint[0].run();
         LinearLayout.LayoutParams dpl = new LinearLayout.LayoutParams(-2, -2);
         dpl.topMargin = dp(12);
-        into.addView(dotsWrap, dpl);
-        return new Object[]{f, chosen, hexBox};
+        into.addView(dots, dpl);
+        return new Object[]{f, chosen};
     }
 
     private void addDriverSheet() {
@@ -468,8 +435,8 @@ public class MainActivity extends Activity {
         a.setOrientation(LinearLayout.VERTICAL);
         b.setOrientation(LinearLayout.VERTICAL);
         final Object[] you = nameAndColour(a, "YOU", Drivers.named(this, 1) ? Drivers.name(this, 1) : "",
-                Drivers.colourIndex(this, 1), Drivers.customColourHex(this, 1));
-        final Object[] them = nameAndColour(b, "NEW DRIVER", "", 3, "");
+                Drivers.colourIndex(this, 1), false);
+        final Object[] them = nameAndColour(b, "NEW DRIVER", "", 3, false);
         cols.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
         bl.leftMargin = dp(28);
@@ -483,48 +450,45 @@ public class MainActivity extends Activity {
         sh.button("Add driver", true, () -> {
             Drivers.add(this, ((android.widget.EditText) you[0]).getText().toString(), ((int[]) you[1])[0],
                     ((android.widget.EditText) them[0]).getText().toString(), ((int[]) them[1])[0]);
-            Drivers.setCustomColour(this, 1, ((android.widget.EditText) you[2]).getText().toString());
-            Drivers.setCustomColour(this, 2, ((android.widget.EditText) them[2]).getText().toString());
             ui.postDelayed(this::recreate, 150);
         }).show();
     }
 
     private void editDriversSheet() {
         final Sheet sh = new Sheet(this, "Edit drivers");
+        final int cur = Drivers.current(this);
         LinearLayout cols = new LinearLayout(this);
         LinearLayout a = new LinearLayout(this), b = new LinearLayout(this);
         a.setOrientation(LinearLayout.VERTICAL);
         b.setOrientation(LinearLayout.VERTICAL);
-        final Object[] one = nameAndColour(a, "POSITION 1", Drivers.name(this, 1), Drivers.colourIndex(this, 1),
-                Drivers.customColourHex(this, 1));
-        final Object[] two = nameAndColour(b, "POSITION 2", Drivers.name(this, 2), Drivers.colourIndex(this, 2),
-                Drivers.customColourHex(this, 2));
+        final Object[] one = nameAndColour(a, "POSITION 1", Drivers.name(this, 1), Drivers.colourIndex(this, 1), cur == 1);
+        final Object[] two = nameAndColour(b, "POSITION 2", Drivers.name(this, 2), Drivers.colourIndex(this, 2), cur == 2);
         final String[] btAddr = {Drivers.btAddr(this, 1), Drivers.btAddr(this, 2)};
         final String[] btName = {Drivers.btName(this, 1), Drivers.btName(this, 2)};
+        final int[] regen = {Drivers.regen(this, 1), Drivers.regen(this, 2)};
         addDriverBtRow(a, 1, btAddr, btName);
         addDriverBtRow(b, 2, btAddr, btName);
+        addDriverRegenRow(a, 1, regen);
+        addDriverRegenRow(b, 2, regen);
         cols.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
         bl.leftMargin = dp(28);
         cols.addView(b, bl);
         sh.body().addView(cols, new LinearLayout.LayoutParams(-1, -2));
-        sh.note("Auto-select phone: when only one paired phone connects via Bluetooth, that driver is selected automatically. If both phones are in the car, nothing changes.");
-        LinearLayout ambRow = new LinearLayout(this);
-        ambRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout ambTxt = new LinearLayout(this);
-        ambTxt.setOrientation(LinearLayout.VERTICAL);
-        ambTxt.addView(text("Sync ambient lighting colour", 16, TEXT, true));
-        ambTxt.addView(text("Match cabin ambient lights to the active driver's profile colour.", 13, SUB, false));
-        ambRow.addView(ambTxt, new LinearLayout.LayoutParams(0, -2, 1f));
-        final Toggle ambTog = new Toggle(this);
-        ambTog.setLabel("Sync ambient lighting colour");
-        ambTog.setOn(Drivers.ambientSync(this), false);
-        ambRow.addView(ambTog, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
-        ambRow.setClickable(true);
-        ambRow.setOnClickListener(v -> ambTog.flip());
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
-        alp.topMargin = dp(10);
-        sh.body().addView(ambRow, alp);
+        alp.topMargin = dp(14);
+        sh.body().addView(aboutSwitch("Ambient lights in driver colour",
+                "The cabin lights change to whoever is driving.", Drivers.ambientSync(this), on -> {
+                    Drivers.setAmbientSync(this, on);
+                    if (on) NagService.applyAmbientColor(this, ((int[]) (cur == 1 ? one : two)[1])[0]);
+                }), alp);
+        // A colour tapped but not saved was only a preview: put the saved one back.
+        final boolean[] saved = {false};
+        sh.onDismiss(() -> {
+            if (!saved[0] && Drivers.ambientSync(this)) {
+                NagService.applyAmbientColor(this, Drivers.colourIndex(this, Drivers.current(this)));
+            }
+        });
         final String second = Drivers.name(this, 2);
         sh.button("Remove " + second, false, () -> new Sheet(this, "Remove " + second + "?")
                 .text(second + "'s settings are deleted. Their trips stay in the log.")
@@ -534,81 +498,85 @@ public class MainActivity extends Activity {
                     ui.postDelayed(this::recreate, 150);
                 }).show());
         sh.button("Save", true, () -> {
+            saved[0] = true;
             Drivers.rename(this, 1, ((android.widget.EditText) one[0]).getText().toString(), ((int[]) one[1])[0]);
             Drivers.rename(this, 2, ((android.widget.EditText) two[0]).getText().toString(), ((int[]) two[1])[0]);
-            Drivers.setCustomColour(this, 1, ((android.widget.EditText) one[2]).getText().toString());
-            Drivers.setCustomColour(this, 2, ((android.widget.EditText) two[2]).getText().toString());
             Drivers.setBt(this, 1, btAddr[0], btName[0]);
             Drivers.setBt(this, 2, btAddr[1], btName[1]);
-            Drivers.setAmbientSync(this, ambTog.isOn());
-            if (ambTog.isOn()) {
+            Drivers.setRegen(this, 1, regen[0]);
+            Drivers.setRegen(this, 2, regen[1]);
+            if (Drivers.ambientSync(this)) {
                 NagService.applyAmbientColor(this, Drivers.colourIndex(this, Drivers.current(this)));
             }
             ui.postDelayed(this::recreate, 150);
         }).show();
     }
 
+    /** "Phone" under a driver in Edit drivers: which paired phone means this driver is in. */
     private void addDriverBtRow(LinearLayout col, final int driverNum, final String[] btAddr, final String[] btName) {
         final int idx = driverNum - 1;
-        TextView lbl = eyebrow("AUTO-SELECT PHONE (BLUETOOTH)");
-        lbl.setPadding(0, dp(16), 0, dp(6));
-        col.addView(lbl);
-        final TextView val = text(btName[idx] != null ? btName[idx] : "Off", 16,
-                btName[idx] != null ? TEXT : SUB, btName[idx] != null);
+        final TextView val = text(btName[idx] != null ? btName[idx] : "None", 15,
+                btName[idx] != null ? TEXT : SUB, false);
         val.setSingleLine(true);
         val.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout row = linkRow("Phone", val, () -> pickDriverBtPhone(driverNum, btAddr, btName, val));
-        col.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+        rp.topMargin = dp(10);
+        col.addView(linkRow("Phone", val, () -> pickDriverBtPhone(driverNum, btAddr, btName, val)), rp);
     }
 
+    /** "Regen" under a driver in Edit drivers (issue #29): their regen braking. Kept until Save. */
+    private void addDriverRegenRow(LinearLayout col, final int driverNum, final int[] regen) {
+        final int idx = driverNum - 1;
+        final TextView val = text(DriverKeys.REGEN_WORDS[regen[idx]], 15,
+                regen[idx] == DriverKeys.REGEN_LEAVE ? SUB : TEXT, false);
+        col.addView(linkRow("Regen", val, () -> {
+            Sheet sh = new Sheet(this, Drivers.name(this, driverNum) + "'s regen braking");
+            sh.note("Set at each start in Park, and when you switch to this driver. If you're already "
+                    + "moving, it waits until you're next in Park. Don't set leaves it to the car.");
+            extrasRowIn(sh.body(), "Regen", "Regen braking ", DriverKeys.REGEN_WORDS, regen[idx], i -> {
+                regen[idx] = i;
+                val.setText(DriverKeys.REGEN_WORDS[i]);
+                val.setTextColor(i == DriverKeys.REGEN_LEAVE ? SUB : TEXT);
+            });
+            sh.button("Done", true, null).show();
+        }), new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Pick one of the car's paired phones for a driver, or None. Kept until Save. */
     private void pickDriverBtPhone(final int driverNum, final String[] btAddr, final String[] btName, final TextView val) {
         final int idx = driverNum - 1;
         final List<Object[]> paired = Drivers.pairedBtDevices();
-        final Sheet sh = new Sheet(this, "Paired Bluetooth phone")
+        final Sheet sh = new Sheet(this, Drivers.name(this, driverNum) + "'s phone")
                 .note(paired.isEmpty()
-                        ? "No paired Bluetooth phones found. Pair your phone in the car's Bluetooth settings first."
-                        : "Pick this driver's phone. Connected phones are listed first.");
-        LinearLayout offRow = new LinearLayout(this);
-        offRow.setGravity(Gravity.CENTER_VERTICAL);
-        offRow.setPadding(dp(16), dp(14), dp(16), dp(14));
-        boolean isOff = btAddr[idx] == null;
-        offRow.setBackground(buttonBg(isOff ? TEXT : RAISED, LINE, RAISED, dp(12), 0));
-        offRow.addView(text("Off (manual switch only)", 16, isOff ? BG : TEXT, isOff));
-        offRow.setClickable(true);
-        offRow.setOnClickListener(v -> {
-            btAddr[idx] = null;
-            btName[idx] = null;
-            val.setText("Off");
-            val.setTextColor(SUB);
-            sh.dismiss();
-        });
-        sh.body().addView(offRow, new LinearLayout.LayoutParams(-1, -2));
-
-        for (final Object[] dev : paired) {
-            final String dName = (String) dev[0];
-            final String dAddr = (String) dev[1];
-            final boolean isConn = (Boolean) dev[2];
-            boolean sel = dAddr.equalsIgnoreCase(btAddr[idx]);
+                        ? "No phones are paired with the car. Pair it in the car's Bluetooth settings first."
+                        : "At a start, in Park, if only this driver's phone connects, the app switches to "
+                        + "them. Both phones in the car, or once you're moving: nothing changes.");
+        final List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{null, "None", "Switch drivers by hand only"});
+        for (Object[] dev : paired) {
+            rows.add(new String[]{(String) dev[1], (String) dev[0], (Boolean) dev[2] ? "Connected" : "Not connected"});
+        }
+        for (final String[] r : rows) {
+            boolean sel = r[0] == null ? btAddr[idx] == null : r[0].equalsIgnoreCase(btAddr[idx]);
             LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(16), dp(14), dp(16), dp(14));
+            row.setMinimumHeight(dp(58));
+            row.setPadding(dp(16), dp(10), dp(16), dp(10));
             row.setBackground(buttonBg(sel ? TEXT : RAISED, LINE, RAISED, dp(12), 0));
-            LinearLayout txtCol = new LinearLayout(this);
-            txtCol.setOrientation(LinearLayout.VERTICAL);
-            txtCol.addView(text(dName, 17, sel ? BG : TEXT, true));
-            txtCol.addView(text(dAddr + (isConn ? "  ·  Connected" : ""), 13, sel ? BG : SUB, false));
-            row.addView(txtCol, new LinearLayout.LayoutParams(0, -2, 1f));
-            if (sel) row.addView(text("Selected", 14, BG, true));
+            row.addView(text(r[1], 19, sel ? BG : TEXT, true));
+            row.addView(text(r[2], 15, sel ? BG : SUB, false));
             row.setClickable(true);
+            row.setContentDescription(r[1] + ", " + r[2] + (sel ? ", picked" : ""));
             row.setOnClickListener(v -> {
-                btAddr[idx] = dAddr;
-                btName[idx] = dName;
-                val.setText(dName);
-                val.setTextColor(TEXT);
+                btAddr[idx] = r[0];
+                btName[idx] = r[0] == null ? null : r[1];
+                val.setText(r[0] == null ? "None" : r[1]);
+                val.setTextColor(r[0] == null ? SUB : TEXT);
                 sh.dismiss();
             });
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
-            rlp.topMargin = dp(8);
+            if (r != rows.get(0)) rlp.topMargin = dp(8);
             sh.body().addView(row, rlp);
         }
         sh.button("Cancel", false, null).show();
@@ -1719,34 +1687,6 @@ public class MainActivity extends Activity {
         wRow.setOnClickListener(v -> wTog.flip());
         openCard.addView(wRow, new LinearLayout.LayoutParams(-1, -2));
 
-        // Issue #29: per-driver preferred Regenerative Braking & Drive Mode
-        View dSep = new View(this);
-        dSep.setBackgroundColor(LINE);
-        LinearLayout.LayoutParams dsp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
-        dsp.topMargin = dp(14);
-        dsp.bottomMargin = dp(10);
-        openCard.addView(dSep, dsp);
-
-        int rCur = NagService.regenPick(this);
-        final TextView rVal = text(NagService.REGEN_WORDS[rCur], 17, rCur == 0 ? SUB : TEXT, rCur != 0);
-        openCard.addView(linkRow("Regen braking", rVal, () -> {
-            int next = (NagService.regenPick(this) + 1) % NagService.REGEN_WORDS.length;
-            NagService.setRegenPick(this, next);
-            rVal.setText(NagService.REGEN_WORDS[next]);
-            rVal.setTextColor(next == 0 ? SUB : TEXT);
-        }), new LinearLayout.LayoutParams(-1, -2));
-
-        int dmCur = NagService.driveModePick(this);
-        final TextView dmVal = text(NagService.DRIVE_MODE_WORDS[dmCur], 17, dmCur == 0 ? SUB : TEXT, dmCur != 0);
-        LinearLayout dmRow = linkRow("Drive mode", dmVal, () -> {
-            int next = (NagService.driveModePick(this) + 1) % NagService.DRIVE_MODE_WORDS.length;
-            NagService.setDriveModePick(this, next);
-            dmVal.setText(NagService.DRIVE_MODE_WORDS[next]);
-            dmVal.setTextColor(next == 0 ? SUB : TEXT);
-        });
-        LinearLayout.LayoutParams dmlp = new LinearLayout.LayoutParams(-1, -2);
-        dmlp.topMargin = dp(6);
-        openCard.addView(dmRow, dmlp);
     }
 
     private android.graphics.drawable.Drawable appIcon(String component) {
@@ -2003,28 +1943,8 @@ public class MainActivity extends Activity {
         sh.body().addView(pair, rp);
 
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
-                .button("Backup / Restore", false, this::backupSheet)
                 .button("Car report", false, this::runReport).button("Check for update", false, this::checkUpdate)
                 .button("Close", true, null).show();
-    }
-
-    private void backupSheet() {
-        final Sheet sh = new Sheet(this, "Local backup & restore");
-        final TextView st = text(LocalBackup.statusLine(this), 15, SUB, false);
-        st.setLineSpacing(dp(3), 1f);
-        sh.view(st);
-        sh.note("Saves all settings (both drivers), trips, and battery test state to a local JSON file you can copy off the car or restore after reinstalling.");
-        sh.button("Restore", false, () -> {
-            LocalBackup.Summary res = LocalBackup.restore(this);
-            android.widget.Toast.makeText(this, res.message, android.widget.Toast.LENGTH_SHORT).show();
-            if (res.ok) ui.postDelayed(this::recreate, 200);
-        });
-        sh.button("Back up now", true, () -> {
-            LocalBackup.Summary res = LocalBackup.backup(this);
-            android.widget.Toast.makeText(this, res.message, android.widget.Toast.LENGTH_SHORT).show();
-            st.setText(LocalBackup.statusLine(this));
-        });
-        sh.button("Close", false, null).show();
     }
 
     /** One of About's switches: its name, a line under it, the switch on the right. */

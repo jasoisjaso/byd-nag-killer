@@ -77,7 +77,6 @@ final class AdasClient {
     private static final String CABIN_DESC = "com.ts.lib.caradapter.cabin.ICabinService";
     private static final String SENSOR_DESC = "com.ts.lib.caradapter.sensor.ICarSensorService";
     private static final String HVAC_DESC = "com.ts.lib.caradapter.hvac.IHvacAdapterService";
-    private static final String DRIVE_MODE_DESC = "com.ts.lib.caradapter.drivemode.IDriveModeService";
     /** Built-in numbers from the owner's AU car. Only used when the car's own
      *  ts-framework.jar can't be read; normally every number is looked up by name on the car
      *  itself (see Codes), because BYD moves them between firmware builds (issue #2: EU cars
@@ -122,7 +121,7 @@ final class AdasClient {
     static final int OFF = 1, ON = 2;   // WRITE values for tone, speed-limit warning, FCTB, ELKA, AEB
 
     private final Context ctx;
-    private volatile IBinder assist, setting, body, general, cabin, sensor, hvac, driveMode;
+    private volatile IBinder assist, setting, body, general, cabin, sensor, hvac;
     private boolean bound;
     /** Bumped by disconnect(): an attach thread from an older binding must not publish. */
     private int generation;
@@ -147,7 +146,6 @@ final class AdasClient {
             cabin = null;
             sensor = null;
             hvac = null;
-            driveMode = null;
             disconnectedAt = android.os.SystemClock.elapsedRealtime();
         }
 
@@ -201,7 +199,6 @@ final class AdasClient {
         cabin = null;
         sensor = null;
         hvac = null;
-        driveMode = null;
         if (bound) {
             try {
                 ctx.unbindService(conn);
@@ -220,7 +217,6 @@ final class AdasClient {
         IBinder ca = sub(adapter, "cabin");
         IBinder se = sub(adapter, "sensor");
         IBinder hv = sub(adapter, "hvac");
-        IBinder dm = sub(adapter, "driveMode");
         synchronized (this) {
             if (gen != generation) return;      // disconnect() ran meanwhile
             if (b != null) {
@@ -231,7 +227,6 @@ final class AdasClient {
                 cabin = ca;
                 sensor = se;
                 hvac = hv;
-                driveMode = dm;
             } else {
                 disconnect();                   // lookup failed: unbind so connect() retries
             }
@@ -281,44 +276,19 @@ final class AdasClient {
         }
     }
 
-    /** Void-return AIDL call (e.g. IDriveModeService.setDriveModeCurrent(I)V). */
-    private static boolean callVoid(IBinder b, String desc, int code, String method, int arg) {
-        if (b == null || code <= 0) return false;
-        Parcel d = Parcel.obtain(), r = Parcel.obtain();
-        try {
-            d.writeInterfaceToken(desc);
-            d.writeInt(arg);
-            if (!b.transact(code, d, r, 0)) return false;
-            r.readException();
-            return true;
-        } catch (Exception e) {
-            Log.w(TAG, "adas void call " + method + "(" + code + ") failed: " + e);
-            return false;
-        } finally {
-            d.recycle();
-            r.recycle();
-        }
-    }
+    /** Regen braking WRITE values, as the car's own Settings sends them (BydCarSettings
+     *  RadioButton2Presenter: Standard = 2, High = 3). The read gives back the same numbers. */
+    static final int REGEN_STANDARD = 2, REGEN_HIGH = 3;
 
-    /** Set regenerative braking level on DiLink 5 (1 = Standard, 2 = High). */
-    int setEnergyFeedback(int level) {
-        int target = level == 2 ? 2 : 1;
-        Codes c = Codes.get();
-        int rb = call(body, BODY_DESC, c.code(c.body, "setEnergyFeedback"), "setEnergyFeedback", target);
-        int rs = rb == Integer.MIN_VALUE ? settingCall("setEnergyFeedback", target) : Integer.MIN_VALUE;
-        Log.w(TAG, "regen: setEnergyFeedback(" + target + ") body=" + rb + " setting=" + rs);
-        return rb != Integer.MIN_VALUE ? rb : rs;
-    }
-
-    /** Set Drive Mode: 0 = Normal, 1 = Eco, 2 = Sport, 3 = Snow. */
-    int setDriveMode(int mode) {
-        if (mode < 0 || mode > 3) return Integer.MIN_VALUE;
-        Codes c = Codes.get();
-        boolean ok = callVoid(driveMode, DRIVE_MODE_DESC, c.code(c.driveMode, "setDriveModeCurrent"),
-                "setDriveModeCurrent", mode);
-        int rs = ok ? 0 : settingCall("setDriveMode", mode);
-        Log.w(TAG, "driveMode: setDriveMode(" + mode + ") dmVoidOk=" + ok + " setting=" + rs);
-        return ok ? 0 : rs;
+    /** Set regen braking (REGEN_STANDARD or REGEN_HIGH) the way the car's own Settings does:
+     *  ISettingService.setEnergyFeedback. The car refuses it in some modes ("Unable to adjust in
+     *  current driving mode"), so the result is read back. Returns the value read after, or
+     *  Integer.MIN_VALUE if it can't be read. */
+    int setRegen(int value) {
+        int w = settingCall("setEnergyFeedback", value);
+        int now = settingCall("getEnergyFeedback", null);
+        Log.w(TAG, "regen: setEnergyFeedback(" + value + ") reply " + w + ", reads " + now);
+        return now;
     }
 
     private static int call3(IBinder b, String desc, int code, String method, int a1, int a2, int a3) {

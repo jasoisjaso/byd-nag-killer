@@ -780,6 +780,13 @@ public class ScreensTest {
         twoDrivers();
         List<TextView> shown = sheet("edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
         if (!shows(shown, "Remove Jess") || !shows(shown, "Save")) fail("edit-drivers-sheet: buttons missing");
+        // Each driver's phone and regen (PR #31) are on screen without scrolling
+        int phones = 0, regens = 0;
+        for (TextView t : shown) {
+            if (t.getText().toString().equals("Phone")) phones++;
+            if (t.getText().toString().equals("Regen")) regens++;
+        }
+        if (phones != 2 || regens != 2) fail("edit-drivers-sheet: Phone or Regen isn't there for both drivers");
     }
 
     @Test

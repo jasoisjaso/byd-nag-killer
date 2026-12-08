@@ -111,6 +111,9 @@ public class NagService extends Service implements DmsClient.Listener {
      */
     static void switchDriver(Context c, int n, String why) {
         Context app = c.getApplicationContext();
+        NagService running = self;
+        // Someone picked the driver by hand: a phone connecting later this start doesn't undo it.
+        if (running != null && !WHY_PHONE.equals(why)) running.phoneSettled = true;
         List<String> before = kept(app);
         if (!Drivers.swapTo(app, n)) return;
         Log.w(TAG, "driver " + n + " (" + why + ")");
@@ -125,6 +128,8 @@ public class NagService extends Service implements DmsClient.Listener {
         s.driverSwitched(before, n);
     }
 
+    /** Show colour preset presetIdx on the cabin's ambient lights (Edit drivers preview, Save,
+     *  the switch). Only when the service is up; the next driver switch puts it right anyway. */
     static void applyAmbientColor(Context c, final int presetIdx) {
         final NagService s = self;
         if (s == null || s.h == null) return;
@@ -169,10 +174,12 @@ public class NagService extends Service implements DmsClient.Listener {
                 boolean lastRan = last instanceof Integer && (Integer) last != Seats.OFF;
                 if (seatPick(this, true) != Seats.OFF || lastRan) applySeat(true, "driver switch");
                 if (saved) now = seatToPosition(n, "driver switch");
-                applyDrivePrefs("driver " + n);
+                pendingRegen = !applyRegenInPark("driver " + n);
                 if (Drivers.ambientSync(this)) {
                     adas.setAmbientColorIndex(Drivers.colourIndex(this, n));
                 }
+            } else {
+                pendingRegen = true;
             }
             pendingSeat = now || !saved ? 0 : n;
             final boolean moved = now;
@@ -318,7 +325,7 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         return uiOpen || SystemClock.elapsedRealtime() < busyUntil || !kept(c).isEmpty() || wantOnPending
                 || p.getBoolean(QuickButton.KEY_SHOW, false) || seatsPicked(c)
-                || sunshadePick(c) != Sunshade.OFF || regenPick(c) != 0 || driveModePick(c) != 0
+                || sunshadePick(c) != Sunshade.OFF || regenPick(c) != 0
                 || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c);
     }
 
@@ -620,7 +627,7 @@ public class NagService extends Service implements DmsClient.Listener {
                     if (power != Integer.MIN_VALUE && power != AdasClient.POWER_ON_RAW) {
                         seatDone = false;
                         sunshadeDone = false;
-                        drivePrefsDone = false;
+                        regenDone = false;
                     }
                 });
                 return;
@@ -636,17 +643,32 @@ public class NagService extends Service implements DmsClient.Listener {
         }
     };
 
+    static final String WHY_PHONE = "phone";
+    /** The driver is settled for this start (a phone matched, or someone switched by hand).
+     *  Cleared when the car reads off. */
+    private volatile boolean phoneSettled;
+    private int phoneTries;
+
+    /** Handler thread: a driver's phone connected (or the app just started). See
+     *  DriverKeys.bluetoothDriver for when it may switch. */
     private final Runnable btDriverCheck = new Runnable() {
         @Override
         public void run() {
-            if (!Drivers.hasAnyBt(NagService.this)) return;
-            int match = DriverKeys.matchBluetooth(
-                    Drivers.btAddr(NagService.this, 1),
-                    Drivers.btAddr(NagService.this, 2),
-                    Drivers.connectedBtAddrs());
-            if (match > 0 && match != Drivers.current(NagService.this)) {
-                Log.w(TAG, "drivers: bluetooth auto-select -> driver " + match);
-                switchDriver(NagService.this, match, "bluetooth");
+            if (phoneSettled || !Drivers.hasAnyBt(NagService.this)) return;
+            int gear = adas.isReady() ? adas.gear() : -1;
+            if (gear < 0) {
+                // Car service not bound yet (a fresh start): look again shortly, for up to 30 s.
+                if (++phoneTries < 15) h.postDelayed(this, 2_000L);
+                return;
+            }
+            phoneTries = 0;
+            int who = DriverKeys.bluetoothDriver(Drivers.btAddr(NagService.this, 1),
+                    Drivers.btAddr(NagService.this, 2), Drivers.connectedBtAddrs(), gear, adas.speed(), phoneSettled);
+            if (who == 0) return;
+            phoneSettled = true;
+            if (who != Drivers.current(NagService.this)) {
+                Log.w(TAG, "drivers: " + Drivers.name(NagService.this, who) + "'s phone connected, switching");
+                switchDriver(NagService.this, who, WHY_PHONE);
             }
         }
     };
@@ -992,6 +1014,7 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         seatTick();
         if (pendingSeat > 0 && seatToPosition(pendingSeat, "in Park now")) pendingSeat = 0;
+        if (pendingRegen && applyRegenInPark("in Park now")) pendingRegen = false;
         openTick(adas.powerRaw());
         tripTick();
     }
@@ -1084,30 +1107,24 @@ public class NagService extends Service implements DmsClient.Listener {
         return occ[seat];
     }
     static final String KEY_SUNSHADE = "sunshade_mode", KEY_SUNSHADE_BELOW = "sunshade_below",
-            KEY_SUNSHADE_PCT = "sunshade_pct",
-            KEY_REGEN_MODE = "regen_mode", KEY_DRIVE_MODE = "drive_mode";
-    static final String[] REGEN_WORDS = {"Off", "Standard", "High"};
-    static final String[] DRIVE_MODE_WORDS = {"Off", "Normal", "Eco", "Sport", "Snow"};
+            KEY_SUNSHADE_PCT = "sunshade_pct", KEY_REGEN = "regen_mode";
 
+    /** This driver's regen braking: DriverKeys.REGEN_* (0 = the app leaves it to the car). */
     static int regenPick(Context c) {
-        int v = c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_REGEN_MODE, 0);
+        int v = c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_REGEN, 0);
         return v >= 0 && v <= 2 ? v : 0;
     }
 
     static void setRegenPick(Context c, int v) {
-        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_REGEN_MODE, v >= 0 && v <= 2 ? v : 0).apply();
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_REGEN, v >= 0 && v <= 2 ? v : 0).apply();
         sync(c);
+        // A new pick takes effect now if the car is in Park, else at the next Park.
+        final NagService s = self;
+        if (s != null && s.h != null) s.h.post(() -> {
+            if (!s.applyRegenInPark("picked in the app")) s.pendingRegen = true;
+        });
     }
 
-    static int driveModePick(Context c) {
-        int v = c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_DRIVE_MODE, 0);
-        return v >= 0 && v <= 4 ? v : 0;
-    }
-
-    static void setDriveModePick(Context c, int v) {
-        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_DRIVE_MODE, v >= 0 && v <= 4 ? v : 0).apply();
-        sync(c);
-    }
     /** This drive's start has been handled. In memory on purpose: BYD force-stops every
      *  third-party app at each ACC off, so a fresh process means a new start (seen on the car
      *  2026-11-08: a quick off/on killed us before we ever read the car as off). Also cleared
@@ -1396,7 +1413,9 @@ public class NagService extends Service implements DmsClient.Listener {
             lastOccLog = "";
             keepWifi.reset();
             wifiGaveUpLogged = false;
-            drivePrefsDone = false;
+            regenDone = false;
+            pendingRegen = false;      // the next start sets it anyway
+            phoneSettled = false;
             Updater.resetRun();
             outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
             noticeDone = false;
@@ -1423,9 +1442,16 @@ public class NagService extends Service implements DmsClient.Listener {
             if (!Float.isNaN(t)) outsideTemp = t;
         }
         sunshadeTick();
-        if (!drivePrefsDone) {
-            drivePrefsDone = true;
-            if (!justUpdated(this)) applyDrivePrefs("car start");
+        if (!regenDone) {
+            // Once per start, in Park. Already moving (the app came up late) = leave this drive
+            // alone: regen never changes under the driver's foot.
+            int g = adas.gear();
+            if (justUpdated(this)) {
+                regenDone = true;
+            } else if (g >= 0) {
+                regenDone = true;
+                if (!applyRegenInPark("car start")) Log.w(TAG, "regen: already moving at start, left alone");
+            }
         }
         Updater.checkOnStart(this, null);
         boolean occOnly = seatOccupancyOnly(this);
@@ -1538,20 +1564,25 @@ public class NagService extends Service implements DmsClient.Listener {
         }
     }
 
-    private boolean drivePrefsDone;
+    /** This start's regen braking has been handled. Cleared when the car reads off. */
+    private boolean regenDone;
+    /** A driver switch's regen braking, waiting for Park. Handler thread. */
+    private boolean pendingRegen;
 
-    private void applyDrivePrefs(String why) {
-        if (!adas.isReady()) return;
-        int regen = regenPick(this);
-        if (regen > 0) {
-            adas.setEnergyFeedback(regen);
-            Log.w(TAG, "regen: applied " + REGEN_WORDS[regen] + " (" + why + ")");
-        }
-        int dm = driveModePick(this);
-        if (dm > 0) {
-            adas.setDriveMode(dm - 1);
-            Log.w(TAG, "driveMode: applied " + DRIVE_MODE_WORDS[dm] + " (" + why + ")");
-        }
+    /** Regen changes how hard the car slows when you lift off, so it is only ever set in Park
+     *  and standing still. False = not in Park (or unknown): try again at the next Park. */
+    private boolean applyRegenInPark(String why) {
+        int pick = regenPick(this);
+        // Per driver only: with one driver the car keeps its own regen setting.
+        if (pick == DriverKeys.REGEN_LEAVE || !Drivers.two(this)) return true;
+        if (!adas.isReady()) return false;
+        int gear = adas.gear();
+        if (gear < 0 || !Seats.mayMove(gear, adas.speed())) return false;
+        int want = pick == DriverKeys.REGEN_HIGH ? AdasClient.REGEN_HIGH : AdasClient.REGEN_STANDARD;
+        int now = adas.setRegen(want);
+        Log.w(TAG, "regen: " + DriverKeys.REGEN_WORDS[pick] + " (" + why + ")"
+                + (now == want ? "" : ", car reads " + now + " (it refuses in some drive modes)"));
+        return true;
     }
 
     /** Open the sunshade once per car start when that is picked (Always, or When cool and it is). */

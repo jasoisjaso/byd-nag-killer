@@ -21,7 +21,7 @@ final class Drivers {
     }
 
     static final String KEY_COUNT = "drivers", KEY_CURRENT = "driver_current",
-            KEY_NAME = "driver_name_", KEY_COLOUR = "driver_colour_", KEY_CUSTOM_COLOUR = "driver_custom_colour_",
+            KEY_NAME = "driver_name_", KEY_COLOUR = "driver_colour_",
             KEY_BUTTON = "driver_button", KEY_SEAT_SAVED = "driver_seat_saved_",
             KEY_BT_ADDR = "driver_bt_addr_", KEY_BT_NAME = "driver_bt_name_",
             KEY_AMBIENT_SYNC = "driver_ambient_sync";
@@ -61,21 +61,7 @@ final class Drivers {
         return i >= 0 && i < DriverKeys.COLOURS.length ? i : 0;
     }
 
-    static String customColourHex(Context c, int n) {
-        return DriverKeys.cleanHex(prefs(c).getString(KEY_CUSTOM_COLOUR + n, ""));
-    }
-
-    static void setCustomColour(Context c, int n, String hex) {
-        String clean = DriverKeys.cleanHex(hex);
-        SharedPreferences.Editor e = prefs(c).edit();
-        if (clean.isEmpty()) e.remove(KEY_CUSTOM_COLOUR + n);
-        else e.putString(KEY_CUSTOM_COLOUR + n, clean);
-        e.apply();
-    }
-
     static int colour(Context c, int n) {
-        String custom = customColourHex(c, n);
-        if (!custom.isEmpty()) return DriverKeys.parseHex(custom);
         if (n == 1 && !two(c) && !named(c, 1)) return DriverKeys.UNNAMED;
         return DriverKeys.COLOURS[colourIndex(c, n)];
     }
@@ -122,10 +108,28 @@ final class Drivers {
         e.apply();
     }
 
+    /** Driver n's regen braking (DriverKeys.REGEN_*), live for the current one, else their copy. */
+    static int regen(Context c, int n) {
+        Object v = settings(c, n).get(NagService.KEY_REGEN);
+        int i = v instanceof Integer ? (Integer) v : DriverKeys.REGEN_LEAVE;
+        return i >= 0 && i < DriverKeys.REGEN_WORDS.length ? i : DriverKeys.REGEN_LEAVE;
+    }
+
+    /** Set driver n's regen braking. The current driver's takes effect now (in Park) or at the
+     *  next Park; the other's is used when they're switched to. */
+    static void setRegen(Context c, int n, int v) {
+        if (regen(c, n) == v) return;
+        if (n == current(c)) NagService.setRegenPick(c, v);
+        else c.getSharedPreferences(STORE + n, Context.MODE_PRIVATE).edit().putInt(NagService.KEY_REGEN, v).apply();
+    }
+
+    /** A phone is set for at least one driver, so connecting phones can pick the driver. */
     static boolean hasAnyBt(Context c) {
         return two(c) && (btAddr(c, 1) != null || btAddr(c, 2) != null);
     }
 
+    /** The cabin's ambient lights take the current driver's colour. One switch for the car,
+     *  off by default. */
     static boolean ambientSync(Context c) {
         return prefs(c).getBoolean(KEY_AMBIENT_SYNC, false);
     }
@@ -227,7 +231,8 @@ final class Drivers {
         if (!two(c)) return;
         if (current(c) == 2) swapTo(c, 1);
         c.getSharedPreferences(STORE + 2, Context.MODE_PRIVATE).edit().clear().commit();
-        prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2).commit();
+        prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2)
+                .remove(KEY_BT_ADDR + 2).remove(KEY_BT_NAME + 2).commit();
         Log.w(NagService.TAG, "drivers: second driver removed");
         NagService.send(c, NagService.ACTION_SYNC);
     }

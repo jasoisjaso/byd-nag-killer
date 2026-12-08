@@ -36,8 +36,8 @@ final class DriverKeys {
             "seat_driver", "seat_heat_below", "seat_fan_above", "seat_auto_level",
             // open at start + the background app
             "open_first", "open_second", "open_media",
-            // sunshade, keep Wi-Fi on, preferred regen & drive mode (#29)
-            "sunshade_mode", "sunshade_below", "sunshade_pct", "keep_wifi_on", "regen_mode", "drive_mode",
+            // sunshade, keep Wi-Fi on, regen braking (#29)
+            "sunshade_mode", "sunshade_below", "sunshade_pct", "keep_wifi_on", "regen_mode",
     };
     static final String BUTTON_PREFIX = "btn_";
 
@@ -86,18 +86,13 @@ final class DriverKeys {
 
     // ---- Names, colours, initials
 
-    /** 8 profile colours (first 4 preserved for backward compatibility). */
-    static final int[] COLOURS = {
-            0xFF3E7BFA, 0xFF1FB5A8, 0xFF8C6CF2, 0xFFE35D9C,
-            0xFF22C55E, 0xFF06B6D4, 0xFFEF4444, 0xFFEAB308
-    };
-    static final String[] COLOUR_NAMES = {
-            "Blue", "Teal", "Purple", "Pink",
-            "Emerald", "Cyan", "Red", "Gold"
-    };
-    /** Calibrated BYD DiLink 5 IAL colour indices (1..127) matching COLOURS[0..7] on AU Sealion 7:
-     *  Blue=12, Teal=36, Purple=1, Pink=113, Emerald=58, Cyan=127, Red=105, Gold=85. */
-    static final int[] IAL_COLOURS = {12, 36, 1, 113, 58, 127, 105, 85};
+    /** Blue, teal, purple, pink. Never orange, green, amber or red: in this app those mean
+     *  "needs you", "healthy", "low / can't read" and danger (DESIGN.md). */
+    static final int[] COLOURS = {0xFF3E7BFA, 0xFF1FB5A8, 0xFF8C6CF2, 0xFFE35D9C};
+    static final String[] COLOUR_NAMES = {"Blue", "Teal", "Purple", "Pink"};
+    /** The car's ambient light colour (1-127) nearest each of COLOURS, matched by eye on the AU
+     *  Sealion 7 by @m1ckyb (PR #31). */
+    static final int[] IAL_COLOURS = {12, 36, 1, 113};
 
     static int ialForIndex(int idx) {
         return idx >= 0 && idx < IAL_COLOURS.length ? IAL_COLOURS[idx] : IAL_COLOURS[0];
@@ -105,26 +100,11 @@ final class DriverKeys {
     /** Driver 1 before anyone has named them. */
     static final int UNNAMED = 0xFF5D6066;
 
-    /** Normalize a custom hex colour to "#RRGGBB" (uppercase), or "" if empty/invalid. */
-    static String cleanHex(String raw) {
-        if (raw == null) return "";
-        String s = raw.trim().toUpperCase(Locale.ROOT);
-        if (s.startsWith("#")) s = s.substring(1);
-        if (s.length() != 6) return "";
-        for (int i = 0; i < 6; i++) {
-            char ch = s.charAt(i);
-            boolean ok = (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'F');
-            if (!ok) return "";
-        }
-        return "#" + s;
-    }
+    // ---- Regen braking (issue #29), set per driver, only in Park
 
-    /** Parse a clean "#RRGGBB" colour into 0xFFRRGGBB, or 0 if invalid. */
-    static int parseHex(String hex) {
-        String clean = cleanHex(hex);
-        if (clean.isEmpty()) return 0;
-        return 0xFF000000 | Integer.parseInt(clean.substring(1), 16);
-    }
+    static final int REGEN_LEAVE = 0, REGEN_STANDARD = 1, REGEN_HIGH = 2;
+    /** By REGEN_*. Not "Off" for the first: regen can't be switched off, the app just doesn't set it. */
+    static final String[] REGEN_WORDS = {"Don't set", "Standard", "High"};
 
     static String defaultName(int n) {
         return "Driver " + n;
@@ -199,6 +179,18 @@ final class DriverKeys {
         if (m1 && !m2) return 1;
         if (m2 && !m1) return 2;
         return 0;
+    }
+
+    /**
+     * The driver a connected phone says is driving (0 = leave it alone). Only in Park and
+     * standing still, and only until the driver has been settled for this car start (by a phone
+     * or by hand): a phone dropping and reconnecting on the road, or a passenger's phone joining
+     * later, must never change whose nags and seat are in force.
+     */
+    static int bluetoothDriver(String addr1, String addr2, java.util.Set<String> connected,
+                               int gear, float speed, boolean settledThisStart) {
+        if (settledThisStart || gear < 0 || !Seats.mayMove(gear, speed)) return 0;
+        return matchBluetooth(addr1, addr2, connected);
     }
 
     private static boolean containsIgnoreCase(java.util.Set<String> set, String target) {
