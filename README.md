@@ -14,7 +14,7 @@ nothing on the car's system is changed.
 
 <a href="https://youtu.be/Y4R-WaEi63g"><img src="img/video.jpg" width="640" alt="Video: what Nag Killer does, in two minutes"></a>
 
-▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g)
+▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
 ## Features
 
@@ -56,6 +56,10 @@ the car.
 
 You need a Mac or Windows computer on the same Wi-Fi as the car for a few minutes. The car
 won't install apps from a USB stick or its own browser.
+
+<a href="https://www.youtube.com/watch?v=ABNEyFDvFFk"><img src="img/install-video.jpg" width="480" alt="Video: how to install Nag Killer, step by step"></a>
+
+▶ [Watch the install, step by step](https://www.youtube.com/watch?v=ABNEyFDvFFk), or follow the steps below.
 
 **1. Turn on debugging in the car** (parked):
 
