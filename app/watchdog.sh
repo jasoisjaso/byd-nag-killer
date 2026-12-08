@@ -17,7 +17,9 @@
 # once-approved key; fallback: open Nag Killer with Wireless ADB on, or re-run app/install.sh.
 # Stop it for good: touch /data/local/tmp/naglab_watchdog.disabled
 PKG=au.jaso.naglab
-DIR=/data/local/tmp
+# Our own folder: /data/local/tmp, or shared storage where the car won't let the shell write
+# there (Shark 6 SOC_260811_S, #22). Started as "sh <path>", so $0 is the path.
+case "$0" in */naglab_watchdog.sh) DIR=${0%/*} ;; *) DIR=/data/local/tmp ;; esac
 LOG=$DIR/naglab_watchdog.log
 PIDFILE=$DIR/naglab_watchdog.pid
 OFF=$DIR/naglab_watchdog.disabled

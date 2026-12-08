@@ -107,6 +107,24 @@ public class HelperScriptTest {
         check(r6.startsWith("NAGLAB_STARTED"), "dir with a space -> " + r6);
         sh("kill " + r6.replaceAll("\\D+", ""));
 
+        // workDir(): a folder that refuses writes is skipped, the next one (made if missing) is used
+        File locked = new File(dir, "locked");
+        locked.mkdirs();
+        locked.setWritable(false);
+        String fallback = d + "/shared/.naglab";
+        String w1 = sh(HelperScript.workDir(locked.getAbsolutePath(), fallback)).trim();
+        check(w1.equals(fallback) && new File(fallback).isDirectory() && new File(fallback).list().length == 0,
+                "unwritable first folder -> falls back, test file removed (" + w1 + ")");
+        check(sh(HelperScript.workDir(d, fallback)).trim().equals(d), "writable first folder is kept");
+        check(sh(HelperScript.workDir(locked.getAbsolutePath())).trim().equals("NAGLAB_NO_DIR"), "nothing writable -> NAGLAB_NO_DIR");
+        locked.setWritable(true);
+        check(HelperScript.WORK_DIRS[0].equals("/data/local/tmp"), "the usual folder is tried first");
+
+        // the real watchdog run from another folder keeps its files there ($0 decides)
+        String wd = new String(Files.readAllBytes(new File("watchdog.sh").toPath()), StandardCharsets.UTF_8);
+        check(wd.contains("DIR=${0%/*}") && HelperScript.ensure(d, true).contains("setsid nohup sh "),
+                "watchdog takes its folder from its own path, and is started with sh");
+
         // grants(): same component + app-op as install.sh, and it always reports (no cmd/appops on the Mac)
         String g = HelperScript.grants("au.jaso.naglab");
         check(g.contains("allow_listener 'au.jaso.naglab/au.jaso.naglab.NagListener'"), "grants names the NagListener component");

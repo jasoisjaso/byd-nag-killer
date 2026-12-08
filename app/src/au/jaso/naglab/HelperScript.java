@@ -27,6 +27,21 @@ final class HelperScript {
                 + "echo NAGLAB_GRANTS $L $O";
     }
 
+    /**
+     * Where the shell may write: /data/local/tmp on most cars, but on the Shark 6's SOC_260811_S
+     * software SELinux refuses every write there, even from a PC (#22). Shared storage is the
+     * fallback (the shell user is in sdcard_rw). Tried in order; prints the first folder a test
+     * file could be written to, or NAGLAB_NO_DIR.
+     */
+    static final String[] WORK_DIRS = {"/data/local/tmp", "/sdcard/Download/.naglab"};
+
+    static String workDir(String... dirs) {
+        StringBuilder s = new StringBuilder("for d in");
+        for (String d : dirs) s.append(' ').append(quote(d));
+        return s.append("; do mkdir -p \"$d\" 2>/dev/null; if ( : > \"$d/.naglab_w\" ) 2>/dev/null; then ")
+                .append("rm -f \"$d/.naglab_w\"; echo \"$d\"; exit 0; fi; done; echo NAGLAB_NO_DIR").toString();
+    }
+
     /** Read-only look at why a file can't be written in dir: who the shell is, the folder, the
      *  security mode, and a test write (removed again). One line each. */
     static String diagnose(String dir) {
@@ -67,7 +82,7 @@ final class HelperScript {
                 + "if alive \"$P\"; then kill -- \"-$P\" 2>/dev/null || kill \"$P\" 2>/dev/null; fi; "
                 + "rm -f \"$D/naglab_watchdog.pid\" \"$D/naglab_watchdog.disabled\"; "
                 + "mv \"$N\" \"$S\" && chmod 755 \"$S\"; "
-                + "setsid nohup \"$S\" >/dev/null 2>&1 </dev/null & "
+                + "setsid nohup sh \"$S\" >/dev/null 2>&1 </dev/null & "
                 + "sleep 2; P=$(cat \"$D/naglab_watchdog.pid\" 2>/dev/null); "
                 + "if alive \"$P\"; then echo NAGLAB_STARTED \"$P\"; "
                 + "else echo NAGLAB_FAILED; fi";

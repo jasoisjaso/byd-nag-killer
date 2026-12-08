@@ -26,8 +26,6 @@ final class HelperSetup {
     }
 
     private static final String TAG = DmsClient.TAG;
-    private static final String DIR = "/data/local/tmp";
-    private static final String NEW = DIR + "/naglab_watchdog.sh.new";
     private static volatile boolean busy;
     /** Why the last helper setup failed at the upload, for the car report. Gone once it works. */
     static final String KEY_LAST_ERROR = "helper_last_error";
@@ -78,6 +76,14 @@ final class HelperSetup {
             p.step("Connected. Installing the background helper...");
             Log.w(TAG, "grants: " + adb.shell(HelperScript.grants(ctx.getPackageName())).trim());
 
+            final String dir = adb.shell(HelperScript.workDir(HelperScript.WORK_DIRS)).trim();
+            if (!dir.startsWith("/")) {
+                String err = "no folder the shell can write to\n" + adb.shell(HelperScript.diagnose(HelperScript.WORK_DIRS[0])).trim();
+                saveError(ctx, err);
+                throw new Exception(err);
+            }
+            Log.w(TAG, "helper folder: " + dir);
+            final String NEW = dir + "/naglab_watchdog.sh.new";
             String script = readAsset(ctx, "naglab_watchdog.sh");
             byte[] bytes = script.getBytes(StandardCharsets.UTF_8);
             StringBuilder said = new StringBuilder();
@@ -88,7 +94,7 @@ final class HelperSetup {
             }
             String size = adb.shell("wc -c < " + NEW + " 2>&1").trim();
             if (!size.equals(String.valueOf(bytes.length))) {
-                String why = adb.shell(HelperScript.diagnose(DIR)).trim();
+                String why = adb.shell(HelperScript.diagnose(dir)).trim();
                 String err = "upload: " + (said.length() > 0 ? said.toString().trim() : "no output")
                         + " / size " + size + " vs " + bytes.length + "\n" + why;
                 saveError(ctx, err);
@@ -96,7 +102,7 @@ final class HelperSetup {
             }
             saveError(ctx, null);
 
-            String out = adb.shell(HelperScript.ensure(DIR, interactive)).trim();
+            String out = adb.shell(HelperScript.ensure(dir, interactive)).trim();
             Log.w(TAG, "helper setup: " + out);
             if (out.contains("NAGLAB_ALREADY_RUNNING")) {
                 p.done(true, "Background helper was already running.");

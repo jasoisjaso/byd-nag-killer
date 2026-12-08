@@ -45,8 +45,6 @@ final class Updater {
     private static final int NOTIFY_UPDATE_ID = 2;
     private static final String REPO = "https://github.com/jasoisjaso/byd-nag-killer";
     private static final String FEED = REPO + "/releases.atom";
-    private static final String TMP = "/data/local/tmp/naglab-update.apk";
-    private static final String LOG = "/data/local/tmp/naglab-update.log";
 
     /** Latest update found by a startup/background check in this process. */
     static volatile String pendingTag, pendingUrl, pendingName, dismissedTag;
@@ -237,10 +235,16 @@ final class Updater {
                 adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(ctx), "naglab@sealion7", 3000,
                         true, 90_000, () -> p.step("The car is asking \"Allow USB debugging?\"\n"
                                 + "Tick \"Always allow\" and tap Allow."));
+                // A folder the shell can write: /data/local/tmp, or shared storage on cars that
+                // refuse writes there (Shark 6, #22).
+                String dir = adb.shell(HelperScript.workDir(HelperScript.WORK_DIRS)).trim();
+                if (!dir.startsWith("/")) throw new Exception("the car won't let debugging write any file");
+                final String TMP = dir + "/naglab-update.apk", LOG = dir + "/naglab-update.log";
+                final boolean usual = dir.equals(HelperScript.WORK_DIRS[0]);
                 String copied = "";
                 if (extDir != null) {
                     copied = adb.shell("rm -f " + LOG + " " + TMP + " && cat '" + f.getPath() + "' > " + TMP
-                            + " && chmod 644 " + TMP + " && wc -c < " + TMP).trim();
+                            + " && { chmod 644 " + TMP + " 2>/dev/null; wc -c < " + TMP + "; }").trim();
                 }
                 f.delete();   // no longer needed on app storage
                 if (!copied.equals(String.valueOf(apk.length))) {
@@ -248,7 +252,7 @@ final class Updater {
                     // /storage/emulated/0/Android/data: stream directly to /data/local/tmp via ADB.
                     Log.w(TAG, "update: ext copy returned '" + copied + "', falling back to ADB stream");
                     p.step("Uploading update directly via debugging...");
-                    copied = uploadApkViaAdb(adb, apk);
+                    copied = uploadApkViaAdb(adb, apk, TMP, LOG);
                 }
                 if (!copied.equals(String.valueOf(apk.length))) {
                     throw new Exception("copy failed (" + copied + " vs " + apk.length + ")");
@@ -259,7 +263,11 @@ final class Updater {
                 // The "sleep 2" matters: on this car a job started as the very last thing in the
                 // command dies with the shell before it has detached, and nothing runs at all
                 // (seen on the car 13 Nov 2026: three out of three, and never with the sleep).
-                adb.shell("setsid nohup sh -c 'pm install -r " + TMP + " > " + LOG + " 2>&1; rm -f "
+                // From shared storage the file goes in on stdin: the installer may not be allowed
+                // to open a path there. The usual folder keeps the way proven on the Sealion.
+                String install = usual ? "pm install -r " + TMP
+                        : "cat " + TMP + " | pm install -r -S " + apk.length;
+                adb.shell("setsid nohup sh -c '" + install + " > " + LOG + " 2>&1; rm -f "
                         + TMP + "; am start -n " + pkg + "/.MainActivity' >/dev/null 2>&1 </dev/null & sleep 2");
                 // A good install kills this app part way, so this thread simply stops. Still
                 // here means it never began, it is slow, or it was refused: the log says which
@@ -298,7 +306,7 @@ final class Updater {
 
     /** Fallback when shell cannot read /storage/emulated/0/Android/data: stream base64 chunks
      *  directly to TMP over local ADB (each command stays well under adbd's 4096-byte OPEN limit). */
-    private static String uploadApkViaAdb(AdbLocal adb, byte[] apk) throws Exception {
+    private static String uploadApkViaAdb(AdbLocal adb, byte[] apk, String TMP, String LOG) throws Exception {
         adb.shell("rm -f " + LOG + " " + TMP + " && : > " + TMP);
         final int step = 1800;   // 1800 raw bytes -> 2400 base64 chars
         java.util.Base64.Encoder enc = java.util.Base64.getEncoder();
@@ -309,7 +317,7 @@ final class Updater {
             String b64 = enc.encodeToString(slice);
             adb.shell("printf '%s' '" + b64 + "' | base64 -d >> " + TMP);
         }
-        return adb.shell("chmod 644 " + TMP + " && wc -c < " + TMP).trim();
+        return adb.shell("chmod 644 " + TMP + " 2>/dev/null; wc -c < " + TMP).trim();
     }
 
     private static byte[] get(String url, int max) throws Exception {
