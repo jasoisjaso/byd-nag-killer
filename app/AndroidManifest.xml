@@ -14,6 +14,7 @@
     <!-- local socket to the car's own adbd (127.0.0.1:5555) to start the shell watchdog -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
     <!-- protectionLevel normal on the Sealion 7; for the speed-chime / lane-assist work later. -->
     <uses-permission android:name="android.permission.BYDAUTO_SETTING_GET" />
     <uses-permission android:name="android.permission.BYDAUTO_SETTING_SET" />

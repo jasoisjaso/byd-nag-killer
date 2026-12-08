@@ -36,8 +36,8 @@ final class DriverKeys {
             "seat_driver", "seat_heat_below", "seat_fan_above", "seat_auto_level",
             // open at start + the background app
             "open_first", "open_second", "open_media",
-            // sunshade, keep Wi-Fi on
-            "sunshade_mode", "sunshade_below", "sunshade_pct", "keep_wifi_on",
+            // sunshade, keep Wi-Fi on, preferred regen & drive mode (#29)
+            "sunshade_mode", "sunshade_below", "sunshade_pct", "keep_wifi_on", "regen_mode", "drive_mode",
     };
     static final String BUTTON_PREFIX = "btn_";
 
@@ -86,11 +86,38 @@ final class DriverKeys {
 
     // ---- Names, colours, initials
 
-    /** Blue, teal, purple, pink. Never orange: in this app orange means "needs you". */
-    static final int[] COLOURS = {0xFF3E7BFA, 0xFF1FB5A8, 0xFF8C6CF2, 0xFFE35D9C};
-    static final String[] COLOUR_NAMES = {"Blue", "Teal", "Purple", "Pink"};
+    /** 8 profile colours (first 4 preserved for backward compatibility). */
+    static final int[] COLOURS = {
+            0xFF3E7BFA, 0xFF1FB5A8, 0xFF8C6CF2, 0xFFE35D9C,
+            0xFF22C55E, 0xFF06B6D4, 0xFFEF4444, 0xFFEAB308
+    };
+    static final String[] COLOUR_NAMES = {
+            "Blue", "Teal", "Purple", "Pink",
+            "Emerald", "Cyan", "Red", "Gold"
+    };
     /** Driver 1 before anyone has named them. */
     static final int UNNAMED = 0xFF5D6066;
+
+    /** Normalize a custom hex colour to "#RRGGBB" (uppercase), or "" if empty/invalid. */
+    static String cleanHex(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim().toUpperCase(Locale.ROOT);
+        if (s.startsWith("#")) s = s.substring(1);
+        if (s.length() != 6) return "";
+        for (int i = 0; i < 6; i++) {
+            char ch = s.charAt(i);
+            boolean ok = (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'F');
+            if (!ok) return "";
+        }
+        return "#" + s;
+    }
+
+    /** Parse a clean "#RRGGBB" colour into 0xFFRRGGBB, or 0 if invalid. */
+    static int parseHex(String hex) {
+        String clean = cleanHex(hex);
+        if (clean.isEmpty()) return 0;
+        return 0xFF000000 | Integer.parseInt(clean.substring(1), 16);
+    }
 
     static String defaultName(int n) {
         return "Driver " + n;
@@ -153,6 +180,28 @@ final class DriverKeys {
 
     private static String lower(String s) {
         return s.isEmpty() ? s : s.substring(0, 1).toLowerCase(Locale.ROOT) + s.substring(1);
+    }
+
+    /** Auto-select driver from connected Bluetooth MAC addresses.
+     *  Returns 1 if only Driver 1's phone is connected, 2 if only Driver 2's phone is connected,
+     *  or 0 if neither or BOTH phones are connected (ambiguous: never fight over the seat). */
+    static int matchBluetooth(String addr1, String addr2, java.util.Set<String> connectedAddrs) {
+        if (connectedAddrs == null || connectedAddrs.isEmpty()) return 0;
+        boolean m1 = containsIgnoreCase(connectedAddrs, addr1);
+        boolean m2 = containsIgnoreCase(connectedAddrs, addr2);
+        if (m1 && !m2) return 1;
+        if (m2 && !m1) return 2;
+        return 0;
+    }
+
+    private static boolean containsIgnoreCase(java.util.Set<String> set, String target) {
+        if (target == null) return false;
+        String t = target.trim();
+        if (t.isEmpty()) return false;
+        for (String s : set) {
+            if (s != null && t.equalsIgnoreCase(s.trim())) return true;
+        }
+        return false;
     }
 
     /**

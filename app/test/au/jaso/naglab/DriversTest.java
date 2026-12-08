@@ -126,6 +126,27 @@ public final class DriversTest {
         eq(Arrays.toString(DriverKeys.besideQuick(0, 20, 80, 56, 12, 1920, 100)), "[92, 32]");
         eq(Arrays.toString(DriverKeys.besideQuick(1890, 111, 80, 56, 12, 1920, 1080)), "[1864, 203]"); // kept on screen
 
+        // Per-driver regen_mode & drive_mode ownership (#29)
+        eq(DriverKeys.owned("regen_mode"), true);
+        eq(DriverKeys.owned("drive_mode"), true);
+
+        // Bluetooth auto-select driver matching
+        eq(DriverKeys.matchBluetooth("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66",
+                new java.util.HashSet<>(Arrays.asList("aa:bb:cc:11:22:33"))), 1);
+        eq(DriverKeys.matchBluetooth("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66",
+                new java.util.HashSet<>(Arrays.asList("DD:EE:FF:44:55:66"))), 2);
+        eq(DriverKeys.matchBluetooth("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66",
+                new java.util.HashSet<>(Arrays.asList("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66"))), 0); // both -> ambiguous
+        eq(DriverKeys.matchBluetooth("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66",
+                new java.util.HashSet<>(Arrays.asList("11:22:33:44:55:66"))), 0);
+
+        // Custom #RRGGBB hex colour normalization
+        eq(DriverKeys.cleanHex("#ff33cc"), "#FF33CC");
+        eq(DriverKeys.cleanHex("06b6d4"), "#06B6D4");
+        eq(DriverKeys.cleanHex("not-hex"), "");
+        eq(DriverKeys.parseHex("#06B6D4"), 0xFF06B6D4);
+        eq(DriverKeys.parseHex(""), 0);
+
         if (fails > 0) {
             System.out.println("DriversTest: " + fails + " FAILED");
             System.exit(1);
