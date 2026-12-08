@@ -29,6 +29,15 @@ final class HelperSetup {
     private static final String DIR = "/data/local/tmp";
     private static final String NEW = DIR + "/naglab_watchdog.sh.new";
     private static volatile boolean busy;
+    /** Why the last helper setup failed at the upload, for the car report. Gone once it works. */
+    static final String KEY_LAST_ERROR = "helper_last_error";
+
+    private static void saveError(Context ctx, String err) {
+        android.content.SharedPreferences.Editor e = ctx.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit();
+        if (err == null) e.remove(KEY_LAST_ERROR);
+        else e.putString(KEY_LAST_ERROR, err.length() > 600 ? err.substring(0, 600) : err);
+        e.apply();
+    }
 
     static boolean isBusy() {
         return busy;
@@ -71,13 +80,21 @@ final class HelperSetup {
 
             String script = readAsset(ctx, "naglab_watchdog.sh");
             byte[] bytes = script.getBytes(StandardCharsets.UTF_8);
+            StringBuilder said = new StringBuilder();
             for (String cmd : HelperScript.upload(script, NEW)) {
-                adb.shell(cmd);
+                // keep what the shell says: on one Shark 6 firmware nothing got written (#22)
+                String o = adb.shell(cmd).trim();   // the shell's stderr comes back too
+                if (!o.isEmpty() && said.length() < 400) said.append(o).append('\n');
             }
-            String size = adb.shell("wc -c < " + NEW).trim();
+            String size = adb.shell("wc -c < " + NEW + " 2>&1").trim();
             if (!size.equals(String.valueOf(bytes.length))) {
-                throw new Exception("upload size mismatch (" + size + " vs " + bytes.length + ")");
+                String why = adb.shell(HelperScript.diagnose(DIR)).trim();
+                String err = "upload: " + (said.length() > 0 ? said.toString().trim() : "no output")
+                        + " / size " + size + " vs " + bytes.length + "\n" + why;
+                saveError(ctx, err);
+                throw new Exception(err);
             }
+            saveError(ctx, null);
 
             String out = adb.shell(HelperScript.ensure(DIR, interactive)).trim();
             Log.w(TAG, "helper setup: " + out);

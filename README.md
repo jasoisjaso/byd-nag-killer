@@ -41,7 +41,7 @@ in one tap.
 Tested on an Australian 2025 Sealion 7 (DiLink 5, Android 11). European Sealion 7 owners have
 confirmed it on theirs. Other models haven't been tried.
 
-## Driver profiles (test version)
+## Driver profiles (new in 0.10.2)
 
 Two people sharing the car can each have their own settings. Tap the small person button at the
 top of the menu, then Add driver, and type both names. The new driver starts with a copy of your

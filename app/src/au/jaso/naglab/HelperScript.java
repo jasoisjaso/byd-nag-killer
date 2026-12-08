@@ -27,6 +27,15 @@ final class HelperScript {
                 + "echo NAGLAB_GRANTS $L $O";
     }
 
+    /** Read-only look at why a file can't be written in dir: who the shell is, the folder, the
+     *  security mode, and a test write (removed again). One line each. */
+    static String diagnose(String dir) {
+        String t = quote(dir + "/naglab_probe");
+        return "echo \"id: $(id 2>&1)\"; echo \"dir: $(ls -ld " + quote(dir) + " 2>&1)\"; "
+                + "echo \"selinux: $(getenforce 2>&1)\"; "
+                + "echo \"write: $( (echo x > " + t + ") 2>&1 && echo ok; rm -f " + t + ")\"";
+    }
+
     /** rm + printf chunks appending the script to newPath. */
     static List<String> upload(String script, String newPath) {
         List<String> cmds = new ArrayList<>();

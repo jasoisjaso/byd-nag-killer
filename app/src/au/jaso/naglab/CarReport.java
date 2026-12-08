@@ -129,12 +129,16 @@ final class CarReport {
         top.append("  kept off       ").append(kept.length() == 0 ? "nothing" : kept.toString().trim()).append('\n');
         top.append("  service        ").append(NagService.running ? "running" : "not running").append('\n');
         top.append("  helper         ").append(HelperPing.isAlive(c) ? "alive" : "not seen").append('\n');
+        String helperErr = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(HelperSetup.KEY_LAST_ERROR, null);
+        if (helperErr != null) top.append("  helper setup   ").append(helperErr.replace("\n", "\n                 ")).append('\n');
         String listeners = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
         top.append("  revive grant   ").append(listeners != null && listeners.contains(c.getPackageName())
                 ? "yes" : "no").append('\n');
-        top.append("  open at start  ").append(NagService.openOn(c)
-                ? NagService.openPick(c, true) + (NagService.openPick(c, false) != null
-                ? " + " + NagService.openPick(c, false) : "") : "off").append('\n');
+        String first = NagService.openPick(c, true), second = NagService.openPick(c, false),
+                media = NagService.openMediaPick(c);
+        top.append("  open at start  ").append(!NagService.openOn(c) ? "off"
+                : (first == null ? "none" : first + (second != null ? " + " + second : ""))
+                + (media != null ? ", background " + media : "")).append('\n');
         String lastOpen = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(AutoOpen.KEY_LAST, null);
         if (lastOpen != null) top.append("  last open      ").append(lastOpen).append('\n');
         try {
