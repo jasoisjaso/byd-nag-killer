@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.BYDAUTO_SETTING_SET" />
     <uses-permission android:name="android.permission.BYDAUTO_ADAS_GET" />
     <uses-permission android:name="android.permission.BYDAUTO_ADAS_SET" />
+    <uses-permission android:name="android.permission.BYDAUTO_BODY_GET" />
+    <uses-permission android:name="android.permission.BYDAUTO_BODY_SET" />
 
     <application
         android:label="Nag Killer"

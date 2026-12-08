@@ -424,6 +424,7 @@ public class MainActivity extends Activity {
                     chosen[0] = ci;
                     if (hexBox.getText().length() > 0) hexBox.setText("");
                     paint[0].run();
+                    if (Drivers.ambientSync(this)) NagService.applyAmbientColor(this, ci);
                 });
                 LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(40), dp(40));
                 if (i % 4 > 0) dl.leftMargin = dp(12);
@@ -455,15 +456,6 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams dpl = new LinearLayout.LayoutParams(-2, -2);
         dpl.topMargin = dp(12);
         into.addView(dotsWrap, dpl);
-        LinearLayout hexRow = new LinearLayout(this);
-        hexRow.setGravity(Gravity.CENTER_VERTICAL);
-        hexRow.addView(hexSwatch, new LinearLayout.LayoutParams(dp(28), dp(28)));
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(0, dp(42), 1f);
-        hlp.leftMargin = dp(10);
-        hexRow.addView(hexBox, hlp);
-        LinearLayout.LayoutParams hrlp = new LinearLayout.LayoutParams(-1, -2);
-        hrlp.topMargin = dp(10);
-        into.addView(hexRow, hrlp);
         return new Object[]{f, chosen, hexBox};
     }
 
@@ -521,8 +513,8 @@ public class MainActivity extends Activity {
         ambRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout ambTxt = new LinearLayout(this);
         ambTxt.setOrientation(LinearLayout.VERTICAL);
-        ambTxt.addView(text("Sync ambient lighting colour (experimental)", 16, TEXT, true));
-        ambTxt.addView(text("Not yet working on Sealion 7 — needs ts-framework.jar inspection for the exact LED strip setter.", 13, SUB, false));
+        ambTxt.addView(text("Sync ambient lighting colour", 16, TEXT, true));
+        ambTxt.addView(text("Match cabin ambient lights to the active driver's profile colour.", 13, SUB, false));
         ambRow.addView(ambTxt, new LinearLayout.LayoutParams(0, -2, 1f));
         final Toggle ambTog = new Toggle(this);
         ambTog.setLabel("Sync ambient lighting colour");
@@ -549,6 +541,9 @@ public class MainActivity extends Activity {
             Drivers.setBt(this, 1, btAddr[0], btName[0]);
             Drivers.setBt(this, 2, btAddr[1], btName[1]);
             Drivers.setAmbientSync(this, ambTog.isOn());
+            if (ambTog.isOn()) {
+                NagService.applyAmbientColor(this, Drivers.colourIndex(this, Drivers.current(this)));
+            }
             ui.postDelayed(this::recreate, 150);
         }).show();
     }

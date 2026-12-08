@@ -95,6 +95,13 @@ final class DriverKeys {
             "Blue", "Teal", "Purple", "Pink",
             "Emerald", "Cyan", "Red", "Gold"
     };
+    /** Calibrated BYD DiLink 5 IAL colour indices (1..127) matching COLOURS[0..7] on AU Sealion 7:
+     *  Blue=12, Teal=36, Purple=1, Pink=113, Emerald=58, Cyan=127, Red=105, Gold=85. */
+    static final int[] IAL_COLOURS = {12, 36, 1, 113, 58, 127, 105, 85};
+
+    static int ialForIndex(int idx) {
+        return idx >= 0 && idx < IAL_COLOURS.length ? IAL_COLOURS[idx] : IAL_COLOURS[0];
+    }
     /** Driver 1 before anyone has named them. */
     static final int UNNAMED = 0xFF5D6066;
 

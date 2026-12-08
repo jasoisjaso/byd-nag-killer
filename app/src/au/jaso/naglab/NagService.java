@@ -125,6 +125,16 @@ public class NagService extends Service implements DmsClient.Listener {
         s.driverSwitched(before, n);
     }
 
+    static void applyAmbientColor(Context c, final int presetIdx) {
+        final NagService s = self;
+        if (s == null || s.h == null) return;
+        s.h.post(() -> {
+            if (s.adas != null && s.adas.isReady()) {
+                s.adas.setAmbientColorIndex(presetIdx);
+            }
+        });
+    }
+
     /** Back to one driver. If driver 2 is driving, switch to driver 1 first, the same way a tap
      *  does, so driver 2's kept-off systems come back on and driver 1's choices take effect. */
     static void removeSecondDriver(Context c) {
@@ -161,7 +171,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (saved) now = seatToPosition(n, "driver switch");
                 applyDrivePrefs("driver " + n);
                 if (Drivers.ambientSync(this)) {
-                    adas.setAmbientColor(Drivers.colour(this, n));
+                    adas.setAmbientColorIndex(Drivers.colourIndex(this, n));
                 }
             }
             pendingSeat = now || !saved ? 0 : n;
