@@ -240,12 +240,17 @@ public class NagService extends Service implements DmsClient.Listener {
     // one is remembered for a short while and asked again on every poll until the car reads on.
     private static final long WANT_ON_MS = 120_000;
     private static final int WANT_ON_TRIES = 5;
-    /** nag -> {until (elapsedRealtime), tries left}. */
+    /** The car takes a second or two to report a switch back on (DMS answers by callback), and
+     *  apply() already re-sends once at 1.2 s: no retry before this. Without it the next poll
+     *  read the old "off" and re-sent DMS three times in 120 ms (seen on the car 8 Dec). */
+    private static final long WANT_ON_GRACE_MS = 6_000;
+    /** nag -> {until, tries left, not before} (elapsedRealtime). */
     private static final Map<String, long[]> WANT_ON = new HashMap<>();
 
     static void wantOn(String nag) {
+        long now = SystemClock.elapsedRealtime();
         synchronized (WANT_ON) {
-            WANT_ON.put(nag, new long[]{SystemClock.elapsedRealtime() + WANT_ON_MS, WANT_ON_TRIES});
+            WANT_ON.put(nag, new long[]{now + WANT_ON_MS, WANT_ON_TRIES, now + WANT_ON_GRACE_MS});
         }
     }
 
@@ -269,8 +274,9 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (killed(this, n) || st == 1 || now > w[0] || w[1] <= 0) {
                     if (st != 1 && !killed(this, n)) Log.w(TAG, "back on: gave up on " + n + " (car reads " + st + ")");
                     it.remove();
-                } else if (st == 0) {
+                } else if (st == 0 && now >= w[2]) {
                     w[1]--;
+                    w[2] = now + WANT_ON_GRACE_MS;   // one try per grace period, however often we tick
                     again.add(n);
                 }
             }
