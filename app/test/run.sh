@@ -16,6 +16,10 @@ rm -rf build/test && mkdir -p build/test
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.HelperScriptTest
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.ReportTest
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.TripsTest
+# again with the default time zone of cars with daylight saving (EU, southern Australia)
+for tz in Australia/Sydney Europe/Berlin; do
+  "$JAVA_HOME/bin/java" -Duser.timezone="$tz" -cp build/test au.jaso.naglab.TripsTest | tail -1 | sed "s|\$| ($tz)|"
+done
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.VersionTest
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.SeatsTest
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.SunshadeTest

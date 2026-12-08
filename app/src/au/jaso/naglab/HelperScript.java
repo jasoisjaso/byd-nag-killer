@@ -71,6 +71,38 @@ final class HelperScript {
                 + "; else echo \"Failure [the update file was changed before it could be installed]\"; fi";
     }
 
+    /**
+     * The in-app update's install, detached: installing kills the app, and the command has to
+     * outlive it. The trailing "sleep 2" matters: on the car a job started as the very last
+     * thing in an adb shell command dies with the shell before it detaches, and nothing runs
+     * (seen 13 Nov 2026, three out of three). The install output goes to logPath, then the APK
+     * is removed and the app reopened.
+     */
+    static String detachedInstall(String install, String logPath, String apkPath, String pkg) {
+        return "setsid nohup sh -c '" + install + " > " + logPath + " 2>&1; rm -f "
+                + apkPath + "; am start -n " + pkg + "/.MainActivity' >/dev/null 2>&1 </dev/null & sleep 2";
+    }
+
+    static final int UPLOAD_STEP = 1800;   // raw bytes per command: 2400 base64 chars, well under adb's 4096
+
+    /**
+     * Commands that write bytes to path over a plain adb shell, for cars where the shell can't
+     * read the app's own files (Shark 6, #22): empty the file, append base64 chunks, then print
+     * the size (the caller compares it with what it sent).
+     */
+    static List<String> uploadBytes(byte[] data, String path, String logPath) {
+        List<String> cmds = new ArrayList<>();
+        cmds.add("rm -f " + logPath + " " + path + " && : > " + path);
+        java.util.Base64.Encoder enc = java.util.Base64.getEncoder();
+        for (int off = 0; off < data.length; off += UPLOAD_STEP) {
+            int len = Math.min(UPLOAD_STEP, data.length - off);
+            String b64 = enc.encodeToString(java.util.Arrays.copyOfRange(data, off, off + len));
+            cmds.add("printf '%s' '" + b64 + "' | base64 -d >> " + path);
+        }
+        cmds.add("chmod 644 " + path + " 2>/dev/null; wc -c < " + path);
+        return cmds;
+    }
+
     /** rm + printf chunks appending the script to newPath. */
     static List<String> upload(String script, String newPath) {
         List<String> cmds = new ArrayList<>();

@@ -268,8 +268,7 @@ final class Updater {
                 // was downloaded and checked above, right before it goes in.
                 String install = usual ? "pm install -r " + apkPath
                         : HelperScript.installChecked(apkPath, apk.length, sha256(apk));
-                adb.shell("setsid nohup sh -c '" + install + " > " + logPath + " 2>&1; rm -f "
-                        + apkPath + "; am start -n " + pkg + "/.MainActivity' >/dev/null 2>&1 </dev/null & sleep 2");
+                adb.shell(HelperScript.detachedInstall(install, logPath, apkPath, pkg));
                 // A good install kills this app part way, so this thread simply stops. Still
                 // here means it never began, it is slow, or it was refused: the log says which
                 // (it exists from the moment the installer starts).
@@ -315,17 +314,9 @@ final class Updater {
     /** Fallback when shell cannot read /storage/emulated/0/Android/data: stream base64 chunks
      *  directly to apkPath over local ADB (each command stays well under adbd's 4096-byte OPEN limit). */
     private static String uploadApkViaAdb(AdbLocal adb, byte[] apk, String apkPath, String logPath) throws Exception {
-        adb.shell("rm -f " + logPath + " " + apkPath + " && : > " + apkPath);
-        final int step = 1800;   // 1800 raw bytes -> 2400 base64 chars
-        java.util.Base64.Encoder enc = java.util.Base64.getEncoder();
-        for (int off = 0; off < apk.length; off += step) {
-            int len = Math.min(step, apk.length - off);
-            byte[] slice = (off == 0 && len == apk.length)
-                    ? apk : java.util.Arrays.copyOfRange(apk, off, off + len);
-            String b64 = enc.encodeToString(slice);
-            adb.shell("printf '%s' '" + b64 + "' | base64 -d >> " + apkPath);
-        }
-        return adb.shell("chmod 644 " + apkPath + " 2>/dev/null; wc -c < " + apkPath).trim();
+        String last = "";
+        for (String c : HelperScript.uploadBytes(apk, apkPath, logPath)) last = adb.shell(c);
+        return last.trim();
     }
 
     private static byte[] get(String url, int max) throws Exception {

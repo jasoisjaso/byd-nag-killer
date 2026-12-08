@@ -171,6 +171,41 @@ public class HelperScriptTest {
         check(bad.startsWith("Failure") && !new File(sd, "pm-got").exists(), "update file changed -> not installed, says Failure (" + bad + ")");
         check(!HelperScript.installChecked("/x", 1, goodSha).contains("'"), "install line has no single quote (it runs inside sh -c '...')");
 
+        // uploadBytes(): the base64 fallback rebuilds the file exactly, at every chunk edge
+        java.util.Random rnd = new java.util.Random(7);
+        int step = HelperScript.UPLOAD_STEP;
+        for (int size : new int[]{0, 1, step - 1, step, step + 1, 3 * step + 17, 200_000}) {
+            byte[] data = new byte[size];
+            rnd.nextBytes(data);
+            String up = sd + "/up-" + size + ".apk";
+            String last = "";
+            int longest = 0;
+            for (String c : HelperScript.uploadBytes(data, up, sd + "/up.log")) {
+                longest = Math.max(longest, ("shell:" + c).getBytes(StandardCharsets.UTF_8).length + 1);
+                last = sh(c);
+            }
+            check(last.trim().equals(String.valueOf(size)) && Arrays.equals(Files.readAllBytes(new File(up).toPath()), data)
+                    && longest <= 4096, "uploadBytes round-trips " + size + " bytes (reports " + last.trim()
+                    + ", longest command " + longest + " bytes)");
+        }
+
+        // detachedInstall(): the install job really runs, writes its log, removes the APK and
+        // reopens the app (fake pm + am), and the command ends with the sleep the car needs
+        File am = new File(bin, "am");
+        Files.write(am.toPath(), ("#!/bin/sh\necho \"$@\" > " + sd + "/am-got\n").getBytes(StandardCharsets.UTF_8));
+        am.setExecutable(true);
+        Files.write(apkF.toPath(), apkBytes);
+        String line = HelperScript.detachedInstall(
+                HelperScript.installChecked(apkF.getAbsolutePath(), apkBytes.length, goodSha),
+                sd + "/naglab-update.log", apkF.getAbsolutePath(), "au.jaso.naglab");
+        check(line.trim().endsWith("& sleep 2"), "detached install ends with '& sleep 2' (a bare '&' never ran on the car)");
+        sh(line);
+        Thread.sleep(500);
+        String log = new String(Files.readAllBytes(new File(sd, "naglab-update.log").toPath()), StandardCharsets.UTF_8).trim();
+        String amGot = new String(Files.readAllBytes(new File(sd, "am-got").toPath()), StandardCharsets.UTF_8).trim();
+        check(log.equals("Success") && !apkF.exists() && amGot.equals("start -n au.jaso.naglab/.MainActivity"),
+                "detached install ran: log '" + log + "', apk removed, app reopened (" + amGot + ")");
+
         // grants(): same component + app-op as install.sh, and it always reports (no cmd/appops on the Mac)
         String g = HelperScript.grants("au.jaso.naglab");
         check(g.contains("allow_listener 'au.jaso.naglab/au.jaso.naglab.NagListener'"), "grants names the NagListener component");
