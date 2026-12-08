@@ -103,7 +103,8 @@ When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. T
 or `uninstall-windows.bat` with `uninstall-windows.ps1`, from the [install](install) folder, the
 same way as the installer. It asks whether to keep your settings and trips on the car, so they're
 back when you install again, or to remove everything. Either way it first saves a copy of the app
-and your trip log on your computer.
+and your trip log on your computer. It's new: tried on plain Android 11 so far, not yet on a car,
+so post an issue if it trips up.
 
 ## Using it
 
