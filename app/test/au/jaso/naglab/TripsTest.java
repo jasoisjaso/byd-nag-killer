@@ -52,6 +52,15 @@ public class TripsTest {
         return t;
     }
 
+    /** A drive as the app sees it: a look a minute, the car's counters rising evenly from zero. */
+    static void drive28(Trips.Tracker t, long from, int mins, float km, float kwh, float odo0, int soc0, int soc1) {
+        for (int m = 0; m <= mins; m++) {
+            float f = (float) m / mins, kmNow = Math.round(km * f * 10f) / 10f;
+            t.update(r(from + m * 60_000L, kmNow, m, Math.round(kwh * f * 10f) / 10f, odo0 + kmNow,
+                    soc0 - Math.round((soc0 - soc1) * f), m == 0 ? 1 : 4));
+        }
+    }
+
     public static void main(String[] a) throws Exception {
         // Sentinels
         check(Float.isNaN(Trips.Reading.km(-1f)) && Float.isNaN(Trips.Reading.km(6553.5f)), "negative / huge trip km = no data");
@@ -541,6 +550,128 @@ public class TripsTest {
         List<Trips.Trip> shown = Trips.newestFirst(Arrays.asList(lastReal), ghost);
         check(shown.size() == 1 && shown.get(0).start == lastReal.start, "a ghost in progress isn't listed");
         check(Trips.newestFirst(Arrays.asList(lastReal), nextReal).get(0) == nextReal, "a real trip in progress still is");
+
+        // Issue #28 (8 Dec 2026, an owner's photo): his 7:45 am drive was listed as "Today 3:42 am,
+        // 10.3 km, 32 min, 72% → 72%". The screen had come on in the night with the trip counters
+        // at zero and the app was still up in the morning: the trip kept the night's start, and
+        // every look of the drive then counted as a look at an old trip, so the battery never moved.
+        long wake = at(2026, 12, 8, 3, 42), setOff28 = at(2026, 12, 8, 7, 45);
+        Trips.Tracker nightWake = new Trips.Tracker();
+        for (int sec = 0; sec <= 30; sec += 10) nightWake.update(r(wake + sec * 1000L, 0f, 0, 0f, 8213.5f, 72, 1));
+        drive28(nightWake, setOff28, 32, 10.3f, 2.2f, 8213.5f, 72, 69);
+        check(nightWake.current.start == setOff28, "screen woke in the night, counters at zero: the drive is listed when it began (7:45), not at the wake");
+        check(nightWake.current.socStart == 72 && nightWake.current.socEnd == 69, "and its battery moves, 72 -> 69");
+        check(nightWake.current.end == setOff28 + 32 * 60_000L, "it ends at the last look");
+        // The afternoon start: the morning's counters are still up for a moment, with a charge in
+        // the battery. However often that is looked at, it isn't this trip's battery or end.
+        long arvo = at(2026, 12, 8, 16, 49);
+        nightWake.update(r(arvo, 10.3f, 32, 2.2f, 8223.8f, 80, 1));
+        nightWake.update(r(arvo + 2_000, 10.3f, 32, 2.2f, 8223.8f, 80, 1));
+        nightWake.update(r(arvo + 4_000, 10.3f, 32, 2.2f, 8223.8f, 80, 1));
+        Trips.Trip morning28 = nightWake.update(r(arvo + 6_000, 0f, 0, 0f, 8223.8f, 80, 1));
+        check(morning28 != null && morning28.socEnd == 69 && morning28.end <= setOff28 + 34 * 60_000L,
+                "the old counters at the next start, looked at three times: still 69% and the morning's end");
+        // The same morning with the screen's own clock wrong at the first look (it said 3:42).
+        Trips.Tracker clockWrong = new Trips.Tracker();
+        clockWrong.update(r(wake, 0f, 0, 0f, 8213.5f, 72, 1));
+        drive28(clockWrong, setOff28, 32, 10.3f, 2.2f, 8213.5f, 72, 69);
+        check(clockWrong.current.start == setOff28 && clockWrong.current.socEnd == 69, "clock wrong at the first look: same, 7:45 and 72 -> 69");
+        // His other row, "Sun 6 Dec 2:47 pm, 12.9 km, 27 min, 79% → 79%": the screen was on for four
+        // minutes before the car's trip clock began to count.
+        long on28 = at(2026, 12, 6, 14, 47);
+        Trips.Tracker slowClock = new Trips.Tracker();
+        for (int m = 0; m <= 3; m++) slowClock.update(r(on28 + m * 60_000L, 0f, 0, 0f, 8187.1f, 79, 1));
+        drive28(slowClock, on28 + 4 * 60_000L, 27, 12.9f, 2.8f, 8187.1f, 79, 76);
+        check(slowClock.current.socEnd == 76, "trip clock starts late: the battery still moves, 79 -> 76");
+        check(slowClock.current.start >= on28 + 2 * 60_000L && slowClock.current.start <= on28 + 4 * 60_000L,
+                "and the trip starts about when its clock did");
+        // A trip clock that runs slow (or stops at the lights) once the car is moving: nothing to
+        // re-stamp, but each look is still a look at a drive that is going on.
+        Trips.Tracker lazyClock = new Trips.Tracker();
+        for (int m = 0; m <= 20; m++) {
+            lazyClock.update(r(on28 + m * 60_000L, m * 0.5f + 0.2f, m / 2, m * 0.1f, 8187.3f + m * 0.5f, 79 - m / 7, 4));
+        }
+        check(lazyClock.current.socEnd == 77 && lazyClock.current.end == on28 + 20 * 60_000L,
+                "trip clock behind the real time while driving: battery and end follow each look");
+        // The 12 Nov case again (old trip seen at the next start), with more than one look at it,
+        // and once more in a process that only has the saved trip to go on.
+        Trips.Tracker twice = new Trips.Tracker();
+        twice.update(r(at(2026, 11, 11, 18, 40), 3.0f, 6, 0.6f, 5410f, 30, 4));
+        twice.update(r(at(2026, 11, 11, 18, 54), 9.1f, 20, 1.9f, 5416.1f, 29, 4));
+        String savedEvening = twice.current.line();
+        for (int sec = 0; sec <= 20; sec += 10) twice.update(r(at(2026, 11, 12, 6, 20) + sec * 1000L, 9.5f, 21, 2.0f, 5416.5f, 54, 1));
+        check(twice.current.socEnd == 29 && twice.current.km == 9.5f && twice.current.end <= at(2026, 11, 11, 18, 56),
+                "old trip looked at three times the next morning: final km, the evening's battery and end");
+        Trips.Tracker freshProcess = new Trips.Tracker();
+        freshProcess.current = Trips.Trip.parse(savedEvening);
+        for (int sec = 0; sec <= 20; sec += 10) freshProcess.update(r(at(2026, 11, 12, 6, 20) + sec * 1000L, 9.5f, 21, 2.0f, 5416.5f, 54, 1));
+        check(freshProcess.current.socEnd == 29 && freshProcess.current.end <= at(2026, 11, 11, 18, 56),
+                "the same after the app was shut down with the car: judged from where the trip was saved");
+        // The app restarted in the middle of a drive: the saved trip carries on, battery and all.
+        Trips.Tracker midDrive = new Trips.Tracker();
+        midDrive.current = Trips.Trip.parse(savedEvening);
+        midDrive.update(r(at(2026, 11, 11, 18, 57), 10.6f, 23, 2.2f, 5417.6f, 28, 4));
+        check(midDrive.current.socEnd == 28 && midDrive.current.end == at(2026, 11, 11, 18, 57), "restarted mid-drive: the trip carries on");
+        // Seen again after a gap, and then the km climb between two looks: it is being driven.
+        Trips.Tracker carriesOn = new Trips.Tracker();
+        carriesOn.update(r(at(2026, 11, 11, 18, 40), 3.0f, 6, 0.6f, 5410f, 30, 4));
+        carriesOn.update(r(at(2026, 11, 11, 19, 30), 3.0f, 6, 0.6f, 5410f, 30, 4));
+        check(carriesOn.current.end < at(2026, 11, 11, 19, 0), "a look after a gap doesn't move the end");
+        carriesOn.update(r(at(2026, 11, 11, 19, 30) + 20_000, 3.3f, 6, 0.7f, 5410.3f, 29, 4));
+        check(carriesOn.current.socEnd == 29 && carriesOn.current.end == at(2026, 11, 11, 19, 30) + 20_000,
+                "the km climb between two looks: the trip is going on again");
+
+        // Rows 0.10.4 and earlier stored with the battery stuck (issue #28): the end battery is
+        // filled in from where the next drive began, when that is lower and nothing else explains it.
+        Trips.Trip stuck = trip(wake, wake + 33 * 60_000L, 10.3f, 32, 2.2f, 8213.5f, 8223.8f, 72, 72);
+        stuck.batStart = 58.3f; stuck.batEnd = 58.1f;   // the little it lost standing before the drive
+        Trips.Trip after28 = trip(arvo, arvo + 20 * 60_000L, 9.1f, 20, 1.8f, 8223.8f, 8232.9f, 69, 67);
+        after28.batStart = 55.9f; after28.batEnd = 54.3f;
+        Trips.Trip coast = trip(arvo + 3_600_000L, arvo + 3_900_000L, 6.0f, 5, 0.1f, 8232.9f, 8238.9f, 67, 67);   // downhill, really used nothing
+        coast.batStart = 54.3f; coast.batEnd = 54.2f;
+        Trips.Trip last28 = trip(arvo + 7_200_000L, arvo + 7_800_000L, 10.7f, 10, 2.1f, 8238.9f, 8249.6f, 66, 64);
+        File stuckFile = new File(Files.createTempDirectory("trips28").toFile(), "trips.tsv");
+        Files.write(stuckFile.toPath(), Arrays.asList(stuck.line(), after28.line(), coast.line(), last28.line()));
+        List<Trips.Trip> unstuck = Trips.load(stuckFile);
+        check(unstuck.size() == 4 && unstuck.get(0).socEnd == 69 && unstuck.get(0).batEnd == 55.9f,
+                "stored 72% -> 72% over 2.2 kWh: shown as 72 -> 69, where the next drive began");
+        check(unstuck.get(1).socEnd == 67 && unstuck.get(2).socEnd == 67 && unstuck.get(2).batEnd == 54.2f,
+                "a normal row and a drive that really used nothing are left alone");
+        Trips.Trip charged28 = trip(arvo + 86_400_000L, arvo + 86_400_000L + 600_000L, 8f, 10, 1.6f, 8249.6f, 8257.6f, 90, 88);
+        Trips.Trip stuckThenCharge = trip(arvo + 80_000_000L, arvo + 80_600_000L, 9f, 10, 1.9f, 8240.6f, 8249.6f, 64, 64);
+        Files.write(stuckFile.toPath(), Arrays.asList(stuckThenCharge.line(), charged28.line()));
+        check(Trips.load(stuckFile).get(0).socEnd == 64, "stuck, but charged before the next drive: nothing to go on, left as stored");
+        Trips.Trip longDrive = trip(arvo, arvo + 3_600_000L, 150f, 60, 25f, 8300f, 8450f, 80, 51);   // 30% used, 29 shown
+        Trips.Trip dayAfter = trip(arvo + 86_400_000L, arvo + 86_400_000L + 600_000L, 8f, 10, 1.6f, 8450f, 8458f, 50, 48);
+        Files.write(stuckFile.toPath(), Arrays.asList(longDrive.line(), dayAfter.line()));
+        check(Trips.load(stuckFile).get(0).socEnd == 51, "a drive whose battery moved about as far as it used: left alone, whatever the next start says");
+
+        // "km since the last charge" (issue #28): it left out the drive in progress, and it added
+        // up trip counters. Now it is the odometer since the first drive after the charge.
+        Trips.Trip s1 = trip(at(2026, 12, 4, 17, 0), at(2026, 12, 4, 17, 30), 20f, 30, 4f, 1000f, 1020f, 50, 45);
+        Trips.Trip s2 = trip(at(2026, 12, 5, 9, 0), at(2026, 12, 5, 9, 40), 30f, 40, 6f, 1020f, 1050f, 80, 74);   // charged 45 -> 80 overnight
+        Trips.Trip s3 = trip(at(2026, 12, 6, 9, 0), at(2026, 12, 6, 9, 20), 12.5f, 20, 2.5f, 1050f, 1062.5f, 74, 71);
+        Trips.Trip sNow = trip(at(2026, 12, 8, 18, 17), at(2026, 12, 8, 19, 1), 10.7f, 44, 2.1f, 1062.5f, 1073.2f, 71, 69);
+        Trips.Reading sLive = r(at(2026, 12, 8, 19, 2), 10.7f, 44, 2.1f, 1073.2f, 69, 1);
+        float[] since = Trips.sinceCharge(Arrays.asList(s1, s2, s3), sNow, sLive);
+        check(Math.abs(since[0] - 53.2f) < 0.01f && Math.abs(since[1] - 10.6f) < 0.01f,
+                "since the last charge counts the drive in progress: 53.2 km, 10.6 kWh, got " + since[0] + " / " + since[1]);
+        since = Trips.sinceCharge(Arrays.asList(s1, s2, s3), null, null);
+        check(Math.abs(since[0] - 42.5f) < 0.01f && Math.abs(since[1] - 8.5f) < 0.01f, "parked, nothing in progress: 42.5 km, 8.5 kWh");
+        Trips.Trip s3Again = trip(s3.end + 120_000L, s3.end + 180_000L, 12.5f, 1, 2.5f, Float.NaN, 1062.5f, 71, 71);
+        since = Trips.sinceCharge(Arrays.asList(s1, s2, s3, s3Again), null, null);
+        check(Math.abs(since[0] - 42.5f) < 0.01f, "a drive that got into the log twice doesn't add km: the odometer decides, got " + since[0]);
+        Trips.Trip noOdo2 = trip(s2.start, s2.end, 30f, 40, 6f, Float.NaN, Float.NaN, 80, 74);
+        Trips.Trip noOdo3 = trip(s3.start, s3.end, 12.5f, 20, 2.5f, Float.NaN, Float.NaN, 74, 71);
+        since = Trips.sinceCharge(Arrays.asList(s1, noOdo2, noOdo3), null, null);
+        check(Math.abs(since[0] - 42.5f) < 0.01f, "no odometer on the rows: the trips added up");
+        check(Float.isNaN(Trips.sinceCharge(Arrays.asList(s2, s3), sNow, sLive)[0]), "no charge in the log: nothing to show");
+        Trips.Trip sGhost = trip(at(2026, 12, 7, 2, 30), at(2026, 12, 7, 2, 40), 12.5f, 20, 2.5f, Float.NaN, 1062.5f, 0, 71);
+        since = Trips.sinceCharge(Arrays.asList(s1, s2, s3), sGhost, null);
+        check(Math.abs(since[0] - 42.5f) < 0.01f && Math.abs(since[1] - 8.5f) < 0.01f, "the last drive's counters seen again in the night aren't a drive");
+        Trips.Trip sFresh = trip(at(2026, 12, 9, 7, 0), at(2026, 12, 9, 7, 1), 0f, 1, 0f, 1073.2f, 1073.2f, 90, 90);
+        check(Float.isNaN(Trips.sinceCharge(Arrays.asList(s1, s2, s3, sNow), sFresh, r(at(2026, 12, 9, 7, 1), 0f, 1, 0f, 1073.2f, 90, 1))[0]),
+                "just charged, not driven yet: nothing to show");
 
         // The line under the health figure: BYD's 70% warranty level is the only hard line.
         check("Healthy".equals(Trips.verdict(100f)) && "Healthy".equals(Trips.verdict(90f)), "90% and up is healthy");

@@ -35,7 +35,6 @@ final class BatteryScreen {
     /** Parked: km and kWh since the last charge (NaN = nothing to show). */
     private TextView sinceKm, sinceKwh;
     private View sinceRow, sinceKwhBox;
-    private float sinceKmV = Float.NaN, sinceKwhV;
     private String lifeShown = "";
     private String packText = "";
     private boolean packWarn;
@@ -769,17 +768,6 @@ final class BatteryScreen {
                 : (ac > 0 ? "AC " + ac + "c" : "") + (ac > 0 && dcp > 0 ? "  ·  " : "") + (dcp > 0 ? "DC fast " + dcp + "c" : "")
                 + " per kWh");
 
-        // Since the last charge, for the battery card when nothing is plugged in
-        Trips.Charge lastC = charges.isEmpty() ? null : charges.get(charges.size() - 1);
-        float km = 0, kwh = 0;
-        for (Trips.Trip t : done) {
-            if (lastC != null && t.start < lastC.to) continue;
-            km += t.km;
-            if (!Float.isNaN(t.kwh)) kwh += t.kwh;
-        }
-        sinceKmV = lastC == null || km < 0.1f ? Float.NaN : km;
-        sinceKwhV = kwh;
-
         // List, newest first
         list.removeAllViews();
         list.addView(priceRow);
@@ -1178,6 +1166,10 @@ final class BatteryScreen {
             pctSub.setText(range);
             liveBar.setLow(soc >= 0 && soc <= LOW_PCT);
             liveBar.set(-1, Math.max(0, soc), false);
+            // Since the last charge, the drive in progress included (issue #28: it used to wait
+            // for the next car start before it counted a drive).
+            float[] sc = Trips.sinceCharge(done, currentTrip(), r);
+            float sinceKmV = sc[0], sinceKwhV = sc[1];
             boolean since = !Float.isNaN(sinceKmV);
             sinceRow.setVisibility(since ? View.VISIBLE : View.GONE);
             if (since) {
