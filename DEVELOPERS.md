@@ -1,0 +1,86 @@
+# Nag Killer: building and internals
+
+## Building it yourself
+
+Needs a Mac or Linux machine with JDK 17+ and adb. No Gradle.
+
+    tools/get-tools.sh            # once, downloads build-tools and android-30.jar from Google
+    app/install.sh 192.168.1.50   # build, install, grant permissions, start the helper
+    app/test/run.sh               # tests
+    tools/get-screen-tools.sh     # once, for the screen check (about 330 MB, needs JDK 17 to 21)
+    app/test/screens.sh           # draws every page at the car's screen size and checks nothing is cut off
+
+The first build creates `app/keys/naglab.keystore`. Your own build can't install over the
+release APK (different key), so uninstall first.
+
+## How it stays running
+
+BYD force-stops third-party apps when the car turns off, and the screen sometimes reboots
+overnight. Two things bring the app back:
+
+* Notification access. Android restarts the app after it's killed or after a reboot. The app
+  doesn't read your notifications; this is only the hook.
+* A small background script (`naglab_watchdog.sh` in `/data/local/tmp`) that restarts the app
+  within a few seconds. If it's gone after a reboot, the app starts it again over the car's own
+  debugging connection.
+
+## How it talks to the car
+
+DMS: bind `com.ts.appservice.settings/.SettingsService` (action
+`com.ts.lib.settings.ISettingsAdapterService`), transact 2 with `"dms"` to get
+`com.ts.lib.settings.dms.IDmsSettingsService`. Codes: 2 set DMS, 4 set fatigue, 5 set attention,
+6/7/8 read them, 11/12 subscribe/unsubscribe. 0 is off, 1 is on. All three are set because
+turning only the master off leaves the other two on.
+
+Everything else: bind `com.ts.appservice.caradapter/.CarAdapterService` (action
+`com.ts.lib.caradapter.ICarAdapterService`) and transact 2 with the sub-binder name.
+
+`"assist"` (read and write codes differ):
+
+| | Read | Write |
+|---|---|---|
+| Lane assist | 11: 0 off, 1 warning, 2 prevent, 3 both | 12: 1 off, 2 warning, 5 prevent, 4 both |
+| Speed limit tone | 64: 0 on, 1 off | 65: 2 on, 1 off |
+| Over-limit warning | 71 / 72: 1 on | 22: 2 on, 1 off |
+| Child detection | 187: 1 standard, 3 delay, 2 off | 185: same |
+| Emergency braking | 46: 1 on, 0 off | 47: 2 on, 1 off |
+| Cross traffic brake | 53: 1 on, 0 off | 54: 2 on, 1 off |
+| Emergency lane keeping | 79 (or 80 on some cars): 1 on, 0 off | 35: 2 on, 1 off |
+
+`"setting"` (`ISettingService`):
+
+| | Read | Write |
+|---|---|---|
+| Driver seat fan | 354: 1 off, 2 low, 3 high | 358: 1 high, 2 low, 3 off |
+| Passenger seat fan | 462: same | 359: same |
+| Driver seat heat | 346: 1 off, 2 low, 3 high | 350: 1 high, 2 low, 3 off |
+| Passenger seat heat | 459: same | 351: same |
+| Rear left seat heat | 348: 1 off, 2 low, 3 high | 352: 1 high, 2 low, 3 off |
+| Rear right seat heat | 349: same | 353: same |
+| Heated steering wheel on/off | 381: 1 off, 2 on | 382: 1 off, 2 on |
+| Heated steering wheel level | 512: 1 low, 2 med, 3 high | 511: same |
+| Someone in the passenger / rear left / rear right seat | 75 / 76 / 77: 1 empty, 2 someone | |
+| Driver seat to a saved position | | 173 `resetSeatParamsDriver`: 1 or 2 |
+| Save the driver seat's position | | 254 `saveSeatParamsAllDriver`: 1 or 2 |
+
+Seat writes are the reverse of reads. 355 and 347 look like the passenger getters but read 0 on
+the AU car; the climate app uses 462 and 459. A seat's heat and fan are exclusive.
+
+173 is called "reset" but it's the recall: it's what the Position buttons on the car's own seat
+screen send on a tap, and a hold sends 254. Neither answers with a result. A second recall while
+the seat is still moving stops it.
+
+`"body"` (`ICarBodyService`): sunshade write 102 `setVoiceCtlSunshadePanelS` 1 = open (reply is
+always 0), write 82 `setWindowOpenPercentPanel` 10-100 for part open, read 75
+`getWindowOpenPercentPanel` 0-100. Driver seat position reads 596/598/600 (slide, backrest,
+height).
+
+`"hvac"` (`IHvacAdapterService`): 18 `getTempratureOut` (int, °C). `getTemperatureSensorValue` on
+`"sensor"` stays 0 on the Sealion 7.
+
+The write calls don't say whether the car took the change, so the app reads it back.
+
+All the numbers above are from the AU 2604 firmware. BYD moves them between firmware versions,
+so for everything on `CarAdapterService` the app looks each one up by method name in the car's
+`/system/framework/ts-framework.jar` and only falls back to these if it can't. The DMS numbers
+are used as they are.
