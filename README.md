@@ -183,7 +183,7 @@ Never sent: VIN, location, trips, charges, your name. The code is in
 |---|---|
 | Sealion 7, Australia | Tested daily on the developer's car |
 | Sealion 7, Europe | Confirmed by owners |
-| Shark 6 | Works, reported by an owner. Helper and in-app updates fixed in 0.10.3, waiting on confirmation ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22)) |
+| Shark 6 | Works, reported by an owner; background helper confirmed on 0.10.3. Updating from inside the app still to be confirmed ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22)) |
 | Other DiLink 5 cars | Might work; please report |
 | DiLink 3 (Atto 3, Dolphin, older Seal) | Won't work |
 
