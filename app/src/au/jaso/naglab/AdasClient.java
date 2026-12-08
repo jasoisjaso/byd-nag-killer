@@ -321,26 +321,34 @@ final class AdasClient {
         return ok ? 0 : rs;
     }
 
-    /** Experimental: set cabin ambient lighting colour (0x00RRGGBB) when switching drivers.
-     *  NOTE: Currently NOT changing the physical LED strips on AU Sealion 7 — needs inspection of
-     *  /system/framework/ts-framework.jar to verify the exact ambient/atmosphere light AIDL service
-     *  and parameter format (palette index vs RGB vs zone). Left behind an off-by-default toggle
-     *  in case another contributor inspects ts-framework.jar and fixes the mapping. */
-    boolean setAmbientColor(int argb) {
-        int rgb = argb & 0x00FFFFFF;
+    private static int call3(IBinder b, String desc, int code, String method, int a1, int a2, int a3) {
+        if (b == null || code <= 0) return Integer.MIN_VALUE;
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            d.writeInterfaceToken(desc);
+            d.writeInt(a1);
+            d.writeInt(a2);
+            d.writeInt(a3);
+            if (!b.transact(code, d, r, 0)) return Integer.MIN_VALUE;
+            r.readException();
+            return r.readInt();
+        } catch (Exception e) {
+            Log.w(TAG, "adas call3 " + method + "(" + code + ") failed: " + e);
+            return Integer.MIN_VALUE;
+        } finally {
+            d.recycle();
+            r.recycle();
+        }
+    }
+
+    /** Set cabin ambient lighting colour via DiLink 5 ICarBodyService.setIalColor(area=0, mode=1, color=ial). */
+    boolean setAmbientColorIndex(int presetIdx) {
+        int ial = DriverKeys.ialForIndex(presetIdx);
         Codes c = Codes.get();
-        boolean cState = callVoid(cabin, CABIN_DESC, c.code(c.cabin, "setCustomColorState"),
-                "setCustomColorState", 1);
-        boolean cCol = callVoid(cabin, CABIN_DESC, c.code(c.cabin, "setCustomColor"),
-                "setCustomColor", rgb);
-        boolean dmCol = callVoid(driveMode, DRIVE_MODE_DESC, c.code(c.driveMode, "setDriveModeLampColor"),
-                "setDriveModeLampColor", rgb);
-        int bodyCol = call(body, BODY_DESC, c.code(c.body, "setThemeLinkedAmbienceLightColor"),
-                "setThemeLinkedAmbienceLightColor", rgb);
-        Log.w(TAG, String.format(java.util.Locale.US,
-                "ambient: setAmbientColor(#%06X) cabinState=%b cabinCol=%b dmCol=%b body=%d",
-                rgb, cState, cCol, dmCol, bodyCol));
-        return cCol || dmCol || bodyCol != Integer.MIN_VALUE;
+        int code = c.code(c.body, "setIalColor");
+        int res = call3(body, BODY_DESC, code, "setIalColor", 0, 1, ial);
+        Log.w(TAG, "ambient: setIalColor(0, 1, " + ial + ") reply " + res);
+        return res == 0;
     }
 
     int lane() {
