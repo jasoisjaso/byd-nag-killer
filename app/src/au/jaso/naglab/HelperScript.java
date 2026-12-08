@@ -51,6 +51,26 @@ final class HelperScript {
                 + "echo \"write: $( (echo x > " + t + ") 2>&1 && echo ok; rm -f " + t + ")\"";
     }
 
+    /**
+     * Start the watchdog at $S (in folder $D), detached. In /data/local/tmp only the shell can
+     * write, so sh runs the file. In shared storage any app can write, and sh reads a script
+     * bit by bit as it runs, so a changed file would run as the shell user: there the whole
+     * script is read into memory once and run from that ($0 stays the path, which the watchdog
+     * uses to find its folder, and the process still names naglab_watchdog). install.sh and the
+     * Mac/Windows installers send the same line.
+     */
+    static final String START = "case \"$D\" in /data/local/tmp) setsid nohup sh \"$S\" >/dev/null 2>&1 </dev/null & ;; "
+            + "*) setsid nohup sh -c \"$(cat \"$S\")\" \"$S\" >/dev/null 2>&1 </dev/null & ;; esac;";
+
+    /** The in-app update's install line for an APK in shared storage (Updater): only if the file
+     *  there still has the checked download's sha256, as any app can write that folder. A car
+     *  without sha256sum installs as before. No single quotes: it runs inside sh -c '...'. */
+    static String installChecked(String apkPath, long size, String sha) {
+        return "H=$(sha256sum " + apkPath + " 2>/dev/null | cut -c1-64); "
+                + "if [ -z \"$H\" ] || [ \"$H\" = " + sha + " ]; then cat " + apkPath + " | pm install -r -S " + size
+                + "; else echo \"Failure [the update file was changed before it could be installed]\"; fi";
+    }
+
     /** rm + printf chunks appending the script to newPath. */
     static List<String> upload(String script, String newPath) {
         List<String> cmds = new ArrayList<>();
@@ -82,7 +102,7 @@ final class HelperScript {
                 + "if alive \"$P\"; then kill -- \"-$P\" 2>/dev/null || kill \"$P\" 2>/dev/null; fi; "
                 + "rm -f \"$D/naglab_watchdog.pid\" \"$D/naglab_watchdog.disabled\"; "
                 + "mv \"$N\" \"$S\" && chmod 755 \"$S\"; "
-                + "setsid nohup sh \"$S\" >/dev/null 2>&1 </dev/null & "
+                + START + " "
                 + "sleep 2; P=$(cat \"$D/naglab_watchdog.pid\" 2>/dev/null); "
                 + "if alive \"$P\"; then echo NAGLAB_STARTED \"$P\"; "
                 + "else echo NAGLAB_FAILED; fi";

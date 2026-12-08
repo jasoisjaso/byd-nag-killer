@@ -423,7 +423,8 @@ public class MainActivity extends Activity {
 
     private void addDriverSheet() {
         final Sheet sh = new Sheet(this, "Add a driver");
-        sh.note("Starts with the same settings as you. Each of you changes your own after that.");
+        sh.note("Starts with the same settings as you, except safety systems: those stay on until "
+                + "the new driver chooses to keep them off. Each of you changes your own after that.");
         LinearLayout cols = new LinearLayout(this);
         LinearLayout a = new LinearLayout(this), b = new LinearLayout(this);
         a.setOrientation(LinearLayout.VERTICAL);
@@ -466,7 +467,7 @@ public class MainActivity extends Activity {
                 .text(second + "'s settings are deleted. Their trips stay in the log.")
                 .button("Cancel", false, null)
                 .button("Remove", true, () -> {
-                    Drivers.removeSecond(this);
+                    NagService.removeSecondDriver(this);
                     ui.postDelayed(this::recreate, 150);
                 }).show());
         sh.button("Save", true, () -> {
@@ -894,9 +895,23 @@ public class MainActivity extends Activity {
             paintPick(chip, NagService.inButton(this, nag));
             chip.setOnClickListener(v -> {
                 boolean in = !NagService.inButton(this, nag);
-                NagService.setInButton(this, nag, in);
-                paintPick(chip, in);
-                render();
+                Runnable set = () -> {
+                    NagService.setInButton(this, nag, in);
+                    paintPick(chip, in);
+                    render();
+                };
+                // A safety system on a one-tap button is switched off with no question asked,
+                // so ask here, the same way Keep off does.
+                if (in && NagService.isSafety(nag)) {
+                    String what = NagService.label(nag).toLowerCase(java.util.Locale.ROOT);
+                    new Sheet(this, "Add " + what + " to the button?")
+                            .text("One tap on the button will then switch " + what + " off, with no question "
+                                    + "asked. It stays off until the next start or until you switch it back on.")
+                            .button("Cancel", true, null)
+                            .button("Add it", false, set).show();
+                    return;
+                }
+                set.run();
             });
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(42), 1f);
             if (i % cols > 0) cp.leftMargin = dp(8);

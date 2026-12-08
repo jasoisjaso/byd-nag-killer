@@ -125,6 +125,52 @@ public class HelperScriptTest {
         check(wd.contains("DIR=${0%/*}") && HelperScript.ensure(d, true).contains("setsid nohup sh "),
                 "watchdog takes its folder from its own path, and is started with sh");
 
+        // Shared storage (any folder but /data/local/tmp): the script runs from memory, so a file
+        // changed after the start (any app can write there) never runs, and $0 is still the path.
+        File shared = new File(dir, "shared2");
+        shared.mkdirs();
+        String sd = shared.getAbsolutePath();
+        String pwned = sd + "/PWNED";
+        String head = "#!/bin/sh\necho $$ > " + sd + "/naglab_watchdog.pid\necho \"$0\" > " + sd + "/zero\nsleep 1\n";
+        String safe = ": " + "x".repeat(("touch " + pwned).length() - 2) + "\nsleep 30\n";
+        String evil = "touch " + pwned + "\nsleep 30\n";
+        upload(head + safe, sd + "/naglab_watchdog.sh.new");
+        String r7 = sh(HelperScript.ensure(sd, true)).trim();
+        check(r7.startsWith("NAGLAB_STARTED"), "shared-storage start -> " + r7);
+        Files.write(new File(sd, "naglab_watchdog.sh").toPath(), (head + evil).getBytes(StandardCharsets.UTF_8));
+        Thread.sleep(1800);
+        check(!new File(pwned).exists(), "shared storage: a script changed after the start never runs");
+        String zero = new String(Files.readAllBytes(new File(sd, "zero").toPath()), StandardCharsets.UTF_8).trim();
+        check(zero.equals(sd + "/naglab_watchdog.sh"), "shared storage: $0 is still the script's path (" + zero + ")");
+        sh("kill " + r7.replaceAll("\\D+", ""));
+        // control: run straight from the file, the same change DOES run (so the check above means something)
+        Files.write(new File(sd, "ctl.sh").toPath(), (head.replace("naglab_watchdog.pid", "ctl.pid") + safe).getBytes(StandardCharsets.UTF_8));
+        sh("sh " + sd + "/ctl.sh >/dev/null 2>&1 & sleep 0.3");
+        Files.write(new File(sd, "ctl.sh").toPath(), (head.replace("naglab_watchdog.pid", "ctl.pid") + evil).getBytes(StandardCharsets.UTF_8));
+        Thread.sleep(1800);
+        System.out.println("INFO control (sh runs the file): changed script " + (new File(pwned).exists() ? "ran" : "did not run"));
+        sh("kill $(cat " + sd + "/ctl.pid) 2>/dev/null; rm -f " + pwned);
+
+        // installChecked(): the update only goes in if the file still matches the download
+        File pm = new File(bin, "pm");
+        Files.write(pm.toPath(), ("#!/bin/sh\nwc -c | tr -d ' ' > " + sd + "/pm-got\necho Success\n").getBytes(StandardCharsets.UTF_8));
+        pm.setExecutable(true);
+        byte[] apkBytes = "pretend apk bytes".getBytes(StandardCharsets.UTF_8);
+        File apkF = new File(sd, "naglab-update.apk");
+        Files.write(apkF.toPath(), apkBytes);
+        String goodSha = sh("shasum -a 256 " + apkF.getAbsolutePath() + " | cut -c1-64").trim();
+        // macOS has no sha256sum: shim it with shasum (toybox has it on the car)
+        File sum = new File(bin, "sha256sum");
+        Files.write(sum.toPath(), "#!/bin/sh\nexec shasum -a 256 \"$@\"\n".getBytes(StandardCharsets.UTF_8));
+        sum.setExecutable(true);
+        String ok = sh(HelperScript.installChecked(apkF.getAbsolutePath(), apkBytes.length, goodSha)).trim();
+        String got = new String(Files.readAllBytes(new File(sd, "pm-got").toPath()), StandardCharsets.UTF_8).trim();
+        check(ok.equals("Success") && got.equals(String.valueOf(apkBytes.length)), "update file unchanged -> installed (" + ok + ", " + got + " bytes)");
+        new File(sd, "pm-got").delete();
+        String bad = sh(HelperScript.installChecked(apkF.getAbsolutePath(), apkBytes.length, goodSha.replace(goodSha.charAt(0), goodSha.charAt(0) == 'a' ? 'b' : 'a'))).trim();
+        check(bad.startsWith("Failure") && !new File(sd, "pm-got").exists(), "update file changed -> not installed, says Failure (" + bad + ")");
+        check(!HelperScript.installChecked("/x", 1, goodSha).contains("'"), "install line has no single quote (it runs inside sh -c '...')");
+
         // grants(): same component + app-op as install.sh, and it always reports (no cmd/appops on the Mac)
         String g = HelperScript.grants("au.jaso.naglab");
         check(g.contains("allow_listener 'au.jaso.naglab/au.jaso.naglab.NagListener'"), "grants names the NagListener component");

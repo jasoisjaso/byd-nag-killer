@@ -98,11 +98,12 @@ final class Drivers {
         return DriverKeys.safetyOff(settings(c, n));
     }
 
-    /** Add the second driver, starting from a copy of the current settings. Names and colours
+    /** Add the second driver, starting from a copy of the current settings except the safety
+     *  systems (those stay on until driver 2 confirms them: docs/adr/0002). Names and colours
      *  for both: until now the only driver had none. */
     static synchronized void add(Context c, String name1, int colour1, String name2, int colour2) {
         if (two(c)) return;
-        write(c.getSharedPreferences(STORE + 2, Context.MODE_PRIVATE), DriverKeys.pick(prefs(c).getAll()));
+        write(c.getSharedPreferences(STORE + 2, Context.MODE_PRIVATE), DriverKeys.forNewDriver(prefs(c).getAll()));
         prefs(c).edit()
                 .putString(KEY_NAME + 1, DriverKeys.clean(name1, 1)).putInt(KEY_COLOUR + 1, colour1)
                 .putString(KEY_NAME + 2, DriverKeys.clean(name2, 2)).putInt(KEY_COLOUR + 2, colour2)

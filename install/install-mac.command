@@ -154,7 +154,9 @@ if [ -n "$WD" ] && [ -s "$WD" ]; then
     if [ -n "$P" ] && kill -0 "$P" 2>/dev/null && grep -q naglab_watchdog /proc/$P/cmdline 2>/dev/null; then
       kill -- "-$P" 2>/dev/null || kill "$P" 2>/dev/null; fi;
     rm -f $D/naglab_watchdog.pid;
-    setsid nohup sh $S >/dev/null 2>&1 </dev/null &' >/dev/null 2>&1
+    case "$D" in /data/local/tmp) setsid nohup sh "$S" >/dev/null 2>&1 </dev/null & ;;
+    *) setsid nohup sh -c "$(cat "$S")" "$S" >/dev/null 2>&1 </dev/null & ;; esac' >/dev/null 2>&1
+  # (shared storage: run from memory, any app can write the file there)
 fi
 A shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
 VER="$(A shell dumpsys package "$PKG" 2>/dev/null | awk -F= '/versionName/ {print $2; exit}' | tr -d '\r')"

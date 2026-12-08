@@ -48,6 +48,21 @@ final class DriverKeys {
         return false;
     }
 
+    /** Keep-off and button-set keys of the safety systems. A new driver never inherits these:
+     *  each driver confirms a safety system for themselves (docs/adr/0002). */
+    static final String[] SAFETY_KEYS = {
+            "cpd_off", "fctb_off", "elka_off", "aeb_off",
+            BUTTON_PREFIX + "cpd", BUTTON_PREFIX + "fctb", BUTTON_PREFIX + "elka", BUTTON_PREFIX + "aeb",
+    };
+
+    /** What a new driver starts with: the current driver's settings minus the safety ones
+     *  (missing keys fall back to the defaults: safety systems on, off the buttons). */
+    static Map<String, Object> forNewDriver(Map<String, ?> all) {
+        Map<String, Object> out = pick(all);
+        for (String k : SAFETY_KEYS) out.remove(k);
+        return out;
+    }
+
     /** The per-driver entries of a prefs map. */
     static Map<String, Object> pick(Map<String, ?> all) {
         Map<String, Object> out = new HashMap<>();
@@ -124,12 +139,16 @@ final class DriverKeys {
     }
 
     /** "Emergency braking off", "Emergency braking and cross traffic brake off",
-     *  "3 safety systems off". Empty when none. */
+     *  "Emergency lane keeping, cross traffic brake and emergency braking off". Always names
+     *  every one: the driver must know which safety systems are off (docs/adr/0002).
+     *  Empty when none. */
     static String safetyLine(List<String> off, String tail) {
         if (off.isEmpty()) return "";
-        if (off.size() == 1) return off.get(0) + " " + tail;
-        if (off.size() == 2) return off.get(0) + " and " + lower(off.get(1)) + " " + tail;
-        return off.size() + " safety systems " + tail;
+        StringBuilder s = new StringBuilder(off.get(0));
+        for (int i = 1; i < off.size(); i++) {
+            s.append(i == off.size() - 1 ? " and " : ", ").append(lower(off.get(i)));
+        }
+        return s.append(' ').append(tail).toString();
     }
 
     private static String lower(String s) {

@@ -264,8 +264,10 @@ final class Updater {
                 // (seen on the car 13 Nov 2026: three out of three, and never with the sleep).
                 // From shared storage the file goes in on stdin: the installer may not be allowed
                 // to open a path there. The usual folder keeps the way proven on the Sealion.
+                // Shared storage can be written by any app, so the file is checked against what
+                // was downloaded and checked above, right before it goes in.
                 String install = usual ? "pm install -r " + apkPath
-                        : "cat " + apkPath + " | pm install -r -S " + apk.length;
+                        : HelperScript.installChecked(apkPath, apk.length, sha256(apk));
                 adb.shell("setsid nohup sh -c '" + install + " > " + logPath + " 2>&1; rm -f "
                         + apkPath + "; am start -n " + pkg + "/.MainActivity' >/dev/null 2>&1 </dev/null & sleep 2");
                 // A good install kills this app part way, so this thread simply stops. Still
@@ -301,6 +303,13 @@ final class Updater {
                 if (adb != null) adb.close();
             }
         }, "naglab-update").start();
+    }
+
+    static String sha256(byte[] b) throws java.security.NoSuchAlgorithmException {
+        byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(b);
+        StringBuilder s = new StringBuilder();
+        for (byte x : d) s.append(String.format(java.util.Locale.ROOT, "%02x", x));
+        return s.toString();
     }
 
     /** Fallback when shell cannot read /storage/emulated/0/Android/data: stream base64 chunks

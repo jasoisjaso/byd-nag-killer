@@ -73,7 +73,9 @@ WD=$("${A[@]}" shell 'for d in /data/local/tmp /sdcard/Download/.naglab; do mkdi
   if [ -n "$P" ] && kill -0 "$P" 2>/dev/null && grep -q naglab_watchdog /proc/$P/cmdline 2>/dev/null; then
     kill -- "-$P" 2>/dev/null || kill "$P" 2>/dev/null; fi;
   rm -f $D/naglab_watchdog.pid;
-  setsid nohup sh $S >/dev/null 2>&1 </dev/null &'
+  case "$D" in /data/local/tmp) setsid nohup sh "$S" >/dev/null 2>&1 </dev/null & ;;
+  *) setsid nohup sh -c "$(cat "$S")" "$S" >/dev/null 2>&1 </dev/null & ;; esac'
+# (shared storage: run from memory, any app can write the file there; see HelperScript.START)
 sleep 2
 WPID=$("${A[@]}" shell cat "$WD/naglab_watchdog.pid" 2>/dev/null | tr -d '\r' || true)
 if [ -n "$WPID" ] && "${A[@]}" shell "kill -0 $WPID" 2>/dev/null; then

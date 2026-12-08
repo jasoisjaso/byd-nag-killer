@@ -115,11 +115,22 @@ public class NagService extends Service implements DmsClient.Listener {
         if (!Drivers.swapTo(app, n)) return;
         Log.w(TAG, "driver " + n + " (" + why + ")");
         NagService s = self;
-        if (s == null) {   // nothing running: the keep-off loop puts the new set into effect when it starts
+        if (s == null) {
+            // Nothing running: the keep-off loop switches the new set off when it starts, and
+            // what the old driver kept off is put back on from wantOn (see adasTick).
+            for (String x : before) if (!killed(app, x)) wantOn(x);
             sync(app);
             return;
         }
         s.driverSwitched(before, n);
+    }
+
+    /** Back to one driver. If driver 2 is driving, switch to driver 1 first, the same way a tap
+     *  does, so driver 2's kept-off systems come back on and driver 1's choices take effect. */
+    static void removeSecondDriver(Context c) {
+        Context app = c.getApplicationContext();
+        if (Drivers.two(app) && Drivers.current(app) == 2) switchDriver(app, 1, "driver 2 removed");
+        Drivers.removeSecond(app);
     }
 
     private void driverSwitched(List<String> before, final int n) {
@@ -137,11 +148,19 @@ public class NagService extends Service implements DmsClient.Listener {
             lastBadge = -2;
             badge();
             boolean now = false;
+            // Only a driver with a saved seat moves it: Position n of a driver who never saved
+            // one is somebody else's seat (they get "Set the seat, then tap Save seat").
+            boolean saved = Drivers.seatSaved(this, n);
             if (adas.isReady()) {
-                if (seatPick(this, true) != Seats.OFF) applySeat(true, "driver switch");
-                now = seatToPosition(n, "driver switch");
+                // Their seat choice takes effect at once. Off normally means "the app leaves the
+                // seat alone", but if the last driver's choice had the seat running, switch it
+                // off: that heat was theirs, not the new driver's.
+                Object last = Drivers.settings(this, 3 - n).get(KEY_SEAT_DRIVER);
+                boolean lastRan = last instanceof Integer && (Integer) last != Seats.OFF;
+                if (seatPick(this, true) != Seats.OFF || lastRan) applySeat(true, "driver switch");
+                if (saved) now = seatToPosition(n, "driver switch");
             }
-            pendingSeat = now ? 0 : n;
+            pendingSeat = now || !saved ? 0 : n;
             final boolean moved = now;
             mainH.post(() -> {
                 syncOverlays();
@@ -196,9 +215,70 @@ public class NagService extends Service implements DmsClient.Listener {
         c.startForegroundService(new Intent(c, NagService.class).setAction(action));
     }
 
-    /** One-off "switch the kept-off nags off now", even if nothing else needs the service. */
+    /** Set by killNow before starting the service; only code in this process can set it. */
+    private static volatile boolean killPending;
+
+    /**
+     * One-off "switch the button set off now" (the app's own button), even if nothing else
+     * needs the service. A plain method, never a service action: the service is exported (for
+     * the watchdog) and the button set can hold safety systems, so another app must not be
+     * able to press it.
+     */
     static void killNow(Context c) {
-        c.startForegroundService(new Intent(c, NagService.class).setAction(ACTION_KILL_ALL));
+        NagService s = self;
+        if (s != null) {
+            s.killButtonSet("app button", false);
+            return;
+        }
+        killPending = true;
+        busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 8_000);   // shouldRun while it starts
+        c.startForegroundService(new Intent(c, NagService.class));
+    }
+
+    // ---- Back on. A nag the owner (or a driver switch) brings back on is asked for once, but the
+    // car's settings service can be mid-reconnect at that moment and the write is lost. So each
+    // one is remembered for a short while and asked again on every poll until the car reads on.
+    private static final long WANT_ON_MS = 120_000;
+    private static final int WANT_ON_TRIES = 5;
+    /** nag -> {until (elapsedRealtime), tries left}. */
+    private static final Map<String, long[]> WANT_ON = new HashMap<>();
+
+    static void wantOn(String nag) {
+        synchronized (WANT_ON) {
+            WANT_ON.put(nag, new long[]{SystemClock.elapsedRealtime() + WANT_ON_MS, WANT_ON_TRIES});
+        }
+    }
+
+    private static void wantOnDone(String nag) {
+        synchronized (WANT_ON) {
+            WANT_ON.remove(nag);
+        }
+    }
+
+    /** Handler thread, after adasRead(): ask again for any back-on the car hasn't taken. */
+    private void wantOnTick() {
+        List<String> again = new ArrayList<>();
+        long now = SystemClock.elapsedRealtime();
+        synchronized (WANT_ON) {
+            java.util.Iterator<Map.Entry<String, long[]>> it = WANT_ON.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<String, long[]> e = it.next();
+                String n = e.getKey();
+                long[] w = e.getValue();
+                int st = state(n);
+                if (killed(this, n) || st == 1 || now > w[0] || w[1] <= 0) {
+                    if (st != 1 && !killed(this, n)) Log.w(TAG, "back on: gave up on " + n + " (car reads " + st + ")");
+                    it.remove();
+                } else if (st == 0) {
+                    w[1]--;
+                    again.add(n);
+                }
+            }
+        }
+        for (String n : again) {
+            Log.w(TAG, "back on: " + n + " still reads off, asking again");
+            restore(n);
+        }
     }
 
     /** Keep DRIVER MONITORING off (only that; each other nag has its own switch). */
@@ -212,7 +292,11 @@ public class NagService extends Service implements DmsClient.Listener {
     /** Run when anything needs us: a keep-off switch, the quick button, or the open app screen. */
     static boolean shouldRun(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
-        return uiOpen || SystemClock.elapsedRealtime() < busyUntil || !kept(c).isEmpty()
+        boolean wantOnPending;
+        synchronized (WANT_ON) {
+            wantOnPending = !WANT_ON.isEmpty();
+        }
+        return uiOpen || SystemClock.elapsedRealtime() < busyUntil || !kept(c).isEmpty() || wantOnPending
                 || p.getBoolean(QuickButton.KEY_SHOW, false) || seatsPicked(c)
                 || sunshadePick(c) != Sunshade.OFF || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c);
     }
@@ -345,6 +429,7 @@ public class NagService extends Service implements DmsClient.Listener {
                     + (run.state == Trips.TestRun.FAILED ? " (" + run.reason + ")" : ""));
         }
         Trips.Trip done = tracker.update(r);
+        final boolean closed = done != null;   // even if dropped below as a ghost
         // Who drove: the driver when the car first moved. A switch after the notice at the start,
         // before driving off, still counts; a switch mid-trip doesn't move it.
         if (tracker.current != null && (tracker.current.driver == 0 || tracker.current.km < 0.3f)) {
@@ -373,7 +458,9 @@ public class NagService extends Service implements DmsClient.Listener {
                             java.util.Calendar.getInstance());
                 }
             }
-            if (tracker.current != null && (done != null || now - lastTripSave >= SAVE_GAP_MS)) {
+            // Also when a trip just finished and nothing is in progress yet: the file then empties,
+            // so a restart can't load the finished trip as current and store it a second time.
+            if (closed || (tracker.current != null && now - lastTripSave >= SAVE_GAP_MS)) {
                 Trips.saveCurrent(new java.io.File(getFilesDir(), TRIP_NOW_FILE), tracker.current);
                 lastTripSave = now;
             }
@@ -579,26 +666,25 @@ public class NagService extends Service implements DmsClient.Listener {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent != null ? intent.getAction() : null;
-        if (!ACTION_KILL_ALL.equals(action) && !ACTION_SET.equals(action) && !ACTION_SEATS.equals(action)
-                && !shouldRun(this)) {
+        if (!ACTION_SET.equals(action) && !ACTION_SEATS.equals(action) && !shouldRun(this)) {
             Log.w(TAG, "started but nothing to do -> stopping");
             stopSelf();
             return START_NOT_STICKY;
         }
         if (ACTION_SYNC.equals(action)) {
             syncOverlays();
-            h.removeCallbacks(liveLoop);
-            if (tripsVisible) h.post(liveLoop);
-            h.post(new Runnable() {
-                @Override
-                public void run() {
-                    adasTick();
-                }
+            // Remove + repost on the handler thread itself: removing from here can miss a run in
+            // progress, which then reposts itself next to ours (two loops for the rest of the drive).
+            h.post(() -> {
+                h.removeCallbacks(liveLoop);
+                if (tripsVisible) liveLoop.run();
+                adasTick();
             });
             return START_STICKY;
         }
         if (ACTION_KILL_ALL.equals(action)) {
-            killButtonSet("app button", false);
+            // No longer accepted: any app could send it (see killNow).
+            Log.w(TAG, "ignored KILL_ALL from outside the app");
             return START_STICKY;
         }
         if (ACTION_SEATS.equals(action)) {
@@ -659,14 +745,19 @@ public class NagService extends Service implements DmsClient.Listener {
         syncOverlays();
         // Every start (watchdog revive after ACC off, watchdog's power-on kick, app button)
         // reopens the fast-poll window: DMS resets to ON right after power level 0->2.
-        h.removeCallbacks(poll);
+        // Remove + repost on the handler thread (see ACTION_SYNC): the watchdog's power-on start
+        // lands right after the revive start, and two poll loops would double every car call.
+        final boolean kill = killPending;
+        killPending = false;
         h.post(new Runnable() {
             @Override
             public void run() {
+                h.removeCallbacks(poll);
                 fastUntil = SystemClock.elapsedRealtime() + FAST_WINDOW_MS;
                 poll.run();
             }
         });
+        if (kill) killButtonSet("app button", false);
         checkHelperLater(20_000);   // a live watchdog pings us within ~2 s of starting us
         return START_STICKY;
     }
@@ -835,6 +926,7 @@ public class NagService extends Service implements DmsClient.Listener {
             return;
         }
         adasRead();
+        wantOnTick();
         // Keep-off first: the seat and trip reads below are another 15 or so calls to the car.
         boolean wrote = false;
         for (String n : kept(this)) {   // DMS: killAdas returns false (its own callback path)
@@ -1238,12 +1330,17 @@ public class NagService extends Service implements DmsClient.Listener {
             Updater.resetRun();
             outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
             noticeDone = false;
+            // A seat move waiting for Park belongs to that drive. At the next start somebody is
+            // already sitting in the seat: never move it under them.
+            if (pendingSeat > 0) Log.w(TAG, "seat memory: car off, dropping the move to position " + pendingSeat);
+            pendingSeat = 0;
             return;
         }
         if (!noticeDone) {
             noticeDone = true;
             // Who's driving, once per start (an update restarting us mid-drive isn't a start).
-            if (Drivers.two(this) && !justUpdated(this)) {
+            // With a safety system off it always shows: the driver must be told (docs/adr/0002).
+            if (Drivers.two(this) && (!justUpdated(this) || !Drivers.safetyOff(this, Drivers.current(this)).isEmpty())) {
                 Log.w(TAG, "driver notice: " + Drivers.current(this));
                 mainH.post(() -> {
                     if (drivers != null) drivers.notice();
@@ -1913,6 +2010,10 @@ public class NagService extends Service implements DmsClient.Listener {
             public void run() {
                 busyUntil = SystemClock.elapsedRealtime() + 4_000;   // report() clears it
                 Log.w(TAG, (kill ? "kill " : "restore ") + set + " (" + why + ")");
+                for (String n : set) {
+                    if (kill) wantOnDone(n);
+                    else wantOn(n);   // asked again by adasTick until the car reads it on
+                }
                 if (!adas.isReady()) adas.connect();
                 else adasRead();
                 final Map<String, Integer> before = new HashMap<>();

@@ -15,7 +15,39 @@ public final class DriversTest {
         eq(DriverKeys.owned("seat_driver"), true);
         eq(DriverKeys.owned("btn_lane"), true);
         eq(DriverKeys.owned("open_first"), true);
-        eq(DriverKeys.owned("seat_passenger"), false);
+        // the real car-wide seat keys (NagService.KEY_SEAT_PASS / KEY_SEAT_REAR_* / KEY_WHEEL_HEAT)
+        eq(DriverKeys.owned("seat_pass"), false);
+        eq(DriverKeys.owned("seat_rear_left"), false);
+        eq(DriverKeys.owned("wheel_level"), false);
+        // every nag's Keep off key and button-set key belongs to the driver (docs/adr/0002)
+        for (String k : new String[]{"dms_off", "lane_off", "tone_off", "cpd_off", "fctb_off", "elka_off", "aeb_off"}) {
+            eq(k + " " + DriverKeys.owned(k), k + " true");
+        }
+        for (String n : new String[]{"dms", "lane", "chime", "cpd", "fctb", "elka", "aeb"}) {
+            eq(DriverKeys.owned("btn_" + n), true);
+        }
+
+        // A new driver starts from a copy, minus the safety systems (ADR 0002: each driver confirms)
+        Map<String, Object> mine = new HashMap<>();
+        mine.put("aeb_off", true);
+        mine.put("cpd_off", true);
+        mine.put("fctb_off", true);
+        mine.put("elka_off", true);
+        mine.put("btn_aeb", true);
+        mine.put("btn_cpd", true);
+        mine.put("dms_off", true);
+        mine.put("btn_dms", true);
+        mine.put("seat_driver", 3);
+        mine.put("price_home", 30);
+        Map<String, Object> fresh = DriverKeys.forNewDriver(mine);
+        eq(DriverKeys.safetyOff(fresh).isEmpty(), true);
+        eq(fresh.containsKey("btn_aeb"), false);
+        eq(fresh.containsKey("btn_cpd"), false);
+        eq(fresh.get("dms_off"), true);
+        eq(fresh.get("btn_dms"), true);
+        eq(fresh.get("seat_driver"), 3);
+        eq(fresh.containsKey("price_home"), false);
+        eq(mine.get("aeb_off"), true);           // the current driver's own settings untouched
         eq(DriverKeys.owned("price_home"), false);
         eq(DriverKeys.owned("drivers"), false);          // the profile list itself is car-wide
         eq(DriverKeys.owned("driver_current"), false);
@@ -77,7 +109,12 @@ public final class DriversTest {
         s.put("elka_off", true);
         eq(DriverKeys.safetyLine(DriverKeys.safetyOff(s), "off"), "Emergency lane keeping and emergency braking off");
         s.put("cpd_off", true);
-        eq(DriverKeys.safetyLine(DriverKeys.safetyOff(s), "off"), "3 safety systems off");
+        // always named, never "3 safety systems"
+        eq(DriverKeys.safetyLine(DriverKeys.safetyOff(s), "off"), "Emergency lane keeping, emergency braking and child detection off");
+        s.put("fctb_off", true);
+        eq(DriverKeys.safetyLine(DriverKeys.safetyOff(s), "kept off"),
+                "Emergency lane keeping, cross traffic brake, emergency braking and child detection kept off");
+        s.put("fctb_off", false);
         s.put("cpd_off", false);
         eq(DriverKeys.safetyOff(s).size(), 2);
         eq(DriverKeys.safetyLine(Collections.<String>emptyList(), "off"), "");

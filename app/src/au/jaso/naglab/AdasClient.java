@@ -146,8 +146,20 @@ final class AdasClient {
             cabin = null;
             sensor = null;
             hvac = null;
+            disconnectedAt = android.os.SystemClock.elapsedRealtime();
+        }
+
+        @Override
+        public void onBindingDied(ComponentName n) {
+            // Android won't bring this binding back by itself: unbind so connect() binds afresh.
+            Log.w(TAG, "CarAdapterService binding died, binding again");
+            disconnect();
         }
     };
+
+    /** A bound connection with no car service for this long is dropped and bound again. */
+    private static final long REBIND_AFTER_MS = 30_000;
+    private volatile long boundAt, disconnectedAt;
 
     AdasClient(Context c) {
         ctx = c.getApplicationContext();
@@ -158,7 +170,15 @@ final class AdasClient {
     }
 
     synchronized void connect() {
-        if (assist != null || bound) return;
+        if (assist != null) return;
+        if (bound) {
+            // Bound but no car service: wait for Android to reconnect us, but not for ever.
+            long since = Math.max(boundAt, disconnectedAt);
+            if (android.os.SystemClock.elapsedRealtime() - since < REBIND_AFTER_MS) return;
+            Log.w(TAG, "adas: no car service for " + REBIND_AFTER_MS / 1000 + " s, binding again");
+            disconnect();
+        }
+        boundAt = android.os.SystemClock.elapsedRealtime();
         Intent i = new Intent("com.ts.lib.caradapter.ICarAdapterService");
         i.setClassName("com.ts.appservice.caradapter", "com.ts.appservice.caradapter.CarAdapterService");
         try {

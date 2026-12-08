@@ -428,7 +428,31 @@ final class DriverOverlay {
         add(s, "Driving: ", MainActivity.SUB, false);
         add(s, Drivers.name(c, n), MainActivity.TEXT, true);
         if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, "kept off"), MainActivity.ACCENT_TEXT, false);
+        if (!QuickButton.allowed(c) && !off.isEmpty()) {
+            // No overlay permission: the chip can't show, but the driver must still be told.
+            safetyNotification("Driving: " + Drivers.name(c, n), DriverKeys.safetyLine(off, "kept off"));
+            return;
+        }
         showChip(n, s, "Change", this::showCard, !off.isEmpty(), off.isEmpty() ? NOTICE_MS : NOTICE_SAFETY_MS);
+    }
+
+    private static final String SAFETY_CHANNEL = "driver";
+
+    /** The driver notice as a notification, for a car without the overlay permission. */
+    private void safetyNotification(String title, String text) {
+        try {
+            android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
+            nm.createNotificationChannel(new android.app.NotificationChannel(SAFETY_CHANNEL, "Driver notice",
+                    android.app.NotificationManager.IMPORTANCE_HIGH));
+            android.content.Intent open = new android.content.Intent(c, MainActivity.class);
+            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(c, 2, open,
+                    android.app.PendingIntent.FLAG_IMMUTABLE);
+            nm.notify(3, new android.app.Notification.Builder(c, SAFETY_CHANNEL)
+                    .setContentTitle(title).setContentText(text).setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentIntent(pi).setAutoCancel(true).setTimeoutAfter(NOTICE_SAFETY_MS * 3).build());
+        } catch (RuntimeException e) {
+            android.util.Log.w(NagService.TAG, "driver notice: notification failed: " + e);
+        }
     }
 
     /** After a switch. parked = the seat is moving now, else it waits for Park. */
@@ -471,8 +495,10 @@ final class DriverOverlay {
         row.addView(avatar(c, n, 21), new LinearLayout.LayoutParams(dp(44), dp(44)));
         TextView t = text(c, "", 20, MainActivity.TEXT, false);
         t.setText(words);
-        t.setSingleLine(true);
-        t.setPadding(dp(14), 0, 0, 0);
+        // Every safety system off is named (up to four), so allow a second line, never cut it.
+        t.setMaxLines(2);
+        t.setMaxWidth(dp(860));
+        t.setPadding(dp(14), dp(8), 0, dp(8));
         row.addView(t);
         if (action != null) {
             View bar = new View(c);
@@ -486,7 +512,8 @@ final class DriverOverlay {
         }
         // the timer: a thin line along the bottom that runs out
         FrameLayout wrap = new FrameLayout(c);
-        wrap.addView(row, new FrameLayout.LayoutParams(-2, dp(64)));
+        row.setMinimumHeight(dp(64));
+        wrap.addView(row, new FrameLayout.LayoutParams(-2, -2));
         View timer = new View(c);
         timer.setBackgroundColor(warn ? MainActivity.ACCENT : 0xFF8A8D93);
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, dp(3), Gravity.BOTTOM);

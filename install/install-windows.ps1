@@ -169,11 +169,14 @@ if ($Wd -and (Test-Path $Wd)) {
     $dir = ((Adb shell 'for d in /data/local/tmp /sdcard/Download/.naglab; do mkdir -p "$d" 2>/dev/null; if ( : > "$d/.naglab_w" ) 2>/dev/null; then rm -f "$d/.naglab_w"; echo "$d"; exit 0; fi; done; echo /data/local/tmp') | Select-Object -Last 1).Trim()
     if (-not $dir.StartsWith("/")) { $dir = "/data/local/tmp" }
     Adb push $Wd "$dir/naglab_watchdog.sh" | Out-Null
+    # In shared storage the script is run from memory: any app can write the file there.
     $remote = "D=$dir; " + 'S=$D/naglab_watchdog.sh; chmod 755 $S; rm -f $D/naglab_watchdog.disabled; ' +
         'P=$(cat $D/naglab_watchdog.pid 2>/dev/null); ' +
         'if [ -n "$P" ] && kill -0 "$P" 2>/dev/null && grep -q naglab_watchdog /proc/$P/cmdline 2>/dev/null; then ' +
         'kill -- "-$P" 2>/dev/null || kill "$P" 2>/dev/null; fi; ' +
-        'rm -f $D/naglab_watchdog.pid; setsid nohup sh $S >/dev/null 2>&1 </dev/null &'
+        'rm -f $D/naglab_watchdog.pid; ' +
+        'case $D in /data/local/tmp) setsid nohup sh $S >/dev/null 2>&1 </dev/null & ;; ' +
+        '*) setsid nohup sh -c "$(cat $S)" $S >/dev/null 2>&1 </dev/null & ;; esac'
     Adb shell $remote | Out-Null
 }
 Adb shell am start -n "$Pkg/.MainActivity" | Out-Null
