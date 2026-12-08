@@ -77,6 +77,7 @@ final class AdasClient {
     private static final String CABIN_DESC = "com.ts.lib.caradapter.cabin.ICabinService";
     private static final String SENSOR_DESC = "com.ts.lib.caradapter.sensor.ICarSensorService";
     private static final String HVAC_DESC = "com.ts.lib.caradapter.hvac.IHvacAdapterService";
+    private static final String DRIVE_MODE_DESC = "com.ts.lib.caradapter.drivemode.IDriveModeService";
     /** Built-in numbers from the owner's AU car. Only used when the car's own
      *  ts-framework.jar can't be read; normally every number is looked up by name on the car
      *  itself (see Codes), because BYD moves them between firmware builds (issue #2: EU cars
@@ -121,7 +122,7 @@ final class AdasClient {
     static final int OFF = 1, ON = 2;   // WRITE values for tone, speed-limit warning, FCTB, ELKA, AEB
 
     private final Context ctx;
-    private volatile IBinder assist, setting, body, general, cabin, sensor, hvac;
+    private volatile IBinder assist, setting, body, general, cabin, sensor, hvac, driveMode;
     private boolean bound;
     /** Bumped by disconnect(): an attach thread from an older binding must not publish. */
     private int generation;
@@ -146,6 +147,7 @@ final class AdasClient {
             cabin = null;
             sensor = null;
             hvac = null;
+            driveMode = null;
             disconnectedAt = android.os.SystemClock.elapsedRealtime();
         }
 
@@ -199,6 +201,7 @@ final class AdasClient {
         cabin = null;
         sensor = null;
         hvac = null;
+        driveMode = null;
         if (bound) {
             try {
                 ctx.unbindService(conn);
@@ -217,6 +220,7 @@ final class AdasClient {
         IBinder ca = sub(adapter, "cabin");
         IBinder se = sub(adapter, "sensor");
         IBinder hv = sub(adapter, "hvac");
+        IBinder dm = sub(adapter, "driveMode");
         synchronized (this) {
             if (gen != generation) return;      // disconnect() ran meanwhile
             if (b != null) {
@@ -227,6 +231,7 @@ final class AdasClient {
                 cabin = ca;
                 sensor = se;
                 hvac = hv;
+                driveMode = dm;
             } else {
                 disconnect();                   // lookup failed: unbind so connect() retries
             }
@@ -274,6 +279,68 @@ final class AdasClient {
             d.recycle();
             r.recycle();
         }
+    }
+
+    /** Void-return AIDL call (e.g. IDriveModeService.setDriveModeCurrent(I)V). */
+    private static boolean callVoid(IBinder b, String desc, int code, String method, int arg) {
+        if (b == null || code <= 0) return false;
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            d.writeInterfaceToken(desc);
+            d.writeInt(arg);
+            if (!b.transact(code, d, r, 0)) return false;
+            r.readException();
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "adas void call " + method + "(" + code + ") failed: " + e);
+            return false;
+        } finally {
+            d.recycle();
+            r.recycle();
+        }
+    }
+
+    /** Set regenerative braking level on DiLink 5 (1 = Standard, 2 = High). */
+    int setEnergyFeedback(int level) {
+        int target = level == 2 ? 2 : 1;
+        Codes c = Codes.get();
+        int rb = call(body, BODY_DESC, c.code(c.body, "setEnergyFeedback"), "setEnergyFeedback", target);
+        int rs = rb == Integer.MIN_VALUE ? settingCall("setEnergyFeedback", target) : Integer.MIN_VALUE;
+        Log.w(TAG, "regen: setEnergyFeedback(" + target + ") body=" + rb + " setting=" + rs);
+        return rb != Integer.MIN_VALUE ? rb : rs;
+    }
+
+    /** Set Drive Mode: 0 = Normal, 1 = Eco, 2 = Sport, 3 = Snow. */
+    int setDriveMode(int mode) {
+        if (mode < 0 || mode > 3) return Integer.MIN_VALUE;
+        Codes c = Codes.get();
+        boolean ok = callVoid(driveMode, DRIVE_MODE_DESC, c.code(c.driveMode, "setDriveModeCurrent"),
+                "setDriveModeCurrent", mode);
+        int rs = ok ? 0 : settingCall("setDriveMode", mode);
+        Log.w(TAG, "driveMode: setDriveMode(" + mode + ") dmVoidOk=" + ok + " setting=" + rs);
+        return ok ? 0 : rs;
+    }
+
+    /** Experimental: set cabin ambient lighting colour (0x00RRGGBB) when switching drivers.
+     *  NOTE: Currently NOT changing the physical LED strips on AU Sealion 7 — needs inspection of
+     *  /system/framework/ts-framework.jar to verify the exact ambient/atmosphere light AIDL service
+     *  and parameter format (palette index vs RGB vs zone). Left behind an off-by-default toggle
+     *  in case another contributor inspects ts-framework.jar and fixes the mapping. */
+    boolean setAmbientColor(int argb) {
+        int rgb = argb & 0x00FFFFFF;
+        Codes c = Codes.get();
+        boolean cState = callVoid(cabin, CABIN_DESC, c.code(c.cabin, "setCustomColorState"),
+                "setCustomColorState", 1);
+        boolean cCol = callVoid(cabin, CABIN_DESC, c.code(c.cabin, "setCustomColor"),
+                "setCustomColor", rgb);
+        boolean dmCol = callVoid(driveMode, DRIVE_MODE_DESC, c.code(c.driveMode, "setDriveModeLampColor"),
+                "setDriveModeLampColor", rgb);
+        int bodyCol = call(body, BODY_DESC, c.code(c.body, "setThemeLinkedAmbienceLightColor"),
+                "setThemeLinkedAmbienceLightColor", rgb);
+        Log.w(TAG, String.format(java.util.Locale.US,
+                "ambient: setAmbientColor(#%06X) cabinState=%b cabinCol=%b dmCol=%b body=%d",
+                rgb, cState, cCol, dmCol, bodyCol));
+        return cCol || dmCol || bodyCol != Integer.MIN_VALUE;
     }
 
     int lane() {

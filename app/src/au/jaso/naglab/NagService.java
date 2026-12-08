@@ -159,6 +159,10 @@ public class NagService extends Service implements DmsClient.Listener {
                 boolean lastRan = last instanceof Integer && (Integer) last != Seats.OFF;
                 if (seatPick(this, true) != Seats.OFF || lastRan) applySeat(true, "driver switch");
                 if (saved) now = seatToPosition(n, "driver switch");
+                applyDrivePrefs("driver " + n);
+                if (Drivers.ambientSync(this)) {
+                    adas.setAmbientColor(Drivers.colour(this, n));
+                }
             }
             pendingSeat = now || !saved ? 0 : n;
             final boolean moved = now;
@@ -304,7 +308,8 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         return uiOpen || SystemClock.elapsedRealtime() < busyUntil || !kept(c).isEmpty() || wantOnPending
                 || p.getBoolean(QuickButton.KEY_SHOW, false) || seatsPicked(c)
-                || sunshadePick(c) != Sunshade.OFF || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c);
+                || sunshadePick(c) != Sunshade.OFF || regenPick(c) != 0 || driveModePick(c) != 0
+                || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c);
     }
 
     // ---- Trips: copies of the car's own trip counters (see Trips). No extra polling: one
@@ -586,6 +591,13 @@ public class NagService extends Service implements DmsClient.Listener {
                 }
                 return;
             }
+            if (android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED.equals(i.getAction())) {
+                if (Drivers.hasAnyBt(NagService.this)) {
+                    h.removeCallbacks(btDriverCheck);
+                    h.postDelayed(btDriverCheck, 2_000L);
+                }
+                return;
+            }
             Log.w(TAG, "wake event " + i.getAction());
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
                 // The screen going dark is not always the car switching off (the screen-off
@@ -598,6 +610,7 @@ public class NagService extends Service implements DmsClient.Listener {
                     if (power != Integer.MIN_VALUE && power != AdasClient.POWER_ON_RAW) {
                         seatDone = false;
                         sunshadeDone = false;
+                        drivePrefsDone = false;
                     }
                 });
                 return;
@@ -610,6 +623,21 @@ public class NagService extends Service implements DmsClient.Listener {
                     tick();
                 }
             });
+        }
+    };
+
+    private final Runnable btDriverCheck = new Runnable() {
+        @Override
+        public void run() {
+            if (!Drivers.hasAnyBt(NagService.this)) return;
+            int match = DriverKeys.matchBluetooth(
+                    Drivers.btAddr(NagService.this, 1),
+                    Drivers.btAddr(NagService.this, 2),
+                    Drivers.connectedBtAddrs());
+            if (match > 0 && match != Drivers.current(NagService.this)) {
+                Log.w(TAG, "drivers: bluetooth auto-select -> driver " + match);
+                switchDriver(NagService.this, match, "bluetooth");
+            }
         }
     };
 
@@ -652,6 +680,7 @@ public class NagService extends Service implements DmsClient.Listener {
         f.addAction(Intent.ACTION_USER_PRESENT);
         f.addAction(Intent.ACTION_SCREEN_OFF);
         f.addAction(android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION);
+        f.addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED);
         registerReceiver(wake, f);
 
         quick = new QuickButton(this, new QuickButton.Action() {
@@ -662,6 +691,7 @@ public class NagService extends Service implements DmsClient.Listener {
         });
         drivers = new DriverOverlay(this, who -> switchDriver(this, who, "driver button"));
         syncOverlays();
+        if (Drivers.hasAnyBt(this)) h.postDelayed(btDriverCheck, 4_000L);
 
         running = true;
         self = this;
@@ -1044,7 +1074,30 @@ public class NagService extends Service implements DmsClient.Listener {
         return occ[seat];
     }
     static final String KEY_SUNSHADE = "sunshade_mode", KEY_SUNSHADE_BELOW = "sunshade_below",
-            KEY_SUNSHADE_PCT = "sunshade_pct";
+            KEY_SUNSHADE_PCT = "sunshade_pct",
+            KEY_REGEN_MODE = "regen_mode", KEY_DRIVE_MODE = "drive_mode";
+    static final String[] REGEN_WORDS = {"Off", "Standard", "High"};
+    static final String[] DRIVE_MODE_WORDS = {"Off", "Normal", "Eco", "Sport", "Snow"};
+
+    static int regenPick(Context c) {
+        int v = c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_REGEN_MODE, 0);
+        return v >= 0 && v <= 2 ? v : 0;
+    }
+
+    static void setRegenPick(Context c, int v) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_REGEN_MODE, v >= 0 && v <= 2 ? v : 0).apply();
+        sync(c);
+    }
+
+    static int driveModePick(Context c) {
+        int v = c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_DRIVE_MODE, 0);
+        return v >= 0 && v <= 4 ? v : 0;
+    }
+
+    static void setDriveModePick(Context c, int v) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_DRIVE_MODE, v >= 0 && v <= 4 ? v : 0).apply();
+        sync(c);
+    }
     /** This drive's start has been handled. In memory on purpose: BYD force-stops every
      *  third-party app at each ACC off, so a fresh process means a new start (seen on the car
      *  2026-11-08: a quick off/on killed us before we ever read the car as off). Also cleared
@@ -1333,6 +1386,7 @@ public class NagService extends Service implements DmsClient.Listener {
             lastOccLog = "";
             keepWifi.reset();
             wifiGaveUpLogged = false;
+            drivePrefsDone = false;
             Updater.resetRun();
             outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
             noticeDone = false;
@@ -1359,6 +1413,10 @@ public class NagService extends Service implements DmsClient.Listener {
             if (!Float.isNaN(t)) outsideTemp = t;
         }
         sunshadeTick();
+        if (!drivePrefsDone) {
+            drivePrefsDone = true;
+            if (!justUpdated(this)) applyDrivePrefs("car start");
+        }
         Updater.checkOnStart(this, null);
         boolean occOnly = seatOccupancyOnly(this);
         int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);
@@ -1467,6 +1525,22 @@ public class NagService extends Service implements DmsClient.Listener {
                     + " passenger=" + seatPass + " rear=" + seatRearLeft + "/" + seatRearRight + " wheel=" + wheelHeat);
             seatDone = true;
             seatTries = 0;
+        }
+    }
+
+    private boolean drivePrefsDone;
+
+    private void applyDrivePrefs(String why) {
+        if (!adas.isReady()) return;
+        int regen = regenPick(this);
+        if (regen > 0) {
+            adas.setEnergyFeedback(regen);
+            Log.w(TAG, "regen: applied " + REGEN_WORDS[regen] + " (" + why + ")");
+        }
+        int dm = driveModePick(this);
+        if (dm > 0) {
+            adas.setDriveMode(dm - 1);
+            Log.w(TAG, "driveMode: applied " + DRIVE_MODE_WORDS[dm] + " (" + why + ")");
         }
     }
 

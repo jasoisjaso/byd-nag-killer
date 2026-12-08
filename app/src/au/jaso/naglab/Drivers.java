@@ -21,8 +21,10 @@ final class Drivers {
     }
 
     static final String KEY_COUNT = "drivers", KEY_CURRENT = "driver_current",
-            KEY_NAME = "driver_name_", KEY_COLOUR = "driver_colour_", KEY_BUTTON = "driver_button",
-            KEY_SEAT_SAVED = "driver_seat_saved_";
+            KEY_NAME = "driver_name_", KEY_COLOUR = "driver_colour_", KEY_CUSTOM_COLOUR = "driver_custom_colour_",
+            KEY_BUTTON = "driver_button", KEY_SEAT_SAVED = "driver_seat_saved_",
+            KEY_BT_ADDR = "driver_bt_addr_", KEY_BT_NAME = "driver_bt_name_",
+            KEY_AMBIENT_SYNC = "driver_ambient_sync";
     static final String STORE = "naglab_driver_";
 
     private static SharedPreferences prefs(Context c) {
@@ -59,7 +61,21 @@ final class Drivers {
         return i >= 0 && i < DriverKeys.COLOURS.length ? i : 0;
     }
 
+    static String customColourHex(Context c, int n) {
+        return DriverKeys.cleanHex(prefs(c).getString(KEY_CUSTOM_COLOUR + n, ""));
+    }
+
+    static void setCustomColour(Context c, int n, String hex) {
+        String clean = DriverKeys.cleanHex(hex);
+        SharedPreferences.Editor e = prefs(c).edit();
+        if (clean.isEmpty()) e.remove(KEY_CUSTOM_COLOUR + n);
+        else e.putString(KEY_CUSTOM_COLOUR + n, clean);
+        e.apply();
+    }
+
     static int colour(Context c, int n) {
+        String custom = customColourHex(c, n);
+        if (!custom.isEmpty()) return DriverKeys.parseHex(custom);
         if (n == 1 && !two(c) && !named(c, 1)) return DriverKeys.UNNAMED;
         return DriverKeys.COLOURS[colourIndex(c, n)];
     }
@@ -76,6 +92,93 @@ final class Drivers {
 
     static void markSeatSaved(Context c, int n) {
         prefs(c).edit().putBoolean(KEY_SEAT_SAVED + n, true).apply();
+    }
+
+    static String btAddr(Context c, int n) {
+        String s = prefs(c).getString(KEY_BT_ADDR + n, null);
+        return s == null || s.trim().isEmpty() ? null : s.trim();
+    }
+
+    static String btName(Context c, int n) {
+        String s = prefs(c).getString(KEY_BT_NAME + n, null);
+        if (s != null && !s.trim().isEmpty()) return s.trim();
+        return btAddr(c, n);
+    }
+
+    static void setBt(Context c, int n, String addr, String name) {
+        SharedPreferences.Editor e = prefs(c).edit();
+        if (addr == null || addr.trim().isEmpty()) {
+            e.remove(KEY_BT_ADDR + n).remove(KEY_BT_NAME + n);
+        } else {
+            String cleanAddr = addr.trim();
+            String cleanName = (name == null || name.trim().isEmpty()) ? cleanAddr : name.trim();
+            e.putString(KEY_BT_ADDR + n, cleanAddr).putString(KEY_BT_NAME + n, cleanName);
+            int other = 3 - n;
+            String otherAddr = btAddr(c, other);
+            if (otherAddr != null && otherAddr.equalsIgnoreCase(cleanAddr)) {
+                e.remove(KEY_BT_ADDR + other).remove(KEY_BT_NAME + other);
+            }
+        }
+        e.apply();
+    }
+
+    static boolean hasAnyBt(Context c) {
+        return two(c) && (btAddr(c, 1) != null || btAddr(c, 2) != null);
+    }
+
+    static boolean ambientSync(Context c) {
+        return prefs(c).getBoolean(KEY_AMBIENT_SYNC, false);
+    }
+
+    static void setAmbientSync(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_AMBIENT_SYNC, on).apply();
+    }
+
+    /** Currently connected bonded Bluetooth device MAC addresses (uses hidden isConnected() on API 30). */
+    static Set<String> connectedBtAddrs() {
+        Set<String> out = new java.util.HashSet<>();
+        try {
+            android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+            if (ad == null || !ad.isEnabled()) return out;
+            Set<android.bluetooth.BluetoothDevice> bonded = ad.getBondedDevices();
+            if (bonded == null) return out;
+            java.lang.reflect.Method isConn = android.bluetooth.BluetoothDevice.class.getMethod("isConnected");
+            for (android.bluetooth.BluetoothDevice d : bonded) {
+                if (Boolean.TRUE.equals(isConn.invoke(d)) && d.getAddress() != null) {
+                    out.add(d.getAddress());
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(NagService.TAG, "drivers: bt query failed: " + t);
+        }
+        return out;
+    }
+
+    /** Bonded Bluetooth devices for the picker UI: each entry is {name, address, connected}. */
+    static List<Object[]> pairedBtDevices() {
+        List<Object[]> out = new java.util.ArrayList<>();
+        Set<String> conn = connectedBtAddrs();
+        try {
+            android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+            if (ad == null) return out;
+            Set<android.bluetooth.BluetoothDevice> bonded = ad.getBondedDevices();
+            if (bonded == null) return out;
+            for (android.bluetooth.BluetoothDevice d : bonded) {
+                String addr = d.getAddress();
+                if (addr == null || addr.isEmpty()) continue;
+                String name = d.getName();
+                if (name == null || name.trim().isEmpty()) name = addr;
+                out.add(new Object[]{name.trim(), addr, conn.contains(addr)});
+            }
+            java.util.Collections.sort(out, (a, b) -> {
+                boolean ca = (Boolean) a[2], cb = (Boolean) b[2];
+                if (ca != cb) return ca ? -1 : 1;
+                return ((String) a[0]).compareToIgnoreCase((String) b[0]);
+            });
+        } catch (Throwable t) {
+            Log.w(NagService.TAG, "drivers: bt list failed: " + t);
+        }
+        return out;
     }
 
     /** The driver button floats over other apps: on when a second driver is added. */
