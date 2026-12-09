@@ -640,11 +640,10 @@ public class NagService extends Service implements DmsClient.Listener {
                 h.post(() -> {
                     if (!adas.isReady()) return;
                     int power = adas.powerRaw();
-                    if (power != Integer.MIN_VALUE && power != AdasClient.POWER_ON_RAW) {
-                        seatDone = false;
-                        sunshadeDone = false;
-                        driveDone = false;
-                    }
+                    // The same re-arming the poll does when it finds the car off (it used to
+                    // be a shorter list here, and each new once-per-start thing had to be
+                    // remembered in both places).
+                    if (power != Integer.MIN_VALUE && power != AdasClient.POWER_ON_RAW) carOff(power);
                 });
                 return;
             }
@@ -992,7 +991,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 }
             }, 1500);
         }
-        seatTick();
+        startTick();
         if (pendingSeat > 0 && seatToPosition(pendingSeat, "in Park now")) pendingSeat = 0;
         if (pendingDrive && applyDriveInPark("in Park now")) pendingDrive = false;
         openTick(adas.powerRaw());
@@ -1381,64 +1380,90 @@ public class NagService extends Service implements DmsClient.Listener {
         }, 2500);
     }
 
-    /** Every poll: car off -> arm for the next start; car on and not done -> switch the picked
-     *  seats and steering wheel on, open sunshade if configured, read back, retry a few times. */
-    private void seatTick() {
+    /**
+     * Every poll, the once-per-start things in one place. The car reads off: arm them all for
+     * the next start (carOff). The car is on: do what this start still owes, in this order:
+     * who's driving, the sunshade, drive mode and regen, the update check, then the seats.
+     * A new thing that happens once per start gets its step here and its re-arming in carOff.
+     */
+    private void startTick() {
         seatDriver = adas.seatNow(true);
         seatPass = adas.seatNow(false);
         boolean anyAuto = anySeatAuto(this) || Sunshade.isCool(sunshadePick(this));
         int power = adas.powerRaw();
         if (power == Integer.MIN_VALUE) return;
         if (power != AdasClient.POWER_ON_RAW) {
-            if (seatDone || sunshadeDone) Log.w(TAG, "seat: car not on (" + power + "), armed");
-            seatDone = false;
-            seatTries = 0;
-            sunshadeDone = false;
-            sunshadeTries = 0;
-            java.util.Arrays.fill(occ, -1);
-            lastOccLog = "";
-            keepWifi.reset();
-            wifiGaveUpLogged = false;
-            driveDone = false;
-            pendingDrive = false;      // the next start sets it anyway
-            Updater.resetRun();
-            outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
-            noticeDone = false;
-            // A seat move waiting for Park belongs to that drive. At the next start somebody is
-            // already sitting in the seat: never move it under them.
-            if (pendingSeat > 0) Log.w(TAG, "seat memory: car off, dropping the move to position " + pendingSeat);
-            pendingSeat = 0;
+            carOff(power);
             return;
         }
-        if (!noticeDone) {
-            noticeDone = true;
-            // Who's driving, once per start (an update restarting us mid-drive isn't a start).
-            // With a safety system off it always shows: the driver must be told (docs/adr/0002).
-            if (Drivers.two(this) && (!justUpdated(this) || !Drivers.safetyOff(this, Drivers.current(this)).isEmpty())) {
-                Log.w(TAG, "driver notice: " + Drivers.current(this));
-                mainH.post(() -> {
-                    if (drivers != null) drivers.notice();
-                });
-            }
-        }
+        driverNoticeAtStart();
         readExtras();
         if (anyAuto || uiOpen) {
             float t = adas.outsideTemp();
             if (!Float.isNaN(t)) outsideTemp = t;
         }
         sunshadeTick();
-        if (!driveDone) {
-            // Once per start (an update restarting us mid-drive isn't one). Not in Park, or the
-            // gear can't be read yet: it waits for the next Park like a driver switch does (the
-            // poll asks again), because drive mode and regen never change under the driver's
-            // foot. Up to 0.10.5-exp2 a first look that wasn't Park dropped it for the drive.
-            driveDone = true;
-            if (!justUpdated(this) && !applyDriveInPark("car start")) {
-                pendingDrive = true;
-                Log.w(TAG, "drive mode / regen: not in Park at the start, waiting for Park");
-            }
-        }
+        driveAtStart();
         Updater.checkOnStart(this, null);
+        seatTick(anyAuto);
+    }
+
+    /** The car reads off: everything that is done once per start is armed for the next one,
+     *  and what was waiting for this drive's next Park is dropped. Handler thread. (Open at
+     *  start arms itself in openTick. A fresh process is armed too: BYD force-stops the app at
+     *  every power-off.) */
+    private void carOff(int power) {
+        if (seatDone || sunshadeDone) Log.w(TAG, "seat: car not on (" + power + "), armed");
+        seatDone = false;
+        seatTries = 0;
+        sunshadeDone = false;
+        sunshadeTries = 0;
+        java.util.Arrays.fill(occ, -1);
+        lastOccLog = "";
+        keepWifi.reset();
+        wifiGaveUpLogged = false;
+        driveDone = false;
+        pendingDrive = false;      // the next start sets it anyway
+        Updater.resetRun();
+        outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
+        noticeDone = false;
+        // A seat move waiting for Park belongs to that drive. At the next start somebody is
+        // already sitting in the seat: never move it under them.
+        if (pendingSeat > 0) Log.w(TAG, "seat memory: car off, dropping the move to position " + pendingSeat);
+        pendingSeat = 0;
+    }
+
+    /** Who's driving, once per start (an update restarting us mid-drive isn't a start). With a
+     *  safety system off it always shows: the driver must be told (docs/adr/0002). */
+    private void driverNoticeAtStart() {
+        if (noticeDone) return;
+        noticeDone = true;
+        if (Drivers.two(this) && (!justUpdated(this) || !Drivers.safetyOff(this, Drivers.current(this)).isEmpty())) {
+            Log.w(TAG, "driver notice: " + Drivers.current(this));
+            mainH.post(() -> {
+                if (drivers != null) drivers.notice();
+            });
+        }
+    }
+
+    /** The current driver's drive mode and regen, once per start (an update restarting us
+     *  mid-drive isn't one). Not in Park, or the gear can't be read yet: it waits for the next
+     *  Park like a driver switch does (the poll asks again), because drive mode and regen never
+     *  change under the driver's foot. Up to 0.10.5-exp2 a first look that wasn't Park dropped
+     *  it for the drive. */
+    private void driveAtStart() {
+        if (driveDone) return;
+        driveDone = true;
+        if (!justUpdated(this) && !applyDriveInPark("car start")) {
+            pendingDrive = true;
+            Log.w(TAG, "drive mode / regen: not in Park at the start, waiting for Park");
+        }
+    }
+
+    /** The seats' part of a start: car on and not done -> switch the picked seats and steering
+     *  wheel on, read back, retry a few times. Also every poll: an empty seat is switched off
+     *  (the seat switch). */
+    private void seatTick(boolean anyAuto) {
         boolean occOnly = seatOccupancyOnly(this);
         int heatBelow = seatHeatBelow(this), fanAbove = seatFanAbove(this), autoLevel = seatAutoLevel(this);
         boolean[] picked = {seatPick(this, false) != Seats.OFF, rearSeatPick(this, true) != Seats.OFF,
