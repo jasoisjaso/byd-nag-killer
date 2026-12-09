@@ -83,6 +83,32 @@ final class HelperScript {
                 + apkPath + "; am start -n " + pkg + "/.MainActivity' >/dev/null 2>&1 </dev/null & sleep 2";
     }
 
+    /** Stops and deletes the background watchdog across all WORK_DIRS and revokes its
+     *  notification listener so the system will not revive the app during uninstall. */
+    static String removeHelper(String pkg) {
+        String listener = pkg + "/au.jaso.naglab.NagListener";
+        StringBuilder s = new StringBuilder();
+        s.append("cmd notification disallow_listener ").append(quote(listener)).append(" >/dev/null 2>&1; ");
+        s.append("for d in");
+        for (String d : WORK_DIRS) s.append(' ').append(quote(d));
+        s.append("; do ")
+                .append("touch \"$d/naglab_watchdog.disabled\" 2>/dev/null; ")
+                .append("P=$(cat \"$d/naglab_watchdog.pid\" 2>/dev/null); ")
+                .append("if [ -n \"$P\" ]; then kill -- -\"$P\" \"$P\" 2>/dev/null; fi; ")
+                .append("rm -f \"$d/naglab_watchdog.sh\" \"$d/naglab_watchdog.sh.new\" ")
+                .append("\"$d/naglab_watchdog.pid\" \"$d/naglab_watchdog.log\" ")
+                .append("\"$d/naglab_watchdog.log.tmp\" \"$d/naglab_watchdog.disabled\" 2>/dev/null; ")
+                .append("done; ")
+                .append("pkill -f naglab_watchdog 2>/dev/null; ")
+                .append("echo NAGLAB_HELPER_REMOVED");
+        return s.toString();
+    }
+
+    /** Detached self-uninstall via pm uninstall (uses the same trailing sleep 2 as detachedInstall). */
+    static String detachedUninstall(String pkg) {
+        return "setsid nohup sh -c 'sleep 1; pm uninstall " + pkg + "' >/dev/null 2>&1 </dev/null & sleep 2";
+    }
+
     static final int UPLOAD_STEP = 1800;   // raw bytes per command: 2400 base64 chars, well under adb's 4096
 
     /**

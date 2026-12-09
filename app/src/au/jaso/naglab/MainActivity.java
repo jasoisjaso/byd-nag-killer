@@ -2033,6 +2033,7 @@ public class MainActivity extends Activity {
             android.widget.Toast.makeText(this, res.message, android.widget.Toast.LENGTH_SHORT).show();
             st.setText(LocalBackup.statusLine(this));
         });
+        sh.button("Backup & Uninstall", false, () -> AppUninstaller.show(this));
         sh.button("Close", false, null).show();
     }
 
