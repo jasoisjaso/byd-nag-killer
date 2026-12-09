@@ -502,11 +502,13 @@ public class MainActivity extends Activity {
             saved[0] = true;
             Drivers.rename(this, 1, ((android.widget.EditText) one[0]).getText().toString(), ((int[]) one[1])[0]);
             Drivers.rename(this, 2, ((android.widget.EditText) two[0]).getText().toString(), ((int[]) two[1])[0]);
-            // Mode first: the regen is sent 2 s after a mode change (see NagService.applyDriveInPark).
-            Drivers.setDrivePick(this, 1, NagService.KEY_DRIVE_MODE, mode[0]);
-            Drivers.setDrivePick(this, 2, NagService.KEY_DRIVE_MODE, mode[1]);
-            Drivers.setDrivePick(this, 1, NagService.KEY_REGEN, regen[0]);
-            Drivers.setDrivePick(this, 2, NagService.KEY_REGEN, regen[1]);
+            // All four saved, then the car is told once (the mode, then the regen 2 s later:
+            // NagService.applyDriveInPark), and only if the driver at the wheel's own changed.
+            boolean mine = Drivers.setDrivePick(this, 1, NagService.KEY_DRIVE_MODE, mode[0]);
+            mine |= Drivers.setDrivePick(this, 2, NagService.KEY_DRIVE_MODE, mode[1]);
+            mine |= Drivers.setDrivePick(this, 1, NagService.KEY_REGEN, regen[0]);
+            mine |= Drivers.setDrivePick(this, 2, NagService.KEY_REGEN, regen[1]);
+            if (mine) NagService.drivePicksSaved();
             int colour = Drivers.colourIndex(this, Drivers.current(this));
             if (follow[0] != Drivers.ambientSync(this)) NagService.ambientFollow(this, follow[0], colour);
             else if (follow[0]) NagService.applyAmbientColor(this, colour);

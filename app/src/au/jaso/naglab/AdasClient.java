@@ -332,7 +332,10 @@ final class AdasClient {
         int clamped = Math.max(1, Math.min(127, ial));
         Codes c = Codes.get();
         int res = call3(body, BODY_DESC, c.code(c.body, "setIalColor"), "setIalColor", 0, clamped, 1);
-        Log.w(TAG, "ambient: setIalColor(0, " + clamped + ", 1) reply " + res);
+        // Read straight back and logged: the one way to learn on a car whether getIalColorFront
+        // answers on the scale setIalColor takes (putting the car's own colour back relies on it).
+        int now = call(body, BODY_DESC, c.code(c.body, "getIalColorFront"), "getIalColorFront", null);
+        Log.w(TAG, "ambient: setIalColor(0, " + clamped + ", 1) reply " + res + ", front reads " + now);
     }
 
     /** The front ambient colour the car shows now (getIalColorFront; read 29 in the 11 Nov

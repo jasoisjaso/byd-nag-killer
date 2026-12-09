@@ -63,6 +63,14 @@ public final class DexConstsTest {
         eq(bo.get("TRANSACTION_setVoiceCtlSunshadePanelS"), 102);
         eq(bo.get("TRANSACTION_getWindowOpenPercentPanel"), 75);
         eq(bo.get("TRANSACTION_setWindowOpenPercentPanel"), 82);
+        // drive mode, regen and ambient colour per driver (#29). These have no built-in number:
+        // a firmware without the name gets nothing sent, so the names must exist.
+        eq(bo.get("TRANSACTION_setOperationMode"), 467);
+        eq(bo.get("TRANSACTION_getOperationMode"), 5);
+        eq(bo.get("TRANSACTION_setIalColor"), 272);
+        eq(bo.get("TRANSACTION_getIalColorFront"), 269);
+        eq(st.get("TRANSACTION_setEnergyFeedback"), 20);
+        eq(st.get("TRANSACTION_getEnergyFeedback"), 19);
         // lifetime counter and the car's own lifetime average (issue #21)
         Map<String, Integer> ge = DexConsts.read(new File(a[0]),
                 "Lcom/ts/lib/caradapter/general/ICarGeneralService$Stub;");
@@ -97,6 +105,12 @@ public final class DexConstsTest {
             eq(eb.get("TRANSACTION_setVoiceCtlSunshadePanelS"), 102);
             eq(eb.get("TRANSACTION_getWindowOpenPercentPanel"), 75);
             eq(eb.get("TRANSACTION_setWindowOpenPercentPanel"), 82);
+            eq(eb.get("TRANSACTION_setOperationMode"), 467);
+            eq(eb.get("TRANSACTION_getOperationMode"), 5);
+            eq(eb.get("TRANSACTION_setIalColor"), 272);
+            eq(eb.get("TRANSACTION_getIalColorFront"), 269);
+            eq(es.get("TRANSACTION_setEnergyFeedback"), 20);
+            eq(es.get("TRANSACTION_getEnergyFeedback"), 19);
             Map<String, Integer> eg = DexConsts.read(eu, "Lcom/ts/lib/caradapter/general/ICarGeneralService$Stub;");
             eq(eg.get("TRANSACTION_getTotalElecConPHMValue"), 132);
             eq(eg.get("TRANSACTION_getTotalElecConValue"), 138);

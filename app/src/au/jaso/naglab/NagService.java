@@ -1102,9 +1102,16 @@ public class NagService extends Service implements DmsClient.Listener {
         return v >= 0 && v < DriverKeys.pickCount(key) ? v : 0;
     }
 
+    /** Save the current driver's regen or drive mode pick. Nothing is sent to the car here:
+     *  drivePicksSaved() does that, once, when the sheet is saved. */
     static void setDrivePick(Context c, String key, int v) {
         c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(key, v >= 0 && v < DriverKeys.pickCount(key) ? v : 0).apply();
-        // A new pick takes effect now if the car is in Park, else at the next Park.
+    }
+
+    /** The current driver's picks changed: they take effect now if the car is in Park, else at
+     *  the next Park. One call for the whole sheet: each call sends the mode and then the regen,
+     *  so one per pick wrote both to the car twice. */
+    static void drivePicksSaved() {
         final NagService s = self;
         if (s != null && s.h != null) s.h.post(() -> {
             if (!s.applyDriveInPark("picked in the app")) s.pendingDrive = true;
@@ -1428,14 +1435,14 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         sunshadeTick();
         if (!driveDone) {
-            // Once per start, in Park. Already moving (the app came up late) = leave this drive
-            // alone: drive mode and regen never change under the driver's foot.
-            int g = adas.gear();
-            if (justUpdated(this)) {
-                driveDone = true;
-            } else if (g >= 0) {
-                driveDone = true;
-                if (!applyDriveInPark("car start")) Log.w(TAG, "drive mode / regen: already moving at start, left alone");
+            // Once per start (an update restarting us mid-drive isn't one). Not in Park, or the
+            // gear can't be read yet: it waits for the next Park like a driver switch does (the
+            // poll asks again), because drive mode and regen never change under the driver's
+            // foot. Up to 0.10.5-exp2 a first look that wasn't Park dropped it for the drive.
+            driveDone = true;
+            if (!justUpdated(this) && !applyDriveInPark("car start")) {
+                pendingDrive = true;
+                Log.w(TAG, "drive mode / regen: not in Park at the start, waiting for Park");
             }
         }
         Updater.checkOnStart(this, null);

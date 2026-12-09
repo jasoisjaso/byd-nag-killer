@@ -62,6 +62,7 @@ Everything else: bind `com.ts.appservice.caradapter/.CarAdapterService` (action
 | Someone in the passenger / rear left / rear right seat | 75 / 76 / 77: 1 empty, 2 someone | |
 | Driver seat to a saved position | | 173 `resetSeatParamsDriver`: 1 or 2 |
 | Save the driver seat's position | | 254 `saveSeatParamsAllDriver`: 1 or 2 |
+| Regen braking | 19 `getEnergyFeedback`: 2 standard, 3 high | 20 `setEnergyFeedback`: same |
 
 Seat writes are the reverse of reads. 355 and 347 look like the passenger getters but read 0 on
 the AU car; the climate app uses 462 and 459. A seat's heat and fan are exclusive.
@@ -73,7 +74,15 @@ the seat is still moving stops it.
 `"body"` (`ICarBodyService`): sunshade write 102 `setVoiceCtlSunshadePanelS` 1 = open (reply is
 always 0), write 82 `setWindowOpenPercentPanel` 10-100 for part open, read 75
 `getWindowOpenPercentPanel` 0-100. Driver seat position reads 596/598/600 (slide, backrest,
-height).
+height). Drive mode: write 467 `setOperationMode` 1 normal, 2 eco, 3 sport, 4 snow (reply is
+always 0), read 5 `getOperationMode` 0-3, one less than the write. The `"drive_mode"` sub-binder
+is null on the AU car. Ambient light: write 272 `setIalColor(0, colour 1-127, 1)`, read 269
+`getIalColorFront` (assumed to be the same 1-127 scale; not checked on a car yet, the app logs
+it after every write).
+
+Drive mode and regen change how the car drives, so the app only sends them in Park and standing
+still (`DriverKeys.parkWrite`), the mode first and the regen 2 s later. The car refuses a regen
+change in some drive modes.
 
 `"hvac"` (`IHvacAdapterService`): 18 `getTempratureOut` (int, °C). `getTemperatureSensorValue` on
 `"sensor"` stays 0 on the Sealion 7.

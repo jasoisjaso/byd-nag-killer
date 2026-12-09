@@ -576,6 +576,20 @@ public class TripsTest {
         clockWrong.update(r(wake, 0f, 0, 0f, 8213.5f, 72, 1));
         drive28(clockWrong, setOff28, 32, 10.3f, 2.2f, 8213.5f, 72, 69);
         check(clockWrong.current.start == setOff28 && clockWrong.current.socEnd == 69, "clock wrong at the first look: same, 7:45 and 72 -> 69");
+        // The night wake again, but the morning's first look comes a minute into the drive (the
+        // app was shut down in the night and came back late): the car has already moved 0.3 km.
+        Trips.Tracker lateLook = new Trips.Tracker();
+        lateLook.update(r(wake, 0f, 0, 0f, 8213.5f, 72, 1));
+        lateLook.update(r(setOff28 + 60_000L, 0.3f, 1, 0.1f, 8213.8f, 72, 4));
+        lateLook.update(r(setOff28 + 120_000L, 0.8f, 2, 0.2f, 8214.3f, 71, 4));
+        check(lateLook.current.start == setOff28, "first look of the morning already 0.3 km in: still listed at 7:45, not at the wake");
+        check(Math.abs(lateLook.current.odoStart - 8213.5f) < 0.01f && lateLook.current.km == 0.8f && lateLook.current.socEnd == 71,
+                "and it is one drive from where the car stood, battery moving");
+        // A drive first seen under way, with no trip before it, keeps the start its clock gives.
+        Trips.Tracker underWay = new Trips.Tracker();
+        underWay.update(r(setOff28 + 300_000L, 2.1f, 5, 0.4f, 8215.6f, 72, 4));
+        underWay.update(r(setOff28 + 360_000L, 2.6f, 6, 0.5f, 8216.1f, 71, 4));
+        check(underWay.current.start == setOff28 && underWay.current.km == 2.6f, "first seen under way: start from the trip clock, carried on");
         // His other row, "Sun 6 Dec 2:47 pm, 12.9 km, 27 min, 79% → 79%": the screen was on for four
         // minutes before the car's trip clock began to count.
         long on28 = at(2026, 12, 6, 14, 47);
@@ -672,6 +686,12 @@ public class TripsTest {
         Trips.Trip sFresh = trip(at(2026, 12, 9, 7, 0), at(2026, 12, 9, 7, 1), 0f, 1, 0f, 1073.2f, 1073.2f, 90, 90);
         check(Float.isNaN(Trips.sinceCharge(Arrays.asList(s1, s2, s3, sNow), sFresh, r(at(2026, 12, 9, 7, 1), 0f, 1, 0f, 1073.2f, 90, 1))[0]),
                 "just charged, not driven yet: nothing to show");
+        // After a charge the last drive's counters come up again as a "trip" of their own (the
+        // night wake, or a reset that came in two halves), this time with their odometer start
+        // and the charged battery. Still nothing driven since that charge.
+        Trips.Trip sAgainCharged = trip(at(2026, 12, 7, 2, 30), at(2026, 12, 7, 2, 31), 12.5f, 20, 2.5f, 1050f, 1062.5f, 90, 90);
+        since = Trips.sinceCharge(Arrays.asList(s1, s2, s3), sAgainCharged, r(at(2026, 12, 7, 2, 31), 12.5f, 20, 2.5f, 1062.5f, 90, 1));
+        check(Float.isNaN(since[0]), "the last drive's counters seen again after a charge: nothing driven since, got " + since[0]);
 
         // The line under the health figure: BYD's 70% warranty level is the only hard line.
         check("Healthy".equals(Trips.verdict(100f)) && "Healthy".equals(Trips.verdict(90f)), "90% and up is healthy");

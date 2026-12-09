@@ -129,7 +129,8 @@ has the version, updates and the car report.
 Auto temperatures, seat position (driver 1 = the car's Position 1, driver 2 = Position 2), Open
 at start and background app, sunshade, Keep Wi-Fi on, drive mode (Normal, Eco or Sport) and
 regen braking (Edit drivers; only ever set in Park). Ambient lights can follow the driver's
-colour (off by default; switching it off puts the car's colour back). The same for everyone: passenger and rear
+colour (off by default; switching it off is meant to put the car's own colour back, which hasn't
+been checked on a car yet). The same for everyone: passenger and rear
 seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
 once; the seat moves in Park, or at the next Park. At each start a strip says "Driving: Jaso"
 with a Change button. It's orange if that driver keeps a safety system off.

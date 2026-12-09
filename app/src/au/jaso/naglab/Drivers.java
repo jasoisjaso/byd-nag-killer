@@ -87,12 +87,17 @@ final class Drivers {
         return i >= 0 && i < DriverKeys.pickCount(key) ? i : DriverKeys.LEAVE;
     }
 
-    /** Set driver n's regen or drive mode pick. The current driver's takes effect now (in Park)
-     *  or at the next Park; the other's when they're switched to. */
-    static void setDrivePick(Context c, int n, String key, int v) {
-        if (drivePick(c, n, key) == v) return;
-        if (n == current(c)) NagService.setDrivePick(c, key, v);
-        else c.getSharedPreferences(STORE + n, Context.MODE_PRIVATE).edit().putInt(key, v).apply();
+    /** Save driver n's regen or drive mode pick. True when it changed the current driver's: the
+     *  caller then tells the service once (NagService.drivePicksSaved) so it reaches the car now
+     *  (in Park) or at the next Park. The other driver's waits until they're switched to. */
+    static boolean setDrivePick(Context c, int n, String key, int v) {
+        if (drivePick(c, n, key) == v) return false;
+        if (n == current(c)) {
+            NagService.setDrivePick(c, key, v);
+            return true;
+        }
+        c.getSharedPreferences(STORE + n, Context.MODE_PRIVATE).edit().putInt(key, v).apply();
+        return false;
     }
 
     /** The cabin's ambient lights take the current driver's colour. One switch for the car,

@@ -301,12 +301,14 @@ final class Trips {
                 return done;
             }
             r.min = hours * 60 + raw;
-            // Not gone anywhere yet, and the car's trip clock puts the start somewhere else than
-            // where we stamped it: the screen came on by itself in the night and the car is only
-            // being started now, the screen's own clock was wrong at the first look, or the trip
-            // clock began to count later than the screen came on. The trip begins here. (Issue
-            // #28: a 7:45 am drive listed at 3:42 am.)
-            if (r.km < MIN_KM && Math.abs(r.wall - r.min * 60_000L - current.start) > RESTAMP_MS) {
+            // Hadn't gone anywhere at the last look, and the car's trip clock puts the start
+            // somewhere else than where we stamped it: the screen came on by itself in the night
+            // and the car is only being started now, the screen's own clock was wrong at the
+            // first look, or the trip clock began to count later than the screen came on. The
+            // trip begins here. (Issue #28: a 7:45 am drive listed at 3:42 am.) Judged by where
+            // the trip stood, not by this look: the first look of the morning can come with the
+            // car already rolling (the app shut down in the night and back a minute late).
+            if (current.km < MIN_KM && Math.abs(r.wall - r.min * 60_000L - current.start) > RESTAMP_MS) {
                 current = Trip.start(r);
                 return null;
             }
@@ -612,6 +614,9 @@ final class Trips {
         // The last drive's counters seen again (see ghost) are no drive. They still say where
         // the battery is, so a trip like that can be the one that shows the charge.
         boolean again = current != null && ghost(stored == 0 ? null : done.get(stored - 1), current);
+        // And when it is the only thing after the charge, nothing has been driven since: its
+        // odometer start is the old drive's, which would put that drive's km on the screen.
+        if (again && first == stored) return new float[]{Float.NaN, 0f};
         float km = 0, kwh = 0;
         for (int i = first; i < n; i++) {
             if (i == stored && again) continue;
