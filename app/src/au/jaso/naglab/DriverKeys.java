@@ -86,18 +86,26 @@ final class DriverKeys {
 
     // ---- Names, colours, initials
 
-    /** 8 profile colours (first 4 preserved for backward compatibility). */
+    /** 16 profile colours (first 8 preserved for backward compatibility; all live-verified on AU Sealion 7). */
     static final int[] COLOURS = {
             0xFF3E7BFA, 0xFF1FB5A8, 0xFF8C6CF2, 0xFFE35D9C,
-            0xFF22C55E, 0xFF06B6D4, 0xFFEF4444, 0xFFEAB308
+            0xFF22C55E, 0xFF06B6D4, 0xFFEF4444, 0xFFEAB308,
+            0xFFC084FC, 0xFF6366F1, 0xFF38BDF8, 0xFF4ADE80,
+            0xFFA3E635, 0xFFFB923C, 0xFFFFEDD5, 0xFFE0F2FE
     };
     static final String[] COLOUR_NAMES = {
             "Blue", "Teal", "Purple", "Pink",
-            "Emerald", "Cyan", "Red", "Gold"
+            "Emerald", "Cyan", "Red", "Gold",
+            "Lavender", "Indigo", "Sky Blue", "Mint",
+            "Lime", "Orange", "Warm White", "Cool White"
     };
-    /** Calibrated BYD DiLink 5 IAL colour indices (1..127) matching COLOURS[0..7] on AU Sealion 7:
-     *  Blue=12, Teal=36, Purple=5, Pink=108, Emerald=58, Cyan=127, Red=104, Gold=85. */
-    static final int[] IAL_COLOURS = {12, 36, 5, 108, 58, 127, 104, 85};
+    /** Calibrated BYD DiLink 5 IAL colour indices (1..127) matching COLOURS[0..15] on AU Sealion 7:
+     *  Blue=12, Teal=36, Purple=5, Pink=108, Emerald=58, Cyan=127, Red=104, Gold=85,
+     *  Lavender=1, Indigo=8, Sky Blue=22, Mint=46, Lime=68, Orange=99, Warm White=116, Cool White=122. */
+    static final int[] IAL_COLOURS = {
+            12, 36, 5, 108, 58, 127, 104, 85,
+            1, 8, 22, 46, 68, 99, 116, 122
+    };
 
     static int ialForIndex(int idx) {
         return idx >= 0 && idx < IAL_COLOURS.length ? IAL_COLOURS[idx] : IAL_COLOURS[0];

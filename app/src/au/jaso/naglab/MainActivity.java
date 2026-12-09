@@ -405,10 +405,10 @@ public class MainActivity extends Activity {
             dotsWrap.removeAllViews();
             LinearLayout row = null;
             for (int i = 0; i < DriverKeys.COLOURS.length; i++) {
-                if (i % 4 == 0) {
+                if (i % 8 == 0) {
                     row = new LinearLayout(this);
                     LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, -2);
-                    if (i > 0) rlp.topMargin = dp(10);
+                    if (i > 0) rlp.topMargin = dp(8);
                     dotsWrap.addView(row, rlp);
                 }
                 final int ci = i;
@@ -416,7 +416,7 @@ public class MainActivity extends Activity {
                 GradientDrawable g = new GradientDrawable();
                 g.setShape(GradientDrawable.OVAL);
                 g.setColor(DriverKeys.COLOURS[i]);
-                if (!hasCustom && i == chosen[0]) g.setStroke(dp(3), TEXT);
+                if (!hasCustom && i == chosen[0]) g.setStroke(dp(3), ci >= 14 ? ACCENT : TEXT);
                 d.setBackground(g);
                 d.setContentDescription(DriverKeys.COLOUR_NAMES[i] + (!hasCustom && i == chosen[0] ? ", chosen" : ""));
                 d.setClickable(true);
@@ -426,8 +426,8 @@ public class MainActivity extends Activity {
                     paint[0].run();
                     if (Drivers.ambientSync(this)) NagService.applyAmbientColor(this, ci);
                 });
-                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(40), dp(40));
-                if (i % 4 > 0) dl.leftMargin = dp(12);
+                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(36), dp(36));
+                if (i % 8 > 0) dl.leftMargin = dp(8);
                 row.addView(d, dl);
             }
             GradientDrawable sg = new GradientDrawable();
