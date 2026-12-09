@@ -712,20 +712,10 @@ public class MainActivity extends Activity {
 
     private static final int STATE_W = 150, STATE_PAD = 27, SWITCH_W = 69, SWITCH_H = 37, ROW_H = 58;
     /** Screen order: the everyday nags, then the safety systems under their own label. */
-    private static final String[] EVERYDAY = {NagService.NAG_DMS, NagService.NAG_LANE, NagService.NAG_CHIME,
-            NagService.NAG_CPD};
-    private static final String[] SAFETY = {NagService.NAG_ELKA, NagService.NAG_FCTB, NagService.NAG_AEB};
+    private static final String[] EVERYDAY = Nag.rows(false), SAFETY = Nag.rows(true);
 
     private static String nagSub(String nag) {
-        switch (nag) {
-            case NagService.NAG_DMS: return "Camera alerts.";
-            case NagService.NAG_LANE: return LANE_SUB;
-            case NagService.NAG_CHIME: return "Limit tone and warning.";
-            case NagService.NAG_ELKA: return "Steers back from the edge.";
-            case NagService.NAG_FCTB: return "Brakes for crossing traffic.";
-            case NagService.NAG_AEB: return "Brakes before a crash.";
-            default: return CPD_SUB;
-        }
+        return Nag.get(nag).sub;
     }
 
     private View buildNags() {
@@ -2028,30 +2018,8 @@ public class MainActivity extends Activity {
 
     /** Safety systems: ask once before keeping one off. */
     private void confirmSafety(final String nag, final Toggle t) {
-        String title, msg;
-        switch (nag) {
-            case NagService.NAG_FCTB:
-                title = "Keep cross traffic brake off?";
-                msg = "Cross traffic brake can brake the car for traffic crossing in front of you "
-                        + "at low speed. With Keep off on, it stays off at every start.";
-                break;
-            case NagService.NAG_ELKA:
-                title = "Keep emergency lane keeping off?";
-                msg = "Emergency lane keeping steers you back if you drift toward another car or "
-                        + "off the road. With Keep off on, it stays off at every start.";
-                break;
-            case NagService.NAG_AEB:
-                title = "Keep emergency braking off?";
-                msg = "Emergency braking brakes the car by itself when it sees a crash coming, "
-                        + "including for people and cyclists. With Keep off on, it stays off at every "
-                        + "start and the car will not brake for you.";
-                break;
-            default:
-                title = "Keep child detection off?";
-                msg = "Child detection warns you if a child is left in the car. "
-                        + "With Keep off on, it stays off at every start.";
-        }
-        new Sheet(this, title).text(msg).button("Cancel", true, null)
+        Nag n = Nag.get(nag);
+        new Sheet(this, n.confirmTitle()).text(n.confirm).button("Cancel", true, null)
                 .button("Keep it off", false, () -> {
                     t.setOn(true, true);
                     NagService.setKilled(this, nag, true);
@@ -2059,8 +2027,7 @@ public class MainActivity extends Activity {
                 }).show();
     }
 
-    private static final String LANE_SUB = "Nudges and buzz.";
-    private static final String CPD_SUB = "Child left in car alarm.";
+    private static final String LANE_SUB = Nag.get(Nag.LANE).sub, CPD_SUB = Nag.get(Nag.CPD).sub;
 
     @Override
     protected void onNewIntent(Intent i) {

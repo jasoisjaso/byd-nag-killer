@@ -91,5 +91,17 @@ The write calls don't say whether the car took the change, so the app reads it b
 
 All the numbers above are from the AU 2604 firmware. BYD moves them between firmware versions,
 so for everything on `CarAdapterService` the app looks each one up by method name in the car's
-`/system/framework/ts-framework.jar` and only falls back to these if it can't. The DMS numbers
-are used as they are.
+`/system/framework/ts-framework.jar` and only falls back to these if it can't. The fall-back
+list (`AdasClient.BUILT_IN*`) covers the nags, seats and trips. The sunshade, drive mode, regen
+and ambient light have no fall-back: on a car whose list can't be read, or that doesn't have the
+name, nothing is sent. `DexConstsTest` checks those names against an AU and an EU jar. The DMS
+numbers are used as they are.
+
+## Adding a nag
+
+One row in `Nag.java` (name, the line under it, Keep off key, and for a safety system the text
+its question asks) gives it its row on the Nags page, its chip in the quick button box, its
+place in the button set and in driver profiles (a safety system is never copied to a new driver
+and is named in the driver notice). What's left is the car side: the read in
+`NagService.adasRead` and `state`, the off write in `killAdas`, the on write in `restore`, and
+the calls in `AdasClient`. `NagTest` and `DriversTest` fail if a row is half done.

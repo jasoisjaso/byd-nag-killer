@@ -45,7 +45,6 @@ import java.util.Map;
 public class NagService extends Service implements DmsClient.Listener {
     static final String TAG = DmsClient.TAG;
     static final String PREFS = "naglab";
-    static final String KEY_ENABLED = "dms_off";
     /** Switch the button set off right now (quick button, app button). Never switches anything on. */
     static final String ACTION_KILL_ALL = "au.jaso.naglab.KILL_ALL";
     /** Re-read the quick-button choice and show/hide the overlay. */
@@ -71,8 +70,6 @@ public class NagService extends Service implements DmsClient.Listener {
     /** Lane assist mode (0 off .. 3 both, MIN = unknown); tone / speed-limit warning:
      *  1 on, 0 off, -1 unknown (normalised: the car's read and write encodings differ). */
     static volatile int lane = Integer.MIN_VALUE, tone = -1, slw = -1;
-    static final String KEY_LANE_OFF = "lane_off", KEY_TONE_OFF = "tone_off", KEY_CPD_OFF = "cpd_off",
-            KEY_FCTB_OFF = "fctb_off", KEY_ELKA_OFF = "elka_off", KEY_AEB_OFF = "aeb_off";
     static volatile int cpd = -1, cpdRaw = Integer.MIN_VALUE;
     /** Front cross traffic brake / emergency lane keeping: 1 on, 0 off, -1 unknown or not fitted. */
     static volatile int fctb = -1, elka = -1, aeb = -1;
@@ -336,7 +333,7 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** Keep DRIVER MONITORING off (only that; each other nag has its own switch). */
     static boolean isEnabled(Context c) {
-        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ENABLED, false);
+        return killed(c, NAG_DMS);
     }
 
     /** The app screen is open: run so it can show live car states. */
@@ -543,7 +540,7 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     static void setEnabled(Context c, boolean on) {
-        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, on).apply();
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(killKey(NAG_DMS), on).apply();
         sync(c);
     }
 
@@ -821,32 +818,26 @@ public class NagService extends Service implements DmsClient.Listener {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(key, false);
     }
 
-    // ---- The nags. Each one can be kept off; the buttons re-apply that set.
-    static final String NAG_DMS = "dms", NAG_LANE = "lane", NAG_CHIME = "chime", NAG_CPD = "cpd",
-            NAG_FCTB = "fctb", NAG_ELKA = "elka", NAG_AEB = "aeb";
-    static final String[] NAGS = {NAG_DMS, NAG_LANE, NAG_ELKA, NAG_FCTB, NAG_AEB, NAG_CHIME, NAG_CPD};
+    // ---- The nags. Each one can be kept off; the buttons re-apply that set. What a nag is
+    // called, its keys and whether it is a safety system are its row in Nag; what is here is the
+    // car side (state, killAdas, restore).
+    static final String NAG_DMS = Nag.DMS, NAG_LANE = Nag.LANE, NAG_CHIME = Nag.CHIME, NAG_CPD = Nag.CPD,
+            NAG_FCTB = Nag.FCTB, NAG_ELKA = Nag.ELKA, NAG_AEB = Nag.AEB;
+    /** In screen order. */
+    static final String[] NAGS = Nag.ids();
 
     static boolean isNag(String nag) {
-        for (String n : NAGS) if (n.equals(nag)) return true;
-        return false;
+        return Nag.of(nag) != null;
     }
 
     /** Safety systems: off the buttons by default and Keep off asks first. */
     static boolean isSafety(String nag) {
-        return NAG_CPD.equals(nag) || NAG_FCTB.equals(nag) || NAG_ELKA.equals(nag)
-                || NAG_AEB.equals(nag);
+        Nag n = Nag.of(nag);
+        return n != null && n.safety();
     }
 
     static String label(String nag) {
-        switch (nag) {
-            case NAG_DMS: return "Driver monitoring";
-            case NAG_LANE: return "Lane assist";
-            case NAG_CHIME: return "Speed limit chime";
-            case NAG_FCTB: return "Cross traffic brake";
-            case NAG_ELKA: return "Emergency lane keeping";
-            case NAG_AEB: return "Emergency braking";
-            default: return "Child detection";
-        }
+        return Nag.get(nag).label;
     }
 
     /** The nags with Keep off on, in screen order. */
@@ -860,11 +851,11 @@ public class NagService extends Service implements DmsClient.Listener {
      *  Its own choice, separate from Keep off. Default: everything but the safety systems
      *  (same keys as 0.8, so an owner's earlier pick survives the update). */
     static boolean inButton(Context c, String nag) {
-        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("btn_" + nag, !isSafety(nag));
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(Nag.BUTTON_PREFIX + nag, !isSafety(nag));
     }
 
     static void setInButton(Context c, String nag, boolean v) {
-        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("btn_" + nag, v).apply();
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(Nag.BUTTON_PREFIX + nag, v).apply();
         send(c, ACTION_SYNC);
     }
 
@@ -892,8 +883,10 @@ public class NagService extends Service implements DmsClient.Listener {
                 return elka;
             case NAG_AEB:
                 return aeb;
-            default:
+            case NAG_CPD:
                 return cpd;
+            default:
+                return -1;   // a nag with no reading yet is unknown, never another nag's state
         }
     }
 
@@ -2037,15 +2030,7 @@ public class NagService extends Service implements DmsClient.Listener {
     static volatile String lastKillSummary;
 
     static String killKey(String nag) {
-        switch (nag) {
-            case NAG_DMS: return KEY_ENABLED;
-            case NAG_LANE: return KEY_LANE_OFF;
-            case NAG_CHIME: return KEY_TONE_OFF;
-            case NAG_FCTB: return KEY_FCTB_OFF;
-            case NAG_ELKA: return KEY_ELKA_OFF;
-            case NAG_AEB: return KEY_AEB_OFF;
-            default: return KEY_CPD_OFF;
-        }
+        return Nag.get(nag).killKey;
     }
 
     /** Is this nag killed (switched off and kept off)? = its switch in the app. */
@@ -2140,9 +2125,13 @@ public class NagService extends Service implements DmsClient.Listener {
             case NAG_AEB:
                 Log.w(TAG, "emergency braking -> on: " + adas.setAeb(AdasClient.ON));
                 break;
-            default:
+            case NAG_CPD: {
                 int m = p.getInt("snap_cpd", AdasClient.CPD_ON);
                 Log.w(TAG, "child detection -> on (" + (m == 3 ? "Delay" : "Standard") + "): " + adas.setCpd(m));
+                break;
+            }
+            default:   // never another nag's write
+                Log.w(TAG, "restore: nothing known to send for " + nag);
                 break;
         }
     }

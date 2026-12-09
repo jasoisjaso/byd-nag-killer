@@ -28,10 +28,10 @@ final class DriverKeys {
     /** At most two: the car has two seat memory positions. */
     static final int MAX = 2;
 
-    /** Keys that belong to the driver (exact names). "btn_" keys (the button set) too. */
+    /** Keys that belong to the driver (exact names), on top of every nag's own two: its Keep
+     *  off key, safety systems included (docs/adr/0002), and its "btn_" key (the button set).
+     *  Those come from the Nag rows, so a new nag is per driver without being listed here. */
     static final String[] KEYS = {
-            // kept off, safety systems included (docs/adr/0002)
-            "dms_off", "lane_off", "tone_off", "cpd_off", "fctb_off", "elka_off", "aeb_off",
             // the driver's seat: fan / heat pick and the Auto temperatures
             "seat_driver", "seat_heat_below", "seat_fan_above", "seat_auto_level",
             // open at start + the background app
@@ -39,27 +39,27 @@ final class DriverKeys {
             // sunshade, keep Wi-Fi on, regen braking and drive mode (#29)
             "sunshade_mode", "sunshade_below", "sunshade_pct", "keep_wifi_on", "regen_mode", "drive_mode",
     };
-    static final String BUTTON_PREFIX = "btn_";
+    static final String BUTTON_PREFIX = Nag.BUTTON_PREFIX;
 
     static boolean owned(String key) {
         if (key == null) return false;
         if (key.startsWith(BUTTON_PREFIX)) return true;
+        for (Nag n : Nag.ALL) if (n.killKey.equals(key)) return true;
         for (String k : KEYS) if (k.equals(key)) return true;
         return false;
     }
 
-    /** Keep-off and button-set keys of the safety systems. A new driver never inherits these:
-     *  each driver confirms a safety system for themselves (docs/adr/0002). */
-    static final String[] SAFETY_KEYS = {
-            "cpd_off", "fctb_off", "elka_off", "aeb_off",
-            BUTTON_PREFIX + "cpd", BUTTON_PREFIX + "fctb", BUTTON_PREFIX + "elka", BUTTON_PREFIX + "aeb",
-    };
-
-    /** What a new driver starts with: the current driver's settings minus the safety ones
-     *  (missing keys fall back to the defaults: safety systems on, off the buttons). */
+    /** What a new driver starts with: the current driver's settings minus the Keep off and
+     *  button-set keys of the safety systems. A new driver never inherits those: each driver
+     *  confirms a safety system for themselves (docs/adr/0002). Missing keys fall back to the
+     *  defaults: safety systems on, off the buttons. */
     static Map<String, Object> forNewDriver(Map<String, ?> all) {
         Map<String, Object> out = pick(all);
-        for (String k : SAFETY_KEYS) out.remove(k);
+        for (Nag n : Nag.ALL) {
+            if (!n.safety()) continue;
+            out.remove(n.killKey);
+            out.remove(n.buttonKey());
+        }
         return out;
     }
 
@@ -178,10 +178,7 @@ final class DriverKeys {
      *  names them. */
     static List<String> safetyOff(Map<String, ?> settings) {
         List<String> out = new ArrayList<>();
-        if (on(settings, "elka_off")) out.add("Emergency lane keeping");
-        if (on(settings, "fctb_off")) out.add("Cross traffic brake");
-        if (on(settings, "aeb_off")) out.add("Emergency braking");
-        if (on(settings, "cpd_off")) out.add("Child detection");
+        for (Nag n : Nag.ALL) if (n.safety() && on(settings, n.killKey)) out.add(n.label);
         return out;
     }
 
