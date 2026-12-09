@@ -805,9 +805,16 @@ public class ScreensTest {
                 .putInt(MainActivity.KEY_TAB, tab).commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-        java.lang.reflect.Method m = MainActivity.class.getDeclaredMethod(method);
+        // The Start-up page's boxes live with the page (StartupScreen), the rest in MainActivity.
+        Object on = a;
+        if (tab == MainActivity.TAB_START) {
+            java.lang.reflect.Field f = MainActivity.class.getDeclaredField("startup");
+            f.setAccessible(true);
+            on = f.get(a);
+        }
+        java.lang.reflect.Method m = on.getClass().getDeclaredMethod(method);
         m.setAccessible(true);
-        m.invoke(a);
+        m.invoke(on);
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
         return drawDialog(name);
     }
