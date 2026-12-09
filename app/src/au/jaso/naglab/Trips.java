@@ -112,6 +112,10 @@ final class Trips {
         int driver;
         /** Shown only: made by merge(), or contains the trip in progress. Not stored. */
         boolean merged, live;
+        /** When the car was last looked at for this trip; 0 = loaded from the file. Not stored. */
+        long seen;
+        /** The counters of a drive that is over, being read again (see extend). Not stored. */
+        boolean stale;
 
         /** A snapshot for the screens: the service keeps extending its own trip on its thread. */
         Trip copy() {
@@ -119,7 +123,7 @@ final class Trips {
             t.start = start; t.end = end; t.km = km; t.kwh = kwh; t.odoStart = odoStart; t.odoEnd = odoEnd;
             t.batStart = batStart; t.batEnd = batEnd; t.gridStart = gridStart; t.gridEnd = gridEnd;
             t.min = min; t.socStart = socStart; t.socEnd = socEnd; t.rise = rise;
-            t.merged = merged; t.live = live; t.driver = driver;
+            t.merged = merged; t.live = live; t.driver = driver; t.seen = seen; t.stale = stale;
             return t;
         }
 
@@ -135,22 +139,33 @@ final class Trips {
         }
 
         void extend(Reading r) {
-            // The end comes from the car's own trip time, not from when we happened to look. At
+            // Is this the drive going on right now, or its counters being read again later? At
             // the next car start the car still shows the OLD trip for a few seconds before it
-            // resets (and usually a bit further along than our last save, we poll once a minute
-            // and get force-stopped at power-off). Stamping that reading made the trip "end"
-            // hours later, right before the next one, and the short-stop merge then glued a
-            // whole day of drives onto the first (12 Nov: a "23 h 23" trip).
-            end = Math.min(r.wall, start + (r.min + 1) * 60_000L);
+            // resets (usually a bit further along than our last save: we poll once a minute and
+            // get force-stopped at power-off), with tonight's charge in the battery %. The tell
+            // is the gap: the car's trip clock runs while the car is on, so between two looks at
+            // a drive that is going on it has moved about as far as the time has. A look that
+            // comes much later than that is the old trip again, and so is every look after it
+            // until the km climb from one look to the next.
+            // (Up to 0.10.4 this was judged from the trip's start time. A start stamped too
+            // early then made a whole drive count as late: issue #28, a drive shown "72% → 72%".)
+            long last = seen != 0 ? seen : end;   // loaded from the file: where it was last saved
+            if (last != 0 && r.wall - last > (r.min - min + 2) * 60_000L) stale = true;
+            else if (r.km > km + 0.05f) stale = false;
+            seen = r.wall;
+            // A drive that is going on ends now. An old one ends by the car's own trip time, not
+            // when we happened to look: stamping that look made the trip "end" hours later,
+            // right before the next one, and the short-stop merge then glued a whole day of
+            // drives onto the first (12 Nov: a "23 h 23" trip).
+            end = stale ? Math.max(end, Math.min(r.wall, start + (r.min + 1) * 60_000L)) : r.wall;
             km = r.km;
             min = r.min;
             if (!Float.isNaN(r.kwh)) kwh = r.kwh;
             if (!Float.isNaN(r.odo)) odoEnd = r.odo;
-            // A late look (next start) has the right counters but tonight's charge in the battery %.
-            boolean late = r.wall > start + (r.min + 2) * 60_000L;
-            if (r.soc >= 0 && (!late || socEnd < 0)) socEnd = r.soc;
-            if (!Float.isNaN(r.bat) && (!late || Float.isNaN(batEnd))) batEnd = r.bat;
-            if (!Float.isNaN(r.grid) && (!late || Float.isNaN(gridEnd))) gridEnd = r.grid;
+            // An old trip's counters are right, but the battery is what it is now, not then.
+            if (r.soc >= 0 && (!stale || socEnd < 0)) socEnd = r.soc;
+            if (!Float.isNaN(r.bat) && (!stale || Float.isNaN(batEnd))) batEnd = r.bat;
+            if (!Float.isNaN(r.grid) && (!stale || Float.isNaN(gridEnd))) gridEnd = r.grid;
             if (socStart < 0) socStart = r.soc;
             if (Float.isNaN(batStart)) batStart = r.bat;
             // Charged with the car switched on, then driven off without a restart: the trip
@@ -286,9 +301,21 @@ final class Trips {
                 return done;
             }
             r.min = hours * 60 + raw;
+            // Not gone anywhere yet, and the car's trip clock puts the start somewhere else than
+            // where we stamped it: the screen came on by itself in the night and the car is only
+            // being started now, the screen's own clock was wrong at the first look, or the trip
+            // clock began to count later than the screen came on. The trip begins here. (Issue
+            // #28: a 7:45 am drive listed at 3:42 am.)
+            if (r.km < MIN_KM && Math.abs(r.wall - r.min * 60_000L - current.start) > RESTAMP_MS) {
+                current = Trip.start(r);
+                return null;
+            }
             current.extend(r);
             return null;
         }
+
+        /** The trip clock counts whole minutes, so the start it gives wanders by up to one. */
+        static final long RESTAMP_MS = 120_000L;
     }
 
     /** Less than this on the odometer is "didn't go anywhere" (it counts in 0.1 km). */
@@ -350,7 +377,35 @@ final class Trips {
             }
         } catch (IOException ignored) {
         }
+        unstick(out);
         return out;
+    }
+
+    /** A drive this size can't leave the battery where it was: 1.5% of the pack used moves the
+     *  dash figure by at least one. */
+    static final float STUCK_PCT = 1.5f;
+
+    /** 0.10.4 and earlier could store a drive with its battery stuck at about the figure it
+     *  started with (issue #28, "72% → 72%" over 10 km; see Trip.extend). Only rows that can't
+     *  be right are touched: the battery fell by less than half of what the drive itself says
+     *  it used. Where the next drive began is the best figure there is for where such a drive
+     *  ended, as long as it is lower and no further down than the drive's own kWh explain (a
+     *  charge, or days of drives the app missed, in between: left as stored). Oldest first. */
+    static void unstick(List<Trip> chrono) {
+        for (int i = 0; i + 1 < chrono.size(); i++) {
+            Trip t = chrono.get(i), next = chrono.get(i + 1);
+            if (t.socStart < 0 || t.socEnd < 0 || next.socStart < 0 || Float.isNaN(t.kwh)) continue;
+            float used = t.kwh / PACK_KWH * 100f;   // percent of the battery the drive used
+            if (used < STUCK_PCT || t.socStart - t.socEnd >= used * 0.5f - 0.5f) continue;
+            // Both figures stick together. If the kWh moved, the % is what the car gave.
+            boolean bat = !Float.isNaN(t.batStart) && !Float.isNaN(t.batEnd);
+            if (bat && t.batStart - t.batEnd >= t.kwh * 0.5f) continue;
+            if (next.socStart >= t.socEnd || t.socStart - next.socStart > used + 2f) continue;
+            t.socEnd = next.socStart;
+            if (bat && next.batStart < t.batEnd && t.batStart - next.batStart <= t.kwh + 1.5f) t.batEnd = next.batStart;
+            if (!Float.isNaN(t.gridStart) && !Float.isNaN(t.gridEnd) && t.gridStart - t.gridEnd < t.kwh * 0.5f
+                    && next.gridStart < t.gridEnd && t.gridStart - next.gridStart <= t.kwh + 1.5f) t.gridEnd = next.gridStart;
+        }
     }
 
     static void append(File f, Trip t) throws IOException {
@@ -537,6 +592,38 @@ final class Trips {
             prev = t;
         }
         return out;
+    }
+
+    /** Driven since the last charge: {km, kWh}. km is NaN when there is nothing to show (no
+     *  charge in the log, or not driven since). The km come off the odometer, from where the
+     *  first drive after the charge began to where the car is now, so they match a trip meter
+     *  zeroed at the charger and a drive stored twice can't add to them (issue #28: the figure
+     *  also left out the drive in progress). Rows without an odometer: the trips added up.
+     *  current = the trip in progress or null; live = the latest reading or null. */
+    static float[] sinceCharge(List<Trip> done, Trip current, Reading live) {
+        // Called once a second while the page is up: only the trips since the charge are touched.
+        int stored = done.size(), n = stored + (current != null ? 1 : 0);
+        int first = -1;   // the first drive after the last charge
+        for (int i = n - 1; i >= 1 && first < 0; i--) {
+            Trip b = i < stored ? done.get(i) : current;
+            if (Charge.between(done.get(i - 1), b) != null) first = i;
+        }
+        if (first < 0) return new float[]{Float.NaN, 0f};
+        // The last drive's counters seen again (see ghost) are no drive. They still say where
+        // the battery is, so a trip like that can be the one that shows the charge.
+        boolean again = current != null && ghost(stored == 0 ? null : done.get(stored - 1), current);
+        float km = 0, kwh = 0;
+        for (int i = first; i < n; i++) {
+            if (i == stored && again) continue;
+            Trip t = i < stored ? done.get(i) : current;
+            km += t.km;
+            if (!Float.isNaN(t.kwh)) kwh += t.kwh;
+        }
+        Trip after = first < stored ? done.get(first) : current, newest = current != null ? current : done.get(stored - 1);
+        float from = !Float.isNaN(after.odoStart) ? after.odoStart : done.get(first - 1).odoEnd;
+        float to = live != null && !Float.isNaN(live.odo) ? live.odo : newest.odoEnd;
+        if (!Float.isNaN(from) && !Float.isNaN(to) && to >= from) km = to - from;
+        return new float[]{km < MIN_KM ? Float.NaN : km, kwh};
     }
 
     // ---- Battery health = the battery test (below): one full charge, start to finish.
