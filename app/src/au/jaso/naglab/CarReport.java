@@ -155,6 +155,8 @@ final class CarReport {
         top.append("  only if sat in ").append(NagService.seatOccupancyOnly(c) ? "on" : "off").append('\n');
         top.append("  sunshade       ").append(Sunshade.summary(NagService.sunshadePick(c),
                 NagService.sunshadeBelow(c), NagService.sunshadePercent(c))).append('\n');
+        String colourTest = ColourTester.reportSection(c);
+        if (!colourTest.isEmpty()) top.append('\n').append(colourTest);
 
         rest.append("\nBYD / TS app versions:\n");
         List<String> pk = new ArrayList<>();

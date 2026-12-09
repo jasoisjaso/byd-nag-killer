@@ -525,6 +525,15 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
         alp.topMargin = dp(10);
         sh.body().addView(ambRow, alp);
+        TextView testColBtn = text("Test ambient colours (saves to Car Report)", 16, ACCENT_TEXT, true);
+        testColBtn.setGravity(Gravity.CENTER);
+        testColBtn.setBackground(round(ACCENT_DEEP, dp(10)));
+        testColBtn.setPadding(dp(16), dp(12), dp(16), dp(12));
+        testColBtn.setClickable(true);
+        testColBtn.setOnClickListener(v -> ColourTester.show(this));
+        LinearLayout.LayoutParams tclp = new LinearLayout.LayoutParams(-1, -2);
+        tclp.topMargin = dp(10);
+        sh.body().addView(testColBtn, tclp);
         final String second = Drivers.name(this, 2);
         sh.button("Remove " + second, false, () -> new Sheet(this, "Remove " + second + "?")
                 .text(second + "'s settings are deleted. Their trips stay in the log.")

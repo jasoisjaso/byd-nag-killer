@@ -343,11 +343,16 @@ final class AdasClient {
 
     /** Set cabin ambient lighting colour via DiLink 5 ICarBodyService.setIalColor(area=0, color=ial, mode=1). */
     boolean setAmbientColorIndex(int presetIdx) {
-        int ial = DriverKeys.ialForIndex(presetIdx);
+        return setAmbientRawIal(DriverKeys.ialForIndex(presetIdx));
+    }
+
+    /** Set cabin ambient lighting to any raw DiLink 5 IAL colour index (1..127). */
+    boolean setAmbientRawIal(int ial) {
+        int clamped = Math.max(1, Math.min(127, ial));
         Codes c = Codes.get();
         int code = c.code(c.body, "setIalColor");
-        int res = call3(body, BODY_DESC, code, "setIalColor", 0, ial, 1);
-        Log.w(TAG, "ambient: setIalColor(0, " + ial + ", 1) reply " + res);
+        int res = call3(body, BODY_DESC, code, "setIalColor", 0, clamped, 1);
+        Log.w(TAG, "ambient: setIalColor(0, " + clamped + ", 1) reply " + res);
         return res == 0;
     }
 

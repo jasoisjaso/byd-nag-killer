@@ -135,6 +135,16 @@ public class NagService extends Service implements DmsClient.Listener {
         });
     }
 
+    static void applyAmbientRawIal(Context c, final int ial) {
+        final NagService s = self;
+        if (s == null || s.h == null) return;
+        s.h.post(() -> {
+            if (s.adas != null && s.adas.isReady()) {
+                s.adas.setAmbientRawIal(ial);
+            }
+        });
+    }
+
     /** Back to one driver. If driver 2 is driving, switch to driver 1 first, the same way a tap
      *  does, so driver 2's kept-off systems come back on and driver 1's choices take effect. */
     static void removeSecondDriver(Context c) {
