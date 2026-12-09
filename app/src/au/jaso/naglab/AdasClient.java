@@ -276,11 +276,7 @@ final class AdasClient {
         }
     }
 
-    /** Regen braking WRITE values, as the car's own Settings sends them (BydCarSettings
-     *  RadioButton2Presenter: Standard = 2, High = 3). The read gives back the same numbers. */
-    static final int REGEN_STANDARD = 2, REGEN_HIGH = 3;
-
-    /** Set regen braking (REGEN_STANDARD or REGEN_HIGH) the way the car's own Settings does:
+    /** Set regen braking (DriverKeys.REGEN_WRITE: 2 Standard, 3 High) the way the car's own Settings does:
      *  ISettingService.setEnergyFeedback. The car refuses it in some modes ("Unable to adjust in
      *  current driving mode"), so the result is read back. Returns the value read after, or
      *  Integer.MIN_VALUE if it can't be read. */
@@ -311,14 +307,40 @@ final class AdasClient {
         }
     }
 
-    /** Set cabin ambient lighting colour via DiLink 5 ICarBodyService.setIalColor(area=0, color=ial, mode=1). */
-    boolean setAmbientColorIndex(int presetIdx) {
-        int ial = DriverKeys.ialForIndex(presetIdx);
+    /** Drive mode (DriverKeys.DRIVE_WRITE: 1 Normal, 2 Eco, 3 Sport) on ICarBodyService
+     *  setOperationMode. The car has no "drive_mode" service; this is where it lives (car test
+     *  9 Dec 2026). The reply is always 0: read driveMode() back instead. */
+    void setDriveMode(int write) {
         Codes c = Codes.get();
-        int code = c.code(c.body, "setIalColor");
-        int res = call3(body, BODY_DESC, code, "setIalColor", 0, ial, 1);
-        Log.w(TAG, "ambient: setIalColor(0, " + ial + ", 1) reply " + res);
-        return res == 0;
+        int w = call(body, BODY_DESC, c.code(c.body, "setOperationMode"), "setOperationMode", write);
+        Log.w(TAG, "drive mode: setOperationMode(" + write + ") reply " + w);
+    }
+
+    /** getOperationMode: 0 Normal, 1 Eco, 2 Sport, 3 Snow (one less than the write). */
+    int driveMode() {
+        Codes c = Codes.get();
+        return call(body, BODY_DESC, c.code(c.body, "getOperationMode"), "getOperationMode", null);
+    }
+
+    /** Cabin ambient light colour from a driver colour (DriverKeys.IAL_COLOURS). */
+    void setAmbientColorIndex(int presetIdx) {
+        setAmbientRawIal(DriverKeys.ialForIndex(presetIdx));
+    }
+
+    /** ICarBodyService.setIalColor(area 0, colour 1-127, mode 1), as tested by @m1ckyb (PR #31). */
+    void setAmbientRawIal(int ial) {
+        int clamped = Math.max(1, Math.min(127, ial));
+        Codes c = Codes.get();
+        int res = call3(body, BODY_DESC, c.code(c.body, "setIalColor"), "setIalColor", 0, clamped, 1);
+        Log.w(TAG, "ambient: setIalColor(0, " + clamped + ", 1) reply " + res);
+    }
+
+    /** The front ambient colour the car shows now (getIalColorFront; read 29 in the 11 Nov
+     *  probe). Assumed to be the same 1-127 scale as setIalColor: NOT yet checked on a car. */
+    int ambientColour() {
+        Codes c = Codes.get();
+        int v = call(body, BODY_DESC, c.code(c.body, "getIalColorFront"), "getIalColorFront", null);
+        return v >= 1 && v <= 127 ? v : 0;
     }
 
     int lane() {

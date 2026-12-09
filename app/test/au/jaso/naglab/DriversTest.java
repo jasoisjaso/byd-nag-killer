@@ -126,35 +126,43 @@ public final class DriversTest {
         eq(Arrays.toString(DriverKeys.besideQuick(0, 20, 80, 56, 12, 1920, 100)), "[92, 32]");
         eq(Arrays.toString(DriverKeys.besideQuick(1890, 111, 80, 56, 12, 1920, 1080)), "[1864, 203]"); // kept on screen
 
-        // Regen braking is each driver's own (#29)
+        // Regen braking and drive mode are each driver's own (#29)
         eq(DriverKeys.owned("regen_mode"), true);
-        eq(DriverKeys.owned("drive_mode"), false);
+        eq(DriverKeys.owned("drive_mode"), true);
+        eq(DriverKeys.owned(DriverKeys.KEY_REGEN), true);
+        eq(DriverKeys.owned(DriverKeys.KEY_DRIVE_MODE), true);
+        eq(DriverKeys.pickCount(DriverKeys.KEY_DRIVE_MODE), 4);
+        eq(DriverKeys.pickCount(DriverKeys.KEY_REGEN), 3);
 
-        // Bluetooth auto-select driver matching
-        eq(DriverKeys.matchBluetooth("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66",
-                new java.util.HashSet<>(Arrays.asList("aa:bb:cc:11:22:33"))), 1);
-        eq(DriverKeys.matchBluetooth("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66",
-                new java.util.HashSet<>(Arrays.asList("DD:EE:FF:44:55:66"))), 2);
-        eq(DriverKeys.matchBluetooth("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66",
-                new java.util.HashSet<>(Arrays.asList("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66"))), 0); // both -> ambiguous
-        eq(DriverKeys.matchBluetooth("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66",
-                new java.util.HashSet<>(Arrays.asList("11:22:33:44:55:66"))), 0);
+        // Values from the car test of 9 Dec 2026: regen 2 Standard / 3 High on the setting
+        // service; drive mode writes 1 Normal / 2 Eco / 3 Sport, reads back one less.
+        eq(Arrays.toString(DriverKeys.REGEN_WRITE), "[0, 2, 3]");
+        eq(Arrays.toString(DriverKeys.DRIVE_WRITE), "[0, 1, 2, 3]");
+        eq(DriverKeys.REGEN_WORDS.length, DriverKeys.REGEN_WRITE.length);
+        eq(DriverKeys.DRIVE_WORDS.length, DriverKeys.DRIVE_WRITE.length);
+        eq(DriverKeys.DRIVE_WORDS[3], "Sport");
+        eq(DriverKeys.driveModeRead(3), 2);
+        eq(DriverKeys.REGEN_WORDS[DriverKeys.LEAVE], "Don't set");
+        eq(DriverKeys.DRIVE_WORDS[DriverKeys.LEAVE], "Don't set");
 
-        eq(DriverKeys.matchBluetooth(null, "DD:EE:FF:44:55:66",
-                new java.util.HashSet<>(Arrays.asList("DD:EE:FF:44:55:66"))), 2);   // only one driver has a phone
-        eq(DriverKeys.matchBluetooth("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66", null), 0);
+        // Sent only in Park and standing still; with one driver or no pick, never
+        int[] rw = DriverKeys.REGEN_WRITE, dw = DriverKeys.DRIVE_WRITE;
+        int P = Seats.GEAR_PARK;
+        eq(DriverKeys.parkWrite(2, rw, true, P, 0f), 3);                      // High, in Park
+        eq(DriverKeys.parkWrite(1, rw, true, P, Float.NaN), 2);               // speed unread, gear says Park
+        eq(DriverKeys.parkWrite(3, dw, true, P, 0f), 3);                      // Sport
+        eq(DriverKeys.parkWrite(2, rw, true, 4, 0f), DriverKeys.WAIT);        // in D at the lights
+        eq(DriverKeys.parkWrite(2, rw, true, 2, 0f), DriverKeys.WAIT);        // in R
+        eq(DriverKeys.parkWrite(2, rw, true, P, 3f), DriverKeys.WAIT);        // rolling
+        eq(DriverKeys.parkWrite(3, dw, true, -1, 0f), DriverKeys.WAIT);       // gear unknown
+        eq(DriverKeys.parkWrite(2, rw, false, P, 0f), DriverKeys.NOTHING);    // one driver
+        eq(DriverKeys.parkWrite(0, rw, true, P, 0f), DriverKeys.NOTHING);     // Don't set
+        eq(DriverKeys.parkWrite(0, rw, true, 4, 0f), DriverKeys.NOTHING);     // Don't set never waits
+        eq(DriverKeys.parkWrite(4, dw, true, P, 0f), DriverKeys.NOTHING);     // Snow / unknown pick: never sent
+        eq(DriverKeys.parkWrite(-1, dw, true, P, 0f), DriverKeys.NOTHING);
 
-        // A phone only picks the driver in Park, standing still, and once per start
-        java.util.Set<String> phone2 = new java.util.HashSet<>(Arrays.asList("DD:EE:FF:44:55:66"));
-        eq(DriverKeys.bluetoothDriver("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66", phone2, Seats.GEAR_PARK, 0f, false), 2);
-        eq(DriverKeys.bluetoothDriver("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66", phone2, 4, 0f, false), 0);      // in D
-        eq(DriverKeys.bluetoothDriver("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66", phone2, Seats.GEAR_PARK, 3f, false), 0); // rolling
-        eq(DriverKeys.bluetoothDriver("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66", phone2, -1, 0f, false), 0);     // gear unknown
-        eq(DriverKeys.bluetoothDriver("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66", phone2, Seats.GEAR_PARK, 0f, true), 0);  // settled
-        eq(DriverKeys.bluetoothDriver("AA:BB:CC:11:22:33", "DD:EE:FF:44:55:66", phone2, Seats.GEAR_PARK, Float.NaN, false), 2);
-
-        eq(DriverKeys.REGEN_WORDS.length, DriverKeys.REGEN_HIGH + 1);
-        eq(DriverKeys.REGEN_WORDS[DriverKeys.REGEN_LEAVE], "Don't set");
+        // Ambient colours: Mickey's dark re-check (9 Dec)
+        eq(Arrays.toString(DriverKeys.IAL_COLOURS), "[12, 36, 5, 108]");
 
         // Profile colours never use a colour that means something else in the app
         eq(DriverKeys.COLOURS.length, DriverKeys.IAL_COLOURS.length);

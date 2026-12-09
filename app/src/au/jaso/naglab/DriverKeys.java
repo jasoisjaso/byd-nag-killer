@@ -36,8 +36,8 @@ final class DriverKeys {
             "seat_driver", "seat_heat_below", "seat_fan_above", "seat_auto_level",
             // open at start + the background app
             "open_first", "open_second", "open_media",
-            // sunshade, keep Wi-Fi on, regen braking (#29)
-            "sunshade_mode", "sunshade_below", "sunshade_pct", "keep_wifi_on", "regen_mode",
+            // sunshade, keep Wi-Fi on, regen braking and drive mode (#29)
+            "sunshade_mode", "sunshade_below", "sunshade_pct", "keep_wifi_on", "regen_mode", "drive_mode",
     };
     static final String BUTTON_PREFIX = "btn_";
 
@@ -90,9 +90,9 @@ final class DriverKeys {
      *  "needs you", "healthy", "low / can't read" and danger (DESIGN.md). */
     static final int[] COLOURS = {0xFF3E7BFA, 0xFF1FB5A8, 0xFF8C6CF2, 0xFFE35D9C};
     static final String[] COLOUR_NAMES = {"Blue", "Teal", "Purple", "Pink"};
-    /** The car's ambient light colour (1-127) nearest each of COLOURS, matched by eye on the AU
-     *  Sealion 7 by @m1ckyb (PR #31). */
-    static final int[] IAL_COLOURS = {12, 36, 1, 113};
+    /** The car's ambient light colour (1-127) nearest each of COLOURS, matched in the dark on
+     *  @m1ckyb's AU Sealion 7 (PR #31, 9 Dec: Purple 1 -> 5, Pink 113 -> 108). */
+    static final int[] IAL_COLOURS = {12, 36, 5, 108};
 
     static int ialForIndex(int idx) {
         return idx >= 0 && idx < IAL_COLOURS.length ? IAL_COLOURS[idx] : IAL_COLOURS[0];
@@ -100,11 +100,49 @@ final class DriverKeys {
     /** Driver 1 before anyone has named them. */
     static final int UNNAMED = 0xFF5D6066;
 
-    // ---- Regen braking (issue #29), set per driver, only in Park
+    // ---- Regen braking and drive mode (issue #29): per driver, only ever set in Park
 
-    static final int REGEN_LEAVE = 0, REGEN_STANDARD = 1, REGEN_HIGH = 2;
-    /** By REGEN_*. Not "Off" for the first: regen can't be switched off, the app just doesn't set it. */
+    static final String KEY_REGEN = "regen_mode", KEY_DRIVE_MODE = "drive_mode";
+
+    /** How many picks KEY_REGEN or KEY_DRIVE_MODE has. */
+    static int pickCount(String key) {
+        return KEY_DRIVE_MODE.equals(key) ? DRIVE_WORDS.length : REGEN_WORDS.length;
+    }
+
+    /** Pick 0 for both: the app doesn't set it and the car keeps its own. */
+    static final int LEAVE = 0;
+    /** Regen picks. Not "Off" for the first: regen can't be switched off. */
     static final String[] REGEN_WORDS = {"Don't set", "Standard", "High"};
+    /** What each regen pick writes: ISettingService setEnergyFeedback, as the car's own Settings
+     *  sends it (2 Standard, 3 High) and reads back the same (car test 9 Dec 2026). */
+    static final int[] REGEN_WRITE = {0, 2, 3};
+    /** Drive mode picks. Snow is left out on purpose: it's for the road on the day, not a habit
+     *  to bring back at every start. */
+    static final String[] DRIVE_WORDS = {"Don't set", "Normal", "Eco", "Sport"};
+    /** What each drive mode pick writes: ICarBodyService setOperationMode 1 Normal, 2 Eco,
+     *  3 Sport (4 Snow). getOperationMode reads one less (car test 9 Dec 2026). */
+    static final int[] DRIVE_WRITE = {0, 1, 2, 3};
+
+    static int driveModeRead(int write) {
+        return write - 1;
+    }
+
+    /** parkWrite: nothing to send. */
+    static final int NOTHING = 0;
+    /** parkWrite: not now, try again at the next Park. */
+    static final int WAIT = -1;
+
+    /**
+     * What to send the car now for a driver's regen or drive mode pick. NOTHING when there's no
+     * pick or only one driver (the car keeps its own setting then). WAIT unless the car is in
+     * Park and standing still, or when the gear can't be read: these change how the car drives,
+     * so they never change under the driver's foot. Otherwise the value to write.
+     */
+    static int parkWrite(int pick, int[] writes, boolean twoDrivers, int gear, float speed) {
+        if (!twoDrivers || pick <= LEAVE || pick >= writes.length) return NOTHING;
+        if (gear < 0 || !Seats.mayMove(gear, speed)) return WAIT;
+        return writes[pick];
+    }
 
     static String defaultName(int n) {
         return "Driver " + n;
@@ -167,40 +205,6 @@ final class DriverKeys {
 
     private static String lower(String s) {
         return s.isEmpty() ? s : s.substring(0, 1).toLowerCase(Locale.ROOT) + s.substring(1);
-    }
-
-    /** Auto-select driver from connected Bluetooth MAC addresses.
-     *  Returns 1 if only Driver 1's phone is connected, 2 if only Driver 2's phone is connected,
-     *  or 0 if neither or BOTH phones are connected (ambiguous: never fight over the seat). */
-    static int matchBluetooth(String addr1, String addr2, java.util.Set<String> connectedAddrs) {
-        if (connectedAddrs == null || connectedAddrs.isEmpty()) return 0;
-        boolean m1 = containsIgnoreCase(connectedAddrs, addr1);
-        boolean m2 = containsIgnoreCase(connectedAddrs, addr2);
-        if (m1 && !m2) return 1;
-        if (m2 && !m1) return 2;
-        return 0;
-    }
-
-    /**
-     * The driver a connected phone says is driving (0 = leave it alone). Only in Park and
-     * standing still, and only until the driver has been settled for this car start (by a phone
-     * or by hand): a phone dropping and reconnecting on the road, or a passenger's phone joining
-     * later, must never change whose nags and seat are in force.
-     */
-    static int bluetoothDriver(String addr1, String addr2, java.util.Set<String> connected,
-                               int gear, float speed, boolean settledThisStart) {
-        if (settledThisStart || gear < 0 || !Seats.mayMove(gear, speed)) return 0;
-        return matchBluetooth(addr1, addr2, connected);
-    }
-
-    private static boolean containsIgnoreCase(java.util.Set<String> set, String target) {
-        if (target == null) return false;
-        String t = target.trim();
-        if (t.isEmpty()) return false;
-        for (String s : set) {
-            if (s != null && t.equalsIgnoreCase(s.trim())) return true;
-        }
-        return false;
     }
 
     /**

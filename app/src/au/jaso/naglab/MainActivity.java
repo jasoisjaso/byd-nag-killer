@@ -463,13 +463,14 @@ public class MainActivity extends Activity {
         b.setOrientation(LinearLayout.VERTICAL);
         final Object[] one = nameAndColour(a, "POSITION 1", Drivers.name(this, 1), Drivers.colourIndex(this, 1), cur == 1);
         final Object[] two = nameAndColour(b, "POSITION 2", Drivers.name(this, 2), Drivers.colourIndex(this, 2), cur == 2);
-        final String[] btAddr = {Drivers.btAddr(this, 1), Drivers.btAddr(this, 2)};
-        final String[] btName = {Drivers.btName(this, 1), Drivers.btName(this, 2)};
-        final int[] regen = {Drivers.regen(this, 1), Drivers.regen(this, 2)};
-        addDriverBtRow(a, 1, btAddr, btName);
-        addDriverBtRow(b, 2, btAddr, btName);
-        addDriverRegenRow(a, 1, regen);
-        addDriverRegenRow(b, 2, regen);
+        final int[] mode = {Drivers.drivePick(this, 1, NagService.KEY_DRIVE_MODE),
+                Drivers.drivePick(this, 2, NagService.KEY_DRIVE_MODE)};
+        final int[] regen = {Drivers.drivePick(this, 1, NagService.KEY_REGEN),
+                Drivers.drivePick(this, 2, NagService.KEY_REGEN)};
+        addDrivePickRow(a, 1, "Drive mode", DriverKeys.DRIVE_WORDS, mode);
+        addDrivePickRow(b, 2, "Drive mode", DriverKeys.DRIVE_WORDS, mode);
+        addDrivePickRow(a, 1, "Regen", DriverKeys.REGEN_WORDS, regen);
+        addDrivePickRow(b, 2, "Regen", DriverKeys.REGEN_WORDS, regen);
         cols.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
         bl.leftMargin = dp(28);
@@ -477,11 +478,11 @@ public class MainActivity extends Activity {
         sh.body().addView(cols, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
         alp.topMargin = dp(14);
+        // Kept until Save like everything else in this sheet. Switching it off puts the car's
+        // own colour back.
+        final boolean[] follow = {Drivers.ambientSync(this)};
         sh.body().addView(aboutSwitch("Ambient lights in driver colour",
-                "The cabin lights change to whoever is driving.", Drivers.ambientSync(this), on -> {
-                    Drivers.setAmbientSync(this, on);
-                    if (on) NagService.applyAmbientColor(this, ((int[]) (cur == 1 ? one : two)[1])[0]);
-                }), alp);
+                "The cabin lights change to whoever is driving.", follow[0], on -> follow[0] = on), alp);
         // A colour tapped but not saved was only a preview: put the saved one back.
         final boolean[] saved = {false};
         sh.onDismiss(() -> {
@@ -501,85 +502,36 @@ public class MainActivity extends Activity {
             saved[0] = true;
             Drivers.rename(this, 1, ((android.widget.EditText) one[0]).getText().toString(), ((int[]) one[1])[0]);
             Drivers.rename(this, 2, ((android.widget.EditText) two[0]).getText().toString(), ((int[]) two[1])[0]);
-            Drivers.setBt(this, 1, btAddr[0], btName[0]);
-            Drivers.setBt(this, 2, btAddr[1], btName[1]);
-            Drivers.setRegen(this, 1, regen[0]);
-            Drivers.setRegen(this, 2, regen[1]);
-            if (Drivers.ambientSync(this)) {
-                NagService.applyAmbientColor(this, Drivers.colourIndex(this, Drivers.current(this)));
-            }
+            // Mode first: the regen is sent 2 s after a mode change (see NagService.applyDriveInPark).
+            Drivers.setDrivePick(this, 1, NagService.KEY_DRIVE_MODE, mode[0]);
+            Drivers.setDrivePick(this, 2, NagService.KEY_DRIVE_MODE, mode[1]);
+            Drivers.setDrivePick(this, 1, NagService.KEY_REGEN, regen[0]);
+            Drivers.setDrivePick(this, 2, NagService.KEY_REGEN, regen[1]);
+            int colour = Drivers.colourIndex(this, Drivers.current(this));
+            if (follow[0] != Drivers.ambientSync(this)) NagService.ambientFollow(this, follow[0], colour);
+            else if (follow[0]) NagService.applyAmbientColor(this, colour);
             ui.postDelayed(this::recreate, 150);
         }).show();
     }
 
-    /** "Phone" under a driver in Edit drivers: which paired phone means this driver is in. */
-    private void addDriverBtRow(LinearLayout col, final int driverNum, final String[] btAddr, final String[] btName) {
+    /** "Drive mode" or "Regen" under a driver in Edit drivers (issue #29). Kept until Save. */
+    private void addDrivePickRow(LinearLayout col, final int driverNum, final String label, final String[] words,
+                                 final int[] picks) {
         final int idx = driverNum - 1;
-        final TextView val = text(btName[idx] != null ? btName[idx] : "None", 15,
-                btName[idx] != null ? TEXT : SUB, false);
-        val.setSingleLine(true);
-        val.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        final TextView val = text(words[picks[idx]], 15, picks[idx] == DriverKeys.LEAVE ? SUB : TEXT, false);
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-        rp.topMargin = dp(10);
-        col.addView(linkRow("Phone", val, () -> pickDriverBtPhone(driverNum, btAddr, btName, val)), rp);
-    }
-
-    /** "Regen" under a driver in Edit drivers (issue #29): their regen braking. Kept until Save. */
-    private void addDriverRegenRow(LinearLayout col, final int driverNum, final int[] regen) {
-        final int idx = driverNum - 1;
-        final TextView val = text(DriverKeys.REGEN_WORDS[regen[idx]], 15,
-                regen[idx] == DriverKeys.REGEN_LEAVE ? SUB : TEXT, false);
-        col.addView(linkRow("Regen", val, () -> {
-            Sheet sh = new Sheet(this, Drivers.name(this, driverNum) + "'s regen braking");
+        rp.topMargin = dp(6);
+        col.addView(linkRow(label, val, () -> {
+            Sheet sh = new Sheet(this, Drivers.name(this, driverNum) + "'s " + label.toLowerCase(java.util.Locale.ROOT));
             sh.note("Set at each start in Park, and when you switch to this driver. If you're already "
                     + "moving, it waits until you're next in Park. Don't set leaves it to the car.");
-            extrasRowIn(sh.body(), "Regen", "Regen braking ", DriverKeys.REGEN_WORDS, regen[idx], i -> {
-                regen[idx] = i;
-                val.setText(DriverKeys.REGEN_WORDS[i]);
-                val.setTextColor(i == DriverKeys.REGEN_LEAVE ? SUB : TEXT);
+            extrasRowIn(sh.body(), label, label + " ", words, picks[idx], i -> {
+                picks[idx] = i;
+                val.setText(words[i]);
+                val.setTextColor(i == DriverKeys.LEAVE ? SUB : TEXT);
             });
             sh.button("Done", true, null).show();
-        }), new LinearLayout.LayoutParams(-1, -2));
-    }
-
-    /** Pick one of the car's paired phones for a driver, or None. Kept until Save. */
-    private void pickDriverBtPhone(final int driverNum, final String[] btAddr, final String[] btName, final TextView val) {
-        final int idx = driverNum - 1;
-        final List<Object[]> paired = Drivers.pairedBtDevices();
-        final Sheet sh = new Sheet(this, Drivers.name(this, driverNum) + "'s phone")
-                .note(paired.isEmpty()
-                        ? "No phones are paired with the car. Pair it in the car's Bluetooth settings first."
-                        : "At a start, in Park, if only this driver's phone connects, the app switches to "
-                        + "them. Both phones in the car, or once you're moving: nothing changes.");
-        final List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{null, "None", "Switch drivers by hand only"});
-        for (Object[] dev : paired) {
-            rows.add(new String[]{(String) dev[1], (String) dev[0], (Boolean) dev[2] ? "Connected" : "Not connected"});
-        }
-        for (final String[] r : rows) {
-            boolean sel = r[0] == null ? btAddr[idx] == null : r[0].equalsIgnoreCase(btAddr[idx]);
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(dp(58));
-            row.setPadding(dp(16), dp(10), dp(16), dp(10));
-            row.setBackground(buttonBg(sel ? TEXT : RAISED, LINE, RAISED, dp(12), 0));
-            row.addView(text(r[1], 19, sel ? BG : TEXT, true));
-            row.addView(text(r[2], 15, sel ? BG : SUB, false));
-            row.setClickable(true);
-            row.setContentDescription(r[1] + ", " + r[2] + (sel ? ", picked" : ""));
-            row.setOnClickListener(v -> {
-                btAddr[idx] = r[0];
-                btName[idx] = r[0] == null ? null : r[1];
-                val.setText(r[0] == null ? "None" : r[1]);
-                val.setTextColor(r[0] == null ? SUB : TEXT);
-                sh.dismiss();
-            });
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
-            if (r != rows.get(0)) rlp.topMargin = dp(8);
-            sh.body().addView(row, rlp);
-        }
-        sh.button("Cancel", false, null).show();
+        }), rp);
     }
 
     private LinearLayout brandOnly() {
@@ -1686,7 +1638,6 @@ public class MainActivity extends Activity {
         wRow.setClickable(true);
         wRow.setOnClickListener(v -> wTog.flip());
         openCard.addView(wRow, new LinearLayout.LayoutParams(-1, -2));
-
     }
 
     private android.graphics.drawable.Drawable appIcon(String component) {

@@ -23,8 +23,7 @@ final class Drivers {
     static final String KEY_COUNT = "drivers", KEY_CURRENT = "driver_current",
             KEY_NAME = "driver_name_", KEY_COLOUR = "driver_colour_",
             KEY_BUTTON = "driver_button", KEY_SEAT_SAVED = "driver_seat_saved_",
-            KEY_BT_ADDR = "driver_bt_addr_", KEY_BT_NAME = "driver_bt_name_",
-            KEY_AMBIENT_SYNC = "driver_ambient_sync";
+            KEY_AMBIENT_SYNC = "driver_ambient_sync", KEY_AMBIENT_BEFORE = "driver_ambient_before";
     static final String STORE = "naglab_driver_";
 
     private static SharedPreferences prefs(Context c) {
@@ -80,52 +79,20 @@ final class Drivers {
         prefs(c).edit().putBoolean(KEY_SEAT_SAVED + n, true).apply();
     }
 
-    static String btAddr(Context c, int n) {
-        String s = prefs(c).getString(KEY_BT_ADDR + n, null);
-        return s == null || s.trim().isEmpty() ? null : s.trim();
+    /** Driver n's regen (NagService.KEY_REGEN, DriverKeys.REGEN_WORDS) or drive mode
+     *  (KEY_DRIVE_MODE, DRIVE_WORDS) pick: live for the current driver, else their copy. */
+    static int drivePick(Context c, int n, String key) {
+        Object v = settings(c, n).get(key);
+        int i = v instanceof Integer ? (Integer) v : DriverKeys.LEAVE;
+        return i >= 0 && i < DriverKeys.pickCount(key) ? i : DriverKeys.LEAVE;
     }
 
-    static String btName(Context c, int n) {
-        String s = prefs(c).getString(KEY_BT_NAME + n, null);
-        if (s != null && !s.trim().isEmpty()) return s.trim();
-        return btAddr(c, n);
-    }
-
-    static void setBt(Context c, int n, String addr, String name) {
-        SharedPreferences.Editor e = prefs(c).edit();
-        if (addr == null || addr.trim().isEmpty()) {
-            e.remove(KEY_BT_ADDR + n).remove(KEY_BT_NAME + n);
-        } else {
-            String cleanAddr = addr.trim();
-            String cleanName = (name == null || name.trim().isEmpty()) ? cleanAddr : name.trim();
-            e.putString(KEY_BT_ADDR + n, cleanAddr).putString(KEY_BT_NAME + n, cleanName);
-            int other = 3 - n;
-            String otherAddr = btAddr(c, other);
-            if (otherAddr != null && otherAddr.equalsIgnoreCase(cleanAddr)) {
-                e.remove(KEY_BT_ADDR + other).remove(KEY_BT_NAME + other);
-            }
-        }
-        e.apply();
-    }
-
-    /** Driver n's regen braking (DriverKeys.REGEN_*), live for the current one, else their copy. */
-    static int regen(Context c, int n) {
-        Object v = settings(c, n).get(NagService.KEY_REGEN);
-        int i = v instanceof Integer ? (Integer) v : DriverKeys.REGEN_LEAVE;
-        return i >= 0 && i < DriverKeys.REGEN_WORDS.length ? i : DriverKeys.REGEN_LEAVE;
-    }
-
-    /** Set driver n's regen braking. The current driver's takes effect now (in Park) or at the
-     *  next Park; the other's is used when they're switched to. */
-    static void setRegen(Context c, int n, int v) {
-        if (regen(c, n) == v) return;
-        if (n == current(c)) NagService.setRegenPick(c, v);
-        else c.getSharedPreferences(STORE + n, Context.MODE_PRIVATE).edit().putInt(NagService.KEY_REGEN, v).apply();
-    }
-
-    /** A phone is set for at least one driver, so connecting phones can pick the driver. */
-    static boolean hasAnyBt(Context c) {
-        return two(c) && (btAddr(c, 1) != null || btAddr(c, 2) != null);
+    /** Set driver n's regen or drive mode pick. The current driver's takes effect now (in Park)
+     *  or at the next Park; the other's when they're switched to. */
+    static void setDrivePick(Context c, int n, String key, int v) {
+        if (drivePick(c, n, key) == v) return;
+        if (n == current(c)) NagService.setDrivePick(c, key, v);
+        else c.getSharedPreferences(STORE + n, Context.MODE_PRIVATE).edit().putInt(key, v).apply();
     }
 
     /** The cabin's ambient lights take the current driver's colour. One switch for the car,
@@ -138,51 +105,14 @@ final class Drivers {
         prefs(c).edit().putBoolean(KEY_AMBIENT_SYNC, on).apply();
     }
 
-    /** Currently connected bonded Bluetooth device MAC addresses (uses hidden isConnected() on API 30). */
-    static Set<String> connectedBtAddrs() {
-        Set<String> out = new java.util.HashSet<>();
-        try {
-            android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
-            if (ad == null || !ad.isEnabled()) return out;
-            Set<android.bluetooth.BluetoothDevice> bonded = ad.getBondedDevices();
-            if (bonded == null) return out;
-            java.lang.reflect.Method isConn = android.bluetooth.BluetoothDevice.class.getMethod("isConnected");
-            for (android.bluetooth.BluetoothDevice d : bonded) {
-                if (Boolean.TRUE.equals(isConn.invoke(d)) && d.getAddress() != null) {
-                    out.add(d.getAddress());
-                }
-            }
-        } catch (Throwable t) {
-            Log.w(NagService.TAG, "drivers: bt query failed: " + t);
-        }
-        return out;
+    /** The colour the car had before the lights first followed a driver (raw 1-127), or 0. */
+    static int ambientBefore(Context c) {
+        return prefs(c).getInt(KEY_AMBIENT_BEFORE, 0);
     }
 
-    /** Bonded Bluetooth devices for the picker UI: each entry is {name, address, connected}. */
-    static List<Object[]> pairedBtDevices() {
-        List<Object[]> out = new java.util.ArrayList<>();
-        Set<String> conn = connectedBtAddrs();
-        try {
-            android.bluetooth.BluetoothAdapter ad = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
-            if (ad == null) return out;
-            Set<android.bluetooth.BluetoothDevice> bonded = ad.getBondedDevices();
-            if (bonded == null) return out;
-            for (android.bluetooth.BluetoothDevice d : bonded) {
-                String addr = d.getAddress();
-                if (addr == null || addr.isEmpty()) continue;
-                String name = d.getName();
-                if (name == null || name.trim().isEmpty()) name = addr;
-                out.add(new Object[]{name.trim(), addr, conn.contains(addr)});
-            }
-            java.util.Collections.sort(out, (a, b) -> {
-                boolean ca = (Boolean) a[2], cb = (Boolean) b[2];
-                if (ca != cb) return ca ? -1 : 1;
-                return ((String) a[0]).compareToIgnoreCase((String) b[0]);
-            });
-        } catch (Throwable t) {
-            Log.w(NagService.TAG, "drivers: bt list failed: " + t);
-        }
-        return out;
+    static void setAmbientBefore(Context c, int raw) {
+        if (raw > 0) prefs(c).edit().putInt(KEY_AMBIENT_BEFORE, raw).apply();
+        else prefs(c).edit().remove(KEY_AMBIENT_BEFORE).apply();
     }
 
     /** The driver button floats over other apps: on when a second driver is added. */
@@ -231,8 +161,7 @@ final class Drivers {
         if (!two(c)) return;
         if (current(c) == 2) swapTo(c, 1);
         c.getSharedPreferences(STORE + 2, Context.MODE_PRIVATE).edit().clear().commit();
-        prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2)
-                .remove(KEY_BT_ADDR + 2).remove(KEY_BT_NAME + 2).commit();
+        prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2).commit();
         Log.w(NagService.TAG, "drivers: second driver removed");
         NagService.send(c, NagService.ACTION_SYNC);
     }
