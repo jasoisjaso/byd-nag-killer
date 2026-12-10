@@ -88,7 +88,7 @@ final class DriverOverlay {
         g.setColor(0xDB1E1F22);
         g.setStroke(dp(3), Drivers.colour(c, n));
         button.setBackground(g);
-        button.setContentDescription("Driving: " + Drivers.name(c, n) + ". Tap to change driver.");
+        button.setContentDescription(Words.f("drv_button_spoken", Drivers.name(c, n)));
     }
 
     private void show() {
@@ -186,7 +186,7 @@ final class DriverOverlay {
         panel.setBackground(bg);
         panel.setElevation(dp(10));
         TextView eb = new TextView(c);
-        eb.setText("WHO'S DRIVING");
+        eb.setText(Words.t("drv_card_title"));
         eb.setTextSize(14);
         eb.setLetterSpacing(0.14f);
         eb.setTextColor(MainActivity.SUB);
@@ -253,11 +253,11 @@ final class DriverOverlay {
         g.setColor(MainActivity.RAISED);
         g.setCornerRadius(dp(14));
         b.setBackground(g);
-        final TextView t = text(c, "Save seat for " + Drivers.name(c, n), 19, MainActivity.TEXT, true);
+        final TextView t = text(c, Words.f("drv_save_seat_for", Drivers.name(c, n)), 19, MainActivity.TEXT, true);
         t.setSingleLine(true);
         b.addView(t);
         b.setClickable(true);
-        b.setContentDescription("Save where the driver's seat is now as " + DriverKeys.possessive(Drivers.name(c, n)) + " seat");
+        b.setContentDescription(Words.f("drv_save_seat_spoken", DriverKeys.possessive(Drivers.name(c, n))));
         b.setOnClickListener(v -> {
             removeCard();
             saveSeat(n);
@@ -270,9 +270,9 @@ final class DriverOverlay {
         NagService.saveSeat(n, result -> {
             SpannableStringBuilder s = new SpannableStringBuilder();
             boolean ok = result == NagService.MOVE_SENT;
-            add(s, ok ? "Saved as " + DriverKeys.possessive(Drivers.name(c, n)) + " seat"
-                    : result == NagService.MOVE_NOT_PARKED ? "Put the car in Park, then save the seat"
-                    : "The car didn't answer. Try again.", ok ? MainActivity.TEXT : MainActivity.ACCENT_TEXT, ok);
+            add(s, ok ? Words.f("drv_seat_saved", DriverKeys.possessive(Drivers.name(c, n)))
+                    : result == NagService.MOVE_NOT_PARKED ? Words.t("drv_seat_not_parked")
+                    : Words.t("drv_seat_no_answer"), ok ? MainActivity.TEXT : MainActivity.ACCENT_TEXT, ok);
             showChip(n, s, null, null, !ok, SWITCHED_MS);
         });
     }
@@ -327,8 +327,8 @@ final class DriverOverlay {
         name.setPadding(0, Math.round(12 * d), 0, 0);
         name.setGravity(Gravity.CENTER);
         col.addView(name, new LinearLayout.LayoutParams(-1, -2));
-        col.addView(centred(text(c, "Position " + n, 15, MainActivity.SUB, false)), new LinearLayout.LayoutParams(-1, -2));
-        String safety = DriverKeys.safetyLine(Drivers.safetyOff(c, n), "off");
+        col.addView(centred(text(c, Words.f("drv_position", n), 15, MainActivity.SUB, false)), new LinearLayout.LayoutParams(-1, -2));
+        String safety = DriverKeys.safetyLine(Drivers.safetyOff(c, n), Words.t("drv_safety_off"));
         if (!safety.isEmpty()) {
             TextView s = text(c, safety, 14, MainActivity.ACCENT_TEXT, false);
             s.setGravity(Gravity.CENTER);
@@ -350,7 +350,8 @@ final class DriverOverlay {
             f.addView(tick, tl);
         }
         f.setClickable(true);
-        f.setContentDescription(Drivers.name(c, n) + (current ? ", driving now" : "") + (safety.isEmpty() ? "" : ", " + safety));
+        String who = current ? Words.f("drv_tile_spoken_now", Drivers.name(c, n)) : Drivers.name(c, n);
+        f.setContentDescription(safety.isEmpty() ? who : Words.f("drv_tile_spoken_safety", who, safety));
         f.setOnClickListener(v -> {
             v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(70).withEndAction(
                     () -> v.animate().scaleX(1f).scaleY(1f).setDuration(110));
@@ -378,13 +379,13 @@ final class DriverOverlay {
         plus.setBackground(p);
         int av = Math.round(72 * d);
         col.addView(plus, new LinearLayout.LayoutParams(av, av));
-        TextView name = text(c, "Add driver", 22, MainActivity.TEXT, true);
+        TextView name = text(c, Words.t("drv_add_driver"), 22, MainActivity.TEXT, true);
         name.setPadding(0, Math.round(12 * d), 0, 0);
         name.setGravity(Gravity.CENTER);
         col.addView(name, new LinearLayout.LayoutParams(-1, -2));
-        col.addView(centred(text(c, "Position 2", 15, MainActivity.SUB, false)), new LinearLayout.LayoutParams(-1, -2));
+        col.addView(centred(text(c, Words.f("drv_position", 2), 15, MainActivity.SUB, false)), new LinearLayout.LayoutParams(-1, -2));
         col.setClickable(true);
-        col.setContentDescription("Add a driver");
+        col.setContentDescription(Words.t("drv_add_driver_spoken"));
         col.setOnClickListener(v -> add.run());
         return col;
     }
@@ -425,15 +426,14 @@ final class DriverOverlay {
         int n = Drivers.current(c);
         List<String> off = Drivers.safetyOff(c, n);
         SpannableStringBuilder s = new SpannableStringBuilder();
-        add(s, "Driving: ", MainActivity.SUB, false);
-        add(s, Drivers.name(c, n), MainActivity.TEXT, true);
-        if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, "kept off"), MainActivity.ACCENT_TEXT, false);
+        addAround(s, Words.f("drv_driving", Drivers.name(c, n)), Drivers.name(c, n), MainActivity.SUB, MainActivity.TEXT);
+        if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, Words.t("drv_safety_kept_off")), MainActivity.ACCENT_TEXT, false);
         if (!QuickButton.allowed(c) && !off.isEmpty()) {
             // No overlay permission: the chip can't show, but the driver must still be told.
-            safetyNotification("Driving: " + Drivers.name(c, n), DriverKeys.safetyLine(off, "kept off"));
+            safetyNotification(Words.f("drv_driving", Drivers.name(c, n)), DriverKeys.safetyLine(off, Words.t("drv_safety_kept_off")));
             return;
         }
-        showChip(n, s, "Change", this::showCard, !off.isEmpty(), off.isEmpty() ? NOTICE_MS : NOTICE_SAFETY_MS);
+        showChip(n, s, Words.t("drv_change"), this::showCard, !off.isEmpty(), off.isEmpty() ? NOTICE_MS : NOTICE_SAFETY_MS);
     }
 
     private static final String SAFETY_CHANNEL = "driver";
@@ -442,7 +442,7 @@ final class DriverOverlay {
     private void safetyNotification(String title, String text) {
         try {
             android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
-            nm.createNotificationChannel(new android.app.NotificationChannel(SAFETY_CHANNEL, "Driver notice",
+            nm.createNotificationChannel(new android.app.NotificationChannel(SAFETY_CHANNEL, Words.t("drv_notice_channel"),
                     android.app.NotificationManager.IMPORTANCE_HIGH));
             android.content.Intent open = new android.content.Intent(c, MainActivity.class);
             android.app.PendingIntent pi = android.app.PendingIntent.getActivity(c, 2, open,
@@ -462,14 +462,14 @@ final class DriverOverlay {
         add(s, Drivers.name(c, n), MainActivity.TEXT, true);
         if (!Drivers.seatSaved(c, n)) {
             // No seat saved for them yet: say how, and keep the Save button up long enough to use.
-            add(s, "  \u00B7  Set the seat, then tap Save seat", MainActivity.SUB, false);
-            if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, "off"), MainActivity.ACCENT_TEXT, false);
-            showChip(n, s, "Save seat", () -> saveSeat(n), !off.isEmpty(), SEAT_HINT_MS);
+            add(s, "  \u00B7  " + Words.t("drv_seat_hint"), MainActivity.SUB, false);
+            if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, Words.t("drv_safety_off")), MainActivity.ACCENT_TEXT, false);
+            showChip(n, s, Words.t("drv_save_seat"), () -> saveSeat(n), !off.isEmpty(), SEAT_HINT_MS);
             return;
         }
-        String seat = seatNow ? "Seat moving" : seatLater ? "Seat moves when you're in Park" : "";
+        String seat = seatNow ? Words.t("drv_seat_moving") : seatLater ? Words.t("drv_seat_moves_in_park") : "";
         if (!seat.isEmpty()) add(s, "  \u00B7  " + seat, MainActivity.SUB, false);
-        if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, "off"), MainActivity.ACCENT_TEXT, false);
+        if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, Words.t("drv_safety_off")), MainActivity.ACCENT_TEXT, false);
         showChip(n, s, null, null, !off.isEmpty(), off.isEmpty() ? SWITCHED_MS : NOTICE_SAFETY_MS);
     }
 
@@ -478,6 +478,19 @@ final class DriverOverlay {
         s.append(part);
         s.setSpan(new ForegroundColorSpan(color), a, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (medium) s.setSpan(new TypefaceSpan("sans-serif-medium"), a, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /** A whole sentence with the name in it: the name in its own colour and weight, the rest
+     *  around it in another, wherever the language puts the name. */
+    private static void addAround(SpannableStringBuilder s, String line, String name, int color, int nameColor) {
+        int at = line.indexOf(name);
+        if (at < 0) {
+            add(s, line, color, false);
+            return;
+        }
+        if (at > 0) add(s, line.substring(0, at), color, false);
+        add(s, name, nameColor, true);
+        if (at + name.length() < line.length()) add(s, line.substring(at + name.length()), color, false);
     }
 
     private void showChip(int n, CharSequence words, final String action, final Runnable onAction, boolean warn, long ms) {
@@ -521,7 +534,7 @@ final class DriverOverlay {
         tl.bottomMargin = dp(6);
         wrap.addView(timer, tl);
         wrap.setClickable(true);
-        wrap.setContentDescription(words + (action != null ? ". Tap: " + action + "." : ""));
+        wrap.setContentDescription(action != null ? Words.f("drv_chip_spoken_action", words.toString(), action) : words);
         wrap.setOnClickListener(v -> {
             removeChip();
             if (onAction != null) onAction.run();

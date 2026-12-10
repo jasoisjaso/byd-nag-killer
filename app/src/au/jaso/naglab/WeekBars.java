@@ -44,7 +44,7 @@ final class WeekBars extends View {
     void set(float[] km, String[] labels) {
         this.km = km;
         this.labels = labels;
-        set(km, labels, "Kilometres per day this week:");
+        set(km, labels, Words.t("trips_chart_week_spoken"));
     }
 
     void set(float[] km, String[] labels, String what, int now) {

@@ -113,7 +113,7 @@ final class QuickButton {
         dlp.gravity = Gravity.BOTTOM | Gravity.END;
         view.addView(dot, dlp);
         applyBadge();
-        view.setContentDescription("Switch off the button set");
+        view.setContentDescription(Words.t("drv_quick_spoken"));
         view.setElevation(dp(6));
 
         lp = new WindowManager.LayoutParams(size, size,
@@ -154,7 +154,7 @@ final class QuickButton {
 
     /** Straight after a tap: the card shell, so the driver sees the tap landed. */
     private void showWorking(List<String> names) {
-        if (!fillCard(Mark.BUSY, MainActivity.SUB, "Switching off", MainActivity.TEXT)) return;
+        if (!fillCard(Mark.BUSY, MainActivity.SUB, Words.t("drv_quick_switching_off"), MainActivity.TEXT)) return;
         for (String n : names) bubble.addView(line(n, "...", MainActivity.SUB));
         present(10_000);   // the result replaces it in ~3 s; this is only a fallback
     }
