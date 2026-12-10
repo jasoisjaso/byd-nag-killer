@@ -21,7 +21,7 @@ final class Toggle extends View {
     private boolean on;
     private float pos;          // 0 = off, 1 = on (animated)
     private OnChange listener;
-    private String label = "Switch";
+    private String label = Words.t("drv_toggle_default");
     private android.animation.ValueAnimator anim;
 
     Toggle(Context c) {
@@ -42,7 +42,7 @@ final class Toggle extends View {
     }
 
     private void describe() {
-        setContentDescription(label + ", " + (on ? "on" : "off"));
+        setContentDescription(Words.f(on ? "drv_toggle_spoken_on" : "drv_toggle_spoken_off", label));
     }
 
     void setOn(boolean v, boolean animate) {
