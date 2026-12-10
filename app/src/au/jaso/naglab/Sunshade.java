@@ -83,9 +83,18 @@ final class Sunshade {
 
     static String summary(int mode, int below, int pct) {
         int p = clampPercent(pct);
-        if (mode == OPEN) return p >= 100 ? "Opens at every start" : "Opens to " + p + "% at every start";
-        if (mode == COOL) return p >= 100 ? "Opens below " + clampTemp(below) + "°C" : "Opens to " + p + "% below " + clampTemp(below) + "°C";
-        return "Off";
+        if (mode == OPEN) return p >= 100 ? Words.t("pure_sunshade_opens_every_start") : Words.f("pure_sunshade_opens_to_every_start", p);
+        if (mode == COOL) return p >= 100 ? Words.f("pure_sunshade_opens_below", clampTemp(below)) : Words.f("pure_sunshade_opens_to_below", p, clampTemp(below));
+        return Words.t("off");
+    }
+
+    /** WORDS[mode] in the app's language (WORDS itself is English, built when the class loads). */
+    static String word(int mode) {
+        switch (mode) {
+            case OPEN: return Words.t("pure_sunshade_always");
+            case COOL: return Words.t("pure_sunshade_when_cool");
+            default: return Words.t("off");
+        }
     }
 
     /** Live explanation shown inside the Sunshade dialog. */
@@ -94,16 +103,16 @@ final class Sunshade {
     }
 
     static String nowLine(int mode, float outsideTemp, int below, int pct) {
-        if (mode == OFF) return "Left alone at start.";
+        if (mode == OFF) return Words.t("pure_sunshade_now_off");
         int p = clampPercent(pct);
-        String to = p >= 100 ? "" : " to " + p + "%";
-        if (mode == OPEN) return "Opens" + to + " at every car start.";
-        if (Float.isNaN(outsideTemp)) return "The car hasn't given an outside temperature yet.";
+        boolean full = p >= 100;
+        if (mode == OPEN) return full ? Words.t("pure_sunshade_now_open") : Words.f("pure_sunshade_now_open_to", p);
+        if (Float.isNaN(outsideTemp)) return Words.t("pure_no_outside_temp");
         int t = Math.round(outsideTemp);
         int b = clampTemp(below);
         if (outsideTemp < b) {
-            return "It's " + t + "°C outside (under " + b + "°C), so the sunshade opens" + to + " at start.";
+            return full ? Words.f("pure_sunshade_now_cool", t, b) : Words.f("pure_sunshade_now_cool_to", t, b, p);
         }
-        return "It's " + t + "°C outside (" + b + "°C or warmer), so the sunshade stays closed.";
+        return Words.f("pure_sunshade_now_warm", t, b);
     }
 }

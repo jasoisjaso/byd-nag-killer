@@ -45,12 +45,30 @@ final class Report {
     /** Card header: one or two words, read at a glance. */
     static String header(int verdict) {
         switch (verdict) {
-            case ALL_OFF: return "All off";
-            case UNKNOWN: return "No answer";
-            case FAILED: return "Still on";
-            default: return "Nothing set";
+            case ALL_OFF: return Words.t("pure_report_all_off");
+            case UNKNOWN: return Words.t("pure_report_no_answer");
+            case FAILED: return Words.t("pure_report_still_on");
+            default: return Words.t("pure_report_nothing_set");
         }
     }
 
+    /** English, built when the class loads: use {@link #nothingHint()} on screen. */
     static final String NOTHING_HINT = "Pick what it switches off: Nags, then Quick button.";
+
+    static String nothingHint() {
+        return Words.t("pure_report_nothing_hint");
+    }
+
+    /** An outcome above (kept in English: it's compared and logged) in the app's language, for
+     *  the screen. */
+    static String shown(String outcome) {
+        if (SWITCHED_OFF.equals(outcome)) return Words.t("pure_report_switched_off");
+        if (ALREADY_OFF.equals(outcome)) return Words.t("pure_report_already_off");
+        if (STILL_ON.equals(outcome)) return Words.t("pure_report_outcome_still_on");
+        if (SWITCHED_ON.equals(outcome)) return Words.t("pure_report_switched_on");
+        if (ALREADY_ON.equals(outcome)) return Words.t("pure_report_already_on");
+        if (STILL_OFF.equals(outcome)) return Words.t("pure_report_still_off");
+        if (NO_ANSWER.equals(outcome)) return Words.t("pure_report_outcome_no_answer");
+        return outcome;
+    }
 }

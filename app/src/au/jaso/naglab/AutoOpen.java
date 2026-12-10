@@ -203,8 +203,8 @@ final class AutoOpen {
 
     /** The line under "Open at start" on the main screen. */
     static String summary(String firstName, String secondName) {
-        if (firstName == null) return "Off.";
-        if (secondName == null) return firstName + " at each start.";
-        return firstName + " and " + secondName + " side by side.";
+        if (firstName == null) return Words.t("pure_open_off");
+        if (secondName == null) return Words.f("pure_open_one", firstName);
+        return Words.f("pure_open_two", firstName, secondName);
     }
 }
