@@ -1122,7 +1122,7 @@ public class MainActivity extends Activity {
                 .text(Words.t("lang_body"))
                 .note(Words.f("lang_wrong_word", REPO.replaceFirst("^https?://", "")));
         sh.button(Words.t("lang_car"), now.isEmpty(), () -> pickLanguage(""));
-        for (String code : Lang.CODES) {
+        for (String code : Lang.offered(this)) {
             final String c = code;
             sh.button(Lang.name(this, code), code.equals(now), () -> pickLanguage(c));
         }

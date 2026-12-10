@@ -29,6 +29,25 @@ final class Lang {
         return false;
     }
 
+    /** A test build (version with a "-", like 0.10.6-exp1) shows draft languages; a normal
+     *  release doesn't, so an unchecked translation never reaches everyone. */
+    static boolean testBuild(Context c) {
+        try {
+            String v = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+            return v != null && v.contains("-");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** The languages to offer in About > Language. */
+    static java.util.List<String> offered(Context c) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        boolean test = testBuild(c);
+        for (String code : CODES) if (test || !draft(code)) out.add(code);
+        return out;
+    }
+
     static String picked(Context c) {
         return c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(KEY, "");
     }
@@ -40,7 +59,13 @@ final class Lang {
     }
 
     static void apply(Context c) {
-        Resources r = resources(c, picked(c));
+        String code = picked(c);
+        if (!testBuild(c)) {
+            // A draft language is never used by a normal release: not picked, not via the car's language.
+            if (draft(code)) code = "en";
+            if (code.isEmpty() && draft(resources(c, "").getConfiguration().getLocales().get(0).getLanguage())) code = "en";
+        }
+        Resources r = resources(c, code);
         final Resources res = r;
         final String pkg = c.getPackageName();
         final Map<String, String> cache = new HashMap<>();
