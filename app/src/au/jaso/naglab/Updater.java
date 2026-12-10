@@ -151,7 +151,7 @@ final class Updater {
         try {
             NotificationManager nm = ctx.getSystemService(NotificationManager.class);
             if (nm == null) return;
-            nm.createNotificationChannel(new NotificationChannel(UPDATE_CHANNEL, "Updates",
+            nm.createNotificationChannel(new NotificationChannel(UPDATE_CHANNEL, Words.t("svc_update_channel"),
                     NotificationManager.IMPORTANCE_DEFAULT));
             Intent open = new Intent(ctx, MainActivity.class)
                     .putExtra(EXTRA_UPDATE_PROMPT, true)
@@ -159,8 +159,8 @@ final class Updater {
             PendingIntent pi = PendingIntent.getActivity(ctx, NOTIFY_UPDATE_ID, open,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification n = new Notification.Builder(ctx, UPDATE_CHANNEL)
-                    .setContentTitle("Nag Killer update available")
-                    .setContentText(name + " is out. Tap to install it.")
+                    .setContentTitle(Words.t("svc_update_notify_title"))
+                    .setContentText(Words.f("svc_update_notify_text", name))
                     .setSmallIcon(R.mipmap.ic_launcher)
                     .setContentIntent(pi)
                     .setAutoCancel(true)
@@ -191,13 +191,13 @@ final class Updater {
                     cb.result(tag, REPO + "/releases/download/" + tag + "/naglab.apk", name, null);
                 }
             } catch (java.net.UnknownHostException | java.net.SocketTimeoutException | java.net.ConnectException e) {
-                cb.result(null, null, null, "The car isn't online. Connect it to Wi-Fi or a phone hotspot and try again.");
+                cb.result(null, null, null, Words.t("svc_offline"));
             } catch (Throwable t) {
                 Log.w(TAG, "update check failed", t);
                 String m = String.valueOf(t.getMessage());
                 cb.result(null, null, null, m.contains("HTTP 403") || m.contains("HTTP 429")
-                        ? "GitHub is turning checks away for now. Try again in an hour."
-                        : "Couldn't check for an update (" + m + ").");
+                        ? Words.t("svc_update_rate_limited")
+                        : Words.f("svc_update_check_failed", m));
             }
         }, "naglab-update-check").start();
     }
@@ -208,7 +208,7 @@ final class Updater {
         new Thread(() -> {
             AdbLocal adb = null;
             try {
-                p.step("Downloading the update...");
+                p.step(Words.t("svc_update_downloading"));
                 byte[] apk = get(url, 20 << 20);
                 // Stage in external files dir when available (fast shell cat), falling back to internal cache
                 // (never fails with "no storage" and still lets PackageManager inspect the APK).
@@ -223,18 +223,17 @@ final class Updater {
                 PackageInfo mine = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
                 if (pi == null || !ctx.getPackageName().equals(pi.packageName)) {
                     f.delete();
-                    p.done(false, "The downloaded file isn't Nag Killer. Nothing was changed.");
+                    p.done(false, Words.t("svc_update_wrong_file"));
                     return;
                 }
                 if (pi.getLongVersionCode() < mine.getLongVersionCode()) {
                     f.delete();
-                    p.done(false, "The download is older than what's installed. Nothing was changed.");
+                    p.done(false, Words.t("svc_update_older"));
                     return;
                 }
-                p.step("Connecting to the car's debugging...");
+                p.step(Words.t("svc_connecting"));
                 adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(ctx), "naglab@sealion7", 3000,
-                        true, 90_000, () -> p.step("The car is asking \"Allow USB debugging?\"\n"
-                                + "Tick \"Always allow\" and tap Allow."));
+                        true, 90_000, () -> p.step(Words.t("svc_allow_prompt")));
                 // A folder the shell can write: /data/local/tmp, or shared storage on cars that
                 // refuse writes there (Shark 6, #22).
                 String dir = HelperSetup.workDir(adb);
@@ -250,13 +249,13 @@ final class Updater {
                     // Some Android 11 firmwares (e.g. Shark 6 SOC_260811_S) restrict shell access to
                     // /storage/emulated/0/Android/data: stream directly to the work folder via ADB.
                     Log.w(TAG, "update: ext copy returned '" + copied + "', falling back to ADB stream");
-                    p.step("Uploading update directly via debugging...");
+                    p.step(Words.t("svc_update_uploading"));
                     copied = uploadApkViaAdb(adb, apk, apkPath, logPath);
                 }
                 if (!copied.equals(String.valueOf(apk.length))) {
                     throw new Exception("copy failed (" + copied + " vs " + apk.length + ")");
                 }
-                p.step("Installing " + pi.versionName + ". The app will close and come back by itself...");
+                p.step(Words.f("svc_update_installing", pi.versionName));
                 // Detached: installing kills this app, and the command has to outlive it.
                 String pkg = ctx.getPackageName();
                 // The "sleep 2" matters: on this car a job started as the very last thing in the
@@ -281,23 +280,22 @@ final class Updater {
                     log = out.replace("NAGLAB_STARTED", "").trim();
                     if (!started && i >= 4) break;   // ten seconds and still no sign of it
                 }
-                p.done(false, log.contains("Failure") ? "The car didn't accept the update: " + log
-                        : !started ? "The install didn't start. Nothing was changed. Try again."
-                        : "The install is taking longer than it should. Give it a minute. If the app doesn't "
-                        + "come back by itself, open it and check the version in About.");
+                p.done(false, log.contains("Failure") ? Words.f("svc_update_refused", log)
+                        : !started ? Words.t("svc_update_not_started")
+                        : Words.t("svc_update_slow"));
             } catch (java.net.ConnectException e) {
-                p.done(false, "Debugging is off. Turn it on the way you did to install, then try again.");
+                p.done(false, Words.t("svc_update_debug_off"));
             } catch (AdbLocal.KeyNotTrustedException e) {
-                p.done(false, "The car hasn't allowed this app yet. Try again and tap Allow when the car asks.");
+                p.done(false, Words.t("svc_update_not_allowed"));
             } catch (java.net.UnknownHostException | java.net.SocketTimeoutException e) {
-                p.done(false, "The car isn't online. Connect it to Wi-Fi or a phone hotspot and try again.");
+                p.done(false, Words.t("svc_offline"));
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (Throwable t) {
                 Log.w(TAG, "update failed", t);
                 p.done(false, String.valueOf(t.getMessage()).contains("HTTP 404")
-                        ? "That version's app file isn't on GitHub yet. Try again later. Nothing was changed."
-                        : "The update didn't go through (" + t.getMessage() + "). Nothing was changed.");
+                        ? Words.t("svc_update_not_on_github")
+                        : Words.f("svc_update_failed", t.getMessage()));
             } finally {
                 if (adb != null) adb.close();
             }
