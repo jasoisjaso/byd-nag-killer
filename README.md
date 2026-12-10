@@ -202,6 +202,19 @@ The app reads BYD's command numbers from the car itself, so firmware updates tha
 handled. Trying another car? Install it, open About > Car report (it only reads) and post it in
 an [issue](https://github.com/jasoisjaso/byd-nag-killer/issues).
 
+## Languages
+
+The app follows the car's language, or pick one in About > Language.
+
+| Language | State |
+|---|---|
+| English | done |
+| Polski | draft, in test versions only until a second Polish speaker has read it over |
+
+Spot a wrong or clumsy word? Open a
+[translation fix](https://github.com/jasoisjaso/byd-nag-killer/issues/new?template=translation.yml),
+no code needed. Want the app in your language? See [Translations](CONTRIBUTING.md#translations).
+
 ## Troubleshooting
 
 <details>

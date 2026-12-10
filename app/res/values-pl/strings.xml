@@ -6,6 +6,8 @@
   How to fix a line: CONTRIBUTING.md, "Translations". Rules: see the top of values/strings.xml.
 -->
 <resources>
+    <!-- first go: needs checking -->
+    <string name="money">"%1$s zł"</string>
     <string name="lang_code">"pl"</string>
     <string name="lang_name">"Polski"</string>
 
@@ -803,13 +805,13 @@
 
     <!-- ===== Your prices box ===== -->
     <string name="batt_prices_title">"Twoje ceny"</string>
-    <string name="batt_price_ac">"Ładowanie AC (domowe, wallbox, gniazdko): cena za kWh"</string>
-    <string name="batt_price_ac_hint">"cena energii z rachunku, np. 1,20 zł/kWh"</string>
-    <string name="batt_price_dc">"Szybkie ładowarki DC: cena za kWh"</string>
+    <string name="batt_price_ac">"Ładowanie AC (domowe, wallbox, gniazdko): grosze za kWh"</string>
+    <string name="batt_price_ac_hint">"cena z rachunku w groszach, np. 120"</string>
+    <string name="batt_price_dc">"Szybkie ładowarki DC: grosze za kWh"</string>
     <!-- first go: needs checking -->
-    <string name="batt_price_dc_hint">"cena na szybkiej ładowarce, np. 2,50 zł/kWh"</string>
-    <string name="batt_price_petrol">"Benzyna: cena za litr"</string>
-    <string name="batt_price_petrol_hint">"cena paliwa na stacji, np. 6,50 zł/l"</string>
+    <string name="batt_price_dc_hint">"cena na szybkiej ładowarce w groszach, np. 250"</string>
+    <string name="batt_price_petrol">"Benzyna: grosze za litr"</string>
+    <string name="batt_price_petrol_hint">"cena paliwa na stacji w groszach, np. 650"</string>
     <!-- first go: needs checking -->
     <string name="batt_price_l100">"Ile spaliłby samochód benzynowy: litry na 100 km (nie pojemność silnika)"</string>
     <!-- first go: needs checking -->

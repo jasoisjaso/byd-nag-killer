@@ -843,7 +843,8 @@ final class Trips {
 
     static String dollars(float v) {
         if (Float.isNaN(v)) return "";
-        return v >= 100 ? String.format(Locale.US, "$%,.0f", v) : String.format(Locale.US, "$%.2f", v);
+        String n = v >= 100 ? String.format(Words.locale(), "%,.0f", v) : String.format(Words.locale(), "%.2f", v);
+        return Words.f("money", n);   // "$12.40", "12,40 zł"
     }
 
     /** kWh charged per calendar month, oldest first, this month last. */

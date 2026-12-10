@@ -37,6 +37,10 @@
     <string name="btn_not_now">"Not now"</string>
     <string name="no_answer">"The car didn't answer. Try again."</string>
 
+    <!-- Money: %1$s = the amount, already written with the language's decimal mark. Put your
+         currency where it goes ("%1$s zł", "%1$s €"). The prices the owner types are whole cents. -->
+    <string name="money">"$%1$s"</string>
+
     <!-- ===== Days and times ===== -->
     <string name="day_today">"Today"</string>
     <string name="day_yesterday">"Yesterday"</string>
