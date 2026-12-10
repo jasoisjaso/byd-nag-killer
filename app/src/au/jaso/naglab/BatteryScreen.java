@@ -51,18 +51,17 @@ final class BatteryScreen {
         packWarn = false;
         if (pick == 0) {
             Trips.PACK_KWH = Float.isNaN(guess) ? Trips.PACK_STD : guess;
-            packText = "Battery: " + Trips.one(Trips.PACK_KWH) + " kWh new, "
-                    + (Float.isNaN(full) ? "assumed until the battery test"
-                    : Float.isNaN(guess) ? "assumed, the test can't tell on a car this age: please check"
-                    : "worked out from the battery test");
+            packText = Words.f(Float.isNaN(full) ? "batt_pack_auto_assumed"
+                    : Float.isNaN(guess) ? "batt_pack_auto_unsure"
+                    : "batt_pack_auto_tested", Trips.one(Trips.PACK_KWH));
             packWarn = !Float.isNaN(full) && Float.isNaN(guess);
             Trips.PACK_NOTE = Float.isNaN(guess) ? "The app assumed this size; the owner has not confirmed it."
                     : "The app worked this out from the battery test; the owner has not confirmed it.";
         } else {
             Trips.PACK_KWH = pick == 2 ? Trips.PACK_BIG : Trips.PACK_STD;
             packWarn = !Float.isNaN(guess) && guess != Trips.PACK_KWH;
-            packText = "Battery: " + Trips.one(Trips.PACK_KWH) + " kWh new, your pick"
-                    + (packWarn ? ", but the car looks like the " + Trips.one(guess) + " kWh one" : "");
+            packText = packWarn ? Words.f("batt_pack_pick_mismatch", Trips.one(Trips.PACK_KWH), Trips.one(guess))
+                    : Words.f("batt_pack_pick", Trips.one(Trips.PACK_KWH));
             Trips.PACK_NOTE = "The owner chose this size." + (packWarn ? " The battery test points to the "
                     + Trips.one(guess) + " kWh battery instead, so treat the percentages with caution."
                     : Float.isNaN(guess) ? " The battery test can neither confirm nor rule it out."
@@ -73,13 +72,10 @@ final class BatteryScreen {
     private void packDialog() {
         final android.content.SharedPreferences p = prefs(a);
         final int[] pick = {p.getInt(KEY_PACK, 0)};
-        Sheet sh = new Sheet(a, "Which battery?");
-        sh.text("Battery health is measured against what the battery held new, and the Sealion 7 comes with two sizes. "
-                + "The car doesn't say which it has.");
-        final String[] names = {"Work it out for me", "82.6 kWh", "91.3 kWh"};
-        final String[] subs = {"From your battery test, or a very fast charge. Best choice on most cars.",
-                "Every Australian and NZ car. Comfort and Design in the UK and Europe.",
-                "Excellence AWD in the UK and Europe."};
+        Sheet sh = new Sheet(a, Words.t("batt_pack_title"));
+        sh.text(Words.t("batt_pack_body"));
+        final String[] names = {Words.t("batt_pack_auto"), "82.6 kWh", "91.3 kWh"};
+        final String[] subs = {Words.t("batt_pack_auto_sub"), Words.t("batt_pack_std_sub"), Words.t("batt_pack_big_sub")};
         final TextView[] rows = new TextView[3];
         final Runnable paint = () -> {
             for (int i = 0; i < 3; i++) {
@@ -108,7 +104,7 @@ final class BatteryScreen {
             sh.body().addView(r, lp);
         }
         paint.run();
-        sh.button("Cancel", false, null).button("Save", true, () -> {
+        sh.button(Words.t("batt_cancel"), false, null).button(Words.t("batt_save"), true, () -> {
             // Saving also forgets a "charged at over 165 kW" sighting, so a wrong one can be undone.
             p.edit().putInt(KEY_PACK, pick[0]).remove(Trips.KEY_SEEN_BIG).apply();
             shownVersion = -1;
@@ -177,7 +173,7 @@ final class BatteryScreen {
 
         LinearLayout hd = new LinearLayout(a);
         hd.setGravity(Gravity.CENTER_VERTICAL);
-        rightLabel = a.eyebrow("BATTERY");
+        rightLabel = a.eyebrow(Words.t("batt_battery_label"));
         hd.addView(rightLabel);
         rightSum = a.text("", 17, MainActivity.SUB, false);
         rightSum.setPadding(a.dp(16), 0, 0, 0);
@@ -205,13 +201,13 @@ final class BatteryScreen {
         // Plugged in: the two numbers people look for next, time left then power.
         LinearLayout two = new LinearLayout(a);
         liveTime = thin("", 44, MainActivity.TEXT);
-        timeSub = a.text("to full", 16, MainActivity.SUB, false);
+        timeSub = a.text(Words.t("batt_to_full"), 16, MainActivity.SUB, false);
         timeBox = stat(liveTime, timeSub);
         LinearLayout.LayoutParams tb = new LinearLayout.LayoutParams(-2, -2);
         tb.rightMargin = a.dp(56);
         two.addView(timeBox, tb);
         liveKw = thin("", 44, MainActivity.ACCENT_TEXT);
-        kwBox = stat(liveKw, a.text("kW going in", 16, MainActivity.SUB, false));
+        kwBox = stat(liveKw, a.text(Words.t("batt_kw_going_in"), 16, MainActivity.SUB, false));
         two.addView(kwBox);
         LinearLayout.LayoutParams twp = new LinearLayout.LayoutParams(-1, -2);
         twp.topMargin = a.dp(16);
@@ -223,9 +219,9 @@ final class BatteryScreen {
         sinceKm = thin("", 44, MainActivity.TEXT);
         LinearLayout.LayoutParams skp = new LinearLayout.LayoutParams(-2, -2);
         skp.rightMargin = a.dp(56);
-        since.addView(stat(sinceKm, a.text("km since the last charge", 16, MainActivity.SUB, false)), skp);
+        since.addView(stat(sinceKm, a.text(Words.t("batt_km_since_charge"), 16, MainActivity.SUB, false)), skp);
         sinceKwh = thin("", 44, MainActivity.TEXT);
-        sinceKwhBox = stat(sinceKwh, a.text("kWh used", 16, MainActivity.SUB, false));
+        sinceKwhBox = stat(sinceKwh, a.text(Words.t("batt_kwh_used"), 16, MainActivity.SUB, false));
         since.addView(sinceKwhBox);
         LinearLayout.LayoutParams snp = new LinearLayout.LayoutParams(-1, -2);
         snp.topMargin = a.dp(16);
@@ -250,27 +246,27 @@ final class BatteryScreen {
         pr.setPadding(a.dp(28), a.dp(14), a.dp(28), a.dp(4));
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(a.eyebrow("THIS MONTH"));
+        top.addView(a.eyebrow(Words.t("batt_this_month")));
         priceText = a.text("", 16, MainActivity.SUB, false);
         priceText.setGravity(Gravity.END);
         LinearLayout.LayoutParams ptp = new LinearLayout.LayoutParams(0, -2, 1f);
         ptp.leftMargin = a.dp(16);
         ptp.rightMargin = a.dp(16);
         top.addView(priceText, ptp);
-        TextView costs = pill("Prices", this::pricesDialog);
+        TextView costs = pill(Words.t("batt_prices"), this::pricesDialog);
         costs.setTextSize(18);
         costs.setPadding(a.dp(24), 0, a.dp(24), 0);
         top.addView(costs, new LinearLayout.LayoutParams(-2, a.dp(56)));
         pr.addView(top);
         LinearLayout ms = new LinearLayout(a);
         monthKwh = thin("–", 36, MainActivity.TEXT);
-        ms.addView(stat(monthKwh, a.text("kWh charged", 16, MainActivity.SUB, false)),
+        ms.addView(stat(monthKwh, a.text(Words.t("batt_kwh_charged"), 16, MainActivity.SUB, false)),
                 new LinearLayout.LayoutParams(0, -2, 1f));
         monthCount = thin("–", 36, MainActivity.TEXT);
-        monthCountSub = a.text("charges", 16, MainActivity.SUB, false);
+        monthCountSub = a.text(Words.t("batt_charges"), 16, MainActivity.SUB, false);
         ms.addView(stat(monthCount, monthCountSub), new LinearLayout.LayoutParams(0, -2, 1f));
         monthCost = thin("", 36, MainActivity.TEXT);
-        monthCostBox = stat(monthCost, a.text("estimated cost", 16, MainActivity.SUB, false));
+        monthCostBox = stat(monthCost, a.text(Words.t("batt_estimated_cost"), 16, MainActivity.SUB, false));
         ms.addView(monthCostBox, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams msp = new LinearLayout.LayoutParams(-1, -2);
         msp.topMargin = a.dp(2);
@@ -296,7 +292,7 @@ final class BatteryScreen {
         f.addView(listCard, new FrameLayout.LayoutParams(-1, -1));
         rightParked = listCard;
 
-        rightNote = a.text("Charging history shows when you're parked.", 24, MainActivity.SUB, false);
+        rightNote = a.text(Words.t("batt_history_parked"), 24, MainActivity.SUB, false);
         rightNote.setGravity(Gravity.CENTER);
         f.addView(rightNote, new FrameLayout.LayoutParams(-1, -1));
         return f;
@@ -340,7 +336,7 @@ final class BatteryScreen {
     private View healthFigure() {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(a.eyebrow("BATTERY HEALTH"));
+        col.addView(a.eyebrow(Words.t("batt_health_label")));
         LinearLayout nums = new LinearLayout(a);
         nums.setGravity(Gravity.BOTTOM);
         hPct = thin("–", 124, MainActivity.TEXT);
@@ -370,8 +366,8 @@ final class BatteryScreen {
 
         if (!a.portrait) col.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
         LinearLayout foot = new LinearLayout(a);
-        foot.addView(a.btn("Battery report", this::report), new LinearLayout.LayoutParams(0, a.dp(54), 1f));
-        testBtn = a.btn("Test again", this::testDialog);
+        foot.addView(a.btn(Words.t("batt_report"), this::report), new LinearLayout.LayoutParams(0, a.dp(54), 1f));
+        testBtn = a.btn(Words.t("batt_test_again"), this::testDialog);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, a.dp(54), 1f);
         tp.leftMargin = a.dp(10);
         foot.addView(testBtn, tp);
@@ -397,10 +393,10 @@ final class BatteryScreen {
 
         LinearLayout figs = new LinearLayout(a);
         figNow = thin("", 34, MainActivity.TEXT);
-        figs.addView(stat(figNow, a.text("kWh a full battery holds now", 16, MainActivity.SUB, false)),
+        figs.addView(stat(figNow, a.text(Words.t("batt_kwh_full_now"), 16, MainActivity.SUB, false)),
                 new LinearLayout.LayoutParams(0, -2, 1f));
         figNew = thin("", 34, MainActivity.TEXT);
-        LinearLayout nb = stat(figNew, a.text("kWh when new  \u203A", 16, MainActivity.SUB, false));
+        LinearLayout nb = stat(figNew, a.text(Words.t("batt_kwh_new"), 16, MainActivity.SUB, false));
         nb.setClickable(true);
         nb.setOnClickListener(x -> packDialog());
         figs.addView(nb, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -453,7 +449,7 @@ final class BatteryScreen {
     private View healthSteps() {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(a.eyebrow("BATTERY HEALTH"));
+        col.addView(a.eyebrow(Words.t("batt_health_label")));
         uHead = thin("", 40, MainActivity.TEXT);
         uHead.setPadding(0, a.dp(4), 0, 0);
         col.addView(uHead);
@@ -488,12 +484,12 @@ final class BatteryScreen {
         }
         LinearLayout foot = new LinearLayout(a);
         foot.setGravity(Gravity.CENTER_VERTICAL);
-        uBtn = a.btn("Start test", this::testDialog);
+        uBtn = a.btn(Words.t("batt_start_test"), this::testDialog);
         foot.addView(uBtn, new LinearLayout.LayoutParams(-2, a.dp(54)));
         uHint = a.text("", 16, MainActivity.SUB, false);
         uHint.setPadding(a.dp(16), 0, a.dp(16), 0);
         foot.addView(uHint, new LinearLayout.LayoutParams(0, -2, 1f));
-        foot.addView(a.btn("Battery report", this::report), new LinearLayout.LayoutParams(-2, a.dp(54)));
+        foot.addView(a.btn(Words.t("batt_report"), this::report), new LinearLayout.LayoutParams(-2, a.dp(54)));
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, -2);
         fp.topMargin = a.dp(22);
         col.addView(foot, fp);
@@ -531,44 +527,42 @@ final class BatteryScreen {
             hVerdict.setTextColor(pct < Trips.WARRANTY_PCT ? MainActivity.ACCENT_TEXT : MainActivity.TEXT);
             ((android.graphics.drawable.GradientDrawable) hDot.getBackground()).setColor(
                     pct >= Trips.HEALTHY_PCT ? GREEN : pct >= Trips.WARRANTY_PCT ? MainActivity.SUB : MainActivity.ACCENT);
-            hTested.setText("Tested " + Trips.dateLong(run.endWall, cal)
-                    + (Float.isNaN(run.lowOdo) ? "" : String.format(java.util.Locale.US, " at %,.0f km", run.lowOdo)));
+            hTested.setText(Float.isNaN(run.lowOdo) ? Words.f("batt_tested", Trips.dateLong(run.endWall, cal))
+                    : Words.f("batt_tested_at", Trips.dateLong(run.endWall, cal),
+                    String.format(java.util.Locale.US, "%,.0f", run.lowOdo)));
             scale.set(pct, shown);
             figNow.setText(Trips.one(run.fullKwh));
             figNew.setText(Trips.one(Trips.PACK_KWH));
             float chg = testCharger(run.endWall);
-            chgLink.setText(Float.isNaN(chg) ? "Add what the charger showed, as an outside check  \u203A"
-                    : "The charger gave " + Trips.one(chg) + " kWh, so " + Math.round(run.kwhIn() / chg * 100f)
-                    + "% reached the battery  \u203A");
+            chgLink.setText(Float.isNaN(chg) ? Words.t("batt_charger_add")
+                    : Words.f("batt_charger_gave", Trips.one(chg), Math.round(run.kwhIn() / chg * 100f)));
             packLine.setText(packText + "  \u203A");
             packLine.setVisibility(packWarn ? View.VISIBLE : View.GONE);
             showSharing(run);
             return;
         }
-        String low = Trips.TEST_FROM_PCT + "%";
         boolean running = run.running(), ready = Trips.TestRun.canStart(NagService.live);
         int at = running ? 2 : ready ? 1 : 0;
-        uHead.setText(running ? "Test running" : run.state == Trips.TestRun.FAILED ? "Test stopped" : "Not tested yet");
+        uHead.setText(Words.t(running ? "batt_test_running" : run.state == Trips.TestRun.FAILED ? "batt_test_stopped" : "batt_not_tested"));
         uSub.setText(run.state == Trips.TestRun.FAILED ? run.reason
-                : "BYD asks for this calibration charge every 3 to 6 months. It also measures what the battery really holds.");
+                : Words.t("batt_test_why"));
         uSub.setTextColor(run.state == Trips.TestRun.FAILED ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
-        step(0, at, "Run the battery down to " + low, at > 0 ? (running ? "Started at " + run.lowSoc + "%." : "It's at "
-                + soc + "%: low enough.") : soc >= 0 ? "It's at " + soc + "% now. Just drive as normal." : "Just drive as normal.");
+        step(0, at, Words.f("batt_step1_title", Trips.TEST_FROM_PCT), at > 0 ? (running ? Words.f("batt_step1_started", run.lowSoc)
+                : Words.f("batt_step1_low", soc)) : soc >= 0 ? Words.f("batt_step1_now", soc) : Words.t("batt_step1_drive"));
         uBar.setVisibility(at == 0 && soc >= 0 ? View.VISIBLE : View.GONE);
         if (soc >= 0) uBar.set(-1, Math.round((100 - soc) * 100f / (100 - Trips.TEST_FROM_PCT)), false);
         // Below 10% the car stops keeping its 12V battery charged while parked; left like that too
         // long it won't wake (sealion7.wordpress.com FAQ). The test takes people there, so say it.
-        step(1, at, "Tap Start test, then plug in at home", "A home (AC) charger, not a fast charger. The car can be off. "
-                + "Plug in the same day: under 10% the car stops charging its small 12V battery while parked.");
-        step(2, at, "Leave it until 100%", !running ? "About 11 to 13 hours on a 7 kW wallbox. Don't drive it in between."
-                : NagService.plugged ? "Charging" + (soc >= 0 ? ", " + soc + "%" : "") + ". Leave it until 100%."
-                : run.lastSoc > run.lowSoc + 1 ? "Part way: " + run.lastSoc + "%. Plug back in and leave it until 100%. Don't drive."
-                : "Plug into an AC charger now and charge to 100%. Don't drive until it's full.");
-        uBtn.setText(running ? "Test running" : "Start test");
+        step(1, at, Words.t("batt_step2_title"), Words.t("batt_step2_sub"));
+        step(2, at, Words.t("batt_step3_title"), !running ? Words.t("batt_step3_sub")
+                : NagService.plugged ? (soc >= 0 ? Words.f("batt_step3_charging_at", soc) : Words.t("batt_step3_charging"))
+                : run.lastSoc > run.lowSoc + 1 ? Words.f("batt_step3_part", run.lastSoc)
+                : Words.t("batt_step3_plug"));
+        uBtn.setText(Words.t(running ? "batt_test_running" : "batt_start_test"));
         uBtn.setEnabled(running || ready);
         uBtn.setTextColor(running || ready ? (ready && !running ? MainActivity.BG : MainActivity.TEXT) : MainActivity.SUB);
         uBtn.setBackground(MainActivity.round(ready && !running ? MainActivity.TEXT : MainActivity.RAISED, a.dp(8)));
-        uHint.setText(running || ready ? "" : "Ready at " + low + " or less");
+        uHint.setText(running || ready ? "" : Words.f("batt_ready_at", Trips.TEST_FROM_PCT));
     }
 
     private TextView link(String s, final Runnable r) {
@@ -600,21 +594,21 @@ final class BatteryScreen {
         othersLine.setTextColor(b != null && b.enough ? MainActivity.TEXT : MainActivity.SUB);
         othersLine.setVisibility(others == null ? View.GONE : View.VISIBLE);
         if (!on) {
-            shareLine.setText("This result isn't shared.");
-            shareMore.setText("What would be shared");
-            shareStop.setText("Share it");
+            shareLine.setText(Words.t("batt_share_not"));
+            shareMore.setText(Words.t("batt_share_what_would"));
+            shareStop.setText(Words.t("batt_share_it"));
         } else if (sent) {
-            shareLine.setText("Shared without your name or VIN.");
-            shareMore.setText("What's shared");
-            shareStop.setText("Stop sharing");
+            shareLine.setText(Words.t("batt_share_done"));
+            shareMore.setText(Words.t("batt_share_whats"));
+            shareStop.setText(Words.t("batt_share_stop"));
         } else {
             // On screen now: the minute to say no starts (once per test).
             ShareClient.noticeShown(a, r, Trips.PACK_KWH);
             int left = ShareClient.secondsLeft(a, r);
-            shareLine.setText("Shared without your name or VIN, to build a battery baseline for all owners."
-                    + (left > 0 ? " Goes in " + left + " s." : left == 0 ? " Going when the car is online." : ""));
-            shareMore.setText("See what's shared");
-            shareStop.setText("Don't share");
+            shareLine.setText(left > 0 ? Words.f("batt_share_pending_secs", left)
+                    : Words.t(left == 0 ? "batt_share_pending_online" : "batt_share_pending"));
+            shareMore.setText(Words.t("batt_share_see"));
+            shareStop.setText(Words.t("batt_share_dont"));
             ShareClient.tick(a);
         }
     }
@@ -629,9 +623,8 @@ final class BatteryScreen {
     private void shareDialog() {
         Share.Result r = shareResult;
         if (r == null) return;
-        Sheet sh = new Sheet(a, ShareClient.on(a) ? "What's shared" : "What would be shared");
-        sh.note("One battery test result, so owners can see how their battery compares. Never your VIN, "
-                + "where the car is, your trips or your name.");
+        Sheet sh = new Sheet(a, Words.t(ShareClient.on(a) ? "batt_share_whats" : "batt_share_what_would"));
+        sh.note(Words.t("batt_share_note"));
         for (String[] row : Share.shown(r, cal)) {
             LinearLayout line = new LinearLayout(a);
             line.addView(a.text(row[0], 17, MainActivity.SUB, false), new LinearLayout.LayoutParams(a.dp(210), -2));
@@ -641,8 +634,8 @@ final class BatteryScreen {
             sh.body().addView(line, lp);
         }
         final boolean on = ShareClient.on(a);
-        sh.button(on ? (ShareClient.sent(a, r) ? "Stop sharing" : "Don't share") : "Share it", false, () -> setSharing(!on))
-                .button("Close", true, null).show();
+        sh.button(Words.t(on ? (ShareClient.sent(a, r) ? "batt_share_stop" : "batt_share_dont") : "batt_share_it"), false,
+                () -> setSharing(!on)).button(Words.t("batt_close"), true, null).show();
     }
 
     /** The one green in the app: the dot beside a "Healthy" verdict. */
@@ -662,7 +655,7 @@ final class BatteryScreen {
         LinearLayout l1 = new LinearLayout(a);
         l1.setGravity(Gravity.BOTTOM);
         l1.addView(a.text(day, 22, MainActivity.TEXT, true));
-        TextView kind = a.text(dc ? "DC fast charger" : "AC charger", 16, MainActivity.SUB, true);
+        TextView kind = a.text(Words.t(dc ? "batt_dc" : "batt_ac"), 16, MainActivity.SUB, true);
         kind.setPadding(a.dp(12), 0, 0, a.dp(2));
         l1.addView(kind);
         l.addView(l1);
@@ -692,7 +685,7 @@ final class BatteryScreen {
         mp.rightMargin = a.dp(16);
         r.addView(mid, mp);
 
-        String kwh = (c.measured() ? "+" : "about ") + Trips.km(c.kwh()) + " kWh";
+        String kwh = c.measured() ? "+" + Trips.km(c.kwh()) + " kWh" : Words.f("trips_about_kwh", Trips.km(c.kwh()));
         LinearLayout kc = new LinearLayout(a);
         kc.setOrientation(LinearLayout.VERTICAL);
         kc.setMinimumWidth(a.dp(120));
@@ -702,7 +695,7 @@ final class BatteryScreen {
         float cost = cost(a, c);
         if (!Float.isNaN(cost)) {
             boolean exact = !Float.isNaN(paid(a, c));
-            TextView ct = a.text(Trips.dollars(cost) + (exact ? " paid" : ""), 17, exact ? MainActivity.TEXT : MainActivity.SUB, false);
+            TextView ct = a.text(exact ? Words.f("batt_paid", Trips.dollars(cost)) : Trips.dollars(cost), 17, exact ? MainActivity.TEXT : MainActivity.SUB, false);
             ct.setGravity(Gravity.END);
             kc.addView(ct, new LinearLayout.LayoutParams(-1, -2));
         }
@@ -714,8 +707,8 @@ final class BatteryScreen {
         // Tap a row to say which kind of charger it was (the car can't always tell afterwards).
         r.setClickable(true);
         r.setOnClickListener(v -> kindDialog(c));
-        r.setContentDescription(day + ", charged from " + c.socFrom + " to " + c.socTo + " percent, "
-                + (c.measured() ? "" : "about ") + Trips.km(c.kwh()) + " kilowatt hours");
+        r.setContentDescription(Words.f(c.measured() ? "batt_row_spoken" : "batt_row_spoken_about",
+                day, c.socFrom, c.socTo, Trips.km(c.kwh())));
         return r;
     }
 
@@ -738,7 +731,7 @@ final class BatteryScreen {
         // This month, the price, and kWh per month
         float[] m = Trips.months(charges, now, cal, 6);
         String[] ml = Trips.monthLabels(now, cal, 6);
-        months.set(m, ml, "Kilowatt hours charged per month:");
+        months.set(m, ml, Words.t("batt_chart_spoken"));
         int inMonth = 0;
         float spent = 0;
         boolean anyCost = false;
@@ -756,24 +749,25 @@ final class BatteryScreen {
         }
         monthKwh.setText(inMonth == 0 ? "0" : Trips.km(m[5]));
         monthCount.setText(String.valueOf(inMonth));
-        monthCountSub.setText(inMonth == 1 ? "charge" : "charges");
+        monthCountSub.setText(Words.t(inMonth == 1 ? "batt_charge" : "batt_charges"));
         monthCost.setText(Trips.dollars(spent));
         monthCostBox.setVisibility(anyCost ? View.VISIBLE : View.INVISIBLE);
-        monthStats.setContentDescription("This month: " + (inMonth == 0 ? "no charges yet"
-                : Trips.km(m[5]) + " kilowatt hours charged in " + inMonth + (inMonth == 1 ? " charge" : " charges")
-                + (anyCost ? ", about " + Trips.dollars(spent) : "")));
+        monthStats.setContentDescription(inMonth == 0 ? Words.t("batt_month_spoken_none")
+                : Words.f(inMonth == 1 ? (anyCost ? "batt_month_spoken_one_cost" : "batt_month_spoken_one")
+                : (anyCost ? "batt_month_spoken_n_cost" : "batt_month_spoken_n"),
+                Trips.km(m[5]), inMonth, Trips.dollars(spent)));
         android.content.SharedPreferences pp = prefs(a);
         int ac = pp.getInt(KEY_PRICE, 0), dcp = pp.getInt(KEY_PRICE_DC, 0);
-        priceText.setText(ac + dcp == 0 ? "Set what you pay to see costs"
-                : (ac > 0 ? "AC " + ac + "c" : "") + (ac > 0 && dcp > 0 ? "  ·  " : "") + (dcp > 0 ? "DC fast " + dcp + "c" : "")
-                + " per kWh");
+        priceText.setText(ac + dcp == 0 ? Words.t("batt_price_unset")
+                : ac > 0 && dcp > 0 ? Words.f("batt_price_both", ac, dcp)
+                : ac > 0 ? Words.f("batt_price_ac_only", ac) : Words.f("batt_price_dc_only", dcp));
 
         // List, newest first
         list.removeAllViews();
         list.addView(priceRow);
         list.addView(monthBox);
         if (charges.isEmpty()) {
-            TextView e = a.text("No charges seen yet. A charge shows up after the first drive that follows it.",
+            TextView e = a.text(Words.t("batt_no_charges"),
                     20, MainActivity.SUB, false);
             e.setPadding(a.dp(28), a.dp(20), a.dp(28), a.dp(28));
             list.addView(e);
@@ -814,8 +808,8 @@ final class BatteryScreen {
                     r == null ? Float.NaN : r.life100,
                     ver, System.currentTimeMillis(), cal);
         } catch (Exception e) {
-            new Sheet(a, "Battery report").text("Couldn't write the report: " + e.getMessage())
-                    .button("Done", true, null).show();
+            new Sheet(a, Words.t("batt_report")).text(Words.f("batt_report_failed", e.getMessage()))
+                    .button(Words.t("batt_done"), true, null).show();
             return;
         }
         reportBusy = true;
@@ -853,28 +847,25 @@ final class BatteryScreen {
         }
         closeReport();
         server = srv;
-        Sheet sh = new Sheet(a, "Battery report");
+        Sheet sh = new Sheet(a, Words.t("batt_report"));
         if (err != null) {
-            sh.text("Couldn't write the report: " + err);
+            sh.text(Words.f("batt_report_failed", err));
         } else {
-            sh.text(test.state == Trips.TestRun.DONE ? "Battery tested at " + Trips.pctOfNew(test.fullKwh)
-                    + "% of new on " + Trips.dateLong(test.endWall, cal) + "."
-                    : "No battery test yet, so it only has your charging and trips. "
-                    + "For a report worth showing a buyer, run the battery test first.");
+            sh.text(test.state == Trips.TestRun.DONE
+                    ? Words.f("batt_report_tested", Trips.pctOfNew(test.fullKwh), Trips.dateLong(test.endWall, cal))
+                    : Words.t("batt_report_untested"));
             if (server != null) {
-                sh.text("On a phone on the same Wi-Fi as the car, open:").big("http://" + ips.get(0) + ":" + ReportServer.PORT);
+                sh.text(Words.t("batt_report_open_wifi")).big("http://" + ips.get(0) + ":" + ReportServer.PORT);
                 if (ips.size() > 1) {
-                    sh.text("Or join the car's own hotspot and open:").big("http://" + ips.get(1) + ":" + ReportServer.PORT);
+                    sh.text(Words.t("batt_report_open_hotspot")).big("http://" + ips.get(1) + ":" + ReportServer.PORT);
                 }
-                sh.note("Keep this open while you do. From there you can save, print or send it. It has your VIN on it, "
-                        + "and anyone on the same Wi-Fi can open it while this box is open. Press Done and it stops.");
+                sh.note(Words.t("batt_report_keep_open"));
             } else {
-                sh.text("The car isn't on Wi-Fi, so it can't hand it to your phone right now. Connect the car to your "
-                        + "phone's hotspot or home Wi-Fi and press Battery report again.").note("Saved on the car as " + f.getPath());
+                sh.text(Words.t("batt_report_no_wifi")).note(Words.f("batt_report_saved", f.getPath()));
             }
         }
         reportSheet = sh;
-        sh.button("Done", true, null).onDismiss(() -> {
+        sh.button(Words.t("batt_done"), true, null).onDismiss(() -> {
             if (server != null) server.stop();
             server = null;
             reportSheet = null;
@@ -964,20 +955,20 @@ final class BatteryScreen {
 
     private void pricesDialog() {
         final android.content.SharedPreferences p = prefs(a);
-        Sheet sh = new Sheet(a, "Your prices");
+        Sheet sh = new Sheet(a, Words.t("batt_prices_title"));
         LinearLayout box = sh.body();
         int ac = p.getInt(KEY_PRICE, 0), dc = p.getInt(KEY_PRICE_DC, 0), pet = p.getInt(KEY_PETROL, 0),
                 l100 = p.getInt(KEY_L100, 0);
-        final android.widget.EditText eAc = field(box, "AC charging (home, wallbox, power point): cents per kWh",
-                "your power bill rate, e.g. 28", ac > 0 ? String.valueOf(ac) : "", false);
-        final android.widget.EditText eDc = field(box, "DC fast chargers: cents per kWh", "what the fast charger shows, e.g. 65",
+        final android.widget.EditText eAc = field(box, Words.t("batt_price_ac"),
+                Words.t("batt_price_ac_hint"), ac > 0 ? String.valueOf(ac) : "", false);
+        final android.widget.EditText eDc = field(box, Words.t("batt_price_dc"), Words.t("batt_price_dc_hint"),
                 dc > 0 ? String.valueOf(dc) : "", false);
-        final android.widget.EditText ePet = field(box, "Petrol: cents per litre", "what you'd pay at the pump, e.g. 210",
+        final android.widget.EditText ePet = field(box, Words.t("batt_price_petrol"), Words.t("batt_price_petrol_hint"),
                 pet > 0 ? String.valueOf(pet) : "", false);
-        final android.widget.EditText eL = field(box, "Fuel a petrol car would use: litres per 100 km (not engine size)",
-                "a medium SUV uses about 7.4, a hybrid about 4.5", l100 > 0 ? Trips.one(l100 / 10f) : "", true);
-        sh.note("Leave one empty and its figures don't show. The real bill runs a little higher (charging losses).");
-        sh.button("Cancel", false, null).button("Save", true, () -> {
+        final android.widget.EditText eL = field(box, Words.t("batt_price_l100"),
+                Words.t("batt_price_l100_hint"), l100 > 0 ? Trips.one(l100 / 10f) : "", true);
+        sh.note(Words.t("batt_prices_note"));
+        sh.button(Words.t("batt_cancel"), false, null).button(Words.t("batt_save"), true, () -> {
             p.edit().putInt(KEY_PRICE, Math.min(500, toInt(eAc, 1))).putInt(KEY_PRICE_DC, Math.min(500, toInt(eDc, 1)))
                     .putInt(KEY_PETROL, Math.min(1000, toInt(ePet, 1))).putInt(KEY_L100, Math.min(300, toInt(eL, 10)))
                     .apply();
@@ -990,33 +981,28 @@ final class BatteryScreen {
     private void testDialog() {
         final Trips.TestRun run = NagService.testRun(a);
         String[] steps = {
-                "Plug into an AC charger, 7 kW (32 amp) if you can. Not a fast charger. A power point works but "
-                        + "takes about a day and a half.",
-                "Let it charge to 100% without stopping. The car can be off. Don't drive it until it's full.",
-                "Start the car. The result is here, and on the battery report."};
+                Words.t("batt_test_step1"), Words.t("batt_test_step2"), Words.t("batt_test_step3")};
         final boolean ready = Trips.TestRun.canStart(NagService.live);
         int socNow = NagService.live == null ? -1 : NagService.live.soc;
         if (run.running()) {
-            new Sheet(a, "Battery test is running")
-                    .text("Started " + Trips.dateLong(run.startWall, cal) + " at " + Trips.clock(run.startWall, cal)
-                            + " from " + run.lowSoc + "%. The app is following it, and the Health tab says where it is up to.")
+            new Sheet(a, Words.t("batt_test_running_title"))
+                    .text(Words.f("batt_test_started", Trips.dateLong(run.startWall, cal), Trips.clock(run.startWall, cal),
+                            run.lowSoc))
                     .steps(steps)
-                    .button("Stop the test", false, () -> {
+                    .button(Words.t("batt_test_stop"), false, () -> {
                         run.stop();
                         saveTest();
-                    }).button("Keep going", true, null).show();
+                    }).button(Words.t("batt_keep_going"), true, null).show();
         } else if (run.state == Trips.TestRun.DONE) {
-            Sheet sh = new Sheet(a, "Battery test result")
-                    .text(Trips.dateLong(run.endWall, cal) + ": from " + run.lowSoc + "% to 100% the battery took "
-                            + Trips.one(run.kwhIn()) + " kWh. A full battery is " + Trips.one(run.fullKwh) + " kWh, "
-                            + Trips.pctOfNew(run.fullKwh) + "% of new.")
-                    .note("If the charger showed how many kWh it delivered, type it in. The battery should have taken "
-                            + "80 to 95% of it, and that goes on the report as an outside check.");
+            Sheet sh = new Sheet(a, Words.t("batt_test_result"))
+                    .text(Words.f("batt_test_result_body", Trips.dateLong(run.endWall, cal), run.lowSoc,
+                            Trips.one(run.kwhIn()), Trips.one(run.fullKwh), Trips.pctOfNew(run.fullKwh)))
+                    .note(Words.t("batt_test_result_note"));
             float ch = testCharger(run.endWall);
-            final android.widget.EditText eK = field(sh.body(), "kWh the charger showed", "e.g. 86.4",
+            final android.widget.EditText eK = field(sh.body(), Words.t("batt_charger_kwh"), Words.t("batt_charger_kwh_hint"),
                     Float.isNaN(ch) ? "" : Trips.one(ch), true);
-            if (ready) sh.button("Run a new test", false, () -> startTest(run));
-            sh.button("Save", true, () -> {
+            if (ready) sh.button(Words.t("batt_test_new"), false, () -> startTest(run));
+            sh.button(Words.t("batt_save"), true, () -> {
                 float v = toInt(eK, 10) / 10f;
                 android.content.SharedPreferences.Editor e = prefs(a).edit();
                 if (v > 0) e.putFloat(KEY_TEST_KWH + run.endWall, v);
@@ -1026,21 +1012,18 @@ final class BatteryScreen {
                 render();
             }).show();
         } else {
-            Sheet sh = new Sheet(a, "Battery test");
-            if (run.state == Trips.TestRun.FAILED) sh.text("The last test stopped: " + run.reason);
-            sh.text("The proper way to measure the battery: one uninterrupted charge from nearly empty to full. It "
-                    + "gives the figure that goes on the battery report, the one to show a buyer.");
-            sh.note("The figure comes from the car's own battery computer, read over one full charge, which is when "
-                    + "it is most reliable. Afterwards you can type in what the charger "
-                    + "delivered, and that goes on the report as an outside check.");
+            Sheet sh = new Sheet(a, Words.t("batt_test_title"));
+            if (run.state == Trips.TestRun.FAILED) sh.text(Words.f("batt_test_last_stopped", run.reason));
+            sh.text(Words.t("batt_test_intro"));
+            sh.note(Words.t("batt_test_intro_note"));
             if (ready) {
-                sh.text("The battery is at " + socNow + "%, low enough to start now.").steps(steps)
-                        .note("Press Start and the app follows it from here. Nothing is counted unless you start it.")
-                        .button("Not now", false, null).button("Start the test", true, () -> startTest(run)).show();
+                sh.text(Words.f("batt_test_ready", socNow)).steps(steps)
+                        .note(Words.t("batt_test_ready_note"))
+                        .button(Words.t("batt_not_now"), false, null).button(Words.t("batt_test_start"), true, () -> startTest(run)).show();
             } else {
-                sh.text("It starts from " + Trips.TEST_FROM_PCT + "% or less" + (socNow >= 0 ? ", and the battery is at "
-                        + socNow + "%" : "") + ". Come back here when it's that low and the Start button will be here. Then:")
-                        .steps(steps).button("OK", true, null).show();
+                sh.text(socNow >= 0 ? Words.f("batt_test_wait_at", Trips.TEST_FROM_PCT, socNow)
+                        : Words.f("batt_test_wait", Trips.TEST_FROM_PCT))
+                        .steps(steps).button(Words.t("batt_ok"), true, null).show();
             }
         }
     }
@@ -1072,13 +1055,13 @@ final class BatteryScreen {
     private void kindDialog(final Trips.Charge c) {
         final boolean[] dc = {isDc(a, c)};
         final android.content.SharedPreferences p = prefs(a);
-        Sheet sh = new Sheet(a, "This charge");
-        sh.text(Trips.day(c.to, System.currentTimeMillis(), cal) + ", " + c.socFrom + "% → " + c.socTo + "%, "
-                + (c.measured() ? "" : "about ") + Trips.km(c.kwh()) + " kWh into the battery");
+        Sheet sh = new Sheet(a, Words.t("batt_charge_title"));
+        sh.text(Words.f(c.measured() ? "batt_charge_body" : "batt_charge_body_about",
+                Trips.day(c.to, System.currentTimeMillis(), cal), c.socFrom, c.socTo, Trips.km(c.kwh())));
         // Which kind: two pills, the chosen one lit. Starts on what the car showed.
         LinearLayout kinds = new LinearLayout(a);
-        final TextView acB = a.text("AC charger", 19, MainActivity.TEXT, true);
-        final TextView dcB = a.text("DC fast charger", 19, MainActivity.TEXT, true);
+        final TextView acB = a.text(Words.t("batt_ac"), 19, MainActivity.TEXT, true);
+        final TextView dcB = a.text(Words.t("batt_dc"), 19, MainActivity.TEXT, true);
         final Runnable paint = () -> {
             MainActivity.paintPick(acB, !dc[0]);
             MainActivity.paintPick(dcB, dc[0]);
@@ -1102,11 +1085,11 @@ final class BatteryScreen {
         LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-1, -2);
         kp.topMargin = a.dp(16);
         sh.body().addView(kinds, kp);
-        sh.note("AC: a wallbox, a portable charger or a power point. DC: a public fast charger, the thick cable.");
+        sh.note(Words.t("batt_kind_note"));
         float paid = p.getFloat("chg_paid_" + c.from, Float.NaN);
-        final android.widget.EditText eP = field(sh.body(), "What this charge cost you, in dollars",
-                "leave empty to use your usual price", Float.isNaN(paid) ? "" : String.format(java.util.Locale.US, "%.2f", paid), true);
-        sh.button("Cancel", false, null).button("Save", true, () -> {
+        final android.widget.EditText eP = field(sh.body(), Words.t("batt_paid_label"),
+                Words.t("batt_paid_hint"), Float.isNaN(paid) ? "" : String.format(java.util.Locale.US, "%.2f", paid), true);
+        sh.button(Words.t("batt_cancel"), false, null).button(Words.t("batt_save"), true, () -> {
             android.content.SharedPreferences.Editor e = p.edit().putBoolean("chg_dc_" + c.from, dc[0]);
             float v = toInt(eP, 100) / 100f;
             if (v > 0) e.putFloat("chg_paid_" + c.from, v);
@@ -1157,12 +1140,12 @@ final class BatteryScreen {
         // The car's range, and under it the same battery at your own recent driving (PR #16).
         // Two lines: side by side doesn't fit under the battery % at 500+ km.
         int realKm = NagService.realRangeKm(a);
-        String range = r != null && r.range >= 0 ? r.range + " km range" : "";
-        if (realKm >= 0) range += (range.isEmpty() ? "" : "\n") + "~" + realKm + " km real";
+        String range = r != null && r.range >= 0 ? Words.f("batt_range", r.range) : "";
+        if (realKm >= 0) range += (range.isEmpty() ? "" : "\n") + Words.f("batt_range_real", realKm);
         if (!charging) {
-            rightLabel.setText("BATTERY");
-            rightSum.setText(plugged ? (soc >= 100 || NagService.chargeDone ? "Charge complete" : "Plugged in, not charging")
-                    : NagService.testRun(a).running() ? "Battery test running (see Health)" : "");
+            rightLabel.setText(Words.t("batt_battery_label"));
+            rightSum.setText(plugged ? Words.t(soc >= 100 || NagService.chargeDone ? "batt_charge_complete" : "batt_plugged_not_charging")
+                    : NagService.testRun(a).running() ? Words.t("batt_test_running_see") : "");
             pctSub.setText(range);
             liveBar.setLow(soc >= 0 && soc <= LOW_PCT);
             liveBar.set(-1, Math.max(0, soc), false);
@@ -1176,8 +1159,8 @@ final class BatteryScreen {
                 sinceKm.setText(Trips.km(sinceKmV));
                 sinceKwh.setText(Trips.km(sinceKwhV));
                 sinceKwhBox.setVisibility(sinceKwhV > 0 ? View.VISIBLE : View.GONE);
-                sinceRow.setContentDescription(Trips.km(sinceKmV) + " kilometres since the last charge"
-                        + (sinceKwhV > 0 ? ", " + Trips.km(sinceKwhV) + " kilowatt hours used" : ""));
+                sinceRow.setContentDescription(sinceKwhV > 0 ? Words.f("batt_since_spoken_kwh", Trips.km(sinceKmV), Trips.km(sinceKwhV))
+                        : Words.f("batt_since_spoken", Trips.km(sinceKmV)));
             }
             liveFoot.setVisibility(View.GONE);
             return;
@@ -1188,7 +1171,7 @@ final class BatteryScreen {
         int from = last != null && last.socEnd >= 0 && last.socEnd <= soc ? last.socEnd : -1;
         float added = last != null && !Float.isNaN(last.batEnd) && !Float.isNaN(r.bat) ? r.bat - last.batEnd
                 : Float.NaN;
-        rightLabel.setText("CHARGING");
+        rightLabel.setText(Words.t("batt_charging_label"));
         rightSum.setText("");
         pctSub.setText(range);
         liveKw.setText(Trips.one(NagService.chargeKw));
@@ -1199,19 +1182,19 @@ final class BatteryScreen {
         if (rest > 0) {
             // How long, and when that is: one place for both, so the line underneath stays short.
             liveTime.setText(Trips.duration(rest));
-            timeSub.setText("to full, about " + Trips.clock(now + rest * 60_000L, cal));
+            timeSub.setText(Words.f("batt_to_full_at", Trips.clock(now + rest * 60_000L, cal)));
         }
         StringBuilder foot = new StringBuilder();
-        if (rest == 0) foot.append("Nearly full");
+        if (rest == 0) foot.append(Words.t("batt_nearly_full"));
         String sep = "  ·  ";
         if (!Float.isNaN(added) && added >= 0.1f) {
-            foot.append(foot.length() > 0 ? sep : "").append("+").append(Trips.one(added)).append(" kWh added");
+            foot.append(foot.length() > 0 ? sep : "").append(Words.f("batt_kwh_added", Trips.one(added)));
         } else if (from >= 0 && soc > from) {
-            foot.append(foot.length() > 0 ? sep : "").append("+").append(soc - from).append("% added");
+            foot.append(foot.length() > 0 ? sep : "").append(Words.f("batt_pct_added", soc - from));
         }
         // Range this charge has added: the car's own range figure, shared out by battery %.
         if (from >= 0 && soc > from && r.range > 0) {
-            foot.append(sep).append("about +").append(Math.round(r.range * (soc - from) / (float) soc)).append(" km");
+            foot.append(sep).append(Words.f("batt_km_added", Math.round(r.range * (soc - from) / (float) soc)));
         }
         liveFoot.setText(foot);
         liveFoot.setVisibility(View.VISIBLE);

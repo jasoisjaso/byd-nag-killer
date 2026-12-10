@@ -151,8 +151,7 @@ final class BatteryViews {
             if (pct == this.pct && shown == this.shown) return;
             this.pct = pct;
             this.shown = shown;
-            setContentDescription("Battery health " + shown + " percent. BYD's warranty level is "
-                    + (int) Trips.WARRANTY_PCT + " percent.");
+            setContentDescription(Words.f("batt_scale_spoken", shown, (int) Trips.WARRANTY_PCT));
             invalidate();
         }
 
@@ -188,7 +187,7 @@ final class BatteryViews {
             t.setTextAlign(Paint.Align.RIGHT);
             c.drawText((int) HI + "%", w - inset, base, t);
             t.setTextAlign(Paint.Align.CENTER);
-            c.drawText("Warranty " + (int) Trips.WARRANTY_PCT + "%", wx, base, t);
+            c.drawText(Words.f("batt_scale_warranty", (int) Trips.WARRANTY_PCT), wx, base, t);
 
             float kx = x(pct, inset, w);
             p.setColor(MainActivity.TEXT);
@@ -196,7 +195,7 @@ final class BatteryViews {
             t.setTypeface(medium());
             t.setColor(MainActivity.TEXT);
             t.setTextSize(16 * sd);
-            String you = "Yours " + shown + "%";
+            String you = Words.f("batt_scale_yours", shown);
             float half = t.measureText(you) / 2f;
             t.setTextAlign(Paint.Align.CENTER);
             c.drawText(you, Math.max(half, Math.min(w - half, kx)), y - knob - 9 * d, t);
