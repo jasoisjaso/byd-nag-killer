@@ -1,0 +1,233 @@
+
+    <!-- ===== Battery: shared words (Charging and Health pages) ===== -->
+    <string name="batt_cancel">"Cancel"</string>
+    <string name="batt_save">"Save"</string>
+    <string name="batt_done">"Done"</string>
+    <string name="batt_close">"Close"</string>
+    <string name="batt_ok">"OK"</string>
+    <!-- Button, and the title of the box it opens. -->
+    <string name="batt_report">"Battery report"</string>
+    <!-- Kinds of charger. Also the two choices in the "This charge" box. -->
+    <string name="batt_ac">"AC charger"</string>
+    <string name="batt_dc">"DC fast charger"</string>
+
+    <!-- ===== Charging page, left: the battery now ===== -->
+    <!-- Small heading in capitals. -->
+    <string name="batt_battery_label">"BATTERY"</string>
+    <string name="batt_charging_label">"CHARGING"</string>
+    <!-- Under the time left while charging. Short. -->
+    <string name="batt_to_full">"to full"</string>
+    <!-- %1$s = the time it will be full, e.g. "4:35 pm". Short. -->
+    <string name="batt_to_full_at">"to full, about %1$s"</string>
+    <!-- Under the charging power figure. Short. -->
+    <string name="batt_kw_going_in">"kW going in"</string>
+    <!-- Under a km figure while parked. Short. -->
+    <string name="batt_km_since_charge">"km since the last charge"</string>
+    <!-- Under a kWh figure. Short. -->
+    <string name="batt_kwh_used">"kWh used"</string>
+    <!-- %1$d = the car's range in km. Under the battery percent. -->
+    <string name="batt_range">"%1$d km range"</string>
+    <!-- %1$d = the range worked out from the owner's own recent driving. -->
+    <string name="batt_range_real">"~%1$d km real"</string>
+    <string name="batt_charge_complete">"Charge complete"</string>
+    <string name="batt_plugged_not_charging">"Plugged in, not charging"</string>
+    <string name="batt_test_running_see">"Battery test running (see Health)"</string>
+    <!-- Spoken by the screen reader. %1$s = km -->
+    <string name="batt_since_spoken">"%1$s kilometres since the last charge"</string>
+    <!-- Spoken by the screen reader. %1$s = km, %2$s = kWh -->
+    <string name="batt_since_spoken_kwh">"%1$s kilometres since the last charge, %2$s kilowatt hours used"</string>
+    <!-- Line under the battery while charging; pieces are joined with "  ·  ". -->
+    <string name="batt_nearly_full">"Nearly full"</string>
+    <!-- %1$s = kWh this charge has added so far -->
+    <string name="batt_kwh_added">"+%1$s kWh added"</string>
+    <!-- %1$d = battery percent this charge has added so far -->
+    <string name="batt_pct_added">"+%1$d%% added"</string>
+    <!-- %1$d = km of range this charge has added so far -->
+    <string name="batt_km_added">"about +%1$d km"</string>
+
+    <!-- ===== Charging page, right: this month and every charge ===== -->
+    <!-- Small heading in capitals. -->
+    <string name="batt_this_month">"THIS MONTH"</string>
+    <!-- Button that opens "Your prices". -->
+    <string name="batt_prices">"Prices"</string>
+    <!-- Under this month's figures. Short. -->
+    <string name="batt_kwh_charged">"kWh charged"</string>
+    <!-- Under the number of charges this month: one / two or more. Languages may write "Charges" for both. -->
+    <string name="batt_charge">"charge"</string>
+    <string name="batt_charges">"charges"</string>
+    <string name="batt_estimated_cost">"estimated cost"</string>
+    <string name="batt_price_unset">"Set what you pay to see costs"</string>
+    <!-- The owner's electricity prices: %1$d / %2$d = cents per kWh. Short. -->
+    <string name="batt_price_ac_only">"AC %1$dc per kWh"</string>
+    <string name="batt_price_dc_only">"DC fast %1$dc per kWh"</string>
+    <string name="batt_price_both">"AC %1$dc  ·  DC fast %2$dc per kWh"</string>
+    <!-- Spoken by the screen reader, before the bars of the chart. -->
+    <string name="batt_chart_spoken">"Kilowatt hours charged per month:"</string>
+    <!-- Spoken by the screen reader. %1$s = kWh, %2$d = number of charges, %3$s = money, e.g. "$42.10".
+         One line per variant; languages may write "Charges: %2$d" style. -->
+    <string name="batt_month_spoken_none">"This month: no charges yet"</string>
+    <string name="batt_month_spoken_one">"This month: %1$s kilowatt hours charged in %2$d charge"</string>
+    <string name="batt_month_spoken_n">"This month: %1$s kilowatt hours charged in %2$d charges"</string>
+    <string name="batt_month_spoken_one_cost">"This month: %1$s kilowatt hours charged in %2$d charge, about %3$s"</string>
+    <string name="batt_month_spoken_n_cost">"This month: %1$s kilowatt hours charged in %2$d charges, about %3$s"</string>
+    <string name="batt_no_charges">"No charges seen yet. A charge shows up after the first drive that follows it."</string>
+    <string name="batt_history_parked">"Charging history shows when you're parked."</string>
+    <!-- %1$s = money, e.g. "$12.40": what the owner typed in for this charge. -->
+    <string name="batt_paid">"%1$s paid"</string>
+    <!-- Spoken by the screen reader, one charge in the list. %1$s = day, %2$d and %3$d = percent before
+         and after, %4$s = kWh. The "about" one is worked out rather than measured. -->
+    <string name="batt_row_spoken">"%1$s, charged from %2$d to %3$d percent, %4$s kilowatt hours"</string>
+    <string name="batt_row_spoken_about">"%1$s, charged from %2$d to %3$d percent, about %4$s kilowatt hours"</string>
+
+    <!-- ===== This charge (tap a charge in the list) ===== -->
+    <string name="batt_charge_title">"This charge"</string>
+    <!-- %1$s = day, %2$d and %3$d = battery percent before and after, %4$s = kWh -->
+    <string name="batt_charge_body">"%1$s, %2$d%% → %3$d%%, %4$s kWh into the battery"</string>
+    <string name="batt_charge_body_about">"%1$s, %2$d%% → %3$d%%, about %4$s kWh into the battery"</string>
+    <string name="batt_kind_note">"AC: a wallbox, a portable charger or a power point. DC: a public fast charger, the thick cable."</string>
+    <string name="batt_paid_label">"What this charge cost you, in dollars"</string>
+    <!-- Grey hint inside the empty box. -->
+    <string name="batt_paid_hint">"leave empty to use your usual price"</string>
+
+    <!-- ===== Your prices box ===== -->
+    <string name="batt_prices_title">"Your prices"</string>
+    <string name="batt_price_ac">"AC charging (home, wallbox, power point): cents per kWh"</string>
+    <!-- Grey hints inside the empty boxes. -->
+    <string name="batt_price_ac_hint">"your power bill rate, e.g. 28"</string>
+    <string name="batt_price_dc">"DC fast chargers: cents per kWh"</string>
+    <string name="batt_price_dc_hint">"what the fast charger shows, e.g. 65"</string>
+    <string name="batt_price_petrol">"Petrol: cents per litre"</string>
+    <string name="batt_price_petrol_hint">"what you'd pay at the pump, e.g. 210"</string>
+    <string name="batt_price_l100">"Fuel a petrol car would use: litres per 100 km (not engine size)"</string>
+    <string name="batt_price_l100_hint">"a medium SUV uses about 7.4, a hybrid about 4.5"</string>
+    <string name="batt_prices_note">"Leave one empty and its figures don't show. The real bill runs a little higher (charging losses)."</string>
+
+    <!-- ===== Health page: tested ===== -->
+    <!-- Small heading in capitals. -->
+    <string name="batt_health_label">"BATTERY HEALTH"</string>
+    <string name="batt_test_again">"Test again"</string>
+    <!-- %1$s = date of the test -->
+    <string name="batt_tested">"Tested %1$s"</string>
+    <!-- %1$s = date of the test, %2$s = the car's odometer then -->
+    <string name="batt_tested_at">"Tested %1$s at %2$s km"</string>
+    <!-- Under a kWh figure. Short. -->
+    <string name="batt_kwh_full_now">"kWh a full battery holds now"</string>
+    <!-- Under a kWh figure; tapping it opens "Which battery?". Keep the › at the end. -->
+    <string name="batt_kwh_new">"kWh when new  ›"</string>
+    <!-- A link: keep the › at the end. -->
+    <string name="batt_charger_add">"Add what the charger showed, as an outside check  ›"</string>
+    <!-- A link: %1$s = kWh the charger showed, %2$d = percent of that the battery took. Keep the ›. -->
+    <string name="batt_charger_gave">"The charger gave %1$s kWh, so %2$d%% reached the battery  ›"</string>
+    <!-- The battery size the app works with. %1$s = kWh, e.g. "82.6". One line per case. -->
+    <string name="batt_pack_auto_assumed">"Battery: %1$s kWh new, assumed until the battery test"</string>
+    <string name="batt_pack_auto_unsure">"Battery: %1$s kWh new, assumed, the test can't tell on a car this age: please check"</string>
+    <string name="batt_pack_auto_tested">"Battery: %1$s kWh new, worked out from the battery test"</string>
+    <string name="batt_pack_pick">"Battery: %1$s kWh new, your pick"</string>
+    <!-- %1$s = the size the owner picked, %2$s = the size the test points to -->
+    <string name="batt_pack_pick_mismatch">"Battery: %1$s kWh new, your pick, but the car looks like the %2$s kWh one"</string>
+
+    <!-- ===== Health page: sharing the result ===== -->
+    <string name="batt_share_not">"This result isn't shared."</string>
+    <string name="batt_share_done">"Shared without your name or VIN."</string>
+    <string name="batt_share_pending">"Shared without your name or VIN, to build a battery baseline for all owners."</string>
+    <!-- %1$d = seconds until it goes -->
+    <string name="batt_share_pending_secs">"Shared without your name or VIN, to build a battery baseline for all owners. Goes in %1$d s."</string>
+    <string name="batt_share_pending_online">"Shared without your name or VIN, to build a battery baseline for all owners. Going when the car is online."</string>
+    <!-- Links and box titles. Short. -->
+    <string name="batt_share_what_would">"What would be shared"</string>
+    <string name="batt_share_whats">"What's shared"</string>
+    <string name="batt_share_see">"See what's shared"</string>
+    <string name="batt_share_it">"Share it"</string>
+    <string name="batt_share_stop">"Stop sharing"</string>
+    <string name="batt_share_dont">"Don't share"</string>
+    <string name="batt_share_note">"One battery test result, so owners can see how their battery compares. Never your VIN, where the car is, your trips or your name."</string>
+
+    <!-- ===== Health page: not tested yet, the three steps ===== -->
+    <string name="batt_test_running">"Test running"</string>
+    <string name="batt_test_stopped">"Test stopped"</string>
+    <string name="batt_not_tested">"Not tested yet"</string>
+    <string name="batt_test_why">"BYD asks for this calibration charge every 3 to 6 months. It also measures what the battery really holds."</string>
+    <string name="batt_start_test">"Start test"</string>
+    <!-- %1$d = the battery percent the test starts from -->
+    <string name="batt_ready_at">"Ready at %1$d%% or less"</string>
+    <!-- Step 1. %1$d = battery percent. -->
+    <string name="batt_step1_title">"Run the battery down to %1$d%%"</string>
+    <string name="batt_step1_started">"Started at %1$d%%."</string>
+    <string name="batt_step1_low">"It's at %1$d%%: low enough."</string>
+    <string name="batt_step1_now">"It's at %1$d%% now. Just drive as normal."</string>
+    <string name="batt_step1_drive">"Just drive as normal."</string>
+    <!-- Step 2. -->
+    <string name="batt_step2_title">"Tap Start test, then plug in at home"</string>
+    <string name="batt_step2_sub">"A home (AC) charger, not a fast charger. The car can be off. Plug in the same day: under 10%% the car stops charging its small 12V battery while parked."</string>
+    <!-- Step 3. %1$d = battery percent now. -->
+    <string name="batt_step3_title">"Leave it until 100%%"</string>
+    <string name="batt_step3_sub">"About 11 to 13 hours on a 7 kW wallbox. Don't drive it in between."</string>
+    <string name="batt_step3_charging">"Charging. Leave it until 100%%."</string>
+    <string name="batt_step3_charging_at">"Charging, %1$d%%. Leave it until 100%%."</string>
+    <string name="batt_step3_part">"Part way: %1$d%%. Plug back in and leave it until 100%%. Don't drive."</string>
+    <string name="batt_step3_plug">"Plug into an AC charger now and charge to 100%%. Don't drive until it's full."</string>
+
+    <!-- ===== Battery test box ===== -->
+    <string name="batt_test_title">"Battery test"</string>
+    <!-- The numbered steps in the box. -->
+    <string name="batt_test_step1">"Plug into an AC charger, 7 kW (32 amp) if you can. Not a fast charger. A power point works but takes about a day and a half."</string>
+    <string name="batt_test_step2">"Let it charge to 100%% without stopping. The car can be off. Don't drive it until it's full."</string>
+    <string name="batt_test_step3">"Start the car. The result is here, and on the battery report."</string>
+    <string name="batt_test_running_title">"Battery test is running"</string>
+    <!-- %1$s = date, %2$s = time, %3$d = battery percent it started from -->
+    <string name="batt_test_started">"Started %1$s at %2$s from %3$d%%. The app is following it, and the Health tab says where it is up to."</string>
+    <string name="batt_test_stop">"Stop the test"</string>
+    <string name="batt_keep_going">"Keep going"</string>
+    <string name="batt_test_result">"Battery test result"</string>
+    <!-- %1$s = date, %2$d = battery percent it started from, %3$s = kWh that went in,
+         %4$s = kWh a full battery holds, %5$d = percent of new -->
+    <string name="batt_test_result_body">"%1$s: from %2$d%% to 100%% the battery took %3$s kWh. A full battery is %4$s kWh, %5$d%% of new."</string>
+    <string name="batt_test_result_note">"If the charger showed how many kWh it delivered, type it in. The battery should have taken 80 to 95%% of it, and that goes on the report as an outside check."</string>
+    <string name="batt_charger_kwh">"kWh the charger showed"</string>
+    <!-- Grey hint inside the empty box. -->
+    <string name="batt_charger_kwh_hint">"e.g. 86.4"</string>
+    <string name="batt_test_new">"Run a new test"</string>
+    <!-- %1$s = why it stopped (a sentence from elsewhere in the app) -->
+    <string name="batt_test_last_stopped">"The last test stopped: %1$s"</string>
+    <string name="batt_test_intro">"The proper way to measure the battery: one uninterrupted charge from nearly empty to full. It gives the figure that goes on the battery report, the one to show a buyer."</string>
+    <string name="batt_test_intro_note">"The figure comes from the car's own battery computer, read over one full charge, which is when it is most reliable. Afterwards you can type in what the charger delivered, and that goes on the report as an outside check."</string>
+    <!-- %1$d = battery percent now -->
+    <string name="batt_test_ready">"The battery is at %1$d%%, low enough to start now."</string>
+    <string name="batt_test_ready_note">"Press Start and the app follows it from here. Nothing is counted unless you start it."</string>
+    <string name="batt_not_now">"Not now"</string>
+    <string name="batt_test_start">"Start the test"</string>
+    <!-- %1$d = the battery percent the test starts from, %2$d = battery percent now. The list of steps follows "Then:". -->
+    <string name="batt_test_wait">"It starts from %1$d%% or less. Come back here when it's that low and the Start button will be here. Then:"</string>
+    <string name="batt_test_wait_at">"It starts from %1$d%% or less, and the battery is at %2$d%%. Come back here when it's that low and the Start button will be here. Then:"</string>
+
+    <!-- ===== Which battery? box ===== -->
+    <string name="batt_pack_title">"Which battery?"</string>
+    <string name="batt_pack_body">"Battery health is measured against what the battery held new, and the Sealion 7 comes with two sizes. The car doesn't say which it has."</string>
+    <string name="batt_pack_auto">"Work it out for me"</string>
+    <string name="batt_pack_auto_sub">"From your battery test, or a very fast charge. Best choice on most cars."</string>
+    <!-- Under "82.6 kWh". -->
+    <string name="batt_pack_std_sub">"Every Australian and NZ car. Comfort and Design in the UK and Europe."</string>
+    <!-- Under "91.3 kWh". -->
+    <string name="batt_pack_big_sub">"Excellence AWD in the UK and Europe."</string>
+
+    <!-- ===== Battery report box ===== -->
+    <!-- %1$s = the error -->
+    <string name="batt_report_failed">"Couldn't write the report: %1$s"</string>
+    <!-- %1$d = percent of new, %2$s = date -->
+    <string name="batt_report_tested">"Battery tested at %1$d%% of new on %2$s."</string>
+    <string name="batt_report_untested">"No battery test yet, so it only has your charging and trips. For a report worth showing a buyer, run the battery test first."</string>
+    <!-- A web address follows each of these two lines. -->
+    <string name="batt_report_open_wifi">"On a phone on the same Wi-Fi as the car, open:"</string>
+    <string name="batt_report_open_hotspot">"Or join the car's own hotspot and open:"</string>
+    <string name="batt_report_keep_open">"Keep this open while you do. From there you can save, print or send it. It has your VIN on it, and anyone on the same Wi-Fi can open it while this box is open. Press Done and it stops."</string>
+    <string name="batt_report_no_wifi">"The car isn't on Wi-Fi, so it can't hand it to your phone right now. Connect the car to your phone's hotspot or home Wi-Fi and press Battery report again."</string>
+    <!-- %1$s = where the file is on the car -->
+    <string name="batt_report_saved">"Saved on the car as %1$s"</string>
+
+    <!-- ===== Health scale (the line from 60 to 100%) ===== -->
+    <!-- Spoken by the screen reader. %1$d = this battery's health, %2$d = the warranty level -->
+    <string name="batt_scale_spoken">"Battery health %1$d percent. BYD's warranty level is %2$d percent."</string>
+    <!-- Drawn under the warranty mark. Must stay short. %1$d = percent -->
+    <string name="batt_scale_warranty">"Warranty %1$d%%"</string>
+    <!-- Drawn over this battery's spot on the line. Must stay short. %1$d = percent -->
+    <string name="batt_scale_yours">"Yours %1$d%%"</string>
