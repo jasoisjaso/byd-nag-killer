@@ -117,20 +117,32 @@ final class Share {
     /** The same thing in words, for "See what's shared": label and value, in the order sent. */
     static List<String[]> shown(Result r, Calendar cal) {
         List<String[]> l = new ArrayList<>();
-        l.add(new String[]{"Battery health", Math.round(r.full / r.pack * 100f) + "% (" + Trips.one(r.full)
-                + " of " + Trips.one(r.pack) + " kWh)"});
-        l.add(new String[]{"The test", "from " + r.lowPct + "%, " + Trips.MONTHS[monthIndex(r, cal)] + " " + year(r, cal)
-                + (Float.isNaN(r.charger) ? "" : ", charger gave " + Trips.one(r.charger) + " kWh")});
-        l.add(new String[]{"Odometer", "about " + String.format(Locale.US, "%,d", r.odoRounded()) + " km"});
-        if (!Float.isNaN(r.life100)) l.add(new String[]{"Energy use since new", Trips.one(r.life100) + " kWh/100km"});
+        l.add(new String[]{Words.t("pure_share_health"), Words.f("pure_share_health_value",
+                Math.round(r.full / r.pack * 100f), Trips.one(r.full), Trips.one(r.pack))});
+        String month = Trips.months()[monthIndex(r, cal)];
+        l.add(new String[]{Words.t("pure_share_test"), Float.isNaN(r.charger)
+                ? Words.f("pure_share_test_value", r.lowPct, month, year(r, cal))
+                : Words.f("pure_share_test_value_charger", r.lowPct, month, year(r, cal), Trips.one(r.charger))});
+        l.add(new String[]{Words.t("pure_share_odo"), Words.f("pure_share_odo_value", String.format(Locale.US, "%,d", r.odoRounded()))});
+        if (!Float.isNaN(r.life100)) l.add(new String[]{Words.t("pure_share_life"), Words.f("pure_share_life_value", Trips.one(r.life100))});
         if (!Float.isNaN(r.dcShare) && r.charges > 0) {
-            l.add(new String[]{"Fast charging", Math.round(r.dcShare * 100f) + "% of " + r.charges
-                    + (r.charges == 1 ? " charge" : " charges")});
+            int dc = Math.round(r.dcShare * 100f);
+            l.add(new String[]{Words.t("pure_share_dc"), r.charges == 1 ? Words.f("pure_share_dc_one", dc, r.charges)
+                    : Words.f("pure_share_dc_n", dc, r.charges)});
         }
-        l.add(new String[]{"The car", (r.model == null ? "" : r.model + ", ") + "software " + (r.build == null ? "unknown" : r.build)
-                + (r.codes == null || r.codes.isEmpty() ? "" : ", and the " + r.codes.size() + " command numbers the app uses on it")});
-        l.add(new String[]{"The app", "Nag Killer " + r.app});
-        l.add(new String[]{"Country", "worked out from the internet connection, nothing finer"});
+        String build = r.build == null ? Words.t("pure_share_unknown") : r.build;
+        boolean codes = r.codes != null && !r.codes.isEmpty();
+        int nCodes = codes ? r.codes.size() : 0;
+        String car;
+        if (r.model == null) {
+            car = codes ? Words.f("pure_share_car_codes", build, nCodes) : Words.f("pure_share_car", build);
+        } else {
+            car = codes ? Words.f("pure_share_car_model_codes", r.model, build, nCodes)
+                    : Words.f("pure_share_car_model", r.model, build);
+        }
+        l.add(new String[]{Words.t("pure_share_car_label"), car});
+        l.add(new String[]{Words.t("pure_share_app"), "Nag Killer " + r.app});
+        l.add(new String[]{Words.t("pure_share_country"), Words.t("pure_share_country_value")});
         return l;
     }
 
@@ -208,11 +220,10 @@ final class Share {
     static String line(Baseline b) {
         if (b == null) return null;
         if (b.enough) {
-            return String.format(Locale.US, "Most Sealion 7s between %,d and %,d km: %d to %d%% (%d cars)",
-                    b.fromKm, b.toKm, Math.round(b.low), Math.round(b.high), b.results);
+            return Words.f("pure_share_baseline", b.fromKm, b.toKm, Math.round(b.low), Math.round(b.high), b.results);
         }
         if (b.shared < 0) return null;
-        return b.shared <= 1 ? "Yours is the first result shared. Other owners' results show here once there are 20 at this distance."
-                : b.shared + " owners have shared a result. Others at this distance show here once there are 20.";
+        return b.shared <= 1 ? Words.t("pure_share_first")
+                : Words.f("pure_share_n_owners", b.shared);
     }
 }

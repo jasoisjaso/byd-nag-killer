@@ -167,9 +167,49 @@ final class DriverKeys {
         return a + n.substring(1, 2).toLowerCase(Locale.ROOT);
     }
 
-    /** "Jaso's settings" (Australian English: names ending in s still take 's). */
+    /** "Jaso's settings" (Australian English: names ending in s still take 's). English only: on
+     *  screen use {@link #seatOf} / {@link #settingsOf}, whole phrases a language can reorder. */
     static String possessive(String name) {
         return name + "'s";
+    }
+
+    /** "Jaso's seat": the seat memory position button. */
+    static String seatOf(String name) {
+        return Words.f("pure_driver_seat", name);
+    }
+
+    /** "Jaso's settings": the heading over a driver's settings (the screen may upper-case it). */
+    static String settingsOf(String name) {
+        return Words.f("pure_driver_settings", name);
+    }
+
+    // COLOUR_NAMES, REGEN_WORDS and DRIVE_WORDS stay English (the logs use them, and they're
+    // built when the class loads, before the app has picked a language). On screen, use these.
+
+    static String colourName(int i) {
+        switch (i) {
+            case 1: return Words.t("pure_colour_teal");
+            case 2: return Words.t("pure_colour_purple");
+            case 3: return Words.t("pure_colour_pink");
+            default: return Words.t("pure_colour_blue");
+        }
+    }
+
+    static String regenWord(int pick) {
+        switch (pick) {
+            case 1: return Words.t("pure_regen_standard");
+            case 2: return Words.t("pure_regen_high");
+            default: return Words.t("pure_drive_dont_set");
+        }
+    }
+
+    static String driveWord(int pick) {
+        switch (pick) {
+            case 1: return Words.t("pure_drive_normal");
+            case 2: return Words.t("pure_drive_eco");
+            case 3: return Words.t("pure_drive_sport");
+            default: return Words.t("pure_drive_dont_set");
+        }
     }
 
     // ---- Words for the driver notice and the switch card
@@ -178,7 +218,7 @@ final class DriverKeys {
      *  names them. */
     static List<String> safetyOff(Map<String, ?> settings) {
         List<String> out = new ArrayList<>();
-        for (Nag n : Nag.ALL) if (n.safety() && on(settings, n.killKey)) out.add(n.label);
+        for (Nag n : Nag.ALL) if (n.safety() && on(settings, n.killKey)) out.add(n.label());
         return out;
     }
 
@@ -195,7 +235,7 @@ final class DriverKeys {
         if (off.isEmpty()) return "";
         StringBuilder s = new StringBuilder(off.get(0));
         for (int i = 1; i < off.size(); i++) {
-            s.append(i == off.size() - 1 ? " and " : ", ").append(lower(off.get(i)));
+            s.append(i == off.size() - 1 ? Words.t("pure_list_and") : Words.t("pure_list_comma")).append(lower(off.get(i)));
         }
         return s.append(' ').append(tail).toString();
     }

@@ -108,17 +108,63 @@ final class Seats {
     /** The row on the Start-up page that opens the rear seats and steering wheel box: named for
      *  what the car has. null = the car has neither, no row. */
     static String extrasTitle(boolean rear, boolean wheel) {
-        return rear && wheel ? "Rear seats and steering wheel" : rear ? "Rear seat heat"
-                : wheel ? "Steering wheel heat" : null;
+        return rear && wheel ? Words.t("pure_seats_extras_both") : rear ? Words.t("pure_seats_extras_rear")
+                : wheel ? Words.t("pure_seats_extras_wheel") : null;
     }
 
     /** What is set for them, for that row. */
     static String extrasSummary(boolean rear, boolean wheel, int rearLeft, int rearRight, int wheelPick) {
         StringBuilder s = new StringBuilder();
-        if (rear && validRear(rearLeft) && rearLeft != OFF) appendPart(s, "Left ", WORDS[rearLeft]);
-        if (rear && validRear(rearRight) && rearRight != OFF) appendPart(s, "Right ", WORDS[rearRight]);
-        if (wheel && validWheel(wheelPick) && wheelPick != WHEEL_OFF) appendPart(s, "Wheel ", WHEEL_WORDS[wheelPick]);
-        return s.length() == 0 ? "Off" : s.toString();
+        if (rear && validRear(rearLeft) && rearLeft != OFF) appendPart(s, Words.f("pure_seats_part_left", inWord(rearLeft)));
+        if (rear && validRear(rearRight) && rearRight != OFF) appendPart(s, Words.f("pure_seats_part_right", inWord(rearRight)));
+        if (wheel && validWheel(wheelPick) && wheelPick != WHEEL_OFF) appendPart(s, Words.f("pure_seats_part_wheel", inWheelWord(wheelPick)));
+        return s.length() == 0 ? Words.t("off") : s.toString();
+    }
+
+    // WORDS and WHEEL_WORDS stay English (the logs use them, and they're built when the class
+    // loads, before the app has picked a language). On screen, use these.
+
+    /** A seat choice as a button says it ("Fan low"). */
+    static String word(int pick) {
+        switch (pick) {
+            case FAN_LOW: return Words.t("pure_seats_fan_low");
+            case FAN_HIGH: return Words.t("pure_seats_fan_high");
+            case HEAT_LOW: return Words.t("pure_seats_heat_low");
+            case HEAT_HIGH: return Words.t("pure_seats_heat_high");
+            case AUTO: return Words.t("pure_seats_auto");
+            default: return Words.t("off");
+        }
+    }
+
+    /** A wheel choice as a button says it ("Med"). */
+    static String wheelWord(int pick) {
+        switch (pick) {
+            case WHEEL_LOW: return Words.t("pure_wheel_low");
+            case WHEEL_MED: return Words.t("pure_wheel_med");
+            case WHEEL_HIGH: return Words.t("pure_wheel_high");
+            case WHEEL_AUTO: return Words.t("pure_seats_auto");
+            default: return Words.t("off");
+        }
+    }
+
+    /** A seat choice inside a sentence ("Driver fan low"). Never Off: an off seat isn't listed. */
+    private static String inWord(int pick) {
+        switch (pick) {
+            case FAN_LOW: return Words.t("pure_seats_in_fan_low");
+            case FAN_HIGH: return Words.t("pure_seats_in_fan_high");
+            case HEAT_LOW: return Words.t("pure_seats_in_heat_low");
+            case HEAT_HIGH: return Words.t("pure_seats_in_heat_high");
+            default: return Words.t("pure_seats_in_auto");
+        }
+    }
+
+    private static String inWheelWord(int pick) {
+        switch (pick) {
+            case WHEEL_LOW: return Words.t("pure_wheel_in_low");
+            case WHEEL_MED: return Words.t("pure_wheel_in_med");
+            case WHEEL_HIGH: return Words.t("pure_wheel_in_high");
+            default: return Words.t("pure_seats_in_auto");
+        }
     }
 
     /** Steering wheel heating reading from the car: state (1 off, 2 on) and gear (1 low, 2 med, 3 high).
@@ -177,13 +223,13 @@ final class Seats {
 
     /** What Auto does right now, for the Seats box: the outside reading and the outcome in words. */
     static String autoNow(float outside, int heatBelow, int fanAbove, int autoLevel) {
-        if (Float.isNaN(outside)) return "The car hasn't given an outside temperature yet.";
+        if (Float.isNaN(outside)) return Words.t("pure_no_outside_temp");
         int t = Math.round(outside);
         int want = resolve(AUTO, outside, heatBelow, fanAbove, autoLevel);
-        String lvl = clampAutoLevel(autoLevel) == 2 ? "high" : "low";
-        if (heat(want)) return "It's " + t + "°C outside, so Auto seats get the heat on " + lvl + ".";
-        if (want != OFF) return "It's " + t + "°C outside, so Auto seats get the fan on " + lvl + ".";
-        return "It's " + t + "°C outside, in between, so Auto seats stay off.";
+        boolean high = clampAutoLevel(autoLevel) == 2;
+        if (heat(want)) return high ? Words.f("pure_seats_auto_heat_high", t) : Words.f("pure_seats_auto_heat_low", t);
+        if (want != OFF) return high ? Words.f("pure_seats_auto_fan_high", t) : Words.f("pure_seats_auto_fan_low", t);
+        return Words.f("pure_seats_auto_between", t);
     }
 
     /** The line under "Seats" on the main screen, with the auto temperature thresholds when Auto is picked. */
@@ -197,26 +243,23 @@ final class Seats {
         boolean d = valid(driver) && driver != OFF, p = valid(passenger) && passenger != OFF;
         boolean rl = validRear(rearLeft) && rearLeft != OFF, rr = validRear(rearRight) && rearRight != OFF;
         boolean w = validWheel(wheel) && wheel != WHEEL_OFF;
-        if (!d && !p && !rl && !rr && !w) return "Not switched on at start.";
+        if (!d && !p && !rl && !rr && !w) return Words.t("pure_seats_none");
         StringBuilder s = new StringBuilder();
-        if (d) appendPart(s, "Driver ", WORDS[driver]);
-        if (p) appendPart(s, "Passenger ", WORDS[passenger]);
-        if (rl) appendPart(s, "Rear left ", WORDS[rearLeft]);
-        if (rr) appendPart(s, "Rear right ", WORDS[rearRight]);
-        if (w) appendPart(s, "Wheel ", WHEEL_WORDS[wheel]);
+        if (d) appendPart(s, Words.f("pure_seats_part_driver", inWord(driver)));
+        if (p) appendPart(s, Words.f("pure_seats_part_passenger", inWord(passenger)));
+        if (rl) appendPart(s, Words.f("pure_seats_part_rear_left", inWord(rearLeft)));
+        if (rr) appendPart(s, Words.f("pure_seats_part_rear_right", inWord(rearRight)));
+        if (w) appendPart(s, Words.f("pure_seats_part_wheel", inWheelWord(wheel)));
         boolean frontAuto = driver == AUTO || passenger == AUTO;
         boolean heatOnlyAuto = rearLeft == AUTO || rearRight == AUTO || wheel == WHEEL_AUTO;
-        if (frontAuto) {
-            s.append(" (heat below ").append(heatBelow).append("°C, fan above ").append(fanAbove).append("°C)");
-        } else if (heatOnlyAuto) {
-            s.append(" (heat below ").append(heatBelow).append("°C)");
-        }
-        return s.append(", at every start.").toString();
+        if (frontAuto) return Words.f("pure_seats_summary_auto", s.toString(), heatBelow, fanAbove);
+        if (heatOnlyAuto) return Words.f("pure_seats_summary_heat_auto", s.toString(), heatBelow);
+        return Words.f("pure_seats_summary", s.toString());
     }
 
-    private static void appendPart(StringBuilder s, String label, String word) {
+    private static void appendPart(StringBuilder s, String part) {
         if (s.length() > 0) s.append(" · ");
-        s.append(label).append(word.toLowerCase(java.util.Locale.ROOT));
+        s.append(part);
     }
 
     // ---- Seat memory: the car's own saved positions for the driver's seat.

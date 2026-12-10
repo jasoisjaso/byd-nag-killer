@@ -2,7 +2,6 @@ package au.jaso.naglab;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * The nags, one row each: everything about a nag that isn't a call to the car. The Nags page,
@@ -91,9 +90,61 @@ final class Nag {
         return BUTTON_PREFIX + id;
     }
 
+    // The fields above stay in English: NagTest pins them, and they are built once when the class
+    // loads, before the app has picked a language. On screen, use these: they're in the app's
+    // language at the time of asking (res/values/strings.xml, pure_nag_*).
+
+    /** The name, as the car's own menu has it. */
+    String label() {
+        switch (id) {
+            case DMS: return Words.t("pure_nag_dms");
+            case LANE: return Words.t("pure_nag_lane");
+            case ELKA: return Words.t("pure_nag_elka");
+            case FCTB: return Words.t("pure_nag_fctb");
+            case AEB: return Words.t("pure_nag_aeb");
+            case CHIME: return Words.t("pure_nag_chime");
+            case CPD: return Words.t("pure_nag_cpd");
+            default: return label;
+        }
+    }
+
+    /** The line under the name on the Nags page. */
+    String sub() {
+        switch (id) {
+            case DMS: return Words.t("pure_nag_dms_sub");
+            case LANE: return Words.t("pure_nag_lane_sub");
+            case ELKA: return Words.t("pure_nag_elka_sub");
+            case FCTB: return Words.t("pure_nag_fctb_sub");
+            case AEB: return Words.t("pure_nag_aeb_sub");
+            case CHIME: return Words.t("pure_nag_chime_sub");
+            case CPD: return Words.t("pure_nag_cpd_sub");
+            default: return sub;
+        }
+    }
+
+    /** What the box says before a safety system is kept off; null for an everyday nag. */
+    String confirm() {
+        if (confirm == null) return null;
+        switch (id) {
+            case ELKA: return Words.t("pure_nag_elka_confirm");
+            case FCTB: return Words.t("pure_nag_fctb_confirm");
+            case AEB: return Words.t("pure_nag_aeb_confirm");
+            case CPD: return Words.t("pure_nag_cpd_confirm");
+            default: return confirm;
+        }
+    }
+
     /** "Keep emergency braking off?" */
     String confirmTitle() {
-        return "Keep " + label.substring(0, 1).toLowerCase(Locale.ROOT) + label.substring(1) + " off?";
+        switch (id) {
+            case ELKA: return Words.t("pure_nag_elka_confirm_title");
+            case FCTB: return Words.t("pure_nag_fctb_confirm_title");
+            case AEB: return Words.t("pure_nag_aeb_confirm_title");
+            case CPD: return Words.t("pure_nag_cpd_confirm_title");
+            default:
+                String l = label();
+                return Words.f("pure_nag_confirm_title", l.substring(0, 1).toLowerCase(Words.locale()) + l.substring(1));
+        }
     }
 
     /** Every id, in screen order. */

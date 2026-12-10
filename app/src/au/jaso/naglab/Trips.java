@@ -641,8 +641,8 @@ final class Trips {
     /** The plain line under the health figure. BYD's warranty level is the only hard line there
      *  is, so until other owners' results give a baseline that is all it is judged against. */
     static String verdict(float pct) {
-        return pct >= HEALTHY_PCT ? "Healthy" : pct >= WARRANTY_PCT ? "Above BYD's warranty level"
-                : "Below BYD's warranty level. Worth raising with BYD.";
+        return pct >= HEALTHY_PCT ? Words.t("pure_health_healthy") : pct >= WARRANTY_PCT ? Words.t("pure_health_above_warranty")
+                : Words.t("pure_health_below_warranty");
     }
 
     /** Percent of new for a full-battery kWh, rounded and never above 100: a new pack often
@@ -1267,9 +1267,9 @@ final class Trips {
 
     /** Format BYD dash range with real-world range beside it: e.g. "415 km (~344 km)". */
     static String rangeText(int carKm, int realKm) {
-        if (carKm >= 0 && realKm >= 0) return carKm + " km (~" + realKm + " km)";
-        if (carKm >= 0) return carKm + " km";
-        if (realKm >= 0) return "~" + realKm + " km";
+        if (carKm >= 0 && realKm >= 0) return Words.f("pure_range_both", carKm, realKm);
+        if (carKm >= 0) return Words.f("pure_range_car", carKm);
+        if (realKm >= 0) return Words.f("pure_range_real", realKm);
         return "";
     }
 }
