@@ -41,17 +41,23 @@ final class Words {
         return locale;
     }
 
-    static String t(String name) {
+    /** A line as it is in the file. A percent sign is always written %% there (one rule for
+     *  translators), so {@link #t} turns it back into %, and {@link #f} lets format do it. */
+    private static String raw(String name) {
         Source s = source;
         if (s == null) s = source = english();
         String v = s.get(name);
         return v == null ? name : v;
     }
 
+    static String t(String name) {
+        return raw(name).replace("%%", "%");
+    }
+
     /** A line with gaps (%1$s, %2$d ...) filled in. */
     static String f(String name, Object... args) {
         try {
-            return String.format(locale, t(name), args);
+            return String.format(locale, raw(name), args);
         } catch (RuntimeException e) {   // a translation with a broken gap: fall back to the name
             return name;
         }
