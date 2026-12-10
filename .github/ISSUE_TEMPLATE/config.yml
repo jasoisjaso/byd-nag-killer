@@ -3,6 +3,6 @@ contact_links:
   - name: Security problem
     url: https://github.com/jasoisjaso/byd-nag-killer/security/advisories/new
     about: Report privately, please don't open a public issue.
-  - name: Install help
-    url: https://www.youtube.com/watch?v=ABNEyFDvFFk
-    about: The step-by-step install video. The README's Troubleshooting section covers most problems.
+  - name: Questions and install help
+    url: https://github.com/jasoisjaso/byd-nag-killer/discussions
+    about: Ask in Discussions. The install video and the README's Troubleshooting section cover most problems.

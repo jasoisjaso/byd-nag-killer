@@ -230,8 +230,9 @@ the passenger seat.
 
 Not doing: unlocking hidden features, coding the car, anything needing root.
 
-Ideas and bugs: [open an issue](https://github.com/jasoisjaso/byd-nag-killer/issues). To hear
-about new versions: Watch > Custom > Releases.
+Ideas and bugs: [open an issue](https://github.com/jasoisjaso/byd-nag-killer/issues). Questions,
+install help or showing off your setup: [Discussions](https://github.com/jasoisjaso/byd-nag-killer/discussions).
+To hear about new versions: Watch > Custom > Releases.
 
 ## Credits
 
@@ -240,6 +241,8 @@ Built by [@jasoisjaso](https://github.com/jasoisjaso), with a lot of features fr
 background app) and testing from owners in Australia and Europe.
 
 Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
+
+If Nag Killer saves you some grief, give it a star. That's how other owners find it.
 
 ## Disclaimer
 
