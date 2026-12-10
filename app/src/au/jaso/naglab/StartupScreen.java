@@ -89,7 +89,7 @@ final class StartupScreen {
             final TextView[] opts = new TextView[Seats.WORDS.length];
             for (int i = 0; i < opts.length; i++) {
                 final int pick = i;
-                TextView o = a.text(Seats.WORDS[i], 15, MainActivity.TEXT, true);
+                TextView o = a.text(Seats.word(i), 15, MainActivity.TEXT, true);
                 o.setGravity(Gravity.CENTER);
                 o.setSingleLine(true);
                 o.setClickable(true);
@@ -156,7 +156,7 @@ final class StartupScreen {
                 seatSegs[w][i].setContentDescription(Words.f(w == 0
                         ? (i == pick ? "start_driver_seat_picked_spoken" : "start_driver_seat_spoken")
                         : (i == pick ? "start_passenger_seat_picked_spoken" : "start_passenger_seat_spoken"),
-                        Seats.WORDS[i]));
+                        Seats.word(i)));
             }
         }
         // What Auto does right now, in words: the temperatures alone don't say it (owner, 28 Nov:
@@ -206,7 +206,7 @@ final class StartupScreen {
             for (final boolean left : new boolean[]{true, false}) {
                 final int[] picks = Seats.REAR_PICKS;
                 final String[] words = new String[picks.length];
-                for (int i = 0; i < picks.length; i++) words[i] = Seats.WORDS[picks[i]];
+                for (int i = 0; i < picks.length; i++) words[i] = Seats.word(picks[i]);
                 int saved = NagService.rearSeatPick(a, left), at = 0;
                 for (int i = 0; i < picks.length; i++) if (picks[i] == saved) at = i;
                 a.extrasRowIn(box, left ? Words.t("start_rear_left") : Words.t("start_rear_right"),
@@ -215,13 +215,13 @@ final class StartupScreen {
             }
         }
         if (wheel) {
-            a.extrasRowIn(box, Words.t("start_wheel"), Words.t("start_wheel_spoken"), Seats.WHEEL_WORDS,
+            a.extrasRowIn(box, Words.t("start_wheel"), Words.t("start_wheel_spoken"), wheelWords(),
                     NagService.wheelPick(a), i -> NagService.setWheelPick(a, i));
         }
         TextView auto = a.text(Words.f("start_extras_auto", NagService.seatHeatBelow(a)), 15, MainActivity.SUB, false);
         auto.setPadding(0, a.dp(12), 0, 0);
         box.addView(auto);
-        sh.button(Words.t("start_done"), true, null).show();
+        sh.button(Words.t("btn_done"), true, null).show();
     }
 
     /** The sunshade opened at car start (issue #12): Off, Always, or When cool, with open % slider. */
@@ -256,7 +256,7 @@ final class StartupScreen {
         sh.view(now);
         sh.note(Words.t("start_sunshade_note"));
         LinearLayout box = sh.body();
-        a.extrasRowIn(box, Words.t("start_at_start"), Words.t("start_sunshade_spoken"), Sunshade.WORDS, cfg[0], i -> {
+        a.extrasRowIn(box, Words.t("start_at_start"), Words.t("start_sunshade_spoken"), sunshadeWords(), cfg[0], i -> {
             cfg[0] = i;
             NagService.setSunshadePick(a, i);
             show.run();
@@ -318,7 +318,7 @@ final class StartupScreen {
             NagService.setSunshadePercent(a, cfg[2]);
             NagService.openSunshadeNow(a);
         });
-        sh.button(Words.t("start_done"), true, a::render).show();
+        sh.button(Words.t("btn_done"), true, a::render).show();
     }
 
     /** Auto: heat below one temperature, fan above another, and how strong. */
@@ -407,7 +407,7 @@ final class StartupScreen {
         lrp.topMargin = a.dp(14);
         box.addView(lrow, lrp);
         show.run();
-        sh.button(Words.t("start_done"), true, a::render).show();
+        sh.button(Words.t("btn_done"), true, a::render).show();
     }
 
     /** Seat memory: the positions saved with the car's own seat screen. Tap = go there,
@@ -428,11 +428,11 @@ final class StartupScreen {
         for (int slot = 1; slot <= 2; slot++) {
             final int n = slot;
             final String whose = two ? a.seatName(n) : Words.f("start_position_n", n);
-            TextView b = a.btn(two ? Words.f("start_persons_seat", DriverKeys.possessive(Drivers.name(a, n))) : Words.f("start_position_n", n),
+            TextView b = a.btn(two ? DriverKeys.seatOf(Drivers.name(a, n)) : Words.f("start_position_n", n),
                     () -> NagService.recallSeat(n, result -> said.setText(
                     result == NagService.MOVE_SENT ? (two ? Words.f("start_moving_to", whose) : Words.f("start_moving_to_position", n))
                             : result == NagService.MOVE_NOT_PARKED ? Words.t("start_park_first")
-                            : Words.t("start_no_answer"))));
+                            : Words.t("no_answer"))));
             b.setTextSize(19);
             b.setSingleLine(true);
             b.setContentDescription(Words.f("start_move_seat_spoken", whose));
@@ -453,11 +453,11 @@ final class StartupScreen {
                 }
                 new Sheet(a, title)
                         .text(words)
-                        .button(Words.t("start_cancel"), false, null)
-                        .button(Words.t("start_save"), true, () -> NagService.saveSeat(n, result -> said.setText(
+                        .button(Words.t("btn_cancel"), false, null)
+                        .button(Words.t("btn_save"), true, () -> NagService.saveSeat(n, result -> said.setText(
                                 result == NagService.MOVE_SENT ? (two ? Words.f("start_saved_as", whose) : Words.f("start_saved_as_position", n))
                                         : result == NagService.MOVE_NOT_PARKED ? Words.t("start_park_first")
-                                        : Words.t("start_no_answer"))))
+                                        : Words.t("no_answer"))))
                         .show();
                 return true;
             });
@@ -465,7 +465,7 @@ final class StartupScreen {
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
         mp.topMargin = a.dp(18);
         sh.body().addView(mrow, mp);
-        sh.button(Words.t("start_done"), true, null).show();
+        sh.button(Words.t("btn_done"), true, null).show();
     }
 
     // ---- Open at start (issue #8 tester build)
@@ -719,7 +719,7 @@ final class StartupScreen {
             gridRow.addView(pad, tp);
         }
         sh.button(showAll ? Words.t("start_music_only") : Words.t("start_show_all"), false, () -> pickMediaApp(current, !showAll));
-        sh.button(Words.t("start_cancel"), false, null).show();
+        sh.button(Words.t("btn_cancel"), false, null).show();
     }
 
     /** The car's apps with a launcher icon, as a grid of icons with their names. */
@@ -791,7 +791,19 @@ final class StartupScreen {
             tp.leftMargin = a.dp(10);
             gridRow.addView(pad, tp);
         }
-        sh.button(Words.t("start_cancel"), false, null).show();
+        sh.button(Words.t("btn_cancel"), false, null).show();
+    }
+
+    private static String[] wheelWords() {
+        String[] w = new String[Seats.WHEEL_WORDS.length];
+        for (int i = 0; i < w.length; i++) w[i] = Seats.wheelWord(i);
+        return w;
+    }
+
+    private static String[] sunshadeWords() {
+        String[] w = new String[Sunshade.WORDS.length];
+        for (int i = 0; i < w.length; i++) w[i] = Sunshade.word(i);
+        return w;
     }
 
     private void addTempStepper(LinearLayout row, TextView val, String label, Runnable onMinus, Runnable onPlus) {

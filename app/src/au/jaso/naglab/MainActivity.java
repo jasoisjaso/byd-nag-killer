@@ -373,11 +373,11 @@ public class MainActivity extends Activity {
                     .text(result == NagService.MOVE_SENT
                             ? Words.f("main_seat_switching_to", Drivers.name(this, cur))
                             : result == NagService.MOVE_NOT_PARKED ? Words.t("main_park_first")
-                            : Words.t("main_car_no_answer"))
-                    .button(Words.t("main_ok"), true, null).show()));
+                            : Words.t("no_answer"))
+                    .button(Words.t("btn_ok"), true, null).show()));
             sh.button(Words.t("main_edit_drivers"), false, this::editDriversSheet);
         }
-        sh.button(Words.t("main_done"), true, null).show();
+        sh.button(Words.t("btn_done"), true, null).show();
     }
 
     /** One name field and a row of colour dots. Returns {field, chosen colour holder}. When
@@ -412,7 +412,7 @@ public class MainActivity extends Activity {
                 g.setColor(DriverKeys.COLOURS[i]);
                 if (i == chosen[0]) g.setStroke(dp(3), TEXT);
                 d.setBackground(g);
-                d.setContentDescription(i == chosen[0] ? Words.f("main_colour_chosen", DriverKeys.COLOUR_NAMES[i]) : DriverKeys.COLOUR_NAMES[i]);
+                d.setContentDescription(i == chosen[0] ? Words.f("main_colour_chosen", DriverKeys.colourName(i)) : DriverKeys.colourName(i));
                 d.setClickable(true);
                 d.setOnClickListener(v -> {
                     chosen[0] = ci;
@@ -449,7 +449,7 @@ public class MainActivity extends Activity {
         cl.topMargin = dp(14);
         sh.body().addView(cols, cl);
         sh.note(Words.t("main_add_driver_seat_note"));
-        sh.button(Words.t("main_cancel"), false, null);
+        sh.button(Words.t("btn_cancel"), false, null);
         sh.button(Words.t("main_add_driver"), true, () -> {
             Drivers.add(this, ((android.widget.EditText) you[0]).getText().toString(), ((int[]) you[1])[0],
                     ((android.widget.EditText) them[0]).getText().toString(), ((int[]) them[1])[0]);
@@ -470,10 +470,10 @@ public class MainActivity extends Activity {
                 Drivers.drivePick(this, 2, NagService.KEY_DRIVE_MODE)};
         final int[] regen = {Drivers.drivePick(this, 1, NagService.KEY_REGEN),
                 Drivers.drivePick(this, 2, NagService.KEY_REGEN)};
-        addDrivePickRow(a, 1, Words.t("main_drive_mode"), DriverKeys.DRIVE_WORDS, mode);
-        addDrivePickRow(b, 2, Words.t("main_drive_mode"), DriverKeys.DRIVE_WORDS, mode);
-        addDrivePickRow(a, 1, Words.t("main_regen"), DriverKeys.REGEN_WORDS, regen);
-        addDrivePickRow(b, 2, Words.t("main_regen"), DriverKeys.REGEN_WORDS, regen);
+        addDrivePickRow(a, 1, Words.t("main_drive_mode"), driveWords(), mode);
+        addDrivePickRow(b, 2, Words.t("main_drive_mode"), driveWords(), mode);
+        addDrivePickRow(a, 1, Words.t("main_regen"), regenWords(), regen);
+        addDrivePickRow(b, 2, Words.t("main_regen"), regenWords(), regen);
         cols.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
         bl.leftMargin = dp(28);
@@ -496,12 +496,12 @@ public class MainActivity extends Activity {
         final String second = Drivers.name(this, 2);
         sh.button(Words.f("main_remove_driver", second), false, () -> new Sheet(this, Words.f("main_remove_driver_title", second))
                 .text(Words.f("main_remove_driver_body", second))
-                .button(Words.t("main_cancel"), false, null)
+                .button(Words.t("btn_cancel"), false, null)
                 .button(Words.t("main_remove"), true, () -> {
                     NagService.removeSecondDriver(this);
                     ui.postDelayed(this::recreate, 150);
                 }).show());
-        sh.button(Words.t("main_save"), true, () -> {
+        sh.button(Words.t("btn_save"), true, () -> {
             saved[0] = true;
             Drivers.rename(this, 1, ((android.widget.EditText) one[0]).getText().toString(), ((int[]) one[1])[0]);
             Drivers.rename(this, 2, ((android.widget.EditText) two[0]).getText().toString(), ((int[]) two[1])[0]);
@@ -520,6 +520,18 @@ public class MainActivity extends Activity {
     }
 
     /** "Drive mode" or "Regen" under a driver in Edit drivers (issue #29). Kept until Save. */
+    private static String[] driveWords() {
+        String[] w = new String[DriverKeys.DRIVE_WORDS.length];
+        for (int i = 0; i < w.length; i++) w[i] = DriverKeys.driveWord(i);
+        return w;
+    }
+
+    private static String[] regenWords() {
+        String[] w = new String[DriverKeys.REGEN_WORDS.length];
+        for (int i = 0; i < w.length; i++) w[i] = DriverKeys.regenWord(i);
+        return w;
+    }
+
     private void addDrivePickRow(LinearLayout col, final int driverNum, final String label, final String[] words,
                                  final int[] picks) {
         final int idx = driverNum - 1;
@@ -535,7 +547,7 @@ public class MainActivity extends Activity {
                 val.setText(words[i]);
                 val.setTextColor(i == DriverKeys.LEAVE ? SUB : TEXT);
             });
-            sh.button(Words.t("main_done"), true, null).show();
+            sh.button(Words.t("btn_done"), true, null).show();
         }), rp);
     }
 
@@ -718,7 +730,7 @@ public class MainActivity extends Activity {
     private static final String[] EVERYDAY = Nag.rows(false), SAFETY = Nag.rows(true);
 
     private static String nagSub(String nag) {
-        return Nag.get(nag).sub;
+        return Nag.get(nag).sub();
     }
 
     private View buildNags() {
@@ -957,7 +969,7 @@ public class MainActivity extends Activity {
                     String what = NagService.label(nag).toLowerCase(java.util.Locale.ROOT);
                     new Sheet(this, Words.f("main_quick_add_title", what))
                             .text(Words.f("main_quick_add_body", what))
-                            .button(Words.t("main_cancel"), true, null)
+                            .button(Words.t("btn_cancel"), true, null)
                             .button(Words.t("main_add_it"), false, set).show();
                     return;
                 }
@@ -974,7 +986,7 @@ public class MainActivity extends Activity {
         }
         if (allowed) sh.button(Words.t("main_switch_off_now"), false, () -> NagService.killNow(this));
         else sh.button(Words.t("main_set_up"), false, this::startHelper);
-        sh.button(Words.t("main_done"), true, this::render).show();
+        sh.button(Words.t("btn_done"), true, this::render).show();
     }
 
     /** Chosen = white with dark words, not chosen = the control tone. */
@@ -1099,7 +1111,7 @@ public class MainActivity extends Activity {
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
                 .button(Words.t("main_car_report"), false, this::runReport).button(Words.t("main_check_update"), false, this::checkUpdate)
                 .button(Words.t("lang_button"), false, this::languages)
-                .button(Words.t("main_close"), true, null).show();
+                .button(Words.t("btn_close"), true, null).show();
     }
 
     /** Language: the car's, or one the app has. The one in use is the white button. Also where
@@ -1159,7 +1171,7 @@ public class MainActivity extends Activity {
                 .text(Words.f("main_update_is_out", name, have))
                 .note(Words.t("main_update_note"));
         addAutoCheckSwitch(sh);
-        sh.button(Words.t("main_not_now"), false, () -> Updater.dismissedTag = tag)
+        sh.button(Words.t("btn_not_now"), false, () -> Updater.dismissedTag = tag)
                 .button(Words.t("main_install"), true, () -> runUpdate(url)).show();
     }
 
@@ -1181,11 +1193,11 @@ public class MainActivity extends Activity {
         Updater.check(this, have, (tag, url, name, err) -> ui.post(() -> {
             if (isFinishing() || isDestroyed()) return;   // the screen was turned or left meanwhile
             if (err != null) {
-                new Sheet(this, Words.t("main_update")).text(err).button(Words.t("main_close"), true, null).show();
+                new Sheet(this, Words.t("main_update")).text(err).button(Words.t("btn_close"), true, null).show();
             } else if (tag == null) {
                 Sheet up = new Sheet(this, Words.t("main_up_to_date")).text(Words.f("main_newest_version", have));
                 addAutoCheckSwitch(up);
-                up.button(Words.t("main_close"), true, null).show();
+                up.button(Words.t("btn_close"), true, null).show();
             } else {
                 showUpdatePrompt(tag, url, name, have);
             }
@@ -1195,7 +1207,7 @@ public class MainActivity extends Activity {
     private void runUpdate(String url) {
         final TextView line = text(Words.t("main_starting"), 20, TEXT, false);
         line.setLineSpacing(dp(5), 1f);
-        new Sheet(this, Words.t("main_updating")).view(line).button(Words.t("main_close"), false, null).show();
+        new Sheet(this, Words.t("main_updating")).view(line).button(Words.t("btn_close"), false, null).show();
         Updater.install(getApplicationContext(), url, new HelperSetup.Progress() {
             @Override
             public void step(final String t) {
@@ -1233,7 +1245,7 @@ public class MainActivity extends Activity {
                 t.setPadding(dp(24), dp(16), dp(24), dp(16));
                 t.setText(r[0] + "\n" + Words.f("main_report_saved", r[1], "adb pull " + r[1]));
                 t.setPadding(0, 0, 0, 0);
-                new Sheet(this, Words.t("main_car_report")).view(t).button(Words.t("main_close"), true, null).show();
+                new Sheet(this, Words.t("main_car_report")).view(t).button(Words.t("btn_close"), true, null).show();
             });
         }, "naglab-report").start();
     }
@@ -1249,7 +1261,7 @@ public class MainActivity extends Activity {
     /** Safety systems: ask once before keeping one off. */
     private void confirmSafety(final String nag, final Toggle t) {
         Nag n = Nag.get(nag);
-        new Sheet(this, n.confirmTitle()).text(n.confirm).button(Words.t("main_cancel"), true, null)
+        new Sheet(this, n.confirmTitle()).text(n.confirm()).button(Words.t("btn_cancel"), true, null)
                 .button(Words.t("main_keep_it_off"), false, () -> {
                     t.setOn(true, true);
                     NagService.setKilled(this, nag, true);
@@ -1257,7 +1269,6 @@ public class MainActivity extends Activity {
                 }).show();
     }
 
-    private static final String LANE_SUB = Nag.get(Nag.LANE).sub, CPD_SUB = Nag.get(Nag.CPD).sub;
 
     @Override
     protected void onNewIntent(Intent i) {
@@ -1467,9 +1478,10 @@ public class MainActivity extends Activity {
         int ln = NagService.lane;
         String mode = ln == 1 ? Words.t("main_lane_warning") : ln == 2 ? Words.t("main_lane_prevent")
                 : ln == 3 ? Words.t("main_lane_both") : null;
-        subs.get(NagService.NAG_LANE).setText(mode != null ? Words.f("main_sub_mode", LANE_SUB, mode) : LANE_SUB);
-        subs.get(NagService.NAG_CPD).setText(NagService.cpd == 1 ? Words.f("main_sub_mode", CPD_SUB,
-                NagService.cpdRaw == AdasClient.CPD_DELAY ? Words.t("main_cpd_delay") : Words.t("main_cpd_standard")) : CPD_SUB);
+        String laneSub = Nag.get(Nag.LANE).sub(), cpdSub = Nag.get(Nag.CPD).sub();
+        subs.get(NagService.NAG_LANE).setText(mode != null ? Words.f("main_sub_mode", laneSub, mode) : laneSub);
+        subs.get(NagService.NAG_CPD).setText(NagService.cpd == 1 ? Words.f("main_sub_mode", cpdSub,
+                NagService.cpdRaw == AdasClient.CPD_DELAY ? Words.t("main_cpd_delay") : Words.t("main_cpd_standard")) : cpdSub);
 
         // The headline, measured against what the owner asked for, not against "everything".
         int keptCount = kept.size() + fixing.size() + unknown.size();

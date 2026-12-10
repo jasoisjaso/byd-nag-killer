@@ -837,7 +837,7 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     static String label(String nag) {
-        return Nag.get(nag).label;
+        return Nag.get(nag).label();
     }
 
     /** The nags with Keep off on, in screen order. */

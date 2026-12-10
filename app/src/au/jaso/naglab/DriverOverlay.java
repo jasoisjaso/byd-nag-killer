@@ -257,7 +257,7 @@ final class DriverOverlay {
         t.setSingleLine(true);
         b.addView(t);
         b.setClickable(true);
-        b.setContentDescription(Words.f("drv_save_seat_spoken", DriverKeys.possessive(Drivers.name(c, n))));
+        b.setContentDescription(Words.f("drv_save_seat_spoken", DriverKeys.seatOf(Drivers.name(c, n))));
         b.setOnClickListener(v -> {
             removeCard();
             saveSeat(n);
@@ -270,9 +270,9 @@ final class DriverOverlay {
         NagService.saveSeat(n, result -> {
             SpannableStringBuilder s = new SpannableStringBuilder();
             boolean ok = result == NagService.MOVE_SENT;
-            add(s, ok ? Words.f("drv_seat_saved", DriverKeys.possessive(Drivers.name(c, n)))
+            add(s, ok ? Words.f("drv_seat_saved", DriverKeys.seatOf(Drivers.name(c, n)))
                     : result == NagService.MOVE_NOT_PARKED ? Words.t("drv_seat_not_parked")
-                    : Words.t("drv_seat_no_answer"), ok ? MainActivity.TEXT : MainActivity.ACCENT_TEXT, ok);
+                    : Words.t("no_answer"), ok ? MainActivity.TEXT : MainActivity.ACCENT_TEXT, ok);
             showChip(n, s, null, null, !ok, SWITCHED_MS);
         });
     }

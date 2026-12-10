@@ -104,7 +104,7 @@ final class BatteryScreen {
             sh.body().addView(r, lp);
         }
         paint.run();
-        sh.button(Words.t("batt_cancel"), false, null).button(Words.t("batt_save"), true, () -> {
+        sh.button(Words.t("btn_cancel"), false, null).button(Words.t("btn_save"), true, () -> {
             // Saving also forgets a "charged at over 165 kW" sighting, so a wrong one can be undone.
             p.edit().putInt(KEY_PACK, pick[0]).remove(Trips.KEY_SEEN_BIG).apply();
             shownVersion = -1;
@@ -635,7 +635,7 @@ final class BatteryScreen {
         }
         final boolean on = ShareClient.on(a);
         sh.button(Words.t(on ? (ShareClient.sent(a, r) ? "batt_share_stop" : "batt_share_dont") : "batt_share_it"), false,
-                () -> setSharing(!on)).button(Words.t("batt_close"), true, null).show();
+                () -> setSharing(!on)).button(Words.t("btn_close"), true, null).show();
     }
 
     /** The one green in the app: the dot beside a "Healthy" verdict. */
@@ -809,7 +809,7 @@ final class BatteryScreen {
                     ver, System.currentTimeMillis(), cal);
         } catch (Exception e) {
             new Sheet(a, Words.t("batt_report")).text(Words.f("batt_report_failed", e.getMessage()))
-                    .button(Words.t("batt_done"), true, null).show();
+                    .button(Words.t("btn_done"), true, null).show();
             return;
         }
         reportBusy = true;
@@ -865,7 +865,7 @@ final class BatteryScreen {
             }
         }
         reportSheet = sh;
-        sh.button(Words.t("batt_done"), true, null).onDismiss(() -> {
+        sh.button(Words.t("btn_done"), true, null).onDismiss(() -> {
             if (server != null) server.stop();
             server = null;
             reportSheet = null;
@@ -968,7 +968,7 @@ final class BatteryScreen {
         final android.widget.EditText eL = field(box, Words.t("batt_price_l100"),
                 Words.t("batt_price_l100_hint"), l100 > 0 ? Trips.one(l100 / 10f) : "", true);
         sh.note(Words.t("batt_prices_note"));
-        sh.button(Words.t("batt_cancel"), false, null).button(Words.t("batt_save"), true, () -> {
+        sh.button(Words.t("btn_cancel"), false, null).button(Words.t("btn_save"), true, () -> {
             p.edit().putInt(KEY_PRICE, Math.min(500, toInt(eAc, 1))).putInt(KEY_PRICE_DC, Math.min(500, toInt(eDc, 1)))
                     .putInt(KEY_PETROL, Math.min(1000, toInt(ePet, 1))).putInt(KEY_L100, Math.min(300, toInt(eL, 10)))
                     .apply();
@@ -1002,7 +1002,7 @@ final class BatteryScreen {
             final android.widget.EditText eK = field(sh.body(), Words.t("batt_charger_kwh"), Words.t("batt_charger_kwh_hint"),
                     Float.isNaN(ch) ? "" : Trips.one(ch), true);
             if (ready) sh.button(Words.t("batt_test_new"), false, () -> startTest(run));
-            sh.button(Words.t("batt_save"), true, () -> {
+            sh.button(Words.t("btn_save"), true, () -> {
                 float v = toInt(eK, 10) / 10f;
                 android.content.SharedPreferences.Editor e = prefs(a).edit();
                 if (v > 0) e.putFloat(KEY_TEST_KWH + run.endWall, v);
@@ -1019,11 +1019,11 @@ final class BatteryScreen {
             if (ready) {
                 sh.text(Words.f("batt_test_ready", socNow)).steps(steps)
                         .note(Words.t("batt_test_ready_note"))
-                        .button(Words.t("batt_not_now"), false, null).button(Words.t("batt_test_start"), true, () -> startTest(run)).show();
+                        .button(Words.t("btn_not_now"), false, null).button(Words.t("batt_test_start"), true, () -> startTest(run)).show();
             } else {
                 sh.text(socNow >= 0 ? Words.f("batt_test_wait_at", Trips.TEST_FROM_PCT, socNow)
                         : Words.f("batt_test_wait", Trips.TEST_FROM_PCT))
-                        .steps(steps).button(Words.t("batt_ok"), true, null).show();
+                        .steps(steps).button(Words.t("btn_ok"), true, null).show();
             }
         }
     }
@@ -1089,7 +1089,7 @@ final class BatteryScreen {
         float paid = p.getFloat("chg_paid_" + c.from, Float.NaN);
         final android.widget.EditText eP = field(sh.body(), Words.t("batt_paid_label"),
                 Words.t("batt_paid_hint"), Float.isNaN(paid) ? "" : String.format(java.util.Locale.US, "%.2f", paid), true);
-        sh.button(Words.t("batt_cancel"), false, null).button(Words.t("batt_save"), true, () -> {
+        sh.button(Words.t("btn_cancel"), false, null).button(Words.t("btn_save"), true, () -> {
             android.content.SharedPreferences.Editor e = p.edit().putBoolean("chg_dc_" + c.from, dc[0]);
             float v = toInt(eP, 100) / 100f;
             if (v > 0) e.putFloat("chg_paid_" + c.from, v);

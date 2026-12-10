@@ -185,11 +185,11 @@ final class QuickButton {
                 break;
         }
         if (!fillCard(kind, col, Report.header(verdict), headCol)) return;
-        if (lines.isEmpty()) bubble.addView(line(Report.NOTHING_HINT, "", MainActivity.SUB));
+        if (lines.isEmpty()) bubble.addView(line(Report.nothingHint(), "", MainActivity.SUB));
         for (String[] l : lines) {
             int lc = Report.isOff(l[1]) ? MainActivity.ACCENT_TEXT
                     : Report.STILL_ON.equals(l[1]) ? MainActivity.WARN : MainActivity.SUB;
-            bubble.addView(line(l[0], l[1], lc));
+            bubble.addView(line(l[0], Report.shown(l[1]), lc));
         }
         present(verdict == Report.ALL_OFF ? 4000 : 6000);
     }
