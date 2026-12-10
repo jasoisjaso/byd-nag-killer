@@ -1,0 +1,25 @@
+name: Feature request
+description: Something you'd like the app to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What bugs you about the car
+      description: The annoyance first, for example "the seatbelt chime goes off for my bag on the passenger seat".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like Nag Killer to do about it
+  - type: input
+    id: car
+    attributes:
+      label: Car and country
+      placeholder: Sealion 7 Excellence AWD, Germany
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Where the setting is in the car's own menus, photos, or links to other owners asking for the same thing.

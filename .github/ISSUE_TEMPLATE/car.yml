@@ -1,0 +1,39 @@
+name: Car report (another car or country)
+description: Tried Nag Killer on a car or country not in the Compatibility table? Tell us how it went.
+labels: [question]
+body:
+  - type: input
+    id: car
+    attributes:
+      label: Car, model year and country
+      placeholder: Shark 6, 2026, Australia
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Car software version
+      description: Settings > System > Version.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Nag Killer version
+      placeholder: "0.10.4"
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What works and what doesn't
+      description: Go through the Nags rows, seats, Open at start, Trips. "All works" is a useful answer too.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Car report
+      description: About > Car report. Paste the text, attach car-report.txt, or a photo of the screen. It only reads and has no VIN or names in it.
+    validations:
+      required: true

@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in Nag Killer doesn't work or looks wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Before posting photos or files, check they don't show your VIN, number plate or location.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what the car or app did instead.
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: Car and country
+      placeholder: Sealion 7 Premium RWD, Australia
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Nag Killer version
+      description: Shown in About.
+      placeholder: "0.10.4"
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Car software version
+      description: Settings > System > Version.
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often
+      options:
+        - Every time
+        - Sometimes
+        - Once so far
+  - type: textarea
+    id: report
+    attributes:
+      label: Car report
+      description: In the app, About > Car report. Paste the text, attach car-report.txt, or a photo of the screen. It only reads and has no VIN or names in it.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, trips.csv, or anything that changed recently (car update, new app version).
