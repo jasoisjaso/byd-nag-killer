@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Polski. DRAFT: not yet read by a second Polish speaker, so it only goes into test versions.
-  Most lines come from the word list tomistef30-star sent in issue #32. Lines marked "first go"
-  were added afterwards and need checking most.
+  Most lines come from the word list tomistef30-star sent in issue #32. Lines marked
+  "first go: needs checking" were written afterwards and need checking most.
   How to fix a line: CONTRIBUTING.md, "Translations". Rules: see the top of values/strings.xml.
 -->
 <resources>
     <string name="lang_code">"pl"</string>
     <string name="lang_name">"Polski"</string>
 
-    <!-- Language (first go) -->
+    <!-- ===== Language (About > Language) ===== -->
     <string name="lang_button">"Język"</string>
     <string name="lang_title">"Język"</string>
     <string name="lang_body">"Aplikacja używa języka samochodu. Możesz tu wybrać inny."</string>
@@ -17,7 +17,17 @@
     <string name="lang_draft">"wersja robocza"</string>
     <string name="lang_wrong_word">"Błędne słowo albo coś niezrozumiałego? Napisz na GitHubie: %1$s, Issues, New issue, Translation fix."</string>
 
-    <!-- Days and times (first go) -->
+    <!-- ===== Buttons and words used everywhere ===== -->
+    <string name="btn_ok">"OK"</string>
+    <string name="btn_done">"Gotowe"</string>
+    <string name="btn_cancel">"Anuluj"</string>
+    <string name="btn_close">"Zamknij"</string>
+    <string name="btn_save">"Zapisz"</string>
+    <string name="btn_not_now">"Nie teraz"</string>
+    <!-- first go: needs checking -->
+    <string name="no_answer">"Samochód nie odpowiedział. Spróbuj ponownie."</string>
+
+    <!-- ===== Days and times ===== -->
     <string name="day_today">"Dziś"</string>
     <string name="day_yesterday">"Wczoraj"</string>
     <string name="days_short">"Nd Pn Wt Śr Cz Pt Sb"</string>
@@ -28,9 +38,10 @@
     <string name="unit_min">"min"</string>
     <string name="unit_h_min">"godz.:min"</string>
     <string name="duration_min">"%1$d min"</string>
-    <string name="duration_h_min">"%1$d godz. %2$02d min"</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "%1$d godz. %2$02d min") -->
+    <string name="duration_h_min">"%1$d h %2$02d min"</string>
 
-    <!-- Trips page (#32 where it had the line) -->
+    <!-- ===== Trips page ===== -->
     <string name="trips_this_trip">"TA TRASA"</string>
     <string name="trips_last_trip">"OSTATNIA TRASA  ·  %1$s %2$s"</string>
     <string name="unit_km">"km"</string>
@@ -70,4 +81,1028 @@
     <string name="trips_chart_week_spoken">"Kilometry dziennie w tym tygodniu:"</string>
     <string name="trips_chart_month_spoken">"Kilometry dziennie w tym miesiącu:"</string>
     <string name="trips_chart_year_spoken">"Kilometry w miesiącu:"</string>
+
+    <!-- ##################### Nags, seats, sunshade, open at start (shared by several screens) ##################### -->
+
+    <!-- ===== Nags: names, the line under each name, and the safety questions ===== -->
+    <string name="pure_nag_dms">"Monitorowanie kierowcy"</string>
+    <string name="pure_nag_lane">"Asystent pasa ruchu"</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "Awaryjne utrzymywanie pasa ruchu") -->
+    <string name="pure_nag_elka">"Awaryjny powrót na pas"</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "Hamowanie przy ruchu poprzecznym") -->
+    <string name="pure_nag_fctb">"Hamowanie – ruch poprzeczny"</string>
+    <string name="pure_nag_aeb">"Hamowanie awaryjne"</string>
+    <string name="pure_nag_chime">"Sygnał przekroczenia prędkości"</string>
+    <string name="pure_nag_cpd">"Wykrywanie obecności dziecka"</string>
+    <string name="pure_nag_dms_sub">"Ostrzeżenia kamery."</string>
+    <string name="pure_nag_lane_sub">"Korekty toru jazdy i sygnały dźwiękowe."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_nag_elka_sub">"Koryguje tor przy krawędzi drogi."</string>
+    <string name="pure_nag_fctb_sub">"Hamowanie przy ruchu poprzecznym."</string>
+    <string name="pure_nag_aeb_sub">"Hamowanie przed zderzeniem."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_nag_chime_sub">"Sygnał i ostrzeżenie o limicie."</string>
+    <string name="pure_nag_cpd_sub">"Alarm pozostawienia dziecka w samochodzie."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_nag_elka_confirm_title">"Pozostawić awaryjne utrzymywanie pasa ruchu wyłączone?"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_nag_elka_confirm">"Awaryjne utrzymywanie pasa ruchu sprowadza samochód z powrotem na pas, gdy zjeżdżasz w stronę innego auta lub poza drogę. Gdy „Wyłączaj” jest włączone, system pozostaje wyłączony przy każdym uruchomieniu."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_nag_fctb_confirm_title">"Pozostawić hamowanie przy ruchu poprzecznym wyłączone?"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_nag_fctb_confirm">"Hamowanie przy ruchu poprzecznym może zahamować samochód przy niskiej prędkości, gdy przed Tobą przejeżdża inny pojazd. Gdy „Wyłączaj” jest włączone, system pozostaje wyłączony przy każdym uruchomieniu."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_nag_aeb_confirm_title">"Pozostawić hamowanie awaryjne wyłączone?"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_nag_aeb_confirm">"Hamowanie awaryjne samo hamuje samochód, gdy wykryje zbliżające się zderzenie, także z pieszym lub rowerzystą. Gdy „Wyłączaj” jest włączone, system pozostaje wyłączony przy każdym uruchomieniu i samochód nie zahamuje za Ciebie."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_nag_cpd_confirm_title">"Pozostawić wykrywanie obecności dziecka wyłączone?"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_nag_cpd_confirm">"Wykrywanie obecności dziecka ostrzega, gdy w samochodzie zostało dziecko. Gdy „Wyłączaj” jest włączone, system pozostaje wyłączony przy każdym uruchomieniu."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_nag_confirm_title">"Pozostawić wyłączone: %1$s?"</string>
+
+    <!-- ===== Quick button: the result card ===== -->
+    <string name="pure_report_all_off">"Wszystko wyłączone"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_report_no_answer">"Brak odpowiedzi"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_report_still_on">"Nadal włączone"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_report_nothing_set">"Nic nie wybrano"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_report_nothing_hint">"Wybierz, co ma wyłączać: Ostrzeżenia, potem Szybki przycisk."</string>
+    <string name="pure_report_switched_off">"wyłączono"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_report_already_off">"już wyłączone"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_report_outcome_still_on">"nadal włączone"</string>
+    <string name="pure_report_switched_on">"włączono"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_report_already_on">"już włączone"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_report_still_off">"nadal wyłączone"</string>
+    <string name="pure_report_outcome_no_answer">"brak odpowiedzi"</string>
+
+    <!-- ===== Start-up page: sunshade ===== -->
+    <string name="pure_sunshade_always">"Zawsze"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_sunshade_when_cool">"Gdy chłodno"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_sunshade_opens_every_start">"Otwiera przy każdym starcie"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_sunshade_opens_to_every_start">"Otwiera na %1$d%% przy każdym starcie"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_sunshade_opens_below">"Otwiera poniżej %1$d°C"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_sunshade_opens_to_below">"Otwiera na %1$d%% poniżej %2$d°C"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_sunshade_now_off">"Przy starcie bez zmian."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_sunshade_now_open">"Otwiera się przy każdym uruchomieniu."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_sunshade_now_open_to">"Otwiera się na %1$d%% przy każdym uruchomieniu."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_sunshade_now_cool">"Na zewnątrz %1$d°C (poniżej %2$d°C), więc roleta otworzy się przy starcie."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_sunshade_now_cool_to">"Na zewnątrz %1$d°C (poniżej %2$d°C), więc roleta otworzy się na %3$d%% przy starcie."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_sunshade_now_warm">"Na zewnątrz %1$d°C (%2$d°C lub cieplej), więc roleta pozostanie zamknięta."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_no_outside_temp">"Samochód nie podał jeszcze temperatury zewnętrznej."</string>
+
+    <!-- ===== Start-up page: seats and steering wheel ===== -->
+    <!-- first go: needs checking (shortened to fit the screen; was "Wentylator – niski") -->
+    <string name="pure_seats_fan_low">"Nawiew 1"</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "Wentylator – wysoki") -->
+    <string name="pure_seats_fan_high">"Nawiew 2"</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "Ogrzewanie – niski poziom") -->
+    <string name="pure_seats_heat_low">"Grzanie 1"</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "Ogrzewanie – wysoki poziom") -->
+    <string name="pure_seats_heat_high">"Grzanie 2"</string>
+    <string name="pure_seats_auto">"Auto"</string>
+    <string name="pure_wheel_low">"Niski"</string>
+    <string name="pure_wheel_med">"Średni"</string>
+    <string name="pure_wheel_high">"Wysoki"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_in_fan_low">"nawiew 1"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_in_fan_high">"nawiew 2"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_in_heat_low">"grzanie 1"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_in_heat_high">"grzanie 2"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_in_auto">"auto"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_wheel_in_low">"niski"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_wheel_in_med">"średni"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_wheel_in_high">"wysoki"</string>
+    <string name="pure_seats_extras_both">"Tylne fotele i podgrzewana kierownica"</string>
+    <string name="pure_seats_extras_rear">"Ogrzewanie tylnych foteli"</string>
+    <string name="pure_seats_extras_wheel">"Podgrzewanie kierownicy"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_part_driver">"Kierowca: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_part_passenger">"Pasażer: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_part_rear_left">"Tylny lewy: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_part_rear_right">"Tylny prawy: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_part_left">"Lewy: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_part_right">"Prawy: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_part_wheel">"Kier.: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_summary">"%1$s, przy każdym starcie."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_summary_auto">"%1$s (grzanie poniżej %2$d°C, nawiew powyżej %3$d°C), przy każdym starcie."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_summary_heat_auto">"%1$s (grzanie poniżej %2$d°C), przy każdym starcie."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_none">"Nie włączane przy starcie."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_auto_heat_low">"Na zewnątrz %1$d°C, więc fotele Auto dostają grzanie 1."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_auto_heat_high">"Na zewnątrz %1$d°C, więc fotele Auto dostają grzanie 2."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_auto_fan_low">"Na zewnątrz %1$d°C, więc fotele Auto dostają nawiew 1."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_auto_fan_high">"Na zewnątrz %1$d°C, więc fotele Auto dostają nawiew 2."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_seats_auto_between">"Na zewnątrz %1$d°C, w zakresie pośrednim, więc fotele Auto pozostają wyłączone."</string>
+
+    <!-- ===== Start-up page: open at start ===== -->
+    <!-- first go: needs checking -->
+    <string name="pure_open_off">"Wył."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_open_one">"%1$s przy każdym starcie."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_open_two">"%1$s i %2$s obok siebie."</string>
+
+    <!-- ===== Drivers ===== -->
+    <!-- first go: needs checking -->
+    <string name="pure_driver_seat">"Fotel %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_driver_settings">"Ustawienia: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_colour_blue">"Niebieski"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_colour_teal">"Morski"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_colour_purple">"Fioletowy"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_colour_pink">"Różowy"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_drive_dont_set">"Nie ustawiaj"</string>
+    <string name="pure_regen_standard">"Standardowy"</string>
+    <string name="pure_regen_high">"Wysoki"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_drive_normal">"Normalny"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_drive_eco">"Eco"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_drive_sport">"Sport"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_list_comma">", "</string>
+    <!-- first go: needs checking -->
+    <string name="pure_list_and">" i "</string>
+
+    <!-- ===== Battery health ===== -->
+    <!-- first go: needs checking -->
+    <string name="pure_health_healthy">"Dobra kondycja"</string>
+    <string name="pure_health_above_warranty">"Powyżej poziomu gwarancyjnego BYD"</string>
+    <string name="pure_health_below_warranty">"Poniżej poziomu gwarancyjnego BYD. Warto zgłosić to do BYD."</string>
+
+    <!-- ===== Trips page: range ===== -->
+    <!-- first go: needs checking -->
+    <string name="pure_range_both">"%1$d km (~%2$d km)"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_range_car">"%1$d km"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_range_real">"~%1$d km"</string>
+
+    <!-- ===== Battery health: What's shared ===== -->
+    <string name="pure_share_health">"Kondycja akumulatora"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_health_value">"%1$d%% (%2$s z %3$s kWh)"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_test">"Test"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_test_value">"od %1$d%%, %2$s %3$d"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_test_value_charger">"od %1$d%%, %2$s %3$d, ładowarka podała %4$s kWh"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_odo">"Przebieg"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_odo_value">"ok. %1$s km"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_life">"Zużycie energii od nowości"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_life_value">"%1$s kWh/100km"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_dc">"Szybkie ładowanie"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_dc_one">"%1$d%% (ładowania: %2$d)"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_dc_n">"%1$d%% (ładowania: %2$d)"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_car_label">"Samochód"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_car">"oprogramowanie %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_car_codes">"oprogramowanie %1$s i numery poleceń, których używa aplikacja (%2$d)"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_car_model">"%1$s, oprogramowanie %2$s"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_car_model_codes">"%1$s, oprogramowanie %2$s i numery poleceń, których używa aplikacja (%3$d)"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_unknown">"nieznane"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_app">"Aplikacja"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_country">"Kraj"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_country_value">"ustalany z połączenia internetowego, nic dokładniejszego"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_baseline">"Większość Sealion 7 z przebiegiem %1$,d–%2$,d km: %3$d–%4$d%% (samochody: %5$d)"</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_first">"Twój wynik jest pierwszy. Wyniki innych właścicieli pojawią się tu, gdy będzie ich 20 przy tym przebiegu."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_share_n_owners">"Udostępnione wyniki: %1$d. Wyniki innych przy tym przebiegu pojawią się tu, gdy będzie ich 20."</string>
+
+    <!-- ##################### Main screen: menu, Nags page, About and the boxes ##################### -->
+    <!-- ===== Main screen: shared buttons ===== -->
+    <!-- first go: needs checking -->
+    <string name="main_picked_spoken">"%1$s, wybrane"</string>
+    <!-- first go: needs checking -->
+    <string name="main_not_picked_spoken">"%1$s, niewybrane"</string>
+
+    <!-- ===== Menu (the five pages) ===== -->
+    <string name="main_tab_nags">"Ostrzeżenia"</string>
+    <string name="main_tab_startup">"Przy starcie"</string>
+    <string name="main_tab_trips">"Trasy"</string>
+    <string name="main_tab_charging">"Ładowanie"</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "Kondycja akumulatora") -->
+    <string name="main_tab_health">"Kondycja"</string>
+    <!-- first go: needs checking -->
+    <string name="main_tab_selected">"%1$s, wybrano"</string>
+    <!-- first go: needs checking -->
+    <string name="main_brand_spoken">"Nag Killer %1$s, informacje i raport samochodu"</string>
+    <!-- first go: needs checking -->
+    <string name="main_version_about">"%1$s  ·  Informacje"</string>
+    <string name="main_person_spoken">"Profile kierowców: dodaj kierowcę"</string>
+    <!-- first go: needs checking -->
+    <string name="main_who_spoken">"Kierowca: %1$s. Dotknij, aby zmienić kierowcę."</string>
+    <!-- first go: needs checking -->
+    <string name="main_owner_settings">"USTAWIENIA: %1$s"</string>
+
+    <!-- ===== Driver boxes ===== -->
+    <!-- first go: needs checking -->
+    <string name="main_who_title">"Kto prowadzi"</string>
+    <!-- first go: needs checking -->
+    <string name="main_profiles_title">"Profile kierowców"</string>
+    <!-- first go: needs checking -->
+    <string name="main_profiles_note">"Dodaj drugiego kierowcę, a każdy z Was będzie miał własne ustawienie fotela, ogrzewanie foteli, wyłączone ostrzeżenia, szybki przycisk i aplikacje przy starcie. Zmiana jednym dotknięciem."</string>
+    <string name="main_driver_button">"Przycisk kierowcy"</string>
+    <string name="main_driver_button_sub">"Wyświetla się nad mapą. Dotknij, aby zmienić kierowcę."</string>
+    <string name="main_save_seat">"Zapisz ustawienie fotela"</string>
+    <!-- first go: needs checking -->
+    <string name="main_saved_as">"Zapisano jako %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="main_seat_not_saved">"Fotel nie zapisany"</string>
+    <!-- first go: needs checking -->
+    <string name="main_seat_switching_to">"Po zmianie na %1$s fotel przesunie się tutaj."</string>
+    <!-- first go: needs checking -->
+    <string name="main_park_first">"Najpierw włącz tryb P, potem spróbuj ponownie."</string>
+    <string name="main_edit_drivers">"Edytuj kierowców"</string>
+    <!-- first go: needs checking -->
+    <string name="main_name_hint">"Imię"</string>
+    <!-- first go: needs checking -->
+    <string name="main_colour_chosen">"%1$s, wybrany"</string>
+    <string name="main_add_driver_title">"Dodaj kierowcę"</string>
+    <!-- first go: needs checking -->
+    <string name="main_add_driver_note">"Zaczyna z takimi samymi ustawieniami jak Ty, z wyjątkiem systemów bezpieczeństwa: pozostają włączone, dopóki nowy kierowca sam ich nie wyłączy. Potem każdy z Was zmienia swoje."</string>
+    <!-- first go: needs checking -->
+    <string name="main_you">"TY"</string>
+    <!-- first go: needs checking -->
+    <string name="main_new_driver">"NOWY KIEROWCA"</string>
+    <!-- first go: needs checking -->
+    <string name="main_add_driver_seat_note">"Fotel: gdy nowy kierowca po raz pierwszy przejmie prowadzenie, ustaw fotel i dotknij „Zapisz ustawienie fotela”. Potem zmiana kierowcy sama przesunie fotel."</string>
+    <string name="main_add_driver">"Dodaj kierowcę"</string>
+    <!-- first go: needs checking -->
+    <string name="main_position_1">"POZYCJA 1"</string>
+    <!-- first go: needs checking -->
+    <string name="main_position_2">"POZYCJA 2"</string>
+    <!-- first go: needs checking -->
+    <string name="main_drive_mode">"Tryb jazdy"</string>
+    <!-- first go: needs checking -->
+    <string name="main_regen">"Rekuperacja"</string>
+    <!-- first go: needs checking -->
+    <string name="main_ambient">"Oświetlenie ambientowe w kolorze kierowcy"</string>
+    <!-- first go: needs checking -->
+    <string name="main_ambient_sub">"Oświetlenie wnętrza zmienia kolor na kolor osoby, która prowadzi."</string>
+    <!-- first go: needs checking -->
+    <string name="main_remove_driver">"Usuń: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="main_remove_driver_title">"Usunąć: %1$s?"</string>
+    <!-- first go: needs checking -->
+    <string name="main_remove_driver_body">"%1$s – ustawienia zostaną usunięte. Trasy pozostaną w historii."</string>
+    <string name="main_remove">"Usuń"</string>
+    <!-- first go: needs checking -->
+    <string name="main_drive_pick_title">"%1$s – %2$s"</string>
+    <!-- first go: needs checking -->
+    <string name="main_drive_pick_note">"Ustawiane przy każdym starcie w trybie P i przy zmianie na tego kierowcę. Jeśli już jedziesz, czeka do następnego postoju w P. „Nie ustawiaj” zostawia to samochodowi."</string>
+    <!-- first go: needs checking -->
+    <string name="main_seat_name">"Fotel %1$s"</string>
+
+    <!-- ===== Nags page ===== -->
+    <!-- first go: needs checking -->
+    <string name="main_nags_eyebrow">"OSTRZEŻENIA"</string>
+    <string name="main_quick_button">"Szybki przycisk"</string>
+    <string name="main_quick_spoken">"Ustawienia szybkiego przycisku"</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "SAMOCHÓD TERAZ") -->
+    <string name="main_col_car_now">"STAN TERAZ"</string>
+    <!-- first go: needs checking -->
+    <string name="main_col_keep_off">"WYŁĄCZAJ"</string>
+    <!-- first go: needs checking -->
+    <string name="main_col_safety">"SYSTEMY BEZPIECZEŃSTWA  ·  PYTA PRZED WYŁĄCZENIEM"</string>
+    <!-- first go: needs checking -->
+    <string name="main_keep_off_spoken">"%1$s, Wyłączaj"</string>
+    <string name="main_no_reading">"Brak odczytu"</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "Ponownie włączone") -->
+    <string name="main_back_on">"Znów włączone"</string>
+    <!-- first go: needs checking -->
+    <string name="main_sub_mode">"%1$s Tryb: %2$s."</string>
+    <string name="main_lane_warning">"Ostrzeganie"</string>
+    <string name="main_lane_prevent">"Zapobieganie"</string>
+    <string name="main_lane_both">"Oba"</string>
+    <string name="main_cpd_delay">"Opóźnienie"</string>
+    <string name="main_cpd_standard">"Standardowy"</string>
+    <string name="main_connecting">"Łączenie"</string>
+    <string name="main_talking">"Komunikacja z samochodem..."</string>
+    <string name="main_cant_reach">"Nie można połączyć się z samochodem"</string>
+    <string name="main_cant_reach_sub">"Ten samochód może nie być obsługiwany. Dotknij tutaj, aby utworzyć raport i opublikować go na GitHubie."</string>
+    <!-- first go: needs checking -->
+    <string name="main_n_back_on">"Znów włączone: %1$d"</string>
+    <!-- first go: needs checking -->
+    <string name="main_back_on_sub_one">"Aplikacja nadal je wyłącza. Dotknij, aby zrobić to teraz."</string>
+    <!-- first go: needs checking -->
+    <string name="main_back_on_sub_many">"Aplikacja nadal je wyłącza. Dotknij, aby zrobić to teraz."</string>
+    <!-- first go: needs checking -->
+    <string name="main_nothing_kept">"Nic nie jest wyłączane"</string>
+    <!-- first go: needs checking -->
+    <string name="main_nothing_kept_sub">"Włącz „Wyłączaj” przy ostrzeżeniu, a będzie wyłączane przy każdym starcie."</string>
+    <string name="main_cant_read">"Nie można odczytać"</string>
+    <!-- first go: needs checking -->
+    <string name="main_cant_read_sub">"Brak odczytu z samochodu: %1$s."</string>
+    <string name="main_all_set">"Wszystko gotowe"</string>
+    <!-- first go: needs checking -->
+    <string name="main_kept_off_n">"Wyłączane przy każdym starcie: %1$d."</string>
+    <!-- first go: needs checking -->
+    <string name="main_fixed_once">"Ponowne wyłączenia od startu: 1, ostatnio o %1$s."</string>
+    <!-- first go: needs checking -->
+    <string name="main_fixed_n">"Ponowne wyłączenia od startu: %1$d, ostatnio o %2$s."</string>
+    <string name="main_switch_off_now">"Wyłącz teraz"</string>
+    <string name="main_switching_off">"Wyłączanie..."</string>
+    <string name="main_quick_needs_setup">"Wymaga konfiguracji"</string>
+    <!-- first go: needs checking -->
+    <string name="main_quick_nothing_picked">"Wł., nic nie wybrano"</string>
+    <!-- first go: needs checking -->
+    <string name="main_quick_one_nag">"Wł.  ·  wyłącza 1 ostrzeżenie"</string>
+    <!-- first go: needs checking -->
+    <string name="main_quick_n_nags">"Wł.  ·  wyłącza ostrzeżenia: %1$d"</string>
+
+    <!-- ===== Background helper line ===== -->
+    <!-- first go: needs checking -->
+    <string name="main_helper_starting">"Uruchamianie pomocnika w tle: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="main_helper_off">"Pomocnik w tle wyłączony. Aplikacja i tak wraca sama; dotknij, aby było szybciej."</string>
+    <!-- first go: needs checking -->
+    <string name="main_helper_not_running">"Pomocnik w tle nie działa. Włącz debugowanie, potem dotknij tutaj."</string>
+    <!-- first go: needs checking -->
+    <string name="main_helper_already">"Już się uruchamia, chwileczkę..."</string>
+
+    <!-- ===== Quick button box ===== -->
+    <string name="main_quick_note">"Jedno dotknięcie wyłącza wybrane tutaj ostrzeżenia. Przytrzymaj i przeciągnij, aby zmienić położenie przycisku."</string>
+    <!-- first go: needs checking -->
+    <string name="main_quick_permission">"Aplikacja potrzebuje uprawnienia do wyświetlania nad innymi aplikacjami. Włącz debugowanie tak jak podczas instalacji, potem dotknij Skonfiguruj."</string>
+    <string name="main_quick_show">"Pokaż przycisk szybkiego działania"</string>
+    <!-- first go: needs checking -->
+    <string name="main_quick_one_tap">"JEDNO DOTKNIĘCIE WYŁĄCZA"</string>
+    <!-- first go: needs checking -->
+    <string name="main_quick_add_title">"Dodać do przycisku: %1$s?"</string>
+    <!-- first go: needs checking -->
+    <string name="main_quick_add_body">"Jedno dotknięcie przycisku wyłączy wtedy bez pytania: %1$s. Pozostanie wyłączone do następnego startu lub do ponownego włączenia."</string>
+    <string name="main_add_it">"Dodaj"</string>
+    <string name="main_set_up">"Skonfiguruj"</string>
+
+    <!-- ===== Safety confirm box ===== -->
+    <string name="main_keep_it_off">"Pozostaw wyłączone"</string>
+
+    <!-- ===== About ===== -->
+    <!-- first go: needs checking -->
+    <string name="main_about_title">"Nag Killer %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="main_about_what">"Przy każdym starcie BYD Sealion 7 wyłącza wybrane ostrzeżenia."</string>
+    <!-- first go: needs checking -->
+    <string name="main_about_tested">"Testowane na australijskim Sealion 7 z 2025 roku. Właściciele z Europy potwierdzili działanie na swoich. Innych modeli nie sprawdzano."</string>
+    <!-- first go: needs checking -->
+    <string name="main_about_safety">"Monitorowanie kierowcy, wykrywanie obecności dziecka, hamowanie awaryjne, hamowanie przy ruchu poprzecznym i awaryjne utrzymywanie pasa ruchu to funkcje bezpieczeństwa. Nadal to Ty prowadzisz."</string>
+    <!-- first go: needs checking -->
+    <string name="main_share_results">"Udostępniaj wyniki testu akumulatora"</string>
+    <!-- first go: needs checking -->
+    <string name="main_share_results_sub">"Bez imienia i numeru VIN, aby właściciele mogli porównać akumulatory. Zobacz zakładkę Kondycja."</string>
+    <!-- first go: needs checking -->
+    <string name="main_prereleases">"Uwzględniaj wersje testowe"</string>
+    <!-- first go: needs checking -->
+    <string name="main_prereleases_sub">"„Sprawdź wersję” pokaże też wersje testowe."</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "Raport samochodu") -->
+    <string name="main_car_report">"Raport auta"</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "Sprawdź aktualizacje") -->
+    <string name="main_check_update">"Sprawdź wersję"</string>
+
+    <!-- ===== Updates ===== -->
+    <!-- first go: needs checking -->
+    <string name="main_update_available">"Dostępna aktualizacja"</string>
+    <!-- first go: needs checking -->
+    <string name="main_update_is_out">"Dostępna jest wersja %1$s. Masz %2$s."</string>
+    <!-- first go: needs checking -->
+    <string name="main_update_note">"Debugowanie w samochodzie musi być włączone, tak jak podczas instalacji. Aplikacja zamknie się i uruchomi ponownie sama. Ustawienia i historia tras zostaną zachowane."</string>
+    <string name="main_install">"Zainstaluj"</string>
+    <!-- first go: needs checking -->
+    <string name="main_auto_check">"Sprawdzaj przy każdym starcie"</string>
+    <!-- first go: needs checking -->
+    <string name="main_auto_check_sub">"Raz na jazdę, z powiadomieniem o nowej wersji."</string>
+    <string name="main_checking_update">"Sprawdzanie aktualizacji..."</string>
+    <string name="main_update">"Aktualizacja"</string>
+    <!-- first go: needs checking -->
+    <string name="main_up_to_date">"Masz najnowszą wersję"</string>
+    <!-- first go: needs checking -->
+    <string name="main_newest_version">"Nag Killer %1$s to najnowsza wersja."</string>
+    <string name="main_updating">"Aktualizowanie"</string>
+    <string name="main_starting">"Uruchamianie..."</string>
+
+    <!-- ===== Car report box ===== -->
+    <string name="main_making_report">"Tworzenie raportu samochodu..."</string>
+    <!-- first go: needs checking -->
+    <string name="main_report_saved">"Pełny raport zapisano w:\n%1$s\n\nPobierz go poleceniem:\n%2$s"</string>
+
+    <!-- ##################### Start-up page ##################### -->
+
+    <!-- ===== Start-up page ===== -->
+    <!-- first go: needs checking -->
+    <string name="start_eyebrow">"PRZY STARCIE"</string>
+    <string name="start_headline">"Automatycznie przy każdym uruchomieniu"</string>
+
+    <!-- ===== Start-up page: Seats card ===== -->
+    <string name="start_seats">"Fotele"</string>
+    <!-- first go: needs checking -->
+    <string name="start_driver">"KIEROWCA"</string>
+    <!-- first go: needs checking -->
+    <string name="start_passenger">"PASAŻER"</string>
+    <!-- first go: needs checking -->
+    <string name="start_passenger_all">"PASAŻER  ·  WSZYSCY KIEROWCY"</string>
+    <string name="start_occ_only">"Tylko gdy ktoś siedzi"</string>
+    <!-- first go: needs checking -->
+    <string name="start_occ_only_spoken">"Fotel pasażera tylko, gdy ktoś siedzi"</string>
+    <!-- first go: needs checking -->
+    <string name="start_driver_seat_spoken">"Fotel kierowcy %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="start_driver_seat_picked_spoken">"Fotel kierowcy %1$s, wybrane"</string>
+    <!-- first go: needs checking -->
+    <string name="start_passenger_seat_spoken">"Fotel pasażera %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="start_passenger_seat_picked_spoken">"Fotel pasażera %1$s, wybrane"</string>
+    <string name="start_seats_note">"Włączane przy każdym uruchomieniu, a następnie pozostawiane bez zmian podczas jazdy."</string>
+    <!-- first go: needs checking -->
+    <string name="start_seats_note_occ">"Włączane przy każdym uruchomieniu. Fotel pasażera włącza się i wyłącza zależnie od tego, czy ktoś siedzi."</string>
+    <string name="start_auto_temps">"Temperatury trybu Auto"</string>
+    <!-- first go: needs checking -->
+    <string name="start_auto_value">"Grzanie poniżej %1$d°C, nawiew powyżej %2$d°C"</string>
+    <!-- first go: needs checking -->
+    <string name="start_move_seat">"Przesuń fotel kierowcy"</string>
+    <!-- first go: needs checking -->
+    <string name="start_two_seats">"%1$s, %2$s"</string>
+    <!-- first go: needs checking -->
+    <string name="start_positions_both">"Pozycja 1, Pozycja 2"</string>
+    <!-- first go: needs checking -->
+    <string name="start_sunshade">"Roleta"</string>
+
+    <!-- ===== Start-up page: Rear seats / steering wheel box ===== -->
+    <!-- first go: needs checking -->
+    <string name="start_extras_note_occ">"Tylko gdy ktoś siedzi (przełącznik obok Pasażera): włącza się, gdy samochód wykryje, że ktoś usiadł, i wyłącza, gdy wysiądzie. Fotelik dziecięcy może, ale nie musi zostać wykryty."</string>
+    <!-- first go: needs checking -->
+    <string name="start_extras_note_rear">"Włączane przy każdym uruchomieniu, a potem bez zmian podczas jazdy. Tylne fotele grzeją niezależnie od tego, czy ktoś siedzi, także z fotelikiem dziecięcym."</string>
+    <string name="start_rear_left">"Tylny lewy"</string>
+    <string name="start_rear_right">"Tylny prawy"</string>
+    <string name="start_wheel">"Kierownica"</string>
+    <!-- first go: needs checking -->
+    <string name="start_rear_left_spoken">"Tylny lewy fotel "</string>
+    <!-- first go: needs checking -->
+    <string name="start_rear_right_spoken">"Tylny prawy fotel "</string>
+    <string name="start_wheel_spoken">"Podgrzewanie kierownicy "</string>
+    <!-- first go: needs checking -->
+    <string name="start_extras_auto">"Auto włącza ogrzewanie, gdy na zewnątrz jest zimniej niż %1$d°C (ustawienie w Temperatury trybu Auto)."</string>
+
+    <!-- ===== Start-up page: Sunshade box ===== -->
+    <string name="start_all_the_way">"Całkowicie"</string>
+    <string name="start_sunshade_note">"Otwiera elektryczną roletę raz przy każdym uruchomieniu samochodu, a następnie pozostawia ją bez zmian podczas jazdy."</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "Przy uruchomieniu") -->
+    <string name="start_at_start">"Przy starcie"</string>
+    <!-- first go: needs checking -->
+    <string name="start_sunshade_spoken">"Roleta "</string>
+    <string name="start_open_amount">"Stopień otwarcia"</string>
+    <string name="start_open_below">"Otwieraj poniżej"</string>
+    <string name="start_open_now">"Otwórz teraz"</string>
+
+    <!-- ===== Start-up page: Auto seats box ===== -->
+    <string name="start_auto_seats">"Automatyczne ustawienia foteli"</string>
+    <string name="start_auto_note">"Fotel w trybie Auto włącza ogrzewanie przy niskiej temperaturze, a wentylację przy wysokiej. Przy temperaturze pośredniej pozostaje wyłączony."</string>
+    <string name="start_heat_below">"Ogrzewanie poniżej"</string>
+    <string name="start_fan_above">"Wentylator powyżej"</string>
+    <string name="start_how_strong">"Intensywność"</string>
+    <string name="start_low">"Niski"</string>
+    <string name="start_high">"Wysoki"</string>
+    <!-- first go: needs checking -->
+    <string name="start_decrease_spoken">"Zmniejsz %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="start_increase_spoken">"Zwiększ %1$s"</string>
+
+    <!-- ===== Start-up page: Move the driver's seat box ===== -->
+    <!-- first go: needs checking -->
+    <string name="start_memory_note">"Dotknij, aby przesunąć fotel. Przytrzymaj, aby zapisać obecne ustawienie. Tylko w P."</string>
+    <!-- first go: needs checking -->
+    <string name="start_memory_note_two">"Dotknij, aby przesunąć fotel. Przytrzymaj, aby zapisać obecne ustawienie jako fotel tej osoby. Tylko w P."</string>
+    <!-- first go: needs checking -->
+    <string name="start_position_n">"Pozycja %1$d"</string>
+    <!-- first go: needs checking -->
+    <string name="start_moving_to">"Przesuwanie do: %1$s."</string>
+    <!-- first go: needs checking -->
+    <string name="start_moving_to_position">"Przesuwanie do pozycji %1$d."</string>
+    <!-- first go: needs checking -->
+    <string name="start_saved_as">"Zapisano jako %1$s."</string>
+    <!-- first go: needs checking -->
+    <string name="start_saved_as_position">"Zapisano jako pozycję %1$d."</string>
+    <!-- first go: needs checking -->
+    <string name="start_park_first">"Najpierw włącz tryb P."</string>
+    <!-- first go: needs checking -->
+    <string name="start_move_seat_spoken">"Przesuń fotel kierowcy do ustawienia %1$s. Przytrzymaj, aby zapisać."</string>
+    <!-- first go: needs checking -->
+    <string name="start_save_as_position_q">"Zapisać jako Pozycję %1$d?"</string>
+    <!-- first go: needs checking -->
+    <string name="start_save_replaces_position">"Zapisuje obecne ustawienie fotela kierowcy. Zastępuje to, co jest zapisane w Pozycji %1$d."</string>
+    <!-- first go: needs checking -->
+    <string name="start_save_as_q">"Zapisać jako %1$s?"</string>
+    <!-- first go: needs checking -->
+    <string name="start_save_switching">"Zapisuje obecne ustawienie fotela kierowcy. Po zmianie na %1$s fotel przesunie się tutaj."</string>
+    <!-- first go: needs checking -->
+    <string name="start_save_other">"Teraz prowadzi %1$s. To zastąpi %2$s obecnym ustawieniem fotela."</string>
+
+    <!-- ===== Start-up page: Open at start card ===== -->
+    <string name="start_open_at_start">"Otwórz przy uruchomieniu"</string>
+    <!-- first go: needs checking -->
+    <string name="start_open_note">"Otwiera się ok. 10 sekund po uruchomieniu samochodu. Bez zmian, jeśli działa CarPlay lub Android Auto."</string>
+    <!-- first go: needs checking -->
+    <string name="start_left">"LEWA"</string>
+    <!-- first go: needs checking -->
+    <string name="start_right">"PRAWA"</string>
+    <!-- first go: needs checking -->
+    <string name="start_opens">"OTWIERA"</string>
+    <!-- first go: needs checking -->
+    <string name="start_beside_it">"OBOK"</string>
+    <!-- first go: needs checking -->
+    <string name="start_pick_an_app">"Wybierz aplikację"</string>
+    <!-- first go: needs checking -->
+    <string name="start_none">"Brak"</string>
+    <!-- first go: needs checking -->
+    <string name="start_first_app_spoken">"Pierwsza aplikacja: %1$s. Dotknij, aby wybrać."</string>
+    <!-- first go: needs checking -->
+    <string name="start_second_app_spoken">"Druga aplikacja: %1$s. Dotknij, aby wybrać."</string>
+    <!-- first go: needs checking -->
+    <string name="start_none_spoken">"brak"</string>
+    <!-- first go: needs checking -->
+    <string name="start_background_app">"Aplikacja w tle"</string>
+    <!-- first go: needs checking -->
+    <string name="start_try_now">"Wypróbuj teraz"</string>
+    <!-- first go: needs checking -->
+    <string name="start_open_toast">"Otwieranie przy uruchomieniu: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="start_turn_off">"Wyłącz"</string>
+    <!-- first go: needs checking -->
+    <string name="start_side_by_side_debug">"Widok obok siebie wymaga włączonego debugowania."</string>
+    <!-- first go: needs checking -->
+    <string name="start_last_time">"Ostatnio: %1$s"</string>
+    <string name="start_keep_wifi">"Nie wyłączaj Wi-Fi"</string>
+    <string name="start_keep_wifi_sub">"Włącz ponownie, gdy CarPlay lub Android Auto je wyłączy."</string>
+    <!-- first go: needs checking -->
+    <string name="start_keep_wifi_spoken">"Nie wyłączaj Wi-Fi przy CarPlay / Android Auto"</string>
+
+    <!-- ===== Start-up page: app pickers ===== -->
+    <!-- first go: needs checking -->
+    <string name="start_bg_all_title">"Aplikacja w tle (wszystkie aplikacje)"</string>
+    <!-- first go: needs checking -->
+    <string name="start_bg_music_title">"Odtwarzacz muzyki w tle"</string>
+    <!-- first go: needs checking -->
+    <string name="start_bg_note">"Wznawia muzykę po cichu w tle, jeśli to możliwe, albo otwiera się na chwilę i wraca do ekranu głównego."</string>
+    <string name="start_silent_play">"Odtwarzanie w tle"</string>
+    <string name="start_music_only">"Tylko aplikacje muzyczne"</string>
+    <string name="start_show_all">"Pokaż wszystkie aplikacje"</string>
+    <!-- first go: needs checking -->
+    <string name="start_pick_first">"Wybierz pierwszą aplikację"</string>
+    <!-- first go: needs checking -->
+    <string name="start_pick_second">"Wybierz drugą aplikację"</string>
+    <string name="start_full_screen_only">"Tylko pełny ekran"</string>
+
+    <!-- ##################### Charging and Health pages ##################### -->
+
+    <!-- ===== Battery: shared words (Charging and Health pages) ===== -->
+    <string name="batt_report">"Raport akumulatora"</string>
+    <string name="batt_ac">"Ładowarka AC"</string>
+    <string name="batt_dc">"Szybka ładowarka DC"</string>
+
+    <!-- ===== Charging page, left: the battery now ===== -->
+    <string name="batt_battery_label">"AKUMULATOR"</string>
+    <string name="batt_charging_label">"ŁADOWANIE"</string>
+    <string name="batt_to_full">"do pełna"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_to_full_at">"do pełna, ok. %1$s"</string>
+    <!-- first go: needs checking (shortened to fit the screen; was "Moc ładowania (kW)") -->
+    <string name="batt_kw_going_in">"kW ładowania"</string>
+    <string name="batt_km_since_charge">"km od ostatniego ładowania"</string>
+    <string name="batt_kwh_used">"Zużycie energii (kWh)"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_range">"%1$d km zasięgu"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_range_real">"~%1$d km realnie"</string>
+    <string name="batt_charge_complete">"Ładowanie zakończone"</string>
+    <string name="batt_plugged_not_charging">"Podłączono, brak ładowania"</string>
+    <string name="batt_test_running_see">"Test akumulatora w toku (zobacz zakładkę Kondycja)"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_since_spoken">"%1$s kilometrów od ostatniego ładowania"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_since_spoken_kwh">"%1$s kilometrów od ostatniego ładowania, zużyto %2$s kilowatogodzin"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_nearly_full">"Prawie pełny"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_kwh_added">"dodano +%1$s kWh"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_pct_added">"dodano +%1$d%%"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_km_added">"ok. +%1$d km"</string>
+
+    <!-- ===== Charging page, right: this month and every charge ===== -->
+    <!-- first go: needs checking -->
+    <string name="batt_this_month">"W TYM MIESIĄCU"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_prices">"Ceny"</string>
+    <string name="batt_kwh_charged">"Naładowano (kWh)"</string>
+    <string name="batt_charge">"ładowanie"</string>
+    <string name="batt_charges">"ładowania"</string>
+    <string name="batt_estimated_cost">"szacowany koszt"</string>
+    <string name="batt_price_unset">"Ustaw ceny energii, aby zobaczyć koszty"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_price_ac_only">"AC %1$d gr/kWh"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_price_dc_only">"DC %1$d gr/kWh"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_price_both">"AC %1$d gr  ·  DC %2$d gr/kWh"</string>
+    <string name="batt_chart_spoken">"Liczba kilowatogodzin naładowanych w miesiącu:"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_month_spoken_none">"W tym miesiącu: brak ładowań"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_month_spoken_one">"W tym miesiącu: naładowano %1$s kilowatogodzin, ładowania: %2$d"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_month_spoken_n">"W tym miesiącu: naładowano %1$s kilowatogodzin, ładowania: %2$d"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_month_spoken_one_cost">"W tym miesiącu: naładowano %1$s kilowatogodzin, ładowania: %2$d, około %3$s"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_month_spoken_n_cost">"W tym miesiącu: naładowano %1$s kilowatogodzin, ładowania: %2$d, około %3$s"</string>
+    <string name="batt_no_charges">"Nie wykryto jeszcze ładowania. Pojawi się tutaj po pierwszej jeździe po ładowaniu."</string>
+    <string name="batt_history_parked">"Historia ładowania jest dostępna podczas postoju."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_paid">"zapłacono %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_row_spoken">"%1$s, ładowanie od %2$d do %3$d procent, %4$s kilowatogodzin"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_row_spoken_about">"%1$s, ładowanie od %2$d do %3$d procent, około %4$s kilowatogodzin"</string>
+
+    <!-- ===== This charge (tap a charge in the list) ===== -->
+    <string name="batt_charge_title">"To ładowanie"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_charge_body">"%1$s, %2$d%% → %3$d%%, %4$s kWh do akumulatora"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_charge_body_about">"%1$s, %2$d%% → %3$d%%, ok. %4$s kWh do akumulatora"</string>
+    <string name="batt_kind_note">"AC: wallbox, ładowarka przenośna lub zwykłe gniazdko. DC: publiczna szybka ładowarka z grubym przewodem."</string>
+    <string name="batt_paid_label">"Koszt tego ładowania"</string>
+    <string name="batt_paid_hint">"pozostaw puste, aby użyć zwykłej ceny"</string>
+
+    <!-- ===== Your prices box ===== -->
+    <string name="batt_prices_title">"Twoje ceny"</string>
+    <string name="batt_price_ac">"Ładowanie AC (domowe, wallbox, gniazdko): cena za kWh"</string>
+    <string name="batt_price_ac_hint">"cena energii z rachunku, np. 1,20 zł/kWh"</string>
+    <string name="batt_price_dc">"Szybkie ładowarki DC: cena za kWh"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_price_dc_hint">"cena na szybkiej ładowarce, np. 2,50 zł/kWh"</string>
+    <string name="batt_price_petrol">"Benzyna: cena za litr"</string>
+    <string name="batt_price_petrol_hint">"cena paliwa na stacji, np. 6,50 zł/l"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_price_l100">"Ile spaliłby samochód benzynowy: litry na 100 km (nie pojemność silnika)"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_price_l100_hint">"średni SUV ok. 7,4, hybryda ok. 4,5"</string>
+    <string name="batt_prices_note">"Pozostaw jedno pole puste, aby nie wyświetlać tych danych. Rzeczywisty rachunek będzie nieco wyższy z powodu strat podczas ładowania."</string>
+
+    <!-- ===== Health page: tested ===== -->
+    <string name="batt_health_label">"KONDYCJA AKUMULATORA"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_again">"Testuj ponownie"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_tested">"Data testu: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_tested_at">"Data testu: %1$s, przy %2$s km"</string>
+    <string name="batt_kwh_full_now">"Obecna pojemność pełnego akumulatora (kWh)"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_kwh_new">"kWh gdy nowy  ›"</string>
+    <string name="batt_charger_add">"Dodaj wskazanie ładowarki jako niezależne potwierdzenie  ›"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_charger_gave">"Ładowarka podała %1$s kWh, do akumulatora trafiło %2$d%%  ›"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_pack_auto_assumed">"Akumulator: %1$s kWh nowy, założenie do czasu testu"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_pack_auto_unsure">"Akumulator: %1$s kWh nowy, założenie; przy samochodzie w tym wieku test tego nie rozstrzygnie: sprawdź"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_pack_auto_tested">"Akumulator: %1$s kWh nowy, ustalone z testu akumulatora"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_pack_pick">"Akumulator: %1$s kWh nowy, Twój wybór"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_pack_pick_mismatch">"Akumulator: %1$s kWh nowy, Twój wybór, ale samochód wygląda na wersję %2$s kWh"</string>
+
+    <!-- ===== Health page: sharing the result ===== -->
+    <string name="batt_share_not">"Ten wynik nie jest udostępniany."</string>
+    <string name="batt_share_done">"Udostępniono bez Twojego imienia i numeru VIN."</string>
+    <string name="batt_share_pending">"Udostępniono bez imienia i numeru VIN, aby utworzyć punkt odniesienia dla akumulatorów wszystkich właścicieli."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_share_pending_secs">"Udostępniono bez imienia i numeru VIN, aby utworzyć punkt odniesienia dla akumulatorów wszystkich właścicieli. Wysyłka za %1$d s."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_share_pending_online">"Udostępniono bez imienia i numeru VIN, aby utworzyć punkt odniesienia dla akumulatorów wszystkich właścicieli. Wysyłka, gdy samochód będzie online."</string>
+    <string name="batt_share_what_would">"Co zostałoby udostępnione"</string>
+    <string name="batt_share_whats">"Co jest udostępniane"</string>
+    <string name="batt_share_see">"Zobacz, co jest udostępniane"</string>
+    <string name="batt_share_it">"Udostępnij"</string>
+    <string name="batt_share_stop">"Przestań udostępniać"</string>
+    <string name="batt_share_dont">"Nie udostępniaj"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_share_note">"Jeden wynik testu akumulatora, aby właściciele mogli porównać swoje akumulatory. Nigdy numer VIN, położenie samochodu, trasy ani imię."</string>
+
+    <!-- ===== Health page: not tested yet, the three steps ===== -->
+    <string name="batt_test_running">"Test w toku"</string>
+    <string name="batt_test_stopped">"Test zatrzymany"</string>
+    <string name="batt_not_tested">"Jeszcze nie testowano"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_why">"BYD zaleca takie ładowanie kalibracyjne co 3 do 6 miesięcy. Mierzy ono też, ile akumulator naprawdę mieści."</string>
+    <string name="batt_start_test">"Rozpocznij test"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_ready_at">"Gotowe przy poziomie %1$d%% lub niższym"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step1_title">"Rozładuj akumulator do %1$d%%"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step1_started">"Rozpoczęto przy %1$d%%."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step1_low">"Jest %1$d%%: wystarczająco nisko."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step1_now">"Teraz %1$d%%. Po prostu jedź jak zwykle."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step1_drive">"Po prostu jedź jak zwykle."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step2_title">"Dotknij Rozpocznij test, potem podłącz w domu"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step2_sub">"Domowa ładowarka (AC), nie szybka. Samochód może być wyłączony. Podłącz tego samego dnia: poniżej 10%% samochód na postoju przestaje ładować mały akumulator 12V."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step3_title">"Zostaw do 100%%"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step3_sub">"Ok. 11 do 13 godzin na wallboksie 7 kW. Nie jedź w międzyczasie."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step3_charging">"Ładowanie. Zostaw do 100%%."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step3_charging_at">"Ładowanie, %1$d%%. Zostaw do 100%%."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step3_part">"Częściowo: %1$d%%. Podłącz ponownie i zostaw do 100%%. Nie jedź."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_step3_plug">"Podłącz teraz do ładowarki AC i naładuj do 100%%. Nie jedź, dopóki nie będzie pełny."</string>
+
+    <!-- ===== Battery test box ===== -->
+    <string name="batt_test_title">"Test akumulatora"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_step1">"Podłącz do ładowarki AC, najlepiej 7 kW (32 A). Nie do szybkiej ładowarki. Zwykłe gniazdko też działa, ale trwa to ok. półtorej doby."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_step2">"Ładuj do 100%% bez przerwy. Samochód może być wyłączony. Nie jedź, dopóki nie będzie pełny."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_step3">"Uruchom samochód. Wynik pojawi się tutaj i w raporcie akumulatora."</string>
+    <string name="batt_test_running_title">"Test akumulatora jest w toku"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_started">"Rozpoczęto %1$s o %2$s przy %3$d%%. Aplikacja śledzi test, a zakładka Kondycja pokazuje postęp."</string>
+    <string name="batt_test_stop">"Zatrzymaj test"</string>
+    <string name="batt_keep_going">"Kontynuuj"</string>
+    <string name="batt_test_result">"Wynik testu akumulatora"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_result_body">"%1$s: od %2$d%% do 100%% akumulator przyjął %3$s kWh. Pełny akumulator to %4$s kWh, %5$d%% stanu nowego."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_result_note">"Jeśli ładowarka pokazała, ile kWh dostarczyła, wpisz tę wartość. Akumulator powinien przyjąć 80 do 95%% tej energii; trafi to do raportu jako niezależne potwierdzenie."</string>
+    <string name="batt_charger_kwh">"kWh wskazane przez ładowarkę"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_charger_kwh_hint">"np. 86.4"</string>
+    <string name="batt_test_new">"Uruchom nowy test"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_last_stopped">"Ostatni test został przerwany: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_intro">"Prawidłowy sposób pomiaru akumulatora: jedno nieprzerwane ładowanie od prawie pustego do pełna. Pozwala ono uzyskać wartość umieszczaną w raporcie akumulatora, który można pokazać kupującemu."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_intro_note">"Wartość pochodzi z komputera akumulatora samochodu i jest odczytywana podczas pełnego ładowania, ponieważ wtedy jest najbardziej wiarygodna. Potem możesz wpisać, ile dostarczyła ładowarka; trafi to do raportu jako niezależne potwierdzenie."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_ready">"Poziom naładowania akumulatora wynosi %1$d%%, jest już wystarczająco niski, aby rozpocząć."</string>
+    <string name="batt_test_ready_note">"Naciśnij „Start”, a aplikacja będzie odtąd śledzić test. Dane nie będą rejestrowane, dopóki go nie uruchomisz."</string>
+    <string name="batt_test_start">"Rozpocznij test"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_wait">"Test zaczyna się od %1$d%% lub mniej. Wróć tutaj, gdy poziom spadnie, a pojawi się przycisk Rozpocznij test. Potem:"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_test_wait_at">"Test zaczyna się od %1$d%% lub mniej, a akumulator ma %2$d%%. Wróć tutaj, gdy poziom spadnie, a pojawi się przycisk Rozpocznij test. Potem:"</string>
+
+    <!-- ===== Which battery? box ===== -->
+    <string name="batt_pack_title">"Który akumulator?"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_pack_body">"Kondycja akumulatora jest porównywana z jego pojemnością, gdy był nowy. Sealion 7 występuje z dwoma rozmiarami akumulatora. Samochód nie informuje, który wariant akumulatora jest zamontowany."</string>
+    <string name="batt_pack_auto">"Ustal automatycznie"</string>
+    <string name="batt_pack_auto_sub">"Na podstawie testu akumulatora lub bardzo szybkiego ładowania. Najlepszy wybór w większości samochodów."</string>
+    <string name="batt_pack_std_sub">"Wszystkie samochody z Australii i Nowej Zelandii; wersje Comfort i Design w Wielkiej Brytanii i Europie."</string>
+    <string name="batt_pack_big_sub">"Wersja Excellence AWD w Wielkiej Brytanii i Europie."</string>
+
+    <!-- ===== Battery report box ===== -->
+    <!-- first go: needs checking -->
+    <string name="batt_report_failed">"Nie udało się zapisać raportu: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_report_tested">"Test akumulatora: %1$d%% stanu nowego, %2$s."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_report_untested">"Nie wykonano jeszcze testu akumulatora, więc raport zawiera tylko dane o ładowaniu i trasach. Jeśli raport ma być pokazany kupującemu, najpierw wykonaj test akumulatora."</string>
+    <string name="batt_report_open_wifi">"Na telefonie połączonym z tą samą siecią Wi-Fi co samochód otwórz:"</string>
+    <string name="batt_report_open_hotspot">"Możesz też połączyć się z hotspotem samochodu i otworzyć:"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_report_keep_open">"Pozostaw ten ekran otwarty podczas wykonywania czynności. Stąd możesz zapisać, wydrukować lub wysłać raport. Zawiera on numer VIN, a każda osoba w tej samej sieci Wi-Fi może go otworzyć, dopóki to okno jest otwarte. Dotknij „Gotowe”, aby zakończyć udostępnianie."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_report_no_wifi">"Samochód nie jest połączony z Wi-Fi, więc nie może teraz udostępnić raportu telefonowi. Połącz samochód z hotspotem telefonu lub domową siecią Wi-Fi i ponownie wybierz „Raport akumulatora”."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_report_saved">"Zapisano w samochodzie jako %1$s"</string>
+
+    <!-- ===== Health scale (the line from 60 to 100%) ===== -->
+    <!-- first go: needs checking -->
+    <string name="batt_scale_spoken">"Kondycja akumulatora %1$d procent. Poziom gwarancyjny BYD to %2$d procent."</string>
+    <!-- first go: needs checking -->
+    <string name="batt_scale_warranty">"Gwarancja %1$d%%"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_scale_yours">"Twój %1$d%%"</string>
+
+    <!-- ##################### Floating buttons and the driver card ##################### -->
+    <!-- ===== Driver button (floats over other apps) ===== -->
+    <!-- first go: needs checking -->
+    <string name="drv_button_spoken">"Kierowca: %1$s. Dotknij, aby zmienić kierowcę."</string>
+
+    <!-- ===== Switch-driver card (opens from the driver button) ===== -->
+    <string name="drv_card_title">"KTO PROWADZI"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_save_seat_for">"Zapisz fotel: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_save_seat_spoken">"Zapisz obecne ustawienie fotela kierowcy jako %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_position">"Pozycja %1$d"</string>
+    <string name="drv_add_driver">"Dodaj kierowcę"</string>
+    <string name="drv_add_driver_spoken">"Dodaj kierowcę"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_tile_spoken_now">"%1$s, teraz prowadzi"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_tile_spoken_safety">"%1$s, %2$s"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_safety_off">"wył."</string>
+    <string name="drv_safety_kept_off">"pozostawiono wyłączone"</string>
+
+    <!-- ===== Driver chip (top of the screen, a few seconds) ===== -->
+    <!-- first go: needs checking -->
+    <string name="drv_seat_saved">"Zapisano jako %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_seat_not_parked">"Włącz tryb P, potem zapisz fotel"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_driving">"Kierowca: %1$s"</string>
+    <string name="drv_change">"Zmień"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_seat_hint">"Ustaw fotel, potem dotknij Zapisz ustawienie fotela"</string>
+    <string name="drv_save_seat">"Zapisz ustawienie fotela"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_seat_moving">"Fotel się przesuwa"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_seat_moves_in_park">"Fotel przesunie się w trybie P"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_chip_spoken_action">"%1$s. Dotknij: %2$s."</string>
+    <string name="drv_notice_channel">"Powiadomienie kierowcy"</string>
+
+    <!-- ===== Quick button (floats over other apps) and its card ===== -->
+    <string name="drv_quick_spoken">"Wyłącz zestaw przycisków"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_quick_switching_off">"Wyłączanie"</string>
+
+    <!-- ===== On/off switches ===== -->
+    <!-- first go: needs checking -->
+    <string name="drv_toggle_default">"Przełącznik"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_toggle_spoken_on">"%1$s, włączone"</string>
+    <!-- first go: needs checking -->
+    <string name="drv_toggle_spoken_off">"%1$s, wyłączone"</string>
+
+    <!-- ##################### Notifications, updates and the background helper ##################### -->
+    <!-- ===== Background service notification ===== -->
+    <string name="svc_running">"Działa w tle"</string>
+
+    <!-- ===== Car's debugging connection (helper setup and update boxes) ===== -->
+    <!-- first go: needs checking -->
+    <string name="svc_connecting">"Łączenie z debugowaniem samochodu..."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_allow_prompt">"Samochód pyta \"Zezwolić na debugowanie USB?\"\nZaznacz \"Zawsze zezwalaj\" i dotknij Zezwól."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_offline">"Samochód nie jest online. Połącz go z Wi-Fi lub hotspotem telefonu i spróbuj ponownie."</string>
+
+    <!-- ===== Background helper box (Start button) ===== -->
+    <!-- first go: needs checking -->
+    <string name="svc_helper_installing">"Połączono. Instalowanie pomocnika w tle..."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_helper_already">"Pomocnik w tle już działał."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_helper_started">"Pomocnik w tle uruchomiony. Możesz znowu wyłączyć debugowanie."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_helper_disabled">"Pomocnik w tle został celowo wyłączony. Dotknij Start, aby go przywrócić."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_helper_not_started">"Pomocnik się nie uruchomił. Dotknij Start, aby spróbować ponownie."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_helper_debug_off">"Debugowanie jest wyłączone. Włącz je tak jak podczas instalacji, potem znowu dotknij Start."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_helper_not_allowed">"Samochód jeszcze nie zezwolił tej aplikacji. Przy włączonym debugowaniu dotknij Start, a potem Zezwól, gdy samochód zapyta."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_helper_failed">"Nie udało się uruchomić pomocnika. Dotknij Start, aby spróbować ponownie."</string>
+
+    <!-- ===== Updates (notification and the update box in About) ===== -->
+    <string name="svc_update_channel">"Aktualizacje"</string>
+    <string name="svc_update_notify_title">"Dostępna aktualizacja Nag Killer"</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_notify_text">"%1$s jest dostępna. Dotknij, aby ją zainstalować."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_rate_limited">"GitHub chwilowo odrzuca sprawdzenia. Spróbuj ponownie za godzinę."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_check_failed">"Nie udało się sprawdzić aktualizacji (%1$s)."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_downloading">"Pobieranie aktualizacji..."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_wrong_file">"Pobrany plik to nie Nag Killer. Nic nie zmieniono."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_older">"Pobrana wersja jest starsza niż zainstalowana. Nic nie zmieniono."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_uploading">"Wysyłanie aktualizacji bezpośrednio przez debugowanie..."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_installing">"Instalowanie %1$s. Aplikacja zamknie się i uruchomi ponownie..."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_refused">"Samochód nie przyjął aktualizacji: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_not_started">"Instalacja się nie rozpoczęła. Nic nie zmieniono. Spróbuj ponownie."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_slow">"Instalacja trwa dłużej niż powinna. Daj jej minutę. Jeśli aplikacja nie wróci sama, otwórz ją i sprawdź wersję w Informacjach."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_debug_off">"Debugowanie jest wyłączone. Włącz je tak jak podczas instalacji, potem spróbuj ponownie."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_not_allowed">"Samochód jeszcze nie zezwolił tej aplikacji. Spróbuj ponownie i dotknij Zezwól, gdy samochód zapyta."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_not_on_github">"Pliku tej wersji nie ma jeszcze na GitHubie. Spróbuj później. Nic nie zmieniono."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_update_failed">"Aktualizacja się nie powiodła (%1$s). Nic nie zmieniono."</string>
+
+    <!-- ===== Open apps at start box: what happened last time ===== -->
+    <!-- first go: needs checking -->
+    <string name="svc_open_resumed">"Wznowiono w tle."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_open_opened_home">"Otwarto, potem powrót do ekranu głównego."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_open_background_opened">"Otwarto aplikację w tle."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_open_opened">"Otwarto."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_open_failed">"Nie udało się otworzyć."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_open_first_only_side">"Otwarto tylko pierwszą aplikację: widok obok siebie wymaga włączonego debugowania (i raz dotkniętego Zawsze zezwalaj)."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_open_side_needs_debugging">"widok obok siebie wymaga włączonego debugowania (i raz dotkniętego Zawsze zezwalaj)."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_open_resume_failed">"Nie udało się wznowić w tle."</string>
+    <!-- first go: needs checking -->
+    <string name="svc_open_last_start">"%1$s (start samochodu): %2$s"</string>
+    <!-- first go: needs checking -->
+    <string name="svc_open_last_try">"%1$s (próba teraz): %2$s"</string>
+
 </resources>

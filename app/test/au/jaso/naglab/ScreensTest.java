@@ -641,6 +641,338 @@ public class ScreensTest {
         if (!shows(shown, "Język samochodu")) fail("pl-language-sheet: not in Polish");
     }
 
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishNagsAllSet() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        List<TextView> shown = check("pl-nags-all-set", MainActivity.TAB_NAGS);
+        if (!shows(shown, "Wszystko gotowe") || !shows(shown, "Hamowanie awaryjne")) fail("pl-nags-all-set: headline or last row missing");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishNagsBackOn() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD, NagService.NAG_ELKA);
+        carSays(0, 3, 1, 1, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        List<TextView> shown = check("pl-nags-back-on", MainActivity.TAB_NAGS);
+        if (!shows(shown, "Znów włączone: 2") || !shows(shown, "Wyłącz teraz")) {
+            fail("pl-nags-back-on: the headline or the button is missing");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishNagsNothingKept() throws Exception {
+        keep();
+        carSays(1, 3, 1, 1, 1, 1, 1);
+        check("pl-nags-nothing-kept", MainActivity.TAB_NAGS);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishDriversNags() throws Exception {
+        twoDrivers();
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        List<TextView> shown = check("pl-drivers-nags", MainActivity.TAB_NAGS);
+        if (!shows(shown, "USTAWIENIA: JASO")) fail("pl-drivers-nags: whose settings isn't shown");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void polishNagsUpright() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD, NagService.NAG_ELKA);
+        carSays(0, 3, 1, 1, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        check("pl-nags-upright", MainActivity.TAB_NAGS);
+    }
+
+    /** Every Start-up row (seats on Auto, rear seats and wheel, sunshade, two apps). */
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishStartupFull() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        rearAndWheel();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20).commit();
+        List<TextView> shown = check("pl-startup-full", MainActivity.TAB_START);
+        if (!shows(shown, "Roleta") || !shows(shown, "Otwiera poniżej 20°C")) fail("pl-startup-full: the sunshade row is missing");
+        if (!shows(shown, "Wypróbuj teraz")) fail("pl-startup-full: no Try it now");
+    }
+
+    /** The longest words the Start-up page gets: the seat switch, a part-open sunshade, Keep Wi-Fi on. */
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishStartupSeatSwitch() throws Exception {
+        twoApps();
+        rearAndWheel();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SEAT_DRIVER, Seats.HEAT_HIGH).putInt(NagService.KEY_SEAT_PASS, Seats.FAN_LOW)
+                .putBoolean(NagService.KEY_SEAT_OCCUPANCY, true).putBoolean(NagService.KEY_KEEP_WIFI, true)
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20)
+                .putInt(NagService.KEY_SUNSHADE_PCT, 50).commit();
+        List<TextView> shown = check("pl-startup-seat-switch", MainActivity.TAB_START);
+        if (!shows(shown, "Nie wyłączaj Wi-Fi")) fail("pl-startup-seat-switch: Keep Wi-Fi on isn't on the screen without scrolling");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishDriversStartup() throws Exception {
+        twoDrivers();
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        List<TextView> shown = check("pl-drivers-startup", MainActivity.TAB_START);
+        if (!shows(shown, "WSZYSCY KIEROWCY")) fail("pl-drivers-startup: labels missing");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void polishStartupUpright() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        rearAndWheel();
+        check("pl-startup-upright", MainActivity.TAB_START);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishChargingParked() throws Exception {
+        store(history());
+        testedScene();
+        check("pl-charging-parked", MainActivity.TAB_BATTERY);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishChargingLive() throws Exception {
+        List<Trips.Trip> l = history();
+        l.get(l.size() - 1).batEnd = 39.7f;
+        store(l);
+        testedScene();
+        NagService.live = car(false, 0f, 0, 0f, 62, 335, 5642.3f, 1012f);
+        NagService.live.bat = 50.2f;
+        NagService.plugged = true;
+        NagService.chargeKw = 6.8f;
+        NagService.chargeRestMin = 277;
+        check("pl-charging-live", MainActivity.TAB_BATTERY);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void polishChargingUpright() throws Exception {
+        store(history());
+        testedScene();
+        check("pl-charging-upright", MainActivity.TAB_BATTERY);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishHealthTested() throws Exception {
+        testedScene();
+        List<TextView> shown = check("pl-health-tested", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "100") || !shows(shown, "Dobra kondycja") || !shows(shown, "Data testu")) {
+            fail("pl-health-tested: the figure, the verdict or the test date isn't on the screen");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishHealthNoTest() throws Exception {
+        batteryTest(null);
+        NagService.live = car(false, 0f, 0, 0f, 76, 412, 5642.3f, 1012f);
+        List<TextView> shown = check("pl-health-no-test", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Jeszcze nie testowano") || !shows(shown, "Teraz 76%")) fail("pl-health-no-test: no steps");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishHealthShared() throws Exception {
+        testedScene();
+        long end = at(3, 7, 37);
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(Share.KEY_SENT, end + ":81.4")
+                .putString(Share.KEY_REPLY, "{\"ok\":true,\"shared\":64,\"min_results\":20,\"band\":{\"pack_kwh\":82.56,"
+                        + "\"from_km\":0,\"to_km\":20000,\"results\":31,\"enough\":true,\"low\":96.1,\"mid\":98,\"high\":99.6}}")
+                .commit();
+        List<TextView> shown = check("pl-health-shared", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Przestań udostępniać")) fail("pl-health-shared: Stop sharing is missing");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishHealthBelowWarranty() throws Exception {
+        long low = at(4, 20, 5), end = at(3, 7, 37);
+        batteryTest(Trips.TestRun.DONE + "\t" + low + "\t" + low + "\t" + end + "\t8\t100\t4.5\t148200.0\t56.0\t56.2\t\t148200.0");
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(BatteryScreen.KEY_PACK, 1).commit();
+        NagService.live = car(false, 0f, 0, 0f, 76, 240, 148260.3f, 27800f);
+        List<TextView> shown = check("pl-health-below-warranty", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Poniżej poziomu gwarancyjnego BYD")) fail("pl-health-below-warranty: no verdict");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void polishHealthUpright() throws Exception {
+        testedScene();
+        check("pl-health-upright", MainActivity.TAB_HEALTH);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void polishHealthUprightNoTest() throws Exception {
+        batteryTest(null);
+        NagService.live = car(false, 0f, 0, 0f, 76, 412, 5642.3f, 1012f);
+        check("pl-health-upright-no-test", MainActivity.TAB_HEALTH);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishAboutSheet() throws Exception {
+        List<TextView> shown = sheet("pl-about-sheet", MainActivity.TAB_NAGS, "about");
+        if (!shows(shown, "Udostępniaj wyniki testu akumulatora") || !shows(shown, "Sprawdź wersję")
+                || !shows(shown, "Uwzględniaj wersje testowe")) {
+            fail("pl-about-sheet: a switch or a button isn't on the screen without scrolling");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishQuickSheet() throws Exception {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        List<TextView> shown = sheet("pl-quick-sheet", MainActivity.TAB_NAGS, "quickDialog");
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        if (!shows(shown, "Pokaż przycisk szybkiego działania") || !shows(shown, "Wykrywanie obecności dziecka")) {
+            fail("pl-quick-sheet: the switch or the last nag isn't on the screen without scrolling");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishQuickSheetNotSetUp() throws Exception {
+        List<TextView> shown = sheet("pl-quick-sheet-not-set-up", MainActivity.TAB_NAGS, "quickDialog");
+        if (!shows(shown, "Skonfiguruj") || !shows(shown, "Wykrywanie obecności dziecka")) {
+            fail("pl-quick-sheet-not-set-up: Set up or the last nag isn't on the screen without scrolling");
+        }
+    }
+
+    /** The seats boxes: Auto seats, rear seats and wheel, and moving the driver's seat. */
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishAutoSheet() throws Exception {
+        autoSeats();
+        NagService.outsideTemp = 21f;
+        sheet("pl-auto-sheet", MainActivity.TAB_START, "autoDialog");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishExtrasSheet() throws Exception {
+        rearAndWheel();
+        List<TextView> shown = sheet("pl-rear-wheel-sheet", MainActivity.TAB_START, "extrasDialog");
+        if (!shows(shown, "Tylny lewy") || !shows(shown, "Kierownica") || !shows(shown, "Gotowe")) {
+            fail("pl-rear-wheel-sheet: a row or Done is missing");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishSeatMemorySheet() throws Exception {
+        sheet("pl-seat-memory-sheet", MainActivity.TAB_START, "memoryDialog");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishDriversSeatMemory() throws Exception {
+        twoDrivers();
+        List<TextView> shown = sheet("pl-drivers-seat-memory", MainActivity.TAB_START, "memoryDialog");
+        if (!shows(shown, "Fotel Jaso") || !shows(shown, "Fotel Jess")) fail("pl-drivers-seat-memory: whose seat isn't shown");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishSunshadeSheet() throws Exception {
+        NagService.outsideTemp = 18f;
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20).commit();
+        List<TextView> shown = sheet("pl-sunshade-sheet", MainActivity.TAB_START, "sunshadeDialog");
+        if (!shows(shown, "Gdy chłodno") || !shows(shown, "Otwórz teraz")) fail("pl-sunshade-sheet: a choice or a button is missing");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishDriverSheet() throws Exception {
+        twoDrivers();
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        List<TextView> shown = sheet("pl-driver-sheet", MainActivity.TAB_NAGS, "driverSheet");
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        if (!shows(shown, "Jaso") || !shows(shown, "Jess") || !shows(shown, "Pozycja 2")
+                || !shows(shown, "Edytuj kierowców") || !shows(shown, "Przycisk kierowcy")) {
+            fail("pl-driver-sheet: a driver, the switch or Edit drivers is missing");
+        }
+        if (!shows(shown, "Awaryjny powrót na pas i hamowanie awaryjne wył.")) fail("pl-driver-sheet: Jess's safety line is missing");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishDriverSheetOne() throws Exception {
+        List<TextView> shown = sheet("pl-driver-sheet-one", MainActivity.TAB_NAGS, "driverSheet");
+        if (!shows(shown, "Dodaj kierowcę")) fail("pl-driver-sheet-one: no Add driver");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishAddDriverSheet() throws Exception {
+        List<TextView> shown = sheet("pl-add-driver-sheet", MainActivity.TAB_NAGS, "addDriverSheet");
+        if (!shows(shown, "NOWY KIEROWCA") || !shows(shown, "Dodaj kierowcę")) fail("pl-add-driver-sheet: field or button missing");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishEditDriversSheet() throws Exception {
+        twoDrivers();
+        List<TextView> shown = sheet("pl-edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
+        if (!shows(shown, "Usuń: Jess") || !shows(shown, "Zapisz")) fail("pl-edit-drivers-sheet: buttons missing");
+        int modes = 0, regens = 0;
+        for (TextView t : shown) {
+            String w = t.getText().toString();
+            if (w.equals("Tryb jazdy")) modes++;
+            if (w.equals("Rekuperacja")) regens++;
+        }
+        if (modes != 2 || regens != 2) fail("pl-edit-drivers-sheet: Drive mode or Regen isn't there for both drivers");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishPricesSheet() throws Exception {
+        store(history());
+        testedScene();
+        List<TextView> shown = sheet("pl-prices-sheet", MainActivity.TAB_BATTERY, "pricesDialog");
+        if (!shows(shown, "Twoje ceny") || !shows(shown, "Zapisz")) fail("pl-prices-sheet: title or Save missing");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishShareSheet() throws Exception {
+        testedScene();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(MainActivity.KEY_TAB, MainActivity.TAB_HEALTH).commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> page = new ArrayList<>();
+        collect(a.getWindow().getDecorView(), page);
+        for (TextView t : page) if ("Zobacz, co jest udostępniane".contentEquals(t.getText())) t.performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> shown = drawDialog("pl-share-sheet");
+        if (!shows(shown, "Nie udostępniaj")) fail("pl-share-sheet: Don't share is missing");
+    }
+
     /** Sunshade (issue #12, PR #15): the row on a car with every other row too, and its box. */
     @Test
     public void startupSunshade() throws Exception {
@@ -846,10 +1178,11 @@ public class ScreensTest {
                 .putInt(MainActivity.KEY_TAB, tab).commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-        // The Start-up page's boxes live with the page (StartupScreen), the rest in MainActivity.
+        // The Start-up page's boxes live with the page (StartupScreen), the Charging and Health
+        // pages' with BatteryScreen, the rest in MainActivity.
         Object on = a;
-        if (tab == MainActivity.TAB_START) {
-            java.lang.reflect.Field f = MainActivity.class.getDeclaredField("startup");
+        if (tab == MainActivity.TAB_START || tab == MainActivity.TAB_BATTERY || tab == MainActivity.TAB_HEALTH) {
+            java.lang.reflect.Field f = MainActivity.class.getDeclaredField(tab == MainActivity.TAB_START ? "startup" : "battery");
             f.setAccessible(true);
             on = f.get(a);
         }
