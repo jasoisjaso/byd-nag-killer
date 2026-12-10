@@ -132,6 +132,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Lang.apply(this);   // the words, in the car's language or the one picked in About
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
@@ -1100,7 +1101,28 @@ public class MainActivity extends Activity {
 
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
                 .button("Car report", false, this::runReport).button("Check for update", false, this::checkUpdate)
+                .button(Words.t("lang_button"), false, this::languages)
                 .button("Close", true, null).show();
+    }
+
+    /** Language: the car's, or one the app has. The one in use is the white button. Also where
+     *  owners are told how to report a wrong word. */
+    private void languages() {
+        String now = Lang.picked(this);
+        Sheet sh = new Sheet(this, Words.t("lang_title"))
+                .text(Words.t("lang_body"))
+                .note(Words.f("lang_wrong_word", REPO.replaceFirst("^https?://", "")));
+        sh.button(Words.t("lang_car"), now.isEmpty(), () -> pickLanguage(""));
+        for (String code : Lang.CODES) {
+            final String c = code;
+            sh.button(Lang.name(this, code), code.equals(now), () -> pickLanguage(c));
+        }
+        sh.show();
+    }
+
+    private void pickLanguage(String code) {
+        Lang.pick(this, code);   // same process as the service, so its words change too
+        recreate();
     }
 
     /** One of About's switches: its name, a line under it, the switch on the right. */

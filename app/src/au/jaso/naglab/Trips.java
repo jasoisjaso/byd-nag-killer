@@ -863,7 +863,8 @@ final class Trips {
         String[] out = new String[n];
         cal.setTimeInMillis(now);
         int m = cal.get(Calendar.MONTH);
-        for (int i = 0; i < n; i++) out[n - 1 - i] = MONTHS[((m - i) % 12 + 12) % 12];
+        String[] names = months();
+        for (int i = 0; i < n; i++) out[n - 1 - i] = names[((m - i) % 12 + 12) % 12];
         return out;
     }
 
@@ -1079,7 +1080,7 @@ final class Trips {
         } else if (mode == YEAR) {
             p.bars = new float[12];
             p.labels = new String[12];
-            for (int i = 0; i < 12; i++) p.labels[11 - i] = MONTHS[((m - i) % 12 + 12) % 12].substring(0, 1);
+            for (int i = 0; i < 12; i++) p.labels[11 - i] = months()[((m - i) % 12 + 12) % 12].substring(0, 1);
             p.now = 11;
         } else {
             p.bars = new float[7];
@@ -1165,37 +1166,52 @@ final class Trips {
 
     static String duration(int min) {
         if (min < 0) return "–";
-        if (min < 60) return min + " min";
-        return String.format(Locale.US, "%d h %02d min", min / 60, min % 60);
+        if (min < 60) return Words.f("duration_min", min);
+        return Words.f("duration_h_min", min / 60, min % 60);
     }
 
+    /** "9:05 am", or "9:05" in a language that leaves am/pm empty (24-hour clock). */
     static String clock(long wall, Calendar cal) {
         cal.setTimeInMillis(wall);
         int h = cal.get(Calendar.HOUR_OF_DAY), m = cal.get(Calendar.MINUTE);
+        String am = Words.t("time_am"), pm = Words.t("time_pm");
+        if (am.isEmpty() && pm.isEmpty()) return String.format(Locale.US, "%d:%02d", h, m);
         int h12 = h % 12 == 0 ? 12 : h % 12;
-        return String.format(Locale.US, "%d:%02d %s", h12, m, h < 12 ? "am" : "pm");
+        return String.format(Locale.US, "%d:%02d %s", h12, m, h < 12 ? am : pm);
     }
 
-    private static final String[] DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    /** English month names: the battery report and the shared result stay in English. */
     static final String[] MONTHS = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug",
             "Sep", "Oct", "Nov", "Dec"};
+
+    /** Short day names on screen, Sunday first, in the app's language. */
+    static String[] days() {
+        String[] d = Words.t("days_short").trim().split("\\s+");
+        return d.length == 7 ? d : new String[]{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+    }
+
+    /** Short month names on screen, January first, in the app's language. */
+    static String[] months() {
+        String[] m = Words.t("months_short").trim().split("\\s+");
+        return m.length == 12 ? m : MONTHS;
+    }
 
     static String day(long wall, long now, Calendar cal) {
         long d = dayStart(wall, cal), today = dayStart(now, cal);
         int ago = (int) Math.round((today - d) / 86_400_000.0);
-        if (ago == 0) return "Today";
-        if (ago == 1) return "Yesterday";
+        if (ago == 0) return Words.t("day_today");
+        if (ago == 1) return Words.t("day_yesterday");
         cal.setTimeInMillis(wall);
-        return DAYS[cal.get(Calendar.DAY_OF_WEEK) - 1] + " " + cal.get(Calendar.DAY_OF_MONTH) + " "
-                + MONTHS[cal.get(Calendar.MONTH)];
+        return Words.f("day_date", days()[cal.get(Calendar.DAY_OF_WEEK) - 1], cal.get(Calendar.DAY_OF_MONTH),
+                months()[cal.get(Calendar.MONTH)]);
     }
 
     /** One-letter day labels for the week chart, oldest first (index 6 = today). */
     static String[] weekLabels(long now, Calendar cal) {
-        String[] out = new String[7];
+        String[] out = new String[7], days = days();
         for (int i = 0; i < 7; i++) {
             cal.setTimeInMillis(dayStart(now, cal) - (6 - i) * 86_400_000L + 12 * 3_600_000L);
-            out[i] = DAYS[cal.get(Calendar.DAY_OF_WEEK) - 1].substring(0, 1);
+            out[i] = days[cal.get(Calendar.DAY_OF_WEEK) - 1].substring(0, 1);
         }
         return out;
     }

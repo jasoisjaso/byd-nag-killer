@@ -600,6 +600,47 @@ public class ScreensTest {
         }
     }
 
+    /** About > Language: the car's language, every language the app has, and how to report a
+     *  wrong word, all on the screen. */
+    @Test
+    public void languageSheet() throws Exception {
+        List<TextView> shown = sheet("language-sheet", MainActivity.TAB_NAGS, "languages");
+        if (!shows(shown, "Car's language") || !shows(shown, "Polski (draft)") || !shows(shown, "English")) {
+            fail("language-sheet: a language button isn't on the screen");
+        }
+    }
+
+    // ---- Polish (issue #32). The longest words of any language so far: the page must still fit.
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishTripsParked() throws Exception {
+        tripsParkedAfter46kmScene();
+        check("pl-trips-parked-46.5km", MainActivity.TAB_TRIPS);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishTripsDriving() throws Exception {
+        store(history());
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        check("pl-trips-driving-10.8km", MainActivity.TAB_TRIPS);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void polishTripsUpright() throws Exception {
+        tripsParkedAfter46kmScene();
+        check("pl-trips-upright-46.5km", MainActivity.TAB_TRIPS);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishLanguageSheet() throws Exception {
+        List<TextView> shown = sheet("pl-language-sheet", MainActivity.TAB_NAGS, "languages");
+        if (!shows(shown, "Język samochodu")) fail("pl-language-sheet: not in Polish");
+    }
+
     /** Sunshade (issue #12, PR #15): the row on a car with every other row too, and its box. */
     @Test
     public void startupSunshade() throws Exception {

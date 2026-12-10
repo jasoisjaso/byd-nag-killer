@@ -670,6 +670,7 @@ public class NagService extends Service implements DmsClient.Listener {
     @Override
     public void onCreate() {
         super.onCreate();
+        Lang.apply(this);
         new java.io.File(getFilesDir(), OLD_TICKS_FILE).delete();
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Nag Killer",

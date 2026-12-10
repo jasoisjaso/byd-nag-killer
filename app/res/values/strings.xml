@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nag Killer's words in English. Every other language is a copy of this file in
+  res/values-xx/strings.xml (xx = language code, pl for Polish) with the text between the quotes
+  translated. How to help: CONTRIBUTING.md, "Translations".
+
+  Rules for translators:
+  - Change only the text inside the quotes. Keep the name="..." part exactly as it is.
+  - Keep the quotes around the text.
+  - %1$s, %2$d and so on are filled in by the app (a number, a day, a name). Keep each one, you can
+    move it around the sentence.
+  - People read this in a parked car, often at a glance. Short beats exact.
+  - A line you leave out shows in English, so a half-done file still works.
+-->
+<resources>
+    <!-- The language this file is in. Translators: put your language code here (pl, de, nl...). -->
+    <string name="lang_code">"en"</string>
+    <!-- The language's own name, as it shows in the Language picker. -->
+    <string name="lang_name">"English"</string>
+
+    <!-- ===== Language (About > Language) ===== -->
+    <string name="lang_button">"Language"</string>
+    <string name="lang_title">"Language"</string>
+    <string name="lang_body">"The app follows the car's language. Pick another one here if you want."</string>
+    <string name="lang_car">"Car's language"</string>
+    <!-- After a language that's still waiting for a second speaker to check it. -->
+    <string name="lang_draft">"draft"</string>
+    <!-- %1$s = the project's address on GitHub -->
+    <string name="lang_wrong_word">"Wrong word or something hard to understand? Tell us on GitHub: %1$s, Issues, New issue, Translation fix."</string>
+
+    <!-- ===== Days and times ===== -->
+    <string name="day_today">"Today"</string>
+    <string name="day_yesterday">"Yesterday"</string>
+    <!-- Seven short day names, Sunday first, separated by spaces. The first letter of each is the
+         week chart's label. -->
+    <string name="days_short">"Sun Mon Tue Wed Thu Fri Sat"</string>
+    <!-- Twelve short month names, January first, separated by spaces. -->
+    <string name="months_short">"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"</string>
+    <!-- A day in a list: %1$s = short day name, %2$d = day of the month, %3$s = short month. -->
+    <string name="day_date">"%1$s %2$d %3$s"</string>
+    <!-- Leave both empty for a 24-hour clock (13:05). -->
+    <string name="time_am">"am"</string>
+    <string name="time_pm">"pm"</string>
+    <string name="unit_min">"min"</string>
+    <string name="unit_h_min">"h:min"</string>
+    <!-- %1$d = minutes -->
+    <string name="duration_min">"%1$d min"</string>
+    <!-- %1$d = hours, %2$02d = minutes -->
+    <string name="duration_h_min">"%1$d h %2$02d min"</string>
+
+    <!-- ===== Trips page ===== -->
+    <string name="trips_this_trip">"THIS TRIP"</string>
+    <!-- %1$s = day, %2$s = time -->
+    <string name="trips_last_trip">"LAST TRIP  ·  %1$s %2$s"</string>
+    <string name="unit_km">"km"</string>
+    <string name="unit_kwh_100km">"kWh/100km"</string>
+    <string name="trips_record">"Record trips"</string>
+    <string name="trips_record_sub">"From the car's own trip counter."</string>
+    <string name="on">"On"</string>
+    <string name="off">"Off"</string>
+    <string name="period_week">"Week"</string>
+    <string name="period_month">"Month"</string>
+    <string name="period_year">"Year"</string>
+    <string name="trips_range">"RANGE"</string>
+    <string name="trips_km_left">"km left"</string>
+    <!-- %1$d = the range worked out from the owner's own recent driving -->
+    <string name="trips_km_left_real">"km left  ·  ~%1$d km real"</string>
+    <string name="trips_history_parked">"Trip history shows when you're parked."</string>
+    <!-- After the time in the trip list, for the drive that's still going. -->
+    <string name="trips_now">"now"</string>
+    <!-- Spoken by the screen reader: %1$s = the driver's name -->
+    <string name="trips_driven_by">"Driven by %1$s"</string>
+    <!-- %1$d and %2$d = battery percent before and after -->
+    <string name="trips_charged">"Charged  %1$d%% → %2$d%%"</string>
+    <!-- %1$s = kWh, worked out rather than measured -->
+    <string name="trips_about_kwh">"about %1$s kWh"</string>
+    <string name="trips_none_yet">"No trips yet. Drive somewhere and it shows up here."</string>
+    <string name="trips_recording_off">"Recording is off. Turn on Record trips to keep a log."</string>
+    <string name="trips_no_driving">"No driving yet"</string>
+    <string name="trips_one_trip">"1 trip"</string>
+    <!-- %1$d = number of trips (2 or more) -->
+    <string name="trips_n_trips">"%1$d trips"</string>
+    <!-- %1$s = time spent driving, e.g. "2 h 05 min" -->
+    <string name="trips_driving_time">"%1$s driving"</string>
+    <!-- %1$s = kWh -->
+    <string name="trips_kwh_used">"%1$s kWh used"</string>
+    <!-- %1$s = dollars saved, e.g. "$12.40" -->
+    <string name="trips_less_than_petrol">"About %1$s less than petrol"</string>
+    <string name="trips_more_than_petrol">"About %1$s more than petrol"</string>
+    <!-- %1$s = petrol cost, %2$s = electricity cost -->
+    <string name="trips_petrol_vs_elec">"(%1$s of petrol, %2$s of electricity)"</string>
+    <string name="trips_waiting">"Waiting for the car..."</string>
+    <!-- %1$s = range, e.g. "312 km" -->
+    <string name="trips_left">"%1$s left"</string>
+    <string name="selected">"selected"</string>
+    <!-- Spoken by the screen reader. -->
+    <!-- %1$s = day and time, %2$s = km, %3$s = how long -->
+    <string name="trips_row_spoken">"%1$s, %2$s kilometres, %3$s"</string>
+    <string name="trips_eff_spoken">"%1$s kilowatt hours per 100 kilometres"</string>
+    <!-- %1$d, %2$d = percent before and after, %3$s = kWh -->
+    <string name="trips_charged_spoken">"Charged from %1$d to %2$d percent, about %3$s kilowatt hours"</string>
+    <string name="trips_chart_week_spoken">"Kilometres per day this week:"</string>
+    <string name="trips_chart_month_spoken">"Kilometres per day this month:"</string>
+    <string name="trips_chart_year_spoken">"Kilometres per month:"</string>
+</resources>

@@ -12,9 +12,34 @@ does, so you don't need to write code to be useful.
   even if everything works. That's how the Compatibility table gets filled in.
 * **Ideas:** open a [feature request](https://github.com/jasoisjaso/byd-nag-killer/issues/new?template=feature.yml).
   Say what annoys you about the car, not only the fix you have in mind.
+* **A wrong word in your language:** open a
+  [translation fix](https://github.com/jasoisjaso/byd-nag-killer/issues/new?template=translation.yml).
+  Say where it is, what it says and what it should say. That's all.
 
 Search the issues first. If yours is already there, add your car and software version to it
 rather than opening a new one.
+
+## Translations
+
+All the app's words are in one file per language: English is
+[app/res/values/strings.xml](app/res/values/strings.xml), Polish is `app/res/values-pl/strings.xml`
+and so on. You can fix or add lines right on GitHub: open the file, click the pencil, change the
+text, and GitHub turns it into a pull request for you.
+
+* **Change only the text inside the quotes.** Keep the `name="..."` part and the quotes as they are.
+* **Keep every `%1$s`, `%2$d` and so on.** The app puts a number, a day or a name there. You can
+  move them around the sentence. Write `%%` for a percent sign.
+* **Short beats exact.** People read it parked in the car, often at a glance.
+* **A line you leave out shows in English**, so a half-done language still works.
+* **A new language:** copy the English file into `app/res/values-xx/strings.xml` (xx = the
+  language's two-letter code), change `lang_code` and `lang_name` at the top, and translate as
+  much as you like. Not comfortable with GitHub? Attach the file to a
+  [translation fix](https://github.com/jasoisjaso/byd-nag-killer/issues/new?template=translation.yml) instead.
+
+A language goes into test versions first, marked "draft" in the app (About > Language). It goes
+into a normal release once a second person who speaks it has read it over, because a lot of the
+text is about safety systems. If you speak a language that's already in, reading it over is one
+of the most useful things you can do.
 
 ## With code
 

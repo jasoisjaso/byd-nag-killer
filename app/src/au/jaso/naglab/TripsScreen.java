@@ -140,14 +140,14 @@ final class TripsScreen {
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(0, 0, a.dp(24), a.dp(20));   // the label sits at the top left, like every page's
-        heroLabel = a.eyebrow("THIS TRIP");
+        heroLabel = a.eyebrow(Words.t("trips_this_trip"));
         card.addView(heroLabel);
 
         Figures nums = new Figures(a);
         nums.setPadding(0, a.dp(16), 0, 0);
-        kmVal = nums.add("km", "88.8")[0];
-        effVal = nums.add("kWh/100km", "88.8")[0];
-        TextView[] time = nums.add("min", "88");
+        kmVal = nums.add(Words.t("unit_km"), "88.8")[0];
+        effVal = nums.add(Words.t("unit_kwh_100km"), "88.8")[0];
+        TextView[] time = nums.add(Words.t("unit_min"), "88");
         timeVal = time[0];
         timeUnit = time[1];
         card.addView(nums, new LinearLayout.LayoutParams(-1, -2));
@@ -163,8 +163,8 @@ final class TripsScreen {
         rr.setPadding(0, 0, 0, 0);
         LinearLayout rt = new LinearLayout(a);
         rt.setOrientation(LinearLayout.VERTICAL);
-        rt.addView(a.text("Record trips", 17, MainActivity.TEXT, true));
-        TextView rs = a.text("From the car's own trip counter.", 15, MainActivity.SUB, false);
+        rt.addView(a.text(Words.t("trips_record"), 17, MainActivity.TEXT, true));
+        TextView rs = a.text(Words.t("trips_record_sub"), 15, MainActivity.SUB, false);
         rs.setPadding(0, a.dp(2), a.dp(12), 0);
         rt.addView(rs);
         rr.addView(rt, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -174,7 +174,7 @@ final class TripsScreen {
         rw.rightMargin = a.dp(8);
         rr.addView(recWord, rw);
         recToggle = new Toggle(a);
-        recToggle.setLabel("Record trips");
+        recToggle.setLabel(Words.t("trips_record"));
         rr.addView(recToggle, new LinearLayout.LayoutParams(a.dp(69), a.dp(37)));
         rr.setMinimumHeight(a.dp(76));
         rr.setOnClickListener(x -> recToggle.flip());
@@ -215,7 +215,7 @@ final class TripsScreen {
         LinearLayout wh = new LinearLayout(a);
         wh.setGravity(Gravity.CENTER_VERTICAL);
         // Week | Month | Year
-        String[] names = {"Week", "Month", "Year"};
+        String[] names = {Words.t("period_week"), Words.t("period_month"), Words.t("period_year")};
         periodTabs = new TextView[names.length];
         period = a.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getInt(KEY_PERIOD, Trips.WEEK);
         LinearLayout seg = new LinearLayout(a);
@@ -276,15 +276,15 @@ final class TripsScreen {
         LinearLayout drive = new LinearLayout(a);
         drive.setOrientation(LinearLayout.VERTICAL);
         drive.setPadding(a.dp(a.portrait ? 0 : 40), 0, a.dp(24), a.dp(20));   // level with THIS TRIP
-        TextView rl = a.eyebrow("RANGE");
+        TextView rl = a.eyebrow(Words.t("trips_range"));
         drive.addView(rl);
         Figures rf = new Figures(a);
         rf.setPadding(0, a.dp(16), 0, 0);
-        TextView[] rPair = rf.add("km left", "888");
+        TextView[] rPair = rf.add(Words.t("trips_km_left"), "888");
         rangeVal = rPair[0];
         rangeUnit = rPair[1];
         drive.addView(rf, new LinearLayout.LayoutParams(-1, -2));
-        TextView rn = a.text("Trip history shows when you're parked.", 20, MainActivity.SUB, false);
+        TextView rn = a.text(Words.t("trips_history_parked"), 20, MainActivity.SUB, false);
         rn.setPadding(0, a.dp(20), 0, 0);
         drive.addView(rn);
         f.addView(drive, new FrameLayout.LayoutParams(-1, -1));
@@ -301,7 +301,7 @@ final class TripsScreen {
         LinearLayout l = new LinearLayout(a);
         l.setOrientation(LinearLayout.VERTICAL);
         String when = Trips.day(t.start, now, cal) + "  " + Trips.clock(t.start, cal);
-        TextView whenView = a.text(current ? when + "  ·  now" : when, 22, MainActivity.TEXT, true);
+        TextView whenView = a.text(current ? when + "  ·  " + Words.t("trips_now") : when, 22, MainActivity.TEXT, true);
         if (t.driver > 0 && Drivers.two(a)) {
             // Who drove: a small badge in their colour after the time.
             LinearLayout top = new LinearLayout(a);
@@ -316,7 +316,7 @@ final class TripsScreen {
             g.setCornerRadius(a.dp(11));
             tag.setBackground(g);
             tag.setMinWidth(a.dp(22));
-            tag.setContentDescription("Driven by " + Drivers.name(a, t.driver));
+            tag.setContentDescription(Words.f("trips_driven_by", Drivers.name(a, t.driver)));
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, a.dp(22));
             tl.leftMargin = a.dp(12);
             top.addView(tag, tl);
@@ -334,16 +334,16 @@ final class TripsScreen {
         LinearLayout rr = new LinearLayout(a);
         rr.setOrientation(LinearLayout.VERTICAL);
         rr.setGravity(Gravity.END);
-        TextView kmT = a.text(Trips.km(t.km) + " km", 28, MainActivity.TEXT, true);
+        TextView kmT = a.text(Trips.km(t.km) + " " + Words.t("unit_km"), 28, MainActivity.TEXT, true);
         kmT.setGravity(Gravity.END);
         rr.addView(kmT, new LinearLayout.LayoutParams(-1, -2));
         float e = t.efficiency();
-        TextView es = a.text(Float.isNaN(e) ? " " : Trips.one(e) + " kWh/100km", 18, MainActivity.SUB, false);
+        TextView es = a.text(Float.isNaN(e) ? " " : Trips.one(e) + " " + Words.t("unit_kwh_100km"), 18, MainActivity.SUB, false);
         es.setGravity(Gravity.END);
         rr.addView(es);
         r.addView(rr);
-        r.setContentDescription(when + ", " + Trips.km(t.km) + " kilometres, " + Trips.duration(t.min)
-                + (Float.isNaN(e) ? "" : ", " + Trips.one(e) + " kilowatt hours per 100 kilometres"));
+        r.setContentDescription(Words.f("trips_row_spoken", when, Trips.km(t.km), Trips.duration(t.min))
+                + (Float.isNaN(e) ? "" : ", " + Words.f("trips_eff_spoken", Trips.one(e))));
         return r;
     }
 
@@ -352,11 +352,10 @@ final class TripsScreen {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(a.dp(28), a.dp(8), a.dp(28), a.dp(8));
         r.setMinimumHeight(a.dp(56));
-        String what = "Charged  " + c.socFrom + "% → " + c.socTo + "%";
+        String what = Words.f("trips_charged", c.socFrom, c.socTo);
         r.addView(a.text(what, 19, MainActivity.SUB, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        r.addView(a.text((c.measured() ? "" : "about ") + Trips.km(c.kwh()) + " kWh", 18, MainActivity.SUB, false));
-        r.setContentDescription("Charged from " + c.socFrom + " to " + c.socTo + " percent, about "
-                + Trips.km(c.kwh()) + " kilowatt hours");
+        r.addView(a.text(c.measured() ? Trips.km(c.kwh()) + " kWh" : Words.f("trips_about_kwh", Trips.km(c.kwh())), 18, MainActivity.SUB, false));
+        r.setContentDescription(Words.f("trips_charged_spoken", c.socFrom, c.socTo, Trips.km(c.kwh())));
         return r;
     }
 
@@ -370,8 +369,8 @@ final class TripsScreen {
         list.removeAllViews();
         if (all.isEmpty()) {
             TextView e = a.text(NagService.tripsOn(a)
-                    ? "No trips yet. Drive somewhere and it shows up here."
-                    : "Recording is off. Turn on Record trips to keep a log.", 22, MainActivity.SUB, false);
+                    ? Words.t("trips_none_yet")
+                    : Words.t("trips_recording_off"), 22, MainActivity.SUB, false);
             e.setPadding(a.dp(28), a.dp(28), a.dp(28), a.dp(28));
             list.addView(e);
         }
@@ -386,15 +385,15 @@ final class TripsScreen {
             if (++n >= 60) break;   // a couple of months is plenty on a car screen
         }
         Trips.Period p = Trips.period(all, now, cal, period);
-        String[] spoken = {"Kilometres per day this week:", "Kilometres per day this month:", "Kilometres per month:"};
+        String[] spoken = {Words.t("trips_chart_week_spoken"), Words.t("trips_chart_month_spoken"), Words.t("trips_chart_year_spoken")};
         bars.set(p.bars, p.labels, spoken[period], p.now);
-        weekSum.setText(p.km <= 0 ? "No driving yet"
-                : Trips.km(p.km) + " km" + (Float.isNaN(p.eff) ? "" : "  ·  " + Trips.one(p.eff) + " kWh/100km"));
+        weekSum.setText(p.km <= 0 ? Words.t("trips_no_driving")
+                : Trips.km(p.km) + " " + Words.t("unit_km") + (Float.isNaN(p.eff) ? "" : "  ·  " + Trips.one(p.eff) + " " + Words.t("unit_kwh_100km")));
         StringBuilder st = new StringBuilder();
         if (p.trips > 0) {
-            st.append(p.trips).append(p.trips == 1 ? " trip" : " trips").append("  ·  ")
-                    .append(Trips.duration(p.min)).append(" driving");
-            if (p.kwh > 0) st.append("  ·  ").append(Trips.km(p.kwh)).append(" kWh used");
+            st.append(p.trips == 1 ? Words.t("trips_one_trip") : Words.f("trips_n_trips", p.trips)).append("  ·  ")
+                    .append(Words.f("trips_driving_time", Trips.duration(p.min)));
+            if (p.kwh > 0) st.append("  ·  ").append(Words.f("trips_kwh_used", Trips.km(p.kwh)));
         }
         // (what was charged and what it cost lives on the Charging tab)
         // Against petrol: the same km in the car the owner picked, against what this driving's
@@ -407,9 +406,9 @@ final class TripsScreen {
             // p.kwh came out of the battery; the bill is for what went in at the wall (losses).
             float elec = p.kwh * BatteryScreen.acLoss(a) * home / 100f, diff = petrol - elec;
             // The answer first, bright; how it was worked out after it, dimmer.
-            String head = "About " + Trips.dollars(Math.abs(diff)) + (diff >= 0 ? " less" : " more") + " than petrol";
-            android.text.SpannableString sp = new android.text.SpannableString(head + "  ("
-                    + Trips.dollars(petrol) + " of petrol, " + Trips.dollars(elec) + " of electricity)");
+            String head = Words.f(diff >= 0 ? "trips_less_than_petrol" : "trips_more_than_petrol", Trips.dollars(Math.abs(diff)));
+            android.text.SpannableString sp = new android.text.SpannableString(head + "  "
+                    + Words.f("trips_petrol_vs_elec", Trips.dollars(petrol), Trips.dollars(elec)));
             sp.setSpan(new android.text.style.ForegroundColorSpan(MainActivity.SUB), head.length(), sp.length(), 0);
             sp.setSpan(new android.text.style.TypefaceSpan("sans-serif"), head.length(), sp.length(), 0);
             saving.setText(sp);
@@ -422,7 +421,7 @@ final class TripsScreen {
             boolean on = i == period;
             periodTabs[i].setTextColor(on ? MainActivity.TEXT : MainActivity.SUB);
             periodTabs[i].setBackground(on ? MainActivity.round(MainActivity.RAISED, a.dp(14)) : null);
-            periodTabs[i].setContentDescription(periodTabs[i].getText() + (on ? ", selected" : ""));
+            periodTabs[i].setContentDescription(periodTabs[i].getText() + (on ? ", " + Words.t("selected") : ""));
         }
         shownVersion = NagService.tripsVersion;
         listBuiltWall = now;
@@ -448,35 +447,35 @@ final class TripsScreen {
                 last = true;
             }
         }
-        heroLabel.setText(last ? "LAST TRIP  ·  " + Trips.day(hero.start, now, cal) + " "
-                + Trips.clock(hero.start, cal) : "THIS TRIP");
+        heroLabel.setText(last ? Words.f("trips_last_trip", Trips.day(hero.start, now, cal), Trips.clock(hero.start, cal))
+                : Words.t("trips_this_trip"));
         int realKm = NagService.realRangeKm(a);   // from the owner's own recent driving, -1 not known
         if (hero == null) {
             kmVal.setText("–");
             effVal.setText("–");
             timeVal.setText("–");
-            timeUnit.setText("min");
-            heroFoot.setText(NagService.running ? "Waiting for the car..." : "");
+            timeUnit.setText(Words.t("unit_min"));
+            heroFoot.setText(NagService.running ? Words.t("trips_waiting") : "");
             heroFoot.setVisibility(View.VISIBLE);
         } else {
             kmVal.setText(Trips.km(hero.km));
             effVal.setText(Trips.one(hero.efficiency()));
             if (hero.min >= 60) {
                 timeVal.setText(String.format(java.util.Locale.US, "%d:%02d", hero.min / 60, hero.min % 60));
-                timeUnit.setText("h:min");
+                timeUnit.setText(Words.t("unit_h_min"));
             } else {
                 timeVal.setText(hero.min < 0 ? "–" : String.valueOf(hero.min));
-                timeUnit.setText("min");
+                timeUnit.setText(Words.t("unit_min"));
             }
             StringBuilder foot = new StringBuilder();
-            if (!Float.isNaN(hero.kwh)) foot.append(Trips.one(hero.kwh)).append(" kWh used");
+            if (!Float.isNaN(hero.kwh)) foot.append(Words.f("trips_kwh_used", Trips.one(hero.kwh)));
             if (hero.socStart >= 0 && hero.socEnd >= 0) {
                 if (foot.length() > 0) foot.append("  ·  ");
                 foot.append(hero.socStart).append("% → ").append(hero.socEnd).append("%");
             }
             if (!last && !moving && r != null && r.range >= 0) {   // moving: it's the big figure on the right
                 if (foot.length() > 0) foot.append("  ·  ");
-                foot.append(Trips.rangeText(r.range, realKm)).append(" left");
+                foot.append(Words.f("trips_left", Trips.rangeText(r.range, realKm)));
             }
             heroFoot.setText(last ? "" : foot);   // a finished trip's battery figures are in the list
             heroFoot.setVisibility(last ? View.GONE : View.VISIBLE);
@@ -488,8 +487,8 @@ final class TripsScreen {
         rightNote.setVisibility(moving ? View.VISIBLE : View.GONE);
         rangeVal.setText(r != null && r.range >= 0 ? String.valueOf(r.range) : "–");
         // Same words as the Charging page (the narrow column there has no room for more).
-        rangeUnit.setText(realKm >= 0 ? "km left  ·  ~" + realKm + " km real" : "km left");
-        recWord.setText(recToggle.isOn() ? "On" : "Off");
+        rangeUnit.setText(realKm >= 0 ? Words.f("trips_km_left_real", realKm) : Words.t("trips_km_left"));
+        recWord.setText(Words.t(recToggle.isOn() ? "on" : "off"));
         float curKm = cur == null ? -1 : cur.km;
         if (!moving && (shownVersion != NagService.tripsVersion
                 || (curKm != shownCurKm && now - listBuiltWall > 30_000))) {

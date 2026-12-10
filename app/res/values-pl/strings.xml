@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Polski. DRAFT: not yet read by a second Polish speaker, so it only goes into test versions.
+  Most lines come from the word list tomistef30-star sent in issue #32. Lines marked "first go"
+  were added afterwards and need checking most.
+  How to fix a line: CONTRIBUTING.md, "Translations". Rules: see the top of values/strings.xml.
+-->
+<resources>
+    <string name="lang_code">"pl"</string>
+    <string name="lang_name">"Polski"</string>
+
+    <!-- Language (first go) -->
+    <string name="lang_button">"Język"</string>
+    <string name="lang_title">"Język"</string>
+    <string name="lang_body">"Aplikacja używa języka samochodu. Możesz tu wybrać inny."</string>
+    <string name="lang_car">"Język samochodu"</string>
+    <string name="lang_draft">"wersja robocza"</string>
+    <string name="lang_wrong_word">"Błędne słowo albo coś niezrozumiałego? Napisz na GitHubie: %1$s, Issues, New issue, Translation fix."</string>
+
+    <!-- Days and times (first go) -->
+    <string name="day_today">"Dziś"</string>
+    <string name="day_yesterday">"Wczoraj"</string>
+    <string name="days_short">"Nd Pn Wt Śr Cz Pt Sb"</string>
+    <string name="months_short">"sty lut mar kwi maj cze lip sie wrz paź lis gru"</string>
+    <string name="day_date">"%1$s %2$d %3$s"</string>
+    <string name="time_am">""</string>
+    <string name="time_pm">""</string>
+    <string name="unit_min">"min"</string>
+    <string name="unit_h_min">"godz.:min"</string>
+    <string name="duration_min">"%1$d min"</string>
+    <string name="duration_h_min">"%1$d godz. %2$02d min"</string>
+
+    <!-- Trips page (#32 where it had the line) -->
+    <string name="trips_this_trip">"TA TRASA"</string>
+    <string name="trips_last_trip">"OSTATNIA TRASA  ·  %1$s %2$s"</string>
+    <string name="unit_km">"km"</string>
+    <string name="unit_kwh_100km">"kWh/100km"</string>
+    <string name="trips_record">"Rejestruj trasy"</string>
+    <string name="trips_record_sub">"Dane z licznika podróży samochodu."</string>
+    <string name="on">"Wł."</string>
+    <string name="off">"Wył."</string>
+    <string name="period_week">"Tydzień"</string>
+    <string name="period_month">"Miesiąc"</string>
+    <string name="period_year">"Rok"</string>
+    <string name="trips_range">"ZASIĘG"</string>
+    <string name="trips_km_left">"km zasięgu"</string>
+    <string name="trips_km_left_real">"km zasięgu  ·  ok. %1$d km rzeczywistego zasięgu"</string>
+    <string name="trips_history_parked">"Historia podróży jest dostępna podczas postoju."</string>
+    <string name="trips_now">"teraz"</string>
+    <string name="trips_driven_by">"Prowadził(a): %1$s"</string>
+    <string name="trips_charged">"Ładowanie  %1$d%% → %2$d%%"</string>
+    <string name="trips_about_kwh">"ok. %1$s kWh"</string>
+    <string name="trips_none_yet">"Brak tras. Pojedź gdzieś, a pojawi się tutaj."</string>
+    <string name="trips_recording_off">"Rejestrowanie jest wyłączone. Włącz Rejestruj trasy, aby prowadzić dziennik."</string>
+    <string name="trips_no_driving">"Nie zarejestrowano jeszcze jazdy"</string>
+    <string name="trips_one_trip">"1 trasa"</string>
+    <!-- "Trasy: 5" avoids Polish plural forms (2 trasy, 5 tras). -->
+    <string name="trips_n_trips">"Trasy: %1$d"</string>
+    <string name="trips_driving_time">"jazda %1$s"</string>
+    <string name="trips_kwh_used">"Zużyto %1$s kWh"</string>
+    <string name="trips_less_than_petrol">"Ok. %1$s taniej niż benzyna"</string>
+    <string name="trips_more_than_petrol">"Ok. %1$s drożej niż benzyna"</string>
+    <string name="trips_petrol_vs_elec">"(benzyna %1$s, prąd %2$s)"</string>
+    <string name="trips_waiting">"Oczekiwanie na samochód..."</string>
+    <string name="trips_left">"zostało %1$s"</string>
+    <string name="selected">"wybrano"</string>
+    <string name="trips_row_spoken">"%1$s, %2$s kilometrów, %3$s"</string>
+    <string name="trips_eff_spoken">"%1$s kilowatogodzin na 100 kilometrów"</string>
+    <string name="trips_charged_spoken">"Ładowanie od %1$d do %2$d procent, około %3$s kilowatogodzin"</string>
+    <string name="trips_chart_week_spoken">"Kilometry dziennie w tym tygodniu:"</string>
+    <string name="trips_chart_month_spoken">"Kilometry dziennie w tym miesiącu:"</string>
+    <string name="trips_chart_year_spoken">"Kilometry w miesiącu:"</string>
+</resources>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mac-side unit tests for the pure-Java parts (AdbLocal, HelperScript, Report, DexConsts, Trips, Version, Seats, Share, KeepWifi, DriverKeys, Nag).
+# Mac-side unit tests for the pure-Java parts (AdbLocal, HelperScript, Report, DexConsts, Trips, Version, Seats, Share, KeepWifi, DriverKeys, Nag, Words).
 # Needs ~/.android/adbkey (made by adb).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -10,8 +10,8 @@ fi
 export JAVA_HOME
 rm -rf build/test && mkdir -p build/test
 # app sources with the same --release 8 as build.sh, so a Java 9+ API cannot sneak past the tests
-"$JAVA_HOME/bin/javac" --release 8 -nowarn -d build/test src/au/jaso/naglab/AdbLocal.java src/au/jaso/naglab/HelperScript.java src/au/jaso/naglab/Report.java src/au/jaso/naglab/DexConsts.java src/au/jaso/naglab/Trips.java src/au/jaso/naglab/Version.java src/au/jaso/naglab/Seats.java src/au/jaso/naglab/Sunshade.java src/au/jaso/naglab/AutoOpen.java src/au/jaso/naglab/AutoOpener.java src/au/jaso/naglab/Share.java src/au/jaso/naglab/KeepWifi.java src/au/jaso/naglab/DriverKeys.java src/au/jaso/naglab/Nag.java
-"$JAVA_HOME/bin/javac" -nowarn -cp build/test -d build/test test/au/jaso/naglab/AdbLocalTest.java test/au/jaso/naglab/HelperScriptTest.java test/au/jaso/naglab/ReportTest.java test/au/jaso/naglab/DexConstsTest.java test/au/jaso/naglab/TripsTest.java test/au/jaso/naglab/VersionTest.java test/au/jaso/naglab/SeatsTest.java test/au/jaso/naglab/SunshadeTest.java test/au/jaso/naglab/AutoOpenTest.java test/au/jaso/naglab/ShareTest.java test/au/jaso/naglab/KeepWifiTest.java test/au/jaso/naglab/DriversTest.java test/au/jaso/naglab/NagTest.java
+"$JAVA_HOME/bin/javac" --release 8 -nowarn -d build/test src/au/jaso/naglab/AdbLocal.java src/au/jaso/naglab/HelperScript.java src/au/jaso/naglab/Report.java src/au/jaso/naglab/DexConsts.java src/au/jaso/naglab/Trips.java src/au/jaso/naglab/Version.java src/au/jaso/naglab/Seats.java src/au/jaso/naglab/Sunshade.java src/au/jaso/naglab/AutoOpen.java src/au/jaso/naglab/AutoOpener.java src/au/jaso/naglab/Share.java src/au/jaso/naglab/KeepWifi.java src/au/jaso/naglab/DriverKeys.java src/au/jaso/naglab/Nag.java src/au/jaso/naglab/Words.java
+"$JAVA_HOME/bin/javac" -nowarn -cp build/test -d build/test test/au/jaso/naglab/AdbLocalTest.java test/au/jaso/naglab/HelperScriptTest.java test/au/jaso/naglab/ReportTest.java test/au/jaso/naglab/DexConstsTest.java test/au/jaso/naglab/TripsTest.java test/au/jaso/naglab/VersionTest.java test/au/jaso/naglab/SeatsTest.java test/au/jaso/naglab/SunshadeTest.java test/au/jaso/naglab/AutoOpenTest.java test/au/jaso/naglab/ShareTest.java test/au/jaso/naglab/KeepWifiTest.java test/au/jaso/naglab/DriversTest.java test/au/jaso/naglab/NagTest.java test/au/jaso/naglab/WordsTest.java
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.AdbLocalTest
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.HelperScriptTest
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.ReportTest
@@ -28,6 +28,7 @@ done
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.KeepWifiTest
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.DriversTest
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.NagTest
+"$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.WordsTest
 # needs a copy of the car's ts-framework.jar (BYD's file, not in the repo); skipped without one
 # a second one from an EU car is checked too when it is there
 "$JAVA_HOME/bin/java" -cp build/test au.jaso.naglab.DexConstsTest "${TS_FRAMEWORK_JAR:-../../byd-sealion7/downloads/byd-system/ts-framework.jar}" "${TS_FRAMEWORK_JAR_EU:-../../byd-sealion7/downloads/byd-system/ts-framework-eu.jar}"
