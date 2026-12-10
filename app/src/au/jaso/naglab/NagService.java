@@ -679,7 +679,7 @@ public class NagService extends Service implements DmsClient.Listener {
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, CHANNEL)
                 .setContentTitle("Nag Killer")
-                .setContentText("Running in the background")
+                .setContentText(Words.t("svc_running"))
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentIntent(pi)
                 .setOngoing(true)
@@ -1832,7 +1832,7 @@ public class NagService extends Service implements DmsClient.Listener {
                     if (media != null) {
                         if (MediaWake.trySilentPlay(c, AutoOpen.pkg(media), 4_000)) {
                             log.append("# background resume via MediaBrowserService (").append(AutoOpen.pkg(media)).append(")\n");
-                            words = "Resumed in background.";
+                            words = Words.t("svc_open_resumed");
                         } else {
                             AutoOpener mop = new AutoOpener(a::shell, Thread::sleep);
                             AutoOpener.Result mr = mop.open(media, null, atStart);
@@ -1841,7 +1841,7 @@ public class NagService extends Service implements DmsClient.Listener {
                                 Thread.sleep(4_000);
                                 if (first == null) a.shell(AutoOpen.HOME);
                                 log.append("# opened background app").append(first == null ? " and returned to Home\n" : "\n");
-                                words = first == null ? "Opened, then returned to Home." : "Background app opened.";
+                                words = first == null ? Words.t("svc_open_opened_home") : Words.t("svc_open_background_opened");
                             }
                         }
                     }
@@ -1855,7 +1855,7 @@ public class NagService extends Service implements DmsClient.Listener {
                         }
                         log.append("# result ").append(r).append('\n');
                         String openWords = r.words;
-                        if (r == AutoOpener.Result.FAILED && second == null && openDirect(c, first)) openWords = "Opened.";
+                        if (r == AutoOpener.Result.FAILED && second == null && openDirect(c, first)) openWords = Words.t("svc_open_opened");
                         words = words.isEmpty() ? openWords : (openWords + " " + words);
                     }
                 }
@@ -1863,19 +1863,19 @@ public class NagService extends Service implements DmsClient.Listener {
                 log.append("# ").append(t).append('\n');
                 if (media != null && MediaWake.trySilentPlay(c, AutoOpen.pkg(media), 4_000)) {
                     log.append("# background resume via MediaBrowserService (no ADB)\n");
-                    words = "Resumed in background.";
+                    words = Words.t("svc_open_resumed");
                 }
                 if (first != null) {
                     String openWords;
                     if (second == null) {
-                        openWords = openDirect(c, first) ? "Opened." : "Couldn't open it.";
+                        openWords = openDirect(c, first) ? Words.t("svc_open_opened") : Words.t("svc_open_failed");
                     } else {
-                        openWords = (openDirect(c, first) ? "Opened the first app only: " : "")
-                                + "side by side needs debugging on (and Always allow tapped once).";
+                        openWords = openDirect(c, first) ? Words.t("svc_open_first_only_side")
+                                : Words.t("svc_open_side_needs_debugging");
                     }
                     words = words.isEmpty() ? openWords : (openWords + " " + words);
                 } else if (words.isEmpty()) {
-                    words = "Couldn't resume in background.";
+                    words = Words.t("svc_open_resume_failed");
                 }
             } finally {
                 if (adb != null) adb.close();
@@ -1889,7 +1889,7 @@ public class NagService extends Service implements DmsClient.Listener {
             String stamp = new java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
                     .format(new java.util.Date());
             c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                    .putString(AutoOpen.KEY_LAST, stamp + (atStart ? " (car start): " : " (try now): ") + words).apply();
+                    .putString(AutoOpen.KEY_LAST, Words.f(atStart ? "svc_open_last_start" : "svc_open_last_try", stamp, words)).apply();
             if (cb != null) {
                 final String w = words;
                 new Handler(android.os.Looper.getMainLooper()).post(() -> cb.done(w));

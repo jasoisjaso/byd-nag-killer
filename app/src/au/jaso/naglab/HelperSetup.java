@@ -74,17 +74,16 @@ final class HelperSetup {
     private static void run0(Context ctx, boolean interactive, final Progress p) {
         AdbLocal adb = null;
         try {
-            p.step("Connecting to the car's debugging...");
+            p.step(Words.t("svc_connecting"));
             AdbLocal.Key key = loadKey(ctx);
             adb = AdbLocal.connect("127.0.0.1", 5555, key, "naglab@sealion7", 3000,
                     interactive, interactive ? 90_000 : 30_000, new AdbLocal.AuthPrompt() {
                         @Override
                         public void onWaitingForUser() {
-                            p.step("The car is asking \"Allow USB debugging?\"\n"
-                                    + "Tick \"Always allow\" and tap Allow.");
+                            p.step(Words.t("svc_allow_prompt"));
                         }
                     });
-            p.step("Connected. Installing the background helper...");
+            p.step(Words.t("svc_helper_installing"));
             Log.w(TAG, "grants: " + adb.shell(HelperScript.grants(ctx.getPackageName())).trim());
 
             final String dir;
@@ -117,23 +116,21 @@ final class HelperSetup {
             String out = adb.shell(HelperScript.ensure(dir, interactive)).trim();
             Log.w(TAG, "helper setup: " + out);
             if (out.contains("NAGLAB_ALREADY_RUNNING")) {
-                p.done(true, "Background helper was already running.");
+                p.done(true, Words.t("svc_helper_already"));
             } else if (out.contains("NAGLAB_STARTED")) {
-                p.done(true, "Background helper started. You can turn debugging off again.");
+                p.done(true, Words.t("svc_helper_started"));
             } else if (out.contains("NAGLAB_DISABLED")) {
-                p.done(false, "The background helper was switched off on purpose. "
-                        + "Tap Start to bring it back.");
+                p.done(false, Words.t("svc_helper_disabled"));
             } else {
-                p.done(false, "The helper didn't start. Tap Start to try again.");
+                p.done(false, Words.t("svc_helper_not_started"));
             }
         } catch (java.net.ConnectException e) {
-            p.done(false, "Debugging is off. Turn it on the way you did to install, then tap Start again.");
+            p.done(false, Words.t("svc_helper_debug_off"));
         } catch (AdbLocal.KeyNotTrustedException e) {
-            p.done(false, "The car hasn't allowed this app yet. With debugging on, "
-                    + "tap Start, then tap Allow when the car asks.");
+            p.done(false, Words.t("svc_helper_not_allowed"));
         } catch (Throwable t) {
             Log.w(TAG, "helper setup failed", t);
-            p.done(false, "Couldn't start the helper. Tap Start to try again.");
+            p.done(false, Words.t("svc_helper_failed"));
         } finally {
             if (adb != null) adb.close();
         }
