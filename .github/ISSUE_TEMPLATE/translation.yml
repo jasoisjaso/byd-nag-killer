@@ -1,0 +1,55 @@
+name: Translation fix
+description: A wrong or clumsy word in the app in your language, or a new language
+labels: [translation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping. You don't need to know any code. Tell us what the app says and what it should say.
+        Before posting a photo of the screen, check it doesn't show your VIN, number plate or location.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - Polski
+        - A new language (say which below)
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where in the app
+      placeholder: Trips page, the line under Record trips
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What it says now
+      description: Copy it exactly, or as close as you can.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What it should say
+      description: Short beats exact, people read it at a glance in the car.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why (optional)
+      description: Wrong meaning, sounds odd, too long for the screen, wrong word for the car's own menu...
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo of the screen (optional)
+      description: Drag a picture in here.
+  - type: input
+    id: app
+    attributes:
+      label: Nag Killer version
+      description: Shown in About.
+      placeholder: "0.10.6"
