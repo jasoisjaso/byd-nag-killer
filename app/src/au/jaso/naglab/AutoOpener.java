@@ -36,6 +36,17 @@ final class AutoOpener {
         Result(String w) {
             words = w;
         }
+
+        /** The same words in the app's language (words itself stays English for the log). */
+        String shown() {
+            switch (this) {
+                case OPENED: return Words.t("open_result_opened");
+                case SIDE_BY_SIDE: return Words.t("open_result_side_by_side");
+                case SKIPPED: return Words.t("open_result_skipped");
+                case NOT_SIDE_BY_SIDE: return Words.t("open_result_not_side_by_side");
+                default: return Words.t("open_result_failed");
+            }
+        }
     }
 
     private final Shell sh;

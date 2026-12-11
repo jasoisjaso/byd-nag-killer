@@ -121,6 +121,19 @@ public class WordsTest {
         check("no_such_name".equals(Words.t("no_such_name")), "an unknown name comes back as itself");
         check("1 h 05 min".equals(Trips.duration(65)), "Trips.duration through Words");
 
+        // 6. A stopped battery test's reason is stored in English and said again on screen: each of
+        //    the four sentences must be recognised (in English it comes back exactly as stored).
+        Trips.TestRun run = new Trips.TestRun();
+        String[] reasons = {
+                "A fast (DC) charger was plugged in. The test needs an AC charger.",
+                "The car was driven at 63% before the battery was full.",
+                "It charged faster than an AC charger can (40.2 kWh in 1 h 05 min). The test needs an AC charger.",
+                "The car's numbers for this charge don't add up (12.3 kWh). Try again."};
+        for (String r : reasons) {
+            run.reason = r;
+            check(r.equals(run.reasonShown()), "battery test reason read back: " + r + " -> " + run.reasonShown());
+        }
+
         System.out.println("WordsTest: " + pass + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

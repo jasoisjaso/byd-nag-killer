@@ -753,6 +753,20 @@ final class Trips {
             lowWall = r.wall;
         }
 
+        /** Why the test stopped, in the app's language. The file keeps the English (it's
+         *  logged too), so the four known sentences are read back and said again. */
+        String reasonShown() {
+            java.util.regex.Matcher m;
+            if (reason.startsWith("A fast (DC) charger was plugged in.")) return Words.t("test_fail_dc");
+            if ((m = java.util.regex.Pattern.compile("The car was driven at (\\d+)% before").matcher(reason)).find())
+                return Words.f("test_fail_driven", Integer.parseInt(m.group(1)));
+            if ((m = java.util.regex.Pattern.compile("faster than an AC charger can \\((\\S+) kWh in (.+)\\)\\.").matcher(reason)).find())
+                return Words.f("test_fail_too_fast", m.group(1), m.group(2));
+            if ((m = java.util.regex.Pattern.compile("don't add up \\((\\S+) kWh\\)").matcher(reason)).find())
+                return Words.f("test_fail_numbers", m.group(1));
+            return reason;
+        }
+
         private void fail(String why) {
             state = FAILED;
             reason = why;

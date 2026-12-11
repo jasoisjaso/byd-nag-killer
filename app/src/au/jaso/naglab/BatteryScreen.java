@@ -544,7 +544,7 @@ final class BatteryScreen {
         boolean running = run.running(), ready = Trips.TestRun.canStart(NagService.live);
         int at = running ? 2 : ready ? 1 : 0;
         uHead.setText(Words.t(running ? "batt_test_running" : run.state == Trips.TestRun.FAILED ? "batt_test_stopped" : "batt_not_tested"));
-        uSub.setText(run.state == Trips.TestRun.FAILED ? run.reason
+        uSub.setText(run.state == Trips.TestRun.FAILED ? run.reasonShown()
                 : Words.t("batt_test_why"));
         uSub.setTextColor(run.state == Trips.TestRun.FAILED ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
         step(0, at, Words.f("batt_step1_title", Trips.TEST_FROM_PCT), at > 0 ? (running ? Words.f("batt_step1_started", run.lowSoc)
@@ -1013,7 +1013,7 @@ final class BatteryScreen {
             }).show();
         } else {
             Sheet sh = new Sheet(a, Words.t("batt_test_title"));
-            if (run.state == Trips.TestRun.FAILED) sh.text(Words.f("batt_test_last_stopped", run.reason));
+            if (run.state == Trips.TestRun.FAILED) sh.text(Words.f("batt_test_last_stopped", run.reasonShown()));
             sh.text(Words.t("batt_test_intro"));
             sh.note(Words.t("batt_test_intro_note"));
             if (ready) {

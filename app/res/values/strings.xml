@@ -41,6 +41,20 @@
          currency where it goes ("%1$s zł", "%1$s €"). The prices the owner types are whole cents. -->
     <string name="money">"$%1$s"</string>
 
+    <!-- ===== Results kept for later (open at start, the battery test) ===== -->
+    <string name="open_result_opened">"Opened."</string>
+    <string name="open_result_side_by_side">"Opened side by side."</string>
+    <string name="open_result_skipped">"Skipped: CarPlay or Android Auto was on screen."</string>
+    <string name="open_result_not_side_by_side">"Opened them, but the car didn't put them side by side."</string>
+    <string name="open_result_failed">"The car didn't open it."</string>
+    <string name="test_fail_dc">"A fast (DC) charger was plugged in. The test needs an AC charger."</string>
+    <!-- %1$d = battery percent -->
+    <string name="test_fail_driven">"The car was driven at %1$d%% before the battery was full."</string>
+    <!-- %1$s = kWh, %2$s = how long, e.g. "1 h 05 min" -->
+    <string name="test_fail_too_fast">"It charged faster than an AC charger can (%1$s kWh in %2$s). The test needs an AC charger."</string>
+    <!-- %1$s = kWh -->
+    <string name="test_fail_numbers">"The car's numbers for this charge don't add up (%1$s kWh). Try again."</string>
+
     <!-- ===== Days and times ===== -->
     <string name="day_today">"Today"</string>
     <string name="day_yesterday">"Yesterday"</string>

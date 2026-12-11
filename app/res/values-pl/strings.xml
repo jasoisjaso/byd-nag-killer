@@ -7,6 +7,24 @@
 -->
 <resources>
     <!-- first go: needs checking -->
+    <string name="open_result_opened">"Otwarto."</string>
+    <!-- first go: needs checking -->
+    <string name="open_result_side_by_side">"Otwarto obok siebie."</string>
+    <!-- first go: needs checking -->
+    <string name="open_result_skipped">"Pominięto: na ekranie był CarPlay lub Android Auto."</string>
+    <!-- first go: needs checking -->
+    <string name="open_result_not_side_by_side">"Otwarto, ale samochód nie ustawił ich obok siebie."</string>
+    <!-- first go: needs checking -->
+    <string name="open_result_failed">"Samochód tego nie otworzył."</string>
+    <!-- first go: needs checking -->
+    <string name="test_fail_dc">"Podłączono szybką ładowarkę (DC). Test wymaga ładowarki AC."</string>
+    <!-- first go: needs checking -->
+    <string name="test_fail_driven">"Samochód jechał przy %1$d%%, zanim akumulator był pełny."</string>
+    <!-- first go: needs checking -->
+    <string name="test_fail_too_fast">"Ładowanie było szybsze niż z ładowarki AC (%1$s kWh w %2$s). Test wymaga ładowarki AC."</string>
+    <!-- first go: needs checking -->
+    <string name="test_fail_numbers">"Dane samochodu z tego ładowania się nie zgadzają (%1$s kWh). Spróbuj ponownie."</string>
+    <!-- first go: needs checking -->
     <string name="money">"%1$s zł"</string>
     <string name="lang_code">"pl"</string>
     <string name="lang_name">"Polski"</string>

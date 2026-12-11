@@ -1827,7 +1827,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 boolean phoneUp = atStart && AutoOpen.phoneOnScreen(a.shell(AutoOpen.RESUMED));
                 if (phoneUp) {
                     log.append("# phone projection on screen, leaving it\n");
-                    words = AutoOpener.Result.SKIPPED.words;
+                    words = AutoOpener.Result.SKIPPED.shown();
                 } else {
                     if (media != null) {
                         if (MediaWake.trySilentPlay(c, AutoOpen.pkg(media), 4_000)) {
@@ -1854,7 +1854,7 @@ public class NagService extends Service implements DmsClient.Listener {
                             log.append(op.log);
                         }
                         log.append("# result ").append(r).append('\n');
-                        String openWords = r.words;
+                        String openWords = r.shown();
                         if (r == AutoOpener.Result.FAILED && second == null && openDirect(c, first)) openWords = Words.t("svc_open_opened");
                         words = words.isEmpty() ? openWords : (openWords + " " + words);
                     }
