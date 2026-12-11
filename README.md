@@ -225,10 +225,23 @@ an [issue](https://github.com/jasoisjaso/byd-nag-killer/issues).
 Being worked on: leave lock (locks itself once everyone's out), distance since the last full
 charge.
 
-Next: side mirrors in driver profiles, rear cross traffic brake, seatbelt chime off for a bag on
-the passenger seat.
+Next:
 
-Not doing: unlocking hidden features, coding the car, anything needing root.
+* **More in driver profiles.** Climate temperature, heated steering wheel, side mirrors and auto
+  wipers, saved per driver and set when you switch.
+* **Your lock settings per driver.** BYD's own lock options (auto lock while driving, unlock when
+  you turn the car off, close the windows after locking, fold the mirrors) set the way each driver
+  likes them. The car still does the locking; Nag Killer only sets its switches.
+* Rear cross traffic brake, and seatbelt chime off for a bag on the passenger seat.
+
+Looking into:
+
+* **Unlock as you walk up.** The car already knows when the key is near, because the courtesy
+  lights come on. If BYD's own approach unlock works on Australian cars, Nag Killer will let you
+  switch it on. If it needs the car recoded, it won't happen.
+
+Not doing: unlocking hidden features, coding the car, anything needing root, and locking or
+unlocking based on guesses about where the key is.
 
 Ideas and bugs: [open an issue](https://github.com/jasoisjaso/byd-nag-killer/issues). Questions,
 install help or showing off your setup: [Discussions](https://github.com/jasoisjaso/byd-nag-killer/discussions).
