@@ -605,7 +605,7 @@ public class ScreensTest {
     @Test
     public void languageSheet() throws Exception {
         List<TextView> shown = sheet("language-sheet", MainActivity.TAB_NAGS, "languages");
-        if (!shows(shown, "Car's language") || !shows(shown, "Polski (draft)") || !shows(shown, "English")) {
+        if (!shows(shown, "Car's language") || !shows(shown, "Polski") || !shows(shown, "English")) {
             fail("language-sheet: a language button isn't on the screen");
         }
     }

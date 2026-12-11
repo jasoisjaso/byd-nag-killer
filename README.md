@@ -209,7 +209,7 @@ The app follows the car's language, or pick one in About > Language.
 | Language | State |
 |---|---|
 | English | done |
-| Polski | draft, in test versions only until a second Polish speaker has read it over |
+| Polski | new, fixes welcome |
 
 Spot a wrong or clumsy word? Open a
 [translation fix](https://github.com/jasoisjaso/byd-nag-killer/issues/new?template=translation.yml),

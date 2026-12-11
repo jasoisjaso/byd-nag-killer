@@ -19,10 +19,11 @@ final class Lang {
     /** Pref: "" = the car's language, else a code from {@link #CODES}. */
     static final String KEY = "language";
 
-    /** The languages the app has, English first. A language whose file is still being checked
-     *  by a second speaker is listed in {@link #DRAFT}. */
+    /** The languages the app has, English first. A language can be held back to test builds
+     *  by listing it in {@link #DRAFT} (none are: owner, 11 Dec 2026, languages ship as they are
+     *  and owners fix wrong words through the Translation fix form). */
     static final String[] CODES = {"en", "pl"};
-    static final String[] DRAFT = {"pl"};
+    static final String[] DRAFT = {};
 
     static boolean draft(String code) {
         for (String d : DRAFT) if (d.equals(code)) return true;

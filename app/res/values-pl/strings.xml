@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Polski. DRAFT: not yet read by a second Polish speaker, so it only goes into test versions.
-  Most lines come from the word list tomistef30-star sent in issue #32. Lines marked
-  "first go: needs checking" were written afterwards and need checking most.
-  How to fix a line: CONTRIBUTING.md, "Translations". Rules: see the top of values/strings.xml.
+  Polski. Started from the word list tomistef30-star sent in issue #32; lines marked "first go"
+  were added afterwards and are the most likely to need fixing.
+  Wrong word? Open a Translation fix issue, or fix the line here (CONTRIBUTING.md, "Translations").
+  Rules: see the top of values/strings.xml.
 -->
 <resources>
     <!-- first go: needs checking -->

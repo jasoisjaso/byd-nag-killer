@@ -36,10 +36,9 @@ text, and GitHub turns it into a pull request for you.
   much as you like. Not comfortable with GitHub? Attach the file to a
   [translation fix](https://github.com/jasoisjaso/byd-nag-killer/issues/new?template=translation.yml) instead.
 
-A language goes into test versions first, marked "draft" in the app (About > Language). It goes
-into a normal release once a second person who speaks it has read it over, because a lot of the
-text is about safety systems. If you speak a language that's already in, reading it over is one
-of the most useful things you can do.
+A new language goes into the next release as it is, and gets better as owners fix what they spot.
+If you speak a language that's already in, reading through it and sending fixes is one of the most
+useful things you can do.
 
 ## With code
 
