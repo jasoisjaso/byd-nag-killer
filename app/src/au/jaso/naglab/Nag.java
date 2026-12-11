@@ -143,7 +143,7 @@ final class Nag {
             case CPD: return Words.t("pure_nag_cpd_confirm_title");
             default:
                 String l = label();
-                return Words.f("pure_nag_confirm_title", l.substring(0, 1).toLowerCase(Words.locale()) + l.substring(1));
+                return Words.f("pure_nag_confirm_title", Words.inSentence(l));
         }
     }
 

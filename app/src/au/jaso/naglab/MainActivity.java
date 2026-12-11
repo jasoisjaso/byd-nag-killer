@@ -540,7 +540,7 @@ public class MainActivity extends Activity {
         rp.topMargin = dp(6);
         col.addView(linkRow(label, val, () -> {
             Sheet sh = new Sheet(this, Words.f("main_drive_pick_title", Drivers.name(this, driverNum),
-                    label.toLowerCase(java.util.Locale.ROOT)));
+                    Words.inSentence(label)));
             sh.note(Words.t("main_drive_pick_note"));
             extrasRowIn(sh.body(), label, label + " ", words, picks[idx], i -> {
                 picks[idx] = i;
@@ -966,7 +966,7 @@ public class MainActivity extends Activity {
                 // A safety system on a one-tap button is switched off with no question asked,
                 // so ask here, the same way Keep off does.
                 if (in && NagService.isSafety(nag)) {
-                    String what = NagService.label(nag).toLowerCase(java.util.Locale.ROOT);
+                    String what = Words.inSentence(NagService.label(nag));
                     new Sheet(this, Words.f("main_quick_add_title", what))
                             .text(Words.f("main_quick_add_body", what))
                             .button(Words.t("btn_cancel"), true, null)

@@ -28,6 +28,7 @@
     <string name="money">"%1$s zł"</string>
     <string name="lang_code">"pl"</string>
     <string name="lang_name">"Polski"</string>
+    <string name="lowercase_in_sentences">"true"</string>
 
     <!-- ===== Language (About > Language) ===== -->
     <string name="lang_button">"Język"</string>

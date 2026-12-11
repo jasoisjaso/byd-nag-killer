@@ -973,6 +973,369 @@ public class ScreensTest {
         if (!shows(shown, "Nie udostępniaj")) fail("pl-share-sheet: Don't share is missing");
     }
 
+    // ---- German: long compound words, every page must still fit.
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanTripsParked() throws Exception {
+        tripsParkedAfter46kmScene();
+        check("de-trips-parked-46.5km", MainActivity.TAB_TRIPS);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanTripsDriving() throws Exception {
+        store(history());
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        check("de-trips-driving-10.8km", MainActivity.TAB_TRIPS);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w720dp-h1164dp-port-hdpi")
+    public void germanTripsUpright() throws Exception {
+        tripsParkedAfter46kmScene();
+        check("de-trips-upright-46.5km", MainActivity.TAB_TRIPS);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanLanguageSheet() throws Exception {
+        List<TextView> shown = sheet("de-language-sheet", MainActivity.TAB_NAGS, "languages");
+        if (!shows(shown, "Sprache des Autos")) fail("de-language-sheet: not in German");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanNagsAllSet() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        List<TextView> shown = check("de-nags-all-set", MainActivity.TAB_NAGS);
+        if (!shows(shown, "Alles erledigt") || !shows(shown, "Notbremsassistent")) fail("de-nags-all-set: headline or last row missing");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanNagsBackOn() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD, NagService.NAG_ELKA);
+        carSays(0, 3, 1, 1, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        List<TextView> shown = check("de-nags-back-on", MainActivity.TAB_NAGS);
+        if (!shows(shown, "2 wieder an") || !shows(shown, "Jetzt ausschalten")) {
+            fail("de-nags-back-on: the headline or the button is missing");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanNagsNothingKept() throws Exception {
+        keep();
+        carSays(1, 3, 1, 1, 1, 1, 1);
+        check("de-nags-nothing-kept", MainActivity.TAB_NAGS);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanDriversNags() throws Exception {
+        twoDrivers();
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        List<TextView> shown = check("de-drivers-nags", MainActivity.TAB_NAGS);
+        if (!shows(shown, "EINSTELLUNGEN: JASO")) fail("de-drivers-nags: whose settings isn't shown");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w720dp-h1164dp-port-hdpi")
+    public void germanNagsUpright() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD, NagService.NAG_ELKA);
+        carSays(0, 3, 1, 1, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        check("de-nags-upright", MainActivity.TAB_NAGS);
+    }
+
+    /** Every Start-up row (seats on Auto, rear seats and wheel, sunshade, two apps). */
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanStartupFull() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        rearAndWheel();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20).commit();
+        List<TextView> shown = check("de-startup-full", MainActivity.TAB_START);
+        if (!shows(shown, "Sonnenschutz") || !shows(shown, "Öffnet unter 20°C")) fail("de-startup-full: the sunshade row is missing");
+        if (!shows(shown, "Jetzt testen")) fail("de-startup-full: no Try it now");
+    }
+
+    /** The longest words the Start-up page gets: the seat switch, a part-open sunshade, Keep Wi-Fi on. */
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanStartupSeatSwitch() throws Exception {
+        twoApps();
+        rearAndWheel();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SEAT_DRIVER, Seats.HEAT_HIGH).putInt(NagService.KEY_SEAT_PASS, Seats.FAN_LOW)
+                .putBoolean(NagService.KEY_SEAT_OCCUPANCY, true).putBoolean(NagService.KEY_KEEP_WIFI, true)
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20)
+                .putInt(NagService.KEY_SUNSHADE_PCT, 50).commit();
+        List<TextView> shown = check("de-startup-seat-switch", MainActivity.TAB_START);
+        if (!shows(shown, "WLAN anlassen")) fail("de-startup-seat-switch: Keep Wi-Fi on isn't on the screen without scrolling");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanDriversStartup() throws Exception {
+        twoDrivers();
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        List<TextView> shown = check("de-drivers-startup", MainActivity.TAB_START);
+        if (!shows(shown, "ALLE FAHRER")) fail("de-drivers-startup: labels missing");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w720dp-h1164dp-port-hdpi")
+    public void germanStartupUpright() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        rearAndWheel();
+        check("de-startup-upright", MainActivity.TAB_START);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanChargingParked() throws Exception {
+        store(history());
+        testedScene();
+        check("de-charging-parked", MainActivity.TAB_BATTERY);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanChargingLive() throws Exception {
+        List<Trips.Trip> l = history();
+        l.get(l.size() - 1).batEnd = 39.7f;
+        store(l);
+        testedScene();
+        NagService.live = car(false, 0f, 0, 0f, 62, 335, 5642.3f, 1012f);
+        NagService.live.bat = 50.2f;
+        NagService.plugged = true;
+        NagService.chargeKw = 6.8f;
+        NagService.chargeRestMin = 277;
+        check("de-charging-live", MainActivity.TAB_BATTERY);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w720dp-h1164dp-port-hdpi")
+    public void germanChargingUpright() throws Exception {
+        store(history());
+        testedScene();
+        check("de-charging-upright", MainActivity.TAB_BATTERY);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanHealthTested() throws Exception {
+        testedScene();
+        List<TextView> shown = check("de-health-tested", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "100") || !shows(shown, "Gesund") || !shows(shown, "Getestet")) {
+            fail("de-health-tested: the figure, the verdict or the test date isn't on the screen");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanHealthNoTest() throws Exception {
+        batteryTest(null);
+        NagService.live = car(false, 0f, 0, 0f, 76, 412, 5642.3f, 1012f);
+        List<TextView> shown = check("de-health-no-test", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Noch nicht getestet") || !shows(shown, "Jetzt bei 76%")) fail("de-health-no-test: no steps");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanHealthShared() throws Exception {
+        testedScene();
+        long end = at(3, 7, 37);
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(Share.KEY_SENT, end + ":81.4")
+                .putString(Share.KEY_REPLY, "{\"ok\":true,\"shared\":64,\"min_results\":20,\"band\":{\"pack_kwh\":82.56,"
+                        + "\"from_km\":0,\"to_km\":20000,\"results\":31,\"enough\":true,\"low\":96.1,\"mid\":98,\"high\":99.6}}")
+                .commit();
+        List<TextView> shown = check("de-health-shared", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Nicht mehr teilen")) fail("de-health-shared: Stop sharing is missing");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanHealthBelowWarranty() throws Exception {
+        long low = at(4, 20, 5), end = at(3, 7, 37);
+        batteryTest(Trips.TestRun.DONE + "\t" + low + "\t" + low + "\t" + end + "\t8\t100\t4.5\t148200.0\t56.0\t56.2\t\t148200.0");
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(BatteryScreen.KEY_PACK, 1).commit();
+        NagService.live = car(false, 0f, 0, 0f, 76, 240, 148260.3f, 27800f);
+        List<TextView> shown = check("de-health-below-warranty", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Unter BYDs Garantiegrenze")) fail("de-health-below-warranty: no verdict");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w720dp-h1164dp-port-hdpi")
+    public void germanHealthUpright() throws Exception {
+        testedScene();
+        check("de-health-upright", MainActivity.TAB_HEALTH);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w720dp-h1164dp-port-hdpi")
+    public void germanHealthUprightNoTest() throws Exception {
+        batteryTest(null);
+        NagService.live = car(false, 0f, 0, 0f, 76, 412, 5642.3f, 1012f);
+        check("de-health-upright-no-test", MainActivity.TAB_HEALTH);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanAboutSheet() throws Exception {
+        List<TextView> shown = sheet("de-about-sheet", MainActivity.TAB_NAGS, "about");
+        if (!shows(shown, "Akkutest-Ergebnisse teilen") || !shows(shown, "Update suchen")
+                || !shows(shown, "Testversionen einbeziehen")) {
+            fail("de-about-sheet: a switch or a button isn't on the screen without scrolling");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanQuickSheet() throws Exception {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        List<TextView> shown = sheet("de-quick-sheet", MainActivity.TAB_NAGS, "quickDialog");
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        if (!shows(shown, "Schnelltaste anzeigen") || !shows(shown, "Kindererkennung")) {
+            fail("de-quick-sheet: the switch or the last nag isn't on the screen without scrolling");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanQuickSheetNotSetUp() throws Exception {
+        List<TextView> shown = sheet("de-quick-sheet-not-set-up", MainActivity.TAB_NAGS, "quickDialog");
+        if (!shows(shown, "Einrichten") || !shows(shown, "Kindererkennung")) {
+            fail("de-quick-sheet-not-set-up: Set up or the last nag isn't on the screen without scrolling");
+        }
+    }
+
+    /** The seats boxes: Auto seats, rear seats and wheel, and moving the driver's seat. */
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanAutoSheet() throws Exception {
+        autoSeats();
+        NagService.outsideTemp = 21f;
+        sheet("de-auto-sheet", MainActivity.TAB_START, "autoDialog");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanExtrasSheet() throws Exception {
+        rearAndWheel();
+        List<TextView> shown = sheet("de-rear-wheel-sheet", MainActivity.TAB_START, "extrasDialog");
+        if (!shows(shown, "Hinten links") || !shows(shown, "Lenkrad") || !shows(shown, "Fertig")) {
+            fail("de-rear-wheel-sheet: a row or Done is missing");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanSeatMemorySheet() throws Exception {
+        sheet("de-seat-memory-sheet", MainActivity.TAB_START, "memoryDialog");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanDriversSeatMemory() throws Exception {
+        twoDrivers();
+        List<TextView> shown = sheet("de-drivers-seat-memory", MainActivity.TAB_START, "memoryDialog");
+        if (!shows(shown, "Sitz von Jaso") || !shows(shown, "Sitz von Jess")) fail("de-drivers-seat-memory: whose seat isn't shown");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanSunshadeSheet() throws Exception {
+        NagService.outsideTemp = 18f;
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20).commit();
+        List<TextView> shown = sheet("de-sunshade-sheet", MainActivity.TAB_START, "sunshadeDialog");
+        if (!shows(shown, "Wenn kühl") || !shows(shown, "Jetzt öffnen")) fail("de-sunshade-sheet: a choice or a button is missing");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanDriverSheet() throws Exception {
+        twoDrivers();
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        List<TextView> shown = sheet("de-driver-sheet", MainActivity.TAB_NAGS, "driverSheet");
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        if (!shows(shown, "Jaso") || !shows(shown, "Jess") || !shows(shown, "Position 2")
+                || !shows(shown, "Fahrer bearbeiten") || !shows(shown, "Fahrer-Taste")) {
+            fail("de-driver-sheet: a driver, the switch or Edit drivers is missing");
+        }
+        if (!shows(shown, "Notfall-Spurhaltung und Notbremsassistent aus")) fail("de-driver-sheet: Jess's safety line is missing");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanDriverSheetOne() throws Exception {
+        List<TextView> shown = sheet("de-driver-sheet-one", MainActivity.TAB_NAGS, "driverSheet");
+        if (!shows(shown, "Fahrer hinzufügen")) fail("de-driver-sheet-one: no Add driver");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanAddDriverSheet() throws Exception {
+        List<TextView> shown = sheet("de-add-driver-sheet", MainActivity.TAB_NAGS, "addDriverSheet");
+        if (!shows(shown, "NEUER FAHRER") || !shows(shown, "Fahrer hinzufügen")) fail("de-add-driver-sheet: field or button missing");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanEditDriversSheet() throws Exception {
+        twoDrivers();
+        List<TextView> shown = sheet("de-edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
+        if (!shows(shown, "Jess entfernen") || !shows(shown, "Speichern")) fail("de-edit-drivers-sheet: buttons missing");
+        int modes = 0, regens = 0;
+        for (TextView t : shown) {
+            String w = t.getText().toString();
+            if (w.equals("Fahrmodus")) modes++;
+            if (w.equals("Rekuperation")) regens++;
+        }
+        if (modes != 2 || regens != 2) fail("de-edit-drivers-sheet: Drive mode or Regen isn't there for both drivers");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanPricesSheet() throws Exception {
+        store(history());
+        testedScene();
+        List<TextView> shown = sheet("de-prices-sheet", MainActivity.TAB_BATTERY, "pricesDialog");
+        if (!shows(shown, "Deine Preise") || !shows(shown, "Speichern")) fail("de-prices-sheet: title or Save missing");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanShareSheet() throws Exception {
+        testedScene();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(MainActivity.KEY_TAB, MainActivity.TAB_HEALTH).commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> page = new ArrayList<>();
+        collect(a.getWindow().getDecorView(), page);
+        for (TextView t : page) if ("Sehen, was geteilt wird".contentEquals(t.getText())) t.performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> shown = drawDialog("de-share-sheet");
+        if (!shows(shown, "Nicht teilen")) fail("de-share-sheet: Don't share is missing");
+    }
+
     /** Sunshade (issue #12, PR #15): the row on a car with every other row too, and its box. */
     @Test
     public void startupSunshade() throws Exception {

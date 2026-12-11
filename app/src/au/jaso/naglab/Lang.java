@@ -22,7 +22,7 @@ final class Lang {
     /** The languages the app has, English first. A language can be held back to test builds
      *  by listing it in {@link #DRAFT} (none are: owner, 11 Dec 2026, languages ship as they are
      *  and owners fix wrong words through the Translation fix form). */
-    static final String[] CODES = {"en", "pl"};
+    static final String[] CODES = {"en", "pl", "de"};
     static final String[] DRAFT = {};
 
     static boolean draft(String code) {

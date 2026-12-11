@@ -17,6 +17,10 @@
     <string name="lang_code">"en"</string>
     <!-- The language's own name, as it shows in the Language picker. -->
     <string name="lang_name">"English"</string>
+    <!-- Whether a name (a nag, "Drive mode") starts with a small letter when the app puts it inside
+         a sentence ("Keep emergency braking off?"). "true" or "false": false for languages that
+         capitalise nouns, like German. -->
+    <string name="lowercase_in_sentences">"true"</string>
 
     <!-- ===== Language (About > Language) ===== -->
     <string name="lang_button">"Language"</string>

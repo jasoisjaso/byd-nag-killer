@@ -235,13 +235,9 @@ final class DriverKeys {
         if (off.isEmpty()) return "";
         StringBuilder s = new StringBuilder(off.get(0));
         for (int i = 1; i < off.size(); i++) {
-            s.append(i == off.size() - 1 ? Words.t("pure_list_and") : Words.t("pure_list_comma")).append(lower(off.get(i)));
+            s.append(i == off.size() - 1 ? Words.t("pure_list_and") : Words.t("pure_list_comma")).append(Words.inSentence(off.get(i)));
         }
         return s.append(' ').append(tail).toString();
-    }
-
-    private static String lower(String s) {
-        return s.isEmpty() ? s : s.substring(0, 1).toLowerCase(Locale.ROOT) + s.substring(1);
     }
 
     /**

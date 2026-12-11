@@ -63,6 +63,13 @@ final class Words {
         }
     }
 
+    /** A name (a nag, "Drive mode") as it goes inside a sentence: first letter made small, unless
+     *  the language says no (lowercase_in_sentences = false, e.g. German, which capitalises nouns). */
+    static String inSentence(String word) {
+        if (word == null || word.isEmpty() || "false".equals(t("lowercase_in_sentences").trim())) return word;
+        return word.substring(0, 1).toLowerCase(locale()) + word.substring(1);
+    }
+
     // ---- Reading a strings.xml file (the Mac tests, and WordsTest checking every language) ----
 
     static final String ENGLISH_FILE = "res/values/strings.xml";

@@ -1,0 +1,746 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Deutsch. A first go: the whole file was written without a German-speaking owner checking it yet,
+  so any line may need fixing. Written in the "du" form (casual, like the English), short and
+  everyday, like a car menu read at a glance. BYD's own German menu words where known.
+  Wrong word? Open a Translation fix issue, or fix the line here (CONTRIBUTING.md, "Translations").
+  Rules: see the top of values/strings.xml.
+-->
+<resources>
+    <string name="lang_code">"de"</string>
+    <string name="lang_name">"Deutsch"</string>
+    <!-- German capitalises nouns: names stay as they are inside sentences. -->
+    <string name="lowercase_in_sentences">"false"</string>
+
+    <!-- ===== Language (About > Language) ===== -->
+    <string name="lang_button">"Sprache"</string>
+    <string name="lang_title">"Sprache"</string>
+    <string name="lang_body">"Die App folgt der Sprache des Autos. Hier kannst du eine andere wählen."</string>
+    <string name="lang_car">"Sprache des Autos"</string>
+    <string name="lang_draft">"Entwurf"</string>
+    <string name="lang_wrong_word">"Falsches Wort oder etwas unverständlich? Sag es uns auf GitHub: %1$s, Issues, New issue, Translation fix."</string>
+
+    <!-- ===== Buttons and words used everywhere ===== -->
+    <string name="btn_ok">"OK"</string>
+    <string name="btn_done">"Fertig"</string>
+    <string name="btn_cancel">"Abbrechen"</string>
+    <string name="btn_close">"Schließen"</string>
+    <string name="btn_save">"Speichern"</string>
+    <string name="btn_not_now">"Nicht jetzt"</string>
+    <string name="no_answer">"Das Auto hat nicht geantwortet. Versuch es noch mal."</string>
+
+    <string name="money">"%1$s €"</string>
+
+    <!-- ===== Results kept for later (open at start, the battery test) ===== -->
+    <string name="open_result_opened">"Geöffnet."</string>
+    <string name="open_result_side_by_side">"Nebeneinander geöffnet."</string>
+    <string name="open_result_skipped">"Übersprungen: CarPlay oder Android Auto war offen."</string>
+    <string name="open_result_not_side_by_side">"Geöffnet, aber das Auto hat sie nicht nebeneinander gelegt."</string>
+    <string name="open_result_failed">"Das Auto hat es nicht geöffnet."</string>
+    <string name="test_fail_dc">"Ein Schnelllader (DC) war angesteckt. Der Test braucht einen AC-Lader."</string>
+    <string name="test_fail_driven">"Das Auto wurde bei %1$d%% gefahren, bevor der Akku voll war."</string>
+    <string name="test_fail_too_fast">"Es lud schneller, als ein AC-Lader kann (%1$s kWh in %2$s). Der Test braucht einen AC-Lader."</string>
+    <string name="test_fail_numbers">"Die Werte des Autos für diese Ladung passen nicht (%1$s kWh). Versuch es noch mal."</string>
+
+    <!-- ===== Days and times ===== -->
+    <string name="day_today">"Heute"</string>
+    <string name="day_yesterday">"Gestern"</string>
+    <string name="days_short">"So Mo Di Mi Do Fr Sa"</string>
+    <string name="months_short">"Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez"</string>
+    <string name="day_date">"%1$s %2$d. %3$s"</string>
+    <string name="time_am">""</string>
+    <string name="time_pm">""</string>
+    <string name="unit_min">"min"</string>
+    <string name="unit_h_min">"h:min"</string>
+    <string name="duration_min">"%1$d min"</string>
+    <string name="duration_h_min">"%1$d h %2$02d min"</string>
+
+    <!-- ===== Trips page ===== -->
+    <string name="trips_this_trip">"DIESE FAHRT"</string>
+    <string name="trips_last_trip">"LETZTE FAHRT  ·  %1$s %2$s"</string>
+    <string name="unit_km">"km"</string>
+    <string name="unit_kwh_100km">"kWh/100km"</string>
+    <string name="trips_record">"Fahrten aufzeichnen"</string>
+    <string name="trips_record_sub">"Aus dem Fahrtenzähler des Autos."</string>
+    <string name="on">"An"</string>
+    <string name="off">"Aus"</string>
+    <string name="period_week">"Woche"</string>
+    <string name="period_month">"Monat"</string>
+    <string name="period_year">"Jahr"</string>
+    <string name="trips_range">"REICHWEITE"</string>
+    <string name="trips_km_left">"km Reichweite"</string>
+    <string name="trips_km_left_real">"km Reichweite  ·  ~%1$d km real"</string>
+    <string name="trips_history_parked">"Den Fahrtverlauf siehst du im Stand."</string>
+    <string name="trips_now">"jetzt"</string>
+    <string name="trips_driven_by">"Gefahren von %1$s"</string>
+    <string name="trips_charged">"Geladen  %1$d%% → %2$d%%"</string>
+    <string name="trips_about_kwh">"ca. %1$s kWh"</string>
+    <string name="trips_none_yet">"Noch keine Fahrten. Fahr irgendwohin, dann erscheint sie hier."</string>
+    <string name="trips_recording_off">"Aufzeichnung ist aus. Schalte Fahrten aufzeichnen ein, um ein Fahrtenbuch zu führen."</string>
+    <string name="trips_no_driving">"Noch keine Fahrt"</string>
+    <string name="trips_one_trip">"1 Fahrt"</string>
+    <string name="trips_n_trips">"%1$d Fahrten"</string>
+    <string name="trips_driving_time">"%1$s gefahren"</string>
+    <string name="trips_kwh_used">"%1$s kWh verbraucht"</string>
+    <string name="trips_less_than_petrol">"Ca. %1$s günstiger als Benzin"</string>
+    <string name="trips_more_than_petrol">"Ca. %1$s teurer als Benzin"</string>
+    <string name="trips_petrol_vs_elec">"(Benzin %1$s, Strom %2$s)"</string>
+    <string name="trips_waiting">"Warte auf das Auto..."</string>
+    <string name="trips_left">"%1$s übrig"</string>
+    <string name="selected">"ausgewählt"</string>
+    <string name="trips_row_spoken">"%1$s, %2$s Kilometer, %3$s"</string>
+    <string name="trips_eff_spoken">"%1$s Kilowattstunden pro 100 Kilometer"</string>
+    <string name="trips_charged_spoken">"Geladen von %1$d auf %2$d Prozent, ca. %3$s Kilowattstunden"</string>
+    <string name="trips_chart_week_spoken">"Kilometer pro Tag in dieser Woche:"</string>
+    <string name="trips_chart_month_spoken">"Kilometer pro Tag in diesem Monat:"</string>
+    <string name="trips_chart_year_spoken">"Kilometer pro Monat:"</string>
+
+    <!-- ##################### Nags, seats, sunshade, open at start (shared by several screens) ##################### -->
+
+    <!-- ===== Nags: names, the line under each name, and the safety questions ===== -->
+    <string name="pure_nag_dms">"Fahrerüberwachung"</string>
+    <string name="pure_nag_lane">"Spurhalteassistent"</string>
+    <string name="pure_nag_elka">"Notfall-Spurhaltung"</string>
+    <string name="pure_nag_fctb">"Querverkehrsbremse vorne"</string>
+    <string name="pure_nag_aeb">"Notbremsassistent"</string>
+    <string name="pure_nag_chime">"Tempolimit-Warnton"</string>
+    <string name="pure_nag_cpd">"Kindererkennung"</string>
+    <string name="pure_nag_dms_sub">"Kamera-Warnungen."</string>
+    <string name="pure_nag_lane_sub">"Lenkeingriffe und Summen."</string>
+    <string name="pure_nag_elka_sub">"Lenkt vom Fahrbahnrand zurück."</string>
+    <string name="pure_nag_fctb_sub">"Bremst bei Querverkehr."</string>
+    <string name="pure_nag_aeb_sub">"Bremst vor einem Unfall."</string>
+    <string name="pure_nag_chime_sub">"Ton und Warnung beim Limit."</string>
+    <string name="pure_nag_cpd_sub">"Alarm bei Kind im Auto."</string>
+    <string name="pure_nag_elka_confirm_title">"Notfall-Spurhaltung aus lassen?"</string>
+    <string name="pure_nag_elka_confirm">"Die Notfall-Spurhaltung lenkt dich zurück, wenn du auf ein anderes Auto zu oder von der Straße abkommst. Mit „Immer aus“ bleibt sie bei jedem Start aus."</string>
+    <string name="pure_nag_fctb_confirm_title">"Querverkehrsbremse aus lassen?"</string>
+    <string name="pure_nag_fctb_confirm">"Die Querverkehrsbremse kann das Auto bei langsamer Fahrt für Querverkehr vor dir abbremsen. Mit „Immer aus“ bleibt sie bei jedem Start aus."</string>
+    <string name="pure_nag_aeb_confirm_title">"Notbremsassistent aus lassen?"</string>
+    <string name="pure_nag_aeb_confirm">"Der Notbremsassistent bremst das Auto selbst, wenn er einen Unfall kommen sieht, auch bei Fußgängern und Radfahrern. Mit „Immer aus“ bleibt er bei jedem Start aus und das Auto bremst nicht für dich."</string>
+    <string name="pure_nag_cpd_confirm_title">"Kindererkennung aus lassen?"</string>
+    <string name="pure_nag_cpd_confirm">"Die Kindererkennung warnt dich, wenn ein Kind im Auto zurückbleibt. Mit „Immer aus“ bleibt sie bei jedem Start aus."</string>
+    <string name="pure_nag_confirm_title">"%1$s aus lassen?"</string>
+
+    <!-- ===== Quick button: the result card ===== -->
+    <string name="pure_report_all_off">"Alles aus"</string>
+    <string name="pure_report_no_answer">"Keine Antwort"</string>
+    <string name="pure_report_still_on">"Noch an"</string>
+    <string name="pure_report_nothing_set">"Nichts gewählt"</string>
+    <string name="pure_report_nothing_hint">"Wähle, was sie ausschaltet: Warnungen, dann Schnelltaste."</string>
+    <string name="pure_report_switched_off">"ausgeschaltet"</string>
+    <string name="pure_report_already_off">"schon aus"</string>
+    <string name="pure_report_outcome_still_on">"noch an"</string>
+    <string name="pure_report_switched_on">"eingeschaltet"</string>
+    <string name="pure_report_already_on">"schon an"</string>
+    <string name="pure_report_still_off">"noch aus"</string>
+    <string name="pure_report_outcome_no_answer">"keine Antwort"</string>
+
+    <!-- ===== Start-up page: sunshade ===== -->
+    <string name="pure_sunshade_always">"Immer"</string>
+    <string name="pure_sunshade_when_cool">"Wenn kühl"</string>
+    <string name="pure_sunshade_opens_every_start">"Öffnet bei jedem Start"</string>
+    <string name="pure_sunshade_opens_to_every_start">"Öffnet auf %1$d%% bei jedem Start"</string>
+    <string name="pure_sunshade_opens_below">"Öffnet unter %1$d°C"</string>
+    <string name="pure_sunshade_opens_to_below">"Öffnet auf %1$d%% unter %2$d°C"</string>
+    <string name="pure_sunshade_now_off">"Beim Start unverändert."</string>
+    <string name="pure_sunshade_now_open">"Öffnet bei jedem Start."</string>
+    <string name="pure_sunshade_now_open_to">"Öffnet bei jedem Start auf %1$d%%."</string>
+    <string name="pure_sunshade_now_cool">"Draußen %1$d°C (unter %2$d°C), also öffnet der Sonnenschutz beim Start."</string>
+    <string name="pure_sunshade_now_cool_to">"Draußen %1$d°C (unter %2$d°C), also öffnet der Sonnenschutz beim Start auf %3$d%%."</string>
+    <string name="pure_sunshade_now_warm">"Draußen %1$d°C (%2$d°C oder wärmer), also bleibt der Sonnenschutz zu."</string>
+    <string name="pure_no_outside_temp">"Das Auto hat noch keine Außentemperatur gemeldet."</string>
+
+    <!-- ===== Start-up page: seats and steering wheel ===== -->
+    <string name="pure_seats_fan_low">"Lüften 1"</string>
+    <string name="pure_seats_fan_high">"Lüften 2"</string>
+    <string name="pure_seats_heat_low">"Heizen 1"</string>
+    <string name="pure_seats_heat_high">"Heizen 2"</string>
+    <string name="pure_seats_auto">"Auto"</string>
+    <string name="pure_wheel_low">"Niedrig"</string>
+    <string name="pure_wheel_med">"Mittel"</string>
+    <string name="pure_wheel_high">"Hoch"</string>
+    <string name="pure_seats_in_fan_low">"Lüften 1"</string>
+    <string name="pure_seats_in_fan_high">"Lüften 2"</string>
+    <string name="pure_seats_in_heat_low">"Heizen 1"</string>
+    <string name="pure_seats_in_heat_high">"Heizen 2"</string>
+    <string name="pure_seats_in_auto">"Auto"</string>
+    <string name="pure_wheel_in_low">"niedrig"</string>
+    <string name="pure_wheel_in_med">"mittel"</string>
+    <string name="pure_wheel_in_high">"hoch"</string>
+    <string name="pure_seats_extras_both">"Rücksitze und Lenkrad"</string>
+    <string name="pure_seats_extras_rear">"Rücksitzheizung"</string>
+    <string name="pure_seats_extras_wheel">"Lenkradheizung"</string>
+    <string name="pure_seats_part_driver">"Fahrer: %1$s"</string>
+    <string name="pure_seats_part_passenger">"Beifahrer: %1$s"</string>
+    <string name="pure_seats_part_rear_left">"Hinten links: %1$s"</string>
+    <string name="pure_seats_part_rear_right">"Hinten rechts: %1$s"</string>
+    <string name="pure_seats_part_left">"Links: %1$s"</string>
+    <string name="pure_seats_part_right">"Rechts: %1$s"</string>
+    <string name="pure_seats_part_wheel">"Lenkrad: %1$s"</string>
+    <string name="pure_seats_summary">"%1$s, bei jedem Start."</string>
+    <string name="pure_seats_summary_auto">"%1$s (Heizen unter %2$d°C, Lüften über %3$d°C), bei jedem Start."</string>
+    <string name="pure_seats_summary_heat_auto">"%1$s (Heizen unter %2$d°C), bei jedem Start."</string>
+    <string name="pure_seats_none">"Beim Start nicht eingeschaltet."</string>
+    <string name="pure_seats_auto_heat_low">"Draußen %1$d°C, also heizen Auto-Sitze auf Stufe 1."</string>
+    <string name="pure_seats_auto_heat_high">"Draußen %1$d°C, also heizen Auto-Sitze auf Stufe 2."</string>
+    <string name="pure_seats_auto_fan_low">"Draußen %1$d°C, also lüften Auto-Sitze auf Stufe 1."</string>
+    <string name="pure_seats_auto_fan_high">"Draußen %1$d°C, also lüften Auto-Sitze auf Stufe 2."</string>
+    <string name="pure_seats_auto_between">"Draußen %1$d°C, dazwischen, also bleiben Auto-Sitze aus."</string>
+
+    <!-- ===== Start-up page: open at start ===== -->
+    <string name="pure_open_off">"Aus."</string>
+    <string name="pure_open_one">"%1$s bei jedem Start."</string>
+    <string name="pure_open_two">"%1$s und %2$s nebeneinander."</string>
+
+    <!-- ===== Drivers ===== -->
+    <string name="pure_driver_seat">"Sitz von %1$s"</string>
+    <string name="pure_driver_settings">"Einstellungen von %1$s"</string>
+    <string name="pure_colour_blue">"Blau"</string>
+    <string name="pure_colour_teal">"Türkis"</string>
+    <string name="pure_colour_purple">"Lila"</string>
+    <string name="pure_colour_pink">"Pink"</string>
+    <string name="pure_drive_dont_set">"Nicht setzen"</string>
+    <string name="pure_regen_standard">"Standard"</string>
+    <string name="pure_regen_high">"Hoch"</string>
+    <string name="pure_drive_normal">"Normal"</string>
+    <string name="pure_drive_eco">"Eco"</string>
+    <string name="pure_drive_sport">"Sport"</string>
+    <string name="pure_list_comma">", "</string>
+    <string name="pure_list_and">" und "</string>
+
+    <!-- ===== Battery health ===== -->
+    <string name="pure_health_healthy">"Gesund"</string>
+    <string name="pure_health_above_warranty">"Über BYDs Garantiegrenze"</string>
+    <string name="pure_health_below_warranty">"Unter BYDs Garantiegrenze. Sprich BYD darauf an."</string>
+
+    <!-- ===== Trips page: range ===== -->
+    <string name="pure_range_both">"%1$d km (~%2$d km)"</string>
+    <string name="pure_range_car">"%1$d km"</string>
+    <string name="pure_range_real">"~%1$d km"</string>
+
+    <!-- ===== Battery health: What's shared ===== -->
+    <string name="pure_share_health">"Akkuzustand"</string>
+    <string name="pure_share_health_value">"%1$d%% (%2$s von %3$s kWh)"</string>
+    <string name="pure_share_test">"Der Test"</string>
+    <string name="pure_share_test_value">"ab %1$d%%, %2$s %3$d"</string>
+    <string name="pure_share_test_value_charger">"ab %1$d%%, %2$s %3$d, Lader zeigte %4$s kWh"</string>
+    <string name="pure_share_odo">"Kilometerstand"</string>
+    <string name="pure_share_odo_value">"ca. %1$s km"</string>
+    <string name="pure_share_life">"Verbrauch seit Neu"</string>
+    <string name="pure_share_life_value">"%1$s kWh/100km"</string>
+    <string name="pure_share_dc">"Schnellladen"</string>
+    <string name="pure_share_dc_one">"%1$d%% von %2$d Ladung"</string>
+    <string name="pure_share_dc_n">"%1$d%% von %2$d Ladungen"</string>
+    <string name="pure_share_car_label">"Das Auto"</string>
+    <string name="pure_share_car">"Software %1$s"</string>
+    <string name="pure_share_car_codes">"Software %1$s und die %2$d Befehlsnummern, die die App dort nutzt"</string>
+    <string name="pure_share_car_model">"%1$s, Software %2$s"</string>
+    <string name="pure_share_car_model_codes">"%1$s, Software %2$s und die %3$d Befehlsnummern, die die App dort nutzt"</string>
+    <string name="pure_share_unknown">"unbekannt"</string>
+    <string name="pure_share_app">"Die App"</string>
+    <string name="pure_share_country">"Land"</string>
+    <string name="pure_share_country_value">"aus der Internetverbindung ermittelt, nicht genauer"</string>
+    <string name="pure_share_baseline">"Die meisten Sealion 7 mit %1$,d bis %2$,d km: %3$d bis %4$d%% (%5$d Autos)"</string>
+    <string name="pure_share_first">"Deins ist das erste geteilte Ergebnis. Andere Ergebnisse erscheinen hier, sobald es 20 bei diesem Kilometerstand gibt."</string>
+    <string name="pure_share_n_owners">"%1$d Besitzer haben ein Ergebnis geteilt. Andere bei diesem Kilometerstand erscheinen hier ab 20."</string>
+
+    <!-- ##################### Main screen: menu, Nags page, About and the boxes ##################### -->
+    <!-- ===== Main screen: shared buttons ===== -->
+    <string name="main_picked_spoken">"%1$s, ausgewählt"</string>
+    <string name="main_not_picked_spoken">"%1$s, nicht ausgewählt"</string>
+
+    <!-- ===== Menu (the five pages) ===== -->
+    <string name="main_tab_nags">"Warnungen"</string>
+    <string name="main_tab_startup">"Start"</string>
+    <string name="main_tab_trips">"Fahrten"</string>
+    <string name="main_tab_charging">"Laden"</string>
+    <string name="main_tab_health">"Zustand"</string>
+    <string name="main_tab_selected">"%1$s, ausgewählt"</string>
+    <string name="main_brand_spoken">"Nag Killer %1$s, Info und Fahrzeugbericht"</string>
+    <string name="main_version_about">"%1$s  ·  Info"</string>
+    <string name="main_person_spoken">"Fahrerprofile: Fahrer hinzufügen"</string>
+    <string name="main_who_spoken">"Es fährt: %1$s. Tippen, um den Fahrer zu wechseln."</string>
+    <string name="main_owner_settings">"EINSTELLUNGEN: %1$s"</string>
+
+    <!-- ===== Driver boxes ===== -->
+    <string name="main_who_title">"Wer fährt"</string>
+    <string name="main_profiles_title">"Fahrerprofile"</string>
+    <string name="main_profiles_note">"Füge einen zweiten Fahrer hinzu, und jeder behält seine eigene Sitzposition, Sitzheizung, ausgeschaltete Warnungen, Schnelltaste und Start-Apps. Wechsel mit einem Tipp."</string>
+    <string name="main_driver_button">"Fahrer-Taste"</string>
+    <string name="main_driver_button_sub">"Schwebt über der Karte. Tippen, um den Fahrer zu wechseln."</string>
+    <string name="main_save_seat">"Sitz speichern"</string>
+    <string name="main_saved_as">"Gespeichert als %1$s"</string>
+    <string name="main_seat_not_saved">"Sitz nicht gespeichert"</string>
+    <string name="main_seat_switching_to">"Beim Wechsel zu %1$s fährt der Sitz hierher."</string>
+    <string name="main_park_first">"Erst auf P schalten, dann noch mal versuchen."</string>
+    <string name="main_edit_drivers">"Fahrer bearbeiten"</string>
+    <string name="main_name_hint">"Name"</string>
+    <string name="main_colour_chosen">"%1$s, gewählt"</string>
+    <string name="main_add_driver_title">"Fahrer hinzufügen"</string>
+    <string name="main_add_driver_note">"Startet mit denselben Einstellungen wie du, außer den Sicherheitssystemen: Die bleiben an, bis der neue Fahrer sie selbst ausschaltet. Danach ändert jeder seine eigenen."</string>
+    <string name="main_you">"DU"</string>
+    <string name="main_new_driver">"NEUER FAHRER"</string>
+    <string name="main_add_driver_seat_note">"Sitz: Wenn der neue Fahrer zum ersten Mal fährt, stellt er den Sitz ein und tippt auf Sitz speichern. Danach fährt der Sitz beim Fahrerwechsel von selbst."</string>
+    <string name="main_add_driver">"Fahrer hinzufügen"</string>
+    <string name="main_position_1">"POSITION 1"</string>
+    <string name="main_position_2">"POSITION 2"</string>
+    <string name="main_drive_mode">"Fahrmodus"</string>
+    <string name="main_regen">"Rekuperation"</string>
+    <string name="main_ambient">"Ambientelicht in Fahrerfarbe"</string>
+    <string name="main_ambient_sub">"Das Innenlicht wechselt zur Farbe dessen, der fährt."</string>
+    <string name="main_remove_driver">"%1$s entfernen"</string>
+    <string name="main_remove_driver_title">"%1$s entfernen?"</string>
+    <string name="main_remove_driver_body">"Die Einstellungen von %1$s werden gelöscht. Die Fahrten bleiben im Fahrtenbuch."</string>
+    <string name="main_remove">"Entfernen"</string>
+    <string name="main_drive_pick_title">"%2$s: %1$s"</string>
+    <string name="main_drive_pick_note">"Wird bei jedem Start in P gesetzt und beim Wechsel zu diesem Fahrer. Fährst du schon, wartet es bis zum nächsten Halt in P. Nicht setzen überlässt es dem Auto."</string>
+    <string name="main_seat_name">"Sitz von %1$s"</string>
+
+    <!-- ===== Nags page ===== -->
+    <string name="main_nags_eyebrow">"WARNUNGEN"</string>
+    <string name="main_quick_button">"Schnelltaste"</string>
+    <string name="main_quick_spoken">"Einstellungen der Schnelltaste"</string>
+    <string name="main_col_car_now">"STATUS"</string>
+    <string name="main_col_keep_off">"IMMER AUS"</string>
+    <string name="main_col_safety">"SICHERHEITSSYSTEME  ·  FRAGT VOR DEM AUSSCHALTEN"</string>
+    <string name="main_keep_off_spoken">"%1$s, Immer aus"</string>
+    <string name="main_no_reading">"Kein Wert"</string>
+    <string name="main_back_on">"Wieder an"</string>
+    <string name="main_sub_mode">"%1$s Modus: %2$s."</string>
+    <string name="main_lane_warning">"Warnung"</string>
+    <string name="main_lane_prevent">"Eingriff"</string>
+    <string name="main_lane_both">"Beides"</string>
+    <string name="main_cpd_delay">"Verzögert"</string>
+    <string name="main_cpd_standard">"Standard"</string>
+    <string name="main_connecting">"Verbinde"</string>
+    <string name="main_talking">"Spreche mit dem Auto..."</string>
+    <string name="main_cant_reach">"Auto nicht erreichbar"</string>
+    <string name="main_cant_reach_sub">"Dieses Auto wird evtl. nicht unterstützt. Tippe hier für einen Fahrzeugbericht für GitHub."</string>
+    <string name="main_n_back_on">"%1$d wieder an"</string>
+    <string name="main_back_on_sub_one">"Die App schaltet sie immer wieder aus. Tippen, um es jetzt zu tun."</string>
+    <string name="main_back_on_sub_many">"Die App schaltet sie immer wieder aus. Tippen, um es jetzt zu tun."</string>
+    <string name="main_nothing_kept">"Nichts dauerhaft aus"</string>
+    <string name="main_nothing_kept_sub">"Schalte Immer aus neben einer Warnung ein, dann ist sie bei jedem Start aus."</string>
+    <string name="main_cant_read">"Nicht lesbar"</string>
+    <string name="main_cant_read_sub">"Kein Wert vom Auto für %1$s."</string>
+    <string name="main_all_set">"Alles erledigt"</string>
+    <string name="main_kept_off_n">"%1$d bei jedem Start aus."</string>
+    <string name="main_fixed_once">"Seit Start 1-mal erneut ausgeschaltet, zuletzt um %1$s."</string>
+    <string name="main_fixed_n">"Seit Start %1$d-mal erneut ausgeschaltet, zuletzt um %2$s."</string>
+    <string name="main_switch_off_now">"Jetzt ausschalten"</string>
+    <string name="main_switching_off">"Schalte aus..."</string>
+    <string name="main_quick_needs_setup">"Muss eingerichtet werden"</string>
+    <string name="main_quick_nothing_picked">"An, nichts gewählt"</string>
+    <string name="main_quick_one_nag">"An  ·  schaltet 1 Warnung aus"</string>
+    <string name="main_quick_n_nags">"An  ·  schaltet %1$d Warnungen aus"</string>
+
+    <!-- ===== Background helper line ===== -->
+    <string name="main_helper_starting">"Starte den Hintergrund-Helfer: %1$s"</string>
+    <string name="main_helper_off">"Hintergrund-Helfer aus. Die App kommt trotzdem von selbst zurück; tippen für schneller."</string>
+    <string name="main_helper_not_running">"Hintergrund-Helfer läuft nicht. Debugging einschalten, dann hier tippen."</string>
+    <string name="main_helper_already">"Startet schon, einen Moment..."</string>
+
+    <!-- ===== Quick button box ===== -->
+    <string name="main_quick_note">"Ein Tipp schaltet die hier gewählten Warnungen aus. Halten und ziehen zum Verschieben."</string>
+    <string name="main_quick_permission">"Die Taste braucht die Erlaubnis, über anderen Apps zu erscheinen. Schalte Debugging ein wie bei der Installation, dann tippe auf Einrichten."</string>
+    <string name="main_quick_show">"Schnelltaste anzeigen"</string>
+    <string name="main_quick_one_tap">"EIN TIPP SCHALTET AUS"</string>
+    <string name="main_quick_add_title">"%1$s zur Taste hinzufügen?"</string>
+    <string name="main_quick_add_body">"Ein Tipp auf die Taste schaltet %1$s dann ohne Rückfrage aus. Es bleibt aus bis zum nächsten Start oder bis du es wieder einschaltest."</string>
+    <string name="main_add_it">"Hinzufügen"</string>
+    <string name="main_set_up">"Einrichten"</string>
+
+    <!-- ===== Safety confirm box ===== -->
+    <string name="main_keep_it_off">"Aus lassen"</string>
+
+    <!-- ===== About ===== -->
+    <string name="main_about_title">"Nag Killer %1$s"</string>
+    <string name="main_about_what">"Hält die gewählten Warnungen bei jedem Start des BYD Sealion 7 aus."</string>
+    <string name="main_about_tested">"Getestet an einem australischen Sealion 7 von 2025. Besitzer in Europa haben es an ihren bestätigt. Andere Modelle sind nicht getestet."</string>
+    <string name="main_about_safety">"Fahrerüberwachung, Kindererkennung, Notbremsassistent, Querverkehrsbremse und Notfall-Spurhaltung sind Sicherheitsfunktionen. Du bist weiterhin der Fahrer."</string>
+    <string name="main_share_results">"Akkutest-Ergebnisse teilen"</string>
+    <string name="main_share_results_sub">"Ohne Name und FIN, damit Besitzer Akkus vergleichen können. Siehe Zustand."</string>
+    <string name="main_prereleases">"Testversionen einbeziehen"</string>
+    <string name="main_prereleases_sub">"Update suchen bietet auch Testversionen an."</string>
+    <string name="main_car_report">"Fahrzeugbericht"</string>
+    <string name="main_check_update">"Update suchen"</string>
+
+    <!-- ===== Updates ===== -->
+    <string name="main_update_available">"Update verfügbar"</string>
+    <string name="main_update_is_out">"%1$s ist da. Du hast %2$s."</string>
+    <string name="main_update_note">"Debugging muss im Auto an sein, wie bei der Installation. Die App schließt sich und kommt von selbst zurück. Einstellungen und Fahrtenbuch bleiben erhalten."</string>
+    <string name="main_install">"Installieren"</string>
+    <string name="main_auto_check">"Bei jedem Start prüfen"</string>
+    <string name="main_auto_check_sub">"Einmal pro Fahrt, mit Mitteilung bei neuer Version."</string>
+    <string name="main_checking_update">"Suche nach Update..."</string>
+    <string name="main_update">"Update"</string>
+    <string name="main_up_to_date">"Du bist auf dem neuesten Stand"</string>
+    <string name="main_newest_version">"Nag Killer %1$s ist die neueste Version."</string>
+    <string name="main_updating">"Aktualisiere"</string>
+    <string name="main_starting">"Starte..."</string>
+
+    <!-- ===== Car report box ===== -->
+    <string name="main_making_report">"Erstelle Fahrzeugbericht..."</string>
+    <string name="main_report_saved">"Ganzer Bericht gespeichert unter:\n%1$s\n\nHolen mit:\n%2$s"</string>
+
+    <!-- ##################### Start-up page ##################### -->
+
+    <!-- ===== Start-up page ===== -->
+    <string name="start_eyebrow">"START"</string>
+    <string name="start_headline">"Bei jedem Start für dich erledigt"</string>
+
+    <!-- ===== Start-up page: Seats card ===== -->
+    <string name="start_seats">"Sitze"</string>
+    <string name="start_driver">"FAHRER"</string>
+    <string name="start_passenger">"BEIFAHRER"</string>
+    <string name="start_passenger_all">"BEIFAHRER  ·  ALLE FAHRER"</string>
+    <string name="start_occ_only">"Nur wenn besetzt"</string>
+    <string name="start_occ_only_spoken">"Beifahrersitz nur wenn besetzt"</string>
+    <string name="start_driver_seat_spoken">"Fahrersitz %1$s"</string>
+    <string name="start_driver_seat_picked_spoken">"Fahrersitz %1$s, ausgewählt"</string>
+    <string name="start_passenger_seat_spoken">"Beifahrersitz %1$s"</string>
+    <string name="start_passenger_seat_picked_spoken">"Beifahrersitz %1$s, ausgewählt"</string>
+    <string name="start_seats_note">"Bei jedem Start eingeschaltet, dann für die Fahrt in Ruhe gelassen."</string>
+    <string name="start_seats_note_occ">"Bei jedem Start eingeschaltet. Der Beifahrersitz geht an und aus, je nachdem, ob jemand sitzt."</string>
+    <string name="start_auto_temps">"Auto-Temperaturen"</string>
+    <string name="start_auto_value">"Heizen unter %1$d°C, Lüften über %2$d°C"</string>
+    <string name="start_move_seat">"Fahrersitz bewegen"</string>
+    <string name="start_two_seats">"%1$s, %2$s"</string>
+    <string name="start_positions_both">"Position 1, Position 2"</string>
+    <string name="start_sunshade">"Sonnenschutz"</string>
+
+    <!-- ===== Start-up page: Rear seats / steering wheel box ===== -->
+    <string name="start_extras_note_occ">"Nur wenn jemand sitzt (Schalter neben Beifahrer): an, wenn das Auto meldet, dass sich jemand gesetzt hat, aus, wenn er aussteigt. Ein Kindersitz zählt vielleicht, vielleicht nicht."</string>
+    <string name="start_extras_note_rear">"Bei jedem Start eingeschaltet, dann für die Fahrt in Ruhe gelassen. Die Rücksitze heizen, egal ob jemand sitzt, auch mit Kindersitz."</string>
+    <string name="start_rear_left">"Hinten links"</string>
+    <string name="start_rear_right">"Hinten rechts"</string>
+    <string name="start_wheel">"Lenkrad"</string>
+    <string name="start_rear_left_spoken">"Rücksitz links "</string>
+    <string name="start_rear_right_spoken">"Rücksitz rechts "</string>
+    <string name="start_wheel_spoken">"Lenkradheizung "</string>
+    <string name="start_extras_auto">"Auto schaltet die Heizung ein, wenn es draußen kälter als %1$d°C ist (einstellbar unter Auto-Temperaturen)."</string>
+
+    <!-- ===== Start-up page: Sunshade box ===== -->
+    <string name="start_all_the_way">"Ganz"</string>
+    <string name="start_sunshade_note">"Öffnet den elektrischen Sonnenschutz einmal bei jedem Start, dann bleibt er für die Fahrt in Ruhe."</string>
+    <string name="start_at_start">"Beim Start"</string>
+    <string name="start_sunshade_spoken">"Sonnenschutz "</string>
+    <string name="start_open_amount">"Öffnung"</string>
+    <string name="start_open_below">"Öffnen unter"</string>
+    <string name="start_open_now">"Jetzt öffnen"</string>
+
+    <!-- ===== Start-up page: Auto seats box ===== -->
+    <string name="start_auto_seats">"Auto-Sitze"</string>
+    <string name="start_auto_note">"Ein Sitz auf Auto heizt bei kaltem Start und lüftet bei heißem. Dazwischen bleibt er aus."</string>
+    <string name="start_heat_below">"Heizen unter"</string>
+    <string name="start_fan_above">"Lüften über"</string>
+    <string name="start_how_strong">"Stärke"</string>
+    <string name="start_low">"Niedrig"</string>
+    <string name="start_high">"Hoch"</string>
+    <string name="start_decrease_spoken">"%1$s verringern"</string>
+    <string name="start_increase_spoken">"%1$s erhöhen"</string>
+
+    <!-- ===== Start-up page: Move the driver's seat box ===== -->
+    <string name="start_memory_note">"Tippen, um den Sitz dorthin zu fahren. Halten, um die jetzige Position zu speichern. Nur in P."</string>
+    <string name="start_memory_note_two">"Tippen, um den Sitz dorthin zu fahren. Halten, um die jetzige Position als Sitz dieser Person zu speichern. Nur in P."</string>
+    <string name="start_position_n">"Position %1$d"</string>
+    <string name="start_moving_to">"Fahre zu: %1$s."</string>
+    <string name="start_moving_to_position">"Fahre zu Position %1$d."</string>
+    <string name="start_saved_as">"Gespeichert als %1$s."</string>
+    <string name="start_saved_as_position">"Gespeichert als Position %1$d."</string>
+    <string name="start_park_first">"Erst auf P schalten."</string>
+    <string name="start_move_seat_spoken">"Fahrersitz zu %1$s fahren. Halten zum Speichern."</string>
+    <string name="start_save_as_position_q">"Als Position %1$d speichern?"</string>
+    <string name="start_save_replaces_position">"Speichert die jetzige Position des Fahrersitzes. Ersetzt, was in Position %1$d gespeichert ist."</string>
+    <string name="start_save_as_q">"Als %1$s speichern?"</string>
+    <string name="start_save_switching">"Speichert die jetzige Position des Fahrersitzes. Beim Wechsel zu %1$s fährt der Sitz hierher."</string>
+    <string name="start_save_other">"Gerade fährt %1$s. Das ersetzt %2$s durch die jetzige Sitzposition."</string>
+
+    <!-- ===== Start-up page: Open at start card ===== -->
+    <string name="start_open_at_start">"Beim Start öffnen"</string>
+    <string name="start_open_note">"Öffnet ca. 10 Sekunden nach dem Start. Entfällt, wenn CarPlay oder Android Auto läuft."</string>
+    <string name="start_left">"LINKS"</string>
+    <string name="start_right">"RECHTS"</string>
+    <string name="start_opens">"ÖFFNET"</string>
+    <string name="start_beside_it">"DANEBEN"</string>
+    <string name="start_pick_an_app">"App wählen"</string>
+    <string name="start_none">"Keine"</string>
+    <string name="start_first_app_spoken">"Erste App: %1$s. Tippen zum Wählen."</string>
+    <string name="start_second_app_spoken">"Zweite App: %1$s. Tippen zum Wählen."</string>
+    <string name="start_none_spoken">"keine"</string>
+    <string name="start_background_app">"Hintergrund-App"</string>
+    <string name="start_try_now">"Jetzt testen"</string>
+    <string name="start_open_toast">"Beim Start öffnen: %1$s"</string>
+    <string name="start_turn_off">"Ausschalten"</string>
+    <string name="start_side_by_side_debug">"Nebeneinander braucht eingeschaltetes Debugging."</string>
+    <string name="start_last_time">"Letztes Mal: %1$s"</string>
+    <string name="start_keep_wifi">"WLAN anlassen"</string>
+    <string name="start_keep_wifi_sub">"Wieder an, wenn CarPlay oder Android Auto es ausschaltet."</string>
+    <string name="start_keep_wifi_spoken">"WLAN anlassen bei CarPlay / Android Auto"</string>
+
+    <!-- ===== Start-up page: app pickers ===== -->
+    <string name="start_bg_all_title">"Hintergrund-App (alle Apps)"</string>
+    <string name="start_bg_music_title">"Musik im Hintergrund"</string>
+    <string name="start_bg_note">"Setzt Musik still im Hintergrund fort, wenn möglich, oder öffnet kurz und kehrt zum Home-Bildschirm zurück."</string>
+    <string name="start_silent_play">"Still abspielen"</string>
+    <string name="start_music_only">"Nur Musik-Apps"</string>
+    <string name="start_show_all">"Alle Apps zeigen"</string>
+    <string name="start_pick_first">"Erste App wählen"</string>
+    <string name="start_pick_second">"Zweite App wählen"</string>
+    <string name="start_full_screen_only">"Nur Vollbild"</string>
+
+    <!-- ##################### Charging and Health pages ##################### -->
+
+    <!-- ===== Battery: shared words (Charging and Health pages) ===== -->
+    <string name="batt_report">"Akkubericht"</string>
+    <string name="batt_ac">"AC-Lader"</string>
+    <string name="batt_dc">"DC-Schnelllader"</string>
+
+    <!-- ===== Charging page, left: the battery now ===== -->
+    <string name="batt_battery_label">"AKKU"</string>
+    <string name="batt_charging_label">"LADEN"</string>
+    <string name="batt_to_full">"bis voll"</string>
+    <string name="batt_to_full_at">"bis voll, ca. %1$s"</string>
+    <string name="batt_kw_going_in">"kW Ladeleistung"</string>
+    <string name="batt_km_since_charge">"km seit der letzten Ladung"</string>
+    <string name="batt_kwh_used">"kWh verbraucht"</string>
+    <string name="batt_range">"%1$d km Reichweite"</string>
+    <string name="batt_range_real">"~%1$d km real"</string>
+    <string name="batt_charge_complete">"Laden fertig"</string>
+    <string name="batt_plugged_not_charging">"Angesteckt, lädt nicht"</string>
+    <string name="batt_test_running_see">"Akkutest läuft (siehe Zustand)"</string>
+    <string name="batt_since_spoken">"%1$s Kilometer seit der letzten Ladung"</string>
+    <string name="batt_since_spoken_kwh">"%1$s Kilometer seit der letzten Ladung, %2$s Kilowattstunden verbraucht"</string>
+    <string name="batt_nearly_full">"Fast voll"</string>
+    <string name="batt_kwh_added">"+%1$s kWh geladen"</string>
+    <string name="batt_pct_added">"+%1$d%% geladen"</string>
+    <string name="batt_km_added">"ca. +%1$d km"</string>
+
+    <!-- ===== Charging page, right: this month and every charge ===== -->
+    <string name="batt_this_month">"DIESER MONAT"</string>
+    <string name="batt_prices">"Preise"</string>
+    <string name="batt_kwh_charged">"kWh geladen"</string>
+    <string name="batt_charge">"Ladung"</string>
+    <string name="batt_charges">"Ladungen"</string>
+    <string name="batt_estimated_cost">"geschätzte Kosten"</string>
+    <string name="batt_price_unset">"Preise eingeben, um Kosten zu sehen"</string>
+    <string name="batt_price_ac_only">"AC %1$d ct/kWh"</string>
+    <string name="batt_price_dc_only">"DC %1$d ct/kWh"</string>
+    <string name="batt_price_both">"AC %1$d ct  ·  DC %2$d ct/kWh"</string>
+    <string name="batt_chart_spoken">"Geladene Kilowattstunden pro Monat:"</string>
+    <string name="batt_month_spoken_none">"Dieser Monat: noch keine Ladung"</string>
+    <string name="batt_month_spoken_one">"Dieser Monat: %1$s Kilowattstunden in %2$d Ladung geladen"</string>
+    <string name="batt_month_spoken_n">"Dieser Monat: %1$s Kilowattstunden in %2$d Ladungen geladen"</string>
+    <string name="batt_month_spoken_one_cost">"Dieser Monat: %1$s Kilowattstunden in %2$d Ladung geladen, ca. %3$s"</string>
+    <string name="batt_month_spoken_n_cost">"Dieser Monat: %1$s Kilowattstunden in %2$d Ladungen geladen, ca. %3$s"</string>
+    <string name="batt_no_charges">"Noch keine Ladung erkannt. Eine Ladung erscheint nach der ersten Fahrt danach."</string>
+    <string name="batt_history_parked">"Den Ladeverlauf siehst du im Stand."</string>
+    <string name="batt_paid">"%1$s bezahlt"</string>
+    <string name="batt_row_spoken">"%1$s, geladen von %2$d auf %3$d Prozent, %4$s Kilowattstunden"</string>
+    <string name="batt_row_spoken_about">"%1$s, geladen von %2$d auf %3$d Prozent, ca. %4$s Kilowattstunden"</string>
+
+    <!-- ===== This charge (tap a charge in the list) ===== -->
+    <string name="batt_charge_title">"Diese Ladung"</string>
+    <string name="batt_charge_body">"%1$s, %2$d%% → %3$d%%, %4$s kWh in den Akku"</string>
+    <string name="batt_charge_body_about">"%1$s, %2$d%% → %3$d%%, ca. %4$s kWh in den Akku"</string>
+    <string name="batt_kind_note">"AC: Wallbox, mobiler Lader oder Steckdose. DC: öffentlicher Schnelllader, das dicke Kabel."</string>
+    <string name="batt_paid_label">"Was diese Ladung gekostet hat, in Euro"</string>
+    <string name="batt_paid_hint">"leer lassen für deinen normalen Preis"</string>
+
+    <!-- ===== Your prices box ===== -->
+    <string name="batt_prices_title">"Deine Preise"</string>
+    <string name="batt_price_ac">"AC-Laden (Zuhause, Wallbox, Steckdose): Cent pro kWh"</string>
+    <string name="batt_price_ac_hint">"dein Strompreis in Cent, z. B. 35"</string>
+    <string name="batt_price_dc">"DC-Schnelllader: Cent pro kWh"</string>
+    <string name="batt_price_dc_hint">"Preis am Schnelllader in Cent, z. B. 59"</string>
+    <string name="batt_price_petrol">"Benzin: Cent pro Liter"</string>
+    <string name="batt_price_petrol_hint">"Preis an der Zapfsäule in Cent, z. B. 175"</string>
+    <string name="batt_price_l100">"Verbrauch eines Benziners: Liter pro 100 km (nicht Hubraum)"</string>
+    <string name="batt_price_l100_hint">"mittlerer SUV ca. 7,4, Hybrid ca. 4,5"</string>
+    <string name="batt_prices_note">"Lass eins leer, dann werden seine Werte nicht gezeigt. Die echte Rechnung ist etwas höher (Ladeverluste)."</string>
+
+    <!-- ===== Health page: tested ===== -->
+    <string name="batt_health_label">"AKKUZUSTAND"</string>
+    <string name="batt_test_again">"Erneut testen"</string>
+    <string name="batt_tested">"Getestet am %1$s"</string>
+    <string name="batt_tested_at">"Getestet am %1$s bei %2$s km"</string>
+    <string name="batt_kwh_full_now">"kWh, die ein voller Akku jetzt hat"</string>
+    <string name="batt_kwh_new">"kWh neu  ›"</string>
+    <string name="batt_charger_add">"Anzeige des Laders als externe Kontrolle hinzufügen  ›"</string>
+    <string name="batt_charger_gave">"Der Lader gab %1$s kWh, davon kamen %2$d%% im Akku an  ›"</string>
+    <string name="batt_pack_auto_assumed">"Akku: %1$s kWh neu, angenommen bis zum Akkutest"</string>
+    <string name="batt_pack_auto_unsure">"Akku: %1$s kWh neu, angenommen; der Test kann es bei einem Auto dieses Alters nicht sagen: bitte prüfen"</string>
+    <string name="batt_pack_auto_tested">"Akku: %1$s kWh neu, aus dem Akkutest ermittelt"</string>
+    <string name="batt_pack_pick">"Akku: %1$s kWh neu, deine Wahl"</string>
+    <string name="batt_pack_pick_mismatch">"Akku: %1$s kWh neu, deine Wahl, aber das Auto sieht nach %2$s kWh aus"</string>
+
+    <!-- ===== Health page: sharing the result ===== -->
+    <string name="batt_share_not">"Dieses Ergebnis wird nicht geteilt."</string>
+    <string name="batt_share_done">"Geteilt ohne deinen Namen oder FIN."</string>
+    <string name="batt_share_pending">"Geteilt ohne deinen Namen oder FIN, für einen Akku-Vergleichswert aller Besitzer."</string>
+    <string name="batt_share_pending_secs">"Geteilt ohne deinen Namen oder FIN, für einen Akku-Vergleichswert aller Besitzer. Wird in %1$d s gesendet."</string>
+    <string name="batt_share_pending_online">"Geteilt ohne deinen Namen oder FIN, für einen Akku-Vergleichswert aller Besitzer. Wird gesendet, wenn das Auto online ist."</string>
+    <string name="batt_share_what_would">"Was geteilt würde"</string>
+    <string name="batt_share_whats">"Was geteilt wird"</string>
+    <string name="batt_share_see">"Sehen, was geteilt wird"</string>
+    <string name="batt_share_it">"Teilen"</string>
+    <string name="batt_share_stop">"Nicht mehr teilen"</string>
+    <string name="batt_share_dont">"Nicht teilen"</string>
+    <string name="batt_share_note">"Ein Akkutest-Ergebnis, damit Besitzer ihren Akku vergleichen können. Nie deine FIN, wo das Auto ist, deine Fahrten oder dein Name."</string>
+
+    <!-- ===== Health page: not tested yet, the three steps ===== -->
+    <string name="batt_test_running">"Test läuft"</string>
+    <string name="batt_test_stopped">"Test gestoppt"</string>
+    <string name="batt_not_tested">"Noch nicht getestet"</string>
+    <string name="batt_test_why">"BYD empfiehlt diese Kalibrierladung alle 3 bis 6 Monate. Sie misst auch, was der Akku wirklich fasst."</string>
+    <string name="batt_start_test">"Test starten"</string>
+    <string name="batt_ready_at">"Bereit ab %1$d%% oder weniger"</string>
+    <string name="batt_step1_title">"Akku auf %1$d%% leerfahren"</string>
+    <string name="batt_step1_started">"Gestartet bei %1$d%%."</string>
+    <string name="batt_step1_low">"Er ist bei %1$d%%: niedrig genug."</string>
+    <string name="batt_step1_now">"Jetzt bei %1$d%%. Fahr einfach normal."</string>
+    <string name="batt_step1_drive">"Fahr einfach normal."</string>
+    <string name="batt_step2_title">"Test starten tippen, dann zu Hause anstecken"</string>
+    <string name="batt_step2_sub">"Ein Lader zu Hause (AC), kein Schnelllader. Das Auto kann aus sein. Am selben Tag anstecken: unter 10%% lädt das geparkte Auto seine kleine 12-V-Batterie nicht mehr."</string>
+    <string name="batt_step3_title">"Bis 100%% laden lassen"</string>
+    <string name="batt_step3_sub">"Ca. 11 bis 13 Stunden an einer 7-kW-Wallbox. Dazwischen nicht fahren."</string>
+    <string name="batt_step3_charging">"Lädt. Bis 100%% laden lassen."</string>
+    <string name="batt_step3_charging_at">"Lädt, %1$d%%. Bis 100%% laden lassen."</string>
+    <string name="batt_step3_part">"Teilweise: %1$d%%. Wieder anstecken und bis 100%% laden lassen. Nicht fahren."</string>
+    <string name="batt_step3_plug">"Jetzt an einen AC-Lader anstecken und bis 100%% laden. Nicht fahren, bis er voll ist."</string>
+
+    <!-- ===== Battery test box ===== -->
+    <string name="batt_test_title">"Akkutest"</string>
+    <string name="batt_test_step1">"An einen AC-Lader anstecken, wenn möglich 7 kW (32 A). Kein Schnelllader. Eine Steckdose geht, dauert aber ca. anderthalb Tage."</string>
+    <string name="batt_test_step2">"Ohne Pause bis 100%% laden lassen. Das Auto kann aus sein. Nicht fahren, bis er voll ist."</string>
+    <string name="batt_test_step3">"Auto starten. Das Ergebnis steht hier und im Akkubericht."</string>
+    <string name="batt_test_running_title">"Akkutest läuft"</string>
+    <string name="batt_test_started">"Gestartet am %1$s um %2$s bei %3$d%%. Die App verfolgt ihn, und der Tab Zustand zeigt, wie weit er ist."</string>
+    <string name="batt_test_stop">"Test stoppen"</string>
+    <string name="batt_keep_going">"Weitermachen"</string>
+    <string name="batt_test_result">"Akkutest-Ergebnis"</string>
+    <string name="batt_test_result_body">"%1$s: Von %2$d%% bis 100%% nahm der Akku %3$s kWh auf. Ein voller Akku hat %4$s kWh, %5$d%% vom Neuwert."</string>
+    <string name="batt_test_result_note">"Wenn der Lader zeigte, wie viele kWh er geliefert hat, gib es ein. Der Akku sollte 80 bis 95%% davon aufgenommen haben, und das kommt als externe Kontrolle in den Bericht."</string>
+    <string name="batt_charger_kwh">"kWh laut Lader"</string>
+    <string name="batt_charger_kwh_hint">"z. B. 86,4"</string>
+    <string name="batt_test_new">"Neuen Test starten"</string>
+    <string name="batt_test_last_stopped">"Der letzte Test wurde gestoppt: %1$s"</string>
+    <string name="batt_test_intro">"So misst man den Akku richtig: eine ununterbrochene Ladung von fast leer bis voll. Das ergibt den Wert im Akkubericht, den du einem Käufer zeigen kannst."</string>
+    <string name="batt_test_intro_note">"Der Wert kommt vom Akku-Computer des Autos, gelesen über eine volle Ladung, weil er dann am zuverlässigsten ist. Danach kannst du eingeben, was der Lader geliefert hat, und das kommt als externe Kontrolle in den Bericht."</string>
+    <string name="batt_test_ready">"Der Akku ist bei %1$d%%, niedrig genug, um jetzt zu starten."</string>
+    <string name="batt_test_ready_note">"Drück Start, dann verfolgt die App ihn ab hier. Gezählt wird erst, wenn du startest."</string>
+    <string name="batt_test_start">"Test starten"</string>
+    <string name="batt_test_wait">"Er startet ab %1$d%% oder weniger. Komm wieder, wenn er so niedrig ist, dann ist hier die Start-Taste. Dann:"</string>
+    <string name="batt_test_wait_at">"Er startet ab %1$d%% oder weniger, und der Akku ist bei %2$d%%. Komm wieder, wenn er so niedrig ist, dann ist hier die Start-Taste. Dann:"</string>
+
+    <!-- ===== Which battery? box ===== -->
+    <string name="batt_pack_title">"Welcher Akku?"</string>
+    <string name="batt_pack_body">"Der Akkuzustand wird am Neuwert des Akkus gemessen, und den Sealion 7 gibt es mit zwei Größen. Das Auto sagt nicht, welchen es hat."</string>
+    <string name="batt_pack_auto">"Selbst ermitteln"</string>
+    <string name="batt_pack_auto_sub">"Aus deinem Akkutest oder einer sehr schnellen Ladung. Für die meisten Autos die beste Wahl."</string>
+    <string name="batt_pack_std_sub">"Alle Autos aus Australien und Neuseeland. Comfort und Design in UK und Europa."</string>
+    <string name="batt_pack_big_sub">"Excellence AWD in UK und Europa."</string>
+
+    <!-- ===== Battery report box ===== -->
+    <string name="batt_report_failed">"Bericht konnte nicht geschrieben werden: %1$s"</string>
+    <string name="batt_report_tested">"Akku getestet mit %1$d%% vom Neuwert am %2$s."</string>
+    <string name="batt_report_untested">"Noch kein Akkutest, also enthält er nur deine Ladungen und Fahrten. Für einen Bericht, den du einem Käufer zeigen kannst, mach zuerst den Akkutest."</string>
+    <string name="batt_report_open_wifi">"Öffne auf einem Handy im selben WLAN wie das Auto:"</string>
+    <string name="batt_report_open_hotspot">"Oder verbinde dich mit dem Hotspot des Autos und öffne:"</string>
+    <string name="batt_report_keep_open">"Lass das hier offen, solange du das tust. Dort kannst du ihn speichern, drucken oder senden. Er enthält deine FIN, und jeder im selben WLAN kann ihn öffnen, solange dieses Fenster offen ist. Drück Fertig, dann endet es."</string>
+    <string name="batt_report_no_wifi">"Das Auto ist nicht im WLAN und kann ihn gerade nicht an dein Handy geben. Verbinde das Auto mit dem Hotspot deines Handys oder dem WLAN zu Hause und drück erneut Akkubericht."</string>
+    <string name="batt_report_saved">"Im Auto gespeichert als %1$s"</string>
+
+    <!-- ===== Health scale (the line from 60 to 100%) ===== -->
+    <string name="batt_scale_spoken">"Akkuzustand %1$d Prozent. BYDs Garantiegrenze ist %2$d Prozent."</string>
+    <string name="batt_scale_warranty">"Garantie %1$d%%"</string>
+    <string name="batt_scale_yours">"Deiner %1$d%%"</string>
+
+    <!-- ##################### Floating buttons and the driver card ##################### -->
+    <!-- ===== Driver button (floats over other apps) ===== -->
+    <string name="drv_button_spoken">"Es fährt: %1$s. Tippen, um den Fahrer zu wechseln."</string>
+
+    <!-- ===== Switch-driver card (opens from the driver button) ===== -->
+    <string name="drv_card_title">"WER FÄHRT"</string>
+    <string name="drv_save_seat_for">"Sitz für %1$s speichern"</string>
+    <string name="drv_save_seat_spoken">"Jetzige Position des Fahrersitzes als %1$s speichern"</string>
+    <string name="drv_position">"Position %1$d"</string>
+    <string name="drv_add_driver">"Fahrer hinzufügen"</string>
+    <string name="drv_add_driver_spoken">"Fahrer hinzufügen"</string>
+    <string name="drv_tile_spoken_now">"%1$s, fährt gerade"</string>
+    <string name="drv_tile_spoken_safety">"%1$s, %2$s"</string>
+    <string name="drv_safety_off">"aus"</string>
+    <string name="drv_safety_kept_off">"bleibt aus"</string>
+
+    <!-- ===== Driver chip (top of the screen, a few seconds) ===== -->
+    <string name="drv_seat_saved">"Gespeichert als %1$s"</string>
+    <string name="drv_seat_not_parked">"Auf P schalten, dann den Sitz speichern"</string>
+    <string name="drv_driving">"Es fährt: %1$s"</string>
+    <string name="drv_change">"Wechseln"</string>
+    <string name="drv_seat_hint">"Sitz einstellen, dann Sitz speichern tippen"</string>
+    <string name="drv_save_seat">"Sitz speichern"</string>
+    <string name="drv_seat_moving">"Sitz fährt"</string>
+    <string name="drv_seat_moves_in_park">"Sitz fährt, wenn du in P bist"</string>
+    <string name="drv_chip_spoken_action">"%1$s. Tippen: %2$s."</string>
+    <string name="drv_notice_channel">"Fahrerhinweis"</string>
+
+    <!-- ===== Quick button (floats over other apps) and its card ===== -->
+    <string name="drv_quick_spoken">"Gewählte Warnungen ausschalten"</string>
+    <string name="drv_quick_switching_off">"Schalte aus"</string>
+
+    <!-- ===== On/off switches ===== -->
+    <string name="drv_toggle_default">"Schalter"</string>
+    <string name="drv_toggle_spoken_on">"%1$s, an"</string>
+    <string name="drv_toggle_spoken_off">"%1$s, aus"</string>
+
+    <!-- ##################### Notifications, updates and the background helper ##################### -->
+    <!-- ===== Background service notification ===== -->
+    <string name="svc_running">"Läuft im Hintergrund"</string>
+
+    <!-- ===== Car's debugging connection (helper setup and update boxes) ===== -->
+    <string name="svc_connecting">"Verbinde mit dem Debugging des Autos..."</string>
+    <string name="svc_allow_prompt">"Das Auto fragt \"USB-Debugging zulassen?\"\nHaken bei \"Immer zulassen\" setzen und auf Zulassen tippen."</string>
+    <string name="svc_offline">"Das Auto ist nicht online. Verbinde es mit WLAN oder einem Handy-Hotspot und versuch es noch mal."</string>
+
+    <!-- ===== Background helper box (Start button) ===== -->
+    <string name="svc_helper_installing">"Verbunden. Installiere den Hintergrund-Helfer..."</string>
+    <string name="svc_helper_already">"Der Hintergrund-Helfer lief schon."</string>
+    <string name="svc_helper_started">"Hintergrund-Helfer gestartet. Du kannst Debugging wieder ausschalten."</string>
+    <string name="svc_helper_disabled">"Der Hintergrund-Helfer wurde absichtlich ausgeschaltet. Tippe auf Start, um ihn zurückzuholen."</string>
+    <string name="svc_helper_not_started">"Der Helfer ist nicht gestartet. Tippe auf Start, um es noch mal zu versuchen."</string>
+    <string name="svc_helper_debug_off">"Debugging ist aus. Schalte es ein wie bei der Installation, dann tippe erneut auf Start."</string>
+    <string name="svc_helper_not_allowed">"Das Auto hat diese App noch nicht zugelassen. Tippe bei eingeschaltetem Debugging auf Start, dann auf Zulassen, wenn das Auto fragt."</string>
+    <string name="svc_helper_failed">"Helfer konnte nicht starten. Tippe auf Start, um es noch mal zu versuchen."</string>
+
+    <!-- ===== Updates (notification and the update box in About) ===== -->
+    <string name="svc_update_channel">"Updates"</string>
+    <string name="svc_update_notify_title">"Nag Killer Update verfügbar"</string>
+    <string name="svc_update_notify_text">"%1$s ist da. Tippen zum Installieren."</string>
+    <string name="svc_update_rate_limited">"GitHub weist Abfragen gerade ab. Versuch es in einer Stunde noch mal."</string>
+    <string name="svc_update_check_failed">"Update-Suche fehlgeschlagen (%1$s)."</string>
+    <string name="svc_update_downloading">"Lade das Update herunter..."</string>
+    <string name="svc_update_wrong_file">"Die geladene Datei ist nicht Nag Killer. Nichts wurde geändert."</string>
+    <string name="svc_update_older">"Der Download ist älter als die installierte Version. Nichts wurde geändert."</string>
+    <string name="svc_update_uploading">"Übertrage das Update direkt per Debugging..."</string>
+    <string name="svc_update_installing">"Installiere %1$s. Die App schließt sich und kommt von selbst zurück..."</string>
+    <string name="svc_update_refused">"Das Auto hat das Update nicht angenommen: %1$s"</string>
+    <string name="svc_update_not_started">"Die Installation ist nicht gestartet. Nichts wurde geändert. Versuch es noch mal."</string>
+    <string name="svc_update_slow">"Die Installation dauert länger als sie sollte. Gib ihr eine Minute. Kommt die App nicht von selbst zurück, öffne sie und prüfe die Version unter Info."</string>
+    <string name="svc_update_debug_off">"Debugging ist aus. Schalte es ein wie bei der Installation, dann versuch es noch mal."</string>
+    <string name="svc_update_not_allowed">"Das Auto hat diese App noch nicht zugelassen. Versuch es noch mal und tippe auf Zulassen, wenn das Auto fragt."</string>
+    <string name="svc_update_not_on_github">"Die App-Datei dieser Version ist noch nicht auf GitHub. Versuch es später. Nichts wurde geändert."</string>
+    <string name="svc_update_failed">"Das Update hat nicht geklappt (%1$s). Nichts wurde geändert."</string>
+
+    <!-- ===== Open apps at start box: what happened last time ===== -->
+    <string name="svc_open_resumed">"Im Hintergrund fortgesetzt."</string>
+    <string name="svc_open_opened_home">"Geöffnet, dann zurück zum Home-Bildschirm."</string>
+    <string name="svc_open_background_opened">"Hintergrund-App geöffnet."</string>
+    <string name="svc_open_opened">"Geöffnet."</string>
+    <string name="svc_open_failed">"Konnte nicht geöffnet werden."</string>
+    <string name="svc_open_first_only_side">"Nur die erste App geöffnet: Nebeneinander braucht eingeschaltetes Debugging (und einmal Immer zulassen getippt)."</string>
+    <string name="svc_open_side_needs_debugging">"Nebeneinander braucht eingeschaltetes Debugging (und einmal Immer zulassen getippt)."</string>
+    <string name="svc_open_resume_failed">"Konnte nicht im Hintergrund fortsetzen."</string>
+    <string name="svc_open_last_start">"%1$s (Autostart): %2$s"</string>
+    <string name="svc_open_last_try">"%1$s (Test jetzt): %2$s"</string>
+</resources>
