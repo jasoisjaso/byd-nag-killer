@@ -502,6 +502,11 @@ public class TripsTest {
         check(Trips.day(at(2026, 11, 12, 7, 0), now, CAL).equals("Today"), "Today");
         check(Trips.day(at(2026, 11, 11, 7, 0), now, CAL).equals("Yesterday"), "Yesterday");
         check(Trips.day(at(2026, 11, 9, 7, 0), now, CAL).equals("Mon 9 Nov"), "Mon 9 Nov");
+        // the date with its year: on screen it goes through the words file (month names, the
+        // order), in English the same as the report's
+        check(Trips.dateShown(at(2026, 11, 9, 7, 0), CAL).equals("9 Nov 2026")
+                && Trips.dateLong(at(2026, 11, 9, 7, 0), CAL).equals("9 Nov 2026"), "9 Nov 2026, got "
+                + Trips.dateShown(at(2026, 11, 9, 7, 0), CAL));
         check(Trips.one(Float.NaN).equals("–"), "missing value shows a dash");
 
         // Big figures side by side. Widths in px as on the car: a four-character number is 216

@@ -15,7 +15,8 @@ and hit without looking for long.
 
 ## Known gaps
 
-* English only for now. Translations are planned.
+* English, Polish and German so far. The Polish and German are new and may read oddly in places;
+  [other languages and fixes are welcome](CONTRIBUTING.md#translations).
 * Not tested with TalkBack or other screen readers. The car's own system doesn't ship one.
 * The install needs a computer and a few terminal or double-click steps, which can be hard going.
   The [install video](https://www.youtube.com/watch?v=ABNEyFDvFFk) walks through it.

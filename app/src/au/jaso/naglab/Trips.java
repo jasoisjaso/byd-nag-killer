@@ -1009,7 +1009,7 @@ final class Trips {
     /** The one grey line on the Health page, "" with no odometer. Same rule as sinceNew. */
     static String sinceNewLine(float odo, float lifeKwh, float life100) {
         if (Float.isNaN(odo) || odo < 1 || (Float.isNaN(lifeKwh) && Float.isNaN(life100))) return "";
-        StringBuilder s = new StringBuilder(String.format(Locale.US, "Since new: %,.0f km", odo));
+        StringBuilder s = new StringBuilder(Words.f("pure_since_new", String.format(Locale.US, "%,.0f", odo)));
         if (!Float.isNaN(lifeKwh)) s.append(String.format(Locale.US, "  \u00B7  %,.0f kWh", lifeKwh));
         if (!Float.isNaN(life100)) s.append("  \u00B7  ").append(one(life100)).append(" kWh/100km");
         return s.toString();
@@ -1030,9 +1030,16 @@ final class Trips {
                 + "%</text><text x=\"65\" y=\"94\" text-anchor=\"middle\" font-size=\"11\" fill=\"#555\">of new</text></svg>";
     }
 
+    /** "11 Dec 2026" for the battery report, which stays in English. */
     static String dateLong(long wall, Calendar cal) {
         cal.setTimeInMillis(wall);
         return cal.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[cal.get(Calendar.MONTH)] + " " + cal.get(Calendar.YEAR);
+    }
+
+    /** The same date on screen, in the app's language: "11 Dec 2026", "11. Dez 2026". */
+    static String dateShown(long wall, Calendar cal) {
+        cal.setTimeInMillis(wall);
+        return Words.f("date_long", cal.get(Calendar.DAY_OF_MONTH), months()[cal.get(Calendar.MONTH)], cal.get(Calendar.YEAR));
     }
 
     /** For getting the log off the car: a spreadsheet-friendly copy of everything stored. */

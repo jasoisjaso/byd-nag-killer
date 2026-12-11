@@ -355,9 +355,13 @@ final class StartupScreen {
         sh.note(Words.t("start_auto_note"));
         LinearLayout box = sh.body();
 
+        // The two temperatures side by side, or one under the other with the screen upright:
+        // there both don't fit in one row (in Polish the fan's + was off the side of the box).
+        final boolean stacked = a.portrait;
+        LinearLayout.LayoutParams label = stacked ? new LinearLayout.LayoutParams(0, -2, 1f) : new LinearLayout.LayoutParams(-2, -2);
         LinearLayout trow = new LinearLayout(a);
         trow.setGravity(Gravity.CENTER_VERTICAL);
-        trow.addView(a.text(Words.t("start_heat_below"), 18, MainActivity.TEXT, false), new LinearLayout.LayoutParams(-2, -2));
+        trow.addView(a.text(Words.t("start_heat_below"), 18, MainActivity.TEXT, false), label);
         addTempStepper(trow, heatVal, Words.t("start_heat_below"), () -> {
             cfg[0] = Seats.clampTemp(cfg[0] - 1);
             save.run();
@@ -366,9 +370,15 @@ final class StartupScreen {
             if (cfg[0] > cfg[1]) cfg[1] = cfg[0];
             save.run();
         });
-        trow.addView(new View(a), new LinearLayout.LayoutParams(a.dp(28), 1));
-        trow.addView(a.text(Words.t("start_fan_above"), 18, MainActivity.TEXT, false), new LinearLayout.LayoutParams(-2, -2));
-        addTempStepper(trow, fanVal, Words.t("start_fan_above"), () -> {
+        LinearLayout frow = trow;
+        if (stacked) {
+            frow = new LinearLayout(a);
+            frow.setGravity(Gravity.CENTER_VERTICAL);
+        } else {
+            trow.addView(new View(a), new LinearLayout.LayoutParams(a.dp(28), 1));
+        }
+        frow.addView(a.text(Words.t("start_fan_above"), 18, MainActivity.TEXT, false), new LinearLayout.LayoutParams(label));
+        addTempStepper(frow, fanVal, Words.t("start_fan_above"), () -> {
             cfg[1] = Seats.clampTemp(cfg[1] - 1);
             if (cfg[1] < cfg[0]) cfg[0] = cfg[1];
             save.run();
@@ -379,6 +389,11 @@ final class StartupScreen {
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
         tp.topMargin = a.dp(18);
         box.addView(trow, tp);
+        if (stacked) {
+            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, -2);
+            fp.topMargin = a.dp(10);
+            box.addView(frow, fp);
+        }
 
         LinearLayout lrow = new LinearLayout(a);
         lrow.setGravity(Gravity.CENTER_VERTICAL);

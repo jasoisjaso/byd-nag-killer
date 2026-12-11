@@ -1635,7 +1635,13 @@ public class NagService extends Service implements DmsClient.Listener {
     private void sunshadeTick() {
         if (sunshadeDone) return;
         int mode = sunshadePick(this);
-        if (mode == Sunshade.OFF) return;
+        if (mode == Sunshade.OFF) {
+            // Off at this start is this start's answer. Left open, a switch to a driver who has
+            // the sunshade picked opened it in the middle of a drive: only when the driver before
+            // had it off. A switch never runs what belongs to a start.
+            sunshadeDone = true;
+            return;
+        }
         if (justUpdated(this)) {
             // an install or update restarts us with the car on: not a start, leave the blind alone
             Log.w(TAG, "sunshade: app just updated, not a car start");
@@ -1759,7 +1765,13 @@ public class NagService extends Service implements DmsClient.Listener {
             openSeenOn = 0;
             return;
         }
-        if (openDone || !openOn(this)) return;
+        if (openDone) return;
+        if (!openOn(this)) {
+            // Nothing picked at this start is this start's answer (as for the sunshade): a switch
+            // to a driver with apps picked used to open them mid-drive, over whatever was up.
+            openDone = true;
+            return;
+        }
         if (justUpdated(this)) {
             Log.w(TAG, "open at start: app just updated, not a car start");
             openDone = true;
@@ -1796,6 +1808,7 @@ public class NagService extends Service implements DmsClient.Listener {
         if (comp != null && AutoOpen.validComponent(comp)) e.putString(AutoOpen.KEY_MEDIA, comp);
         else e.remove(AutoOpen.KEY_MEDIA);
         e.apply();
+        openDone = true;   // as in setOpenPick: picking it now is not a car start
         sync(c);
     }
 
@@ -2244,7 +2257,7 @@ public class NagService extends Service implements DmsClient.Listener {
             outcomes.add(what);
             lines.add(new String[]{label(n), what});
             if (sum.length() > 0) sum.append(" · ");
-            sum.append(label(n)).append(" ").append(what);
+            sum.append(Nag.get(n).label).append(" ").append(what);   // the log line: English, like its outcomes
         }
         if (set.isEmpty()) sum.append("Nothing picked for the buttons");
         lastKillSummary = sum.toString();

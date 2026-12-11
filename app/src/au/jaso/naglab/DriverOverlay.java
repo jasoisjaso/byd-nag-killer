@@ -193,10 +193,12 @@ final class DriverOverlay {
         eb.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         eb.setPadding(dp(3), 0, 0, dp(13));
         panel.addView(eb);
-        panel.addView(tiles(c, n -> {
+        LinearLayout tiles = tiles(c, n -> {
             removeCard();
             if (n != Drivers.current(c)) onPick.pick(n);
-        }, null), new LinearLayout.LayoutParams(dp(470), dp(180)));
+        }, null);
+        tiles.setMinimumHeight(dp(180));
+        panel.addView(tiles, new LinearLayout.LayoutParams(dp(470), -2));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(470), dp(56));
         sp.topMargin = dp(14);
         panel.addView(saveSeatButton(), sp);
@@ -320,6 +322,9 @@ final class DriverOverlay {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER);
+        // Whoever shows the tiles gives them a least height and lets them grow: the safety line
+        // names every system that's off, and that can run to three lines in a narrow tile.
+        col.setPadding(0, Math.round(3 * d), 0, Math.round(3 * d));
         int av = Math.round(72 * d);
         col.addView(avatar(c, n, 34), new LinearLayout.LayoutParams(av, av));
         TextView name = text(c, Drivers.name(c, n), 22, MainActivity.TEXT, true);
@@ -333,7 +338,6 @@ final class DriverOverlay {
             TextView s = text(c, safety, 14, MainActivity.ACCENT_TEXT, false);
             s.setGravity(Gravity.CENTER);
             s.setPadding(Math.round(10 * d), Math.round(3 * d), Math.round(10 * d), 0);
-            s.setMaxLines(2);
             col.addView(s);
         }
         f.addView(col, new FrameLayout.LayoutParams(-1, -1));

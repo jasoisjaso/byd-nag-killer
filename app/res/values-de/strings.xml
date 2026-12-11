@@ -48,6 +48,7 @@
     <string name="days_short">"So Mo Di Mi Do Fr Sa"</string>
     <string name="months_short">"Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez"</string>
     <string name="day_date">"%1$s %2$d. %3$s"</string>
+    <string name="date_long">"%1$d. %2$s %3$d"</string>
     <string name="time_am">""</string>
     <string name="time_pm">""</string>
     <string name="unit_min">"min"</string>
@@ -213,6 +214,7 @@
     <string name="pure_health_healthy">"Gesund"</string>
     <string name="pure_health_above_warranty">"Über BYDs Garantiegrenze"</string>
     <string name="pure_health_below_warranty">"Unter BYDs Garantiegrenze. Sprich BYD darauf an."</string>
+    <string name="pure_since_new">"Seit Neu: %1$s km"</string>
 
     <!-- ===== Trips page: range ===== -->
     <string name="pure_range_both">"%1$d km (~%2$d km)"</string>
@@ -356,7 +358,7 @@
 
     <!-- ===== About ===== -->
     <string name="main_about_title">"Nag Killer %1$s"</string>
-    <string name="main_about_what">"Hält die gewählten Warnungen bei jedem Start des BYD Sealion 7 aus."</string>
+    <string name="main_about_what">"Schaltet die gewählten Warnungen bei jedem Start des BYD Sealion 7 aus."</string>
     <string name="main_about_tested">"Getestet an einem australischen Sealion 7 von 2025. Besitzer in Europa haben es an ihren bestätigt. Andere Modelle sind nicht getestet."</string>
     <string name="main_about_safety">"Fahrerüberwachung, Kindererkennung, Notbremsassistent, Querverkehrsbremse und Notfall-Spurhaltung sind Sicherheitsfunktionen. Du bist weiterhin der Fahrer."</string>
     <string name="main_share_results">"Akkutest-Ergebnisse teilen"</string>
@@ -637,7 +639,7 @@
     <!-- ===== Which battery? box ===== -->
     <string name="batt_pack_title">"Welcher Akku?"</string>
     <string name="batt_pack_body">"Der Akkuzustand wird am Neuwert des Akkus gemessen, und den Sealion 7 gibt es mit zwei Größen. Das Auto sagt nicht, welchen es hat."</string>
-    <string name="batt_pack_auto">"Selbst ermitteln"</string>
+    <string name="batt_pack_auto">"Automatisch ermitteln"</string>
     <string name="batt_pack_auto_sub">"Aus deinem Akkutest oder einer sehr schnellen Ladung. Für die meisten Autos die beste Wahl."</string>
     <string name="batt_pack_std_sub">"Alle Autos aus Australien und Neuseeland. Comfort und Design in UK und Europa."</string>
     <string name="batt_pack_big_sub">"Excellence AWD in UK und Europa."</string>
@@ -671,7 +673,7 @@
     <string name="drv_tile_spoken_now">"%1$s, fährt gerade"</string>
     <string name="drv_tile_spoken_safety">"%1$s, %2$s"</string>
     <string name="drv_safety_off">"aus"</string>
-    <string name="drv_safety_kept_off">"bleibt aus"</string>
+    <string name="drv_safety_kept_off">"weiterhin aus"</string>
 
     <!-- ===== Driver chip (top of the screen, a few seconds) ===== -->
     <string name="drv_seat_saved">"Gespeichert als %1$s"</string>

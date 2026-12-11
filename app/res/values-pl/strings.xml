@@ -54,6 +54,8 @@
     <string name="days_short">"Nd Pn Wt Śr Cz Pt Sb"</string>
     <string name="months_short">"sty lut mar kwi maj cze lip sie wrz paź lis gru"</string>
     <string name="day_date">"%1$s %2$d %3$s"</string>
+    <!-- first go: needs checking -->
+    <string name="date_long">"%1$d %2$s %3$d"</string>
     <string name="time_am">""</string>
     <string name="time_pm">""</string>
     <string name="unit_min">"min"</string>
@@ -298,6 +300,8 @@
     <string name="pure_health_healthy">"Dobra kondycja"</string>
     <string name="pure_health_above_warranty">"Powyżej poziomu gwarancyjnego BYD"</string>
     <string name="pure_health_below_warranty">"Poniżej poziomu gwarancyjnego BYD. Warto zgłosić to do BYD."</string>
+    <!-- first go: needs checking -->
+    <string name="pure_since_new">"Od nowości: %1$s km"</string>
 
     <!-- ===== Trips page: range ===== -->
     <!-- first go: needs checking -->
@@ -819,7 +823,7 @@
     <!-- first go: needs checking -->
     <string name="batt_charge_body_about">"%1$s, %2$d%% → %3$d%%, ok. %4$s kWh do akumulatora"</string>
     <string name="batt_kind_note">"AC: wallbox, ładowarka przenośna lub zwykłe gniazdko. DC: publiczna szybka ładowarka z grubym przewodem."</string>
-    <string name="batt_paid_label">"Koszt tego ładowania"</string>
+    <string name="batt_paid_label">"Koszt tego ładowania, w zł"</string>
     <string name="batt_paid_hint">"pozostaw puste, aby użyć zwykłej ceny"</string>
 
     <!-- ===== Your prices box ===== -->

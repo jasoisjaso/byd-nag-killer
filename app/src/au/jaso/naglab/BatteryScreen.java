@@ -527,8 +527,8 @@ final class BatteryScreen {
             hVerdict.setTextColor(pct < Trips.WARRANTY_PCT ? MainActivity.ACCENT_TEXT : MainActivity.TEXT);
             ((android.graphics.drawable.GradientDrawable) hDot.getBackground()).setColor(
                     pct >= Trips.HEALTHY_PCT ? GREEN : pct >= Trips.WARRANTY_PCT ? MainActivity.SUB : MainActivity.ACCENT);
-            hTested.setText(Float.isNaN(run.lowOdo) ? Words.f("batt_tested", Trips.dateLong(run.endWall, cal))
-                    : Words.f("batt_tested_at", Trips.dateLong(run.endWall, cal),
+            hTested.setText(Float.isNaN(run.lowOdo) ? Words.f("batt_tested", Trips.dateShown(run.endWall, cal))
+                    : Words.f("batt_tested_at", Trips.dateShown(run.endWall, cal),
                     String.format(java.util.Locale.US, "%,.0f", run.lowOdo)));
             scale.set(pct, shown);
             figNow.setText(Trips.one(run.fullKwh));
@@ -852,7 +852,7 @@ final class BatteryScreen {
             sh.text(Words.f("batt_report_failed", err));
         } else {
             sh.text(test.state == Trips.TestRun.DONE
-                    ? Words.f("batt_report_tested", Trips.pctOfNew(test.fullKwh), Trips.dateLong(test.endWall, cal))
+                    ? Words.f("batt_report_tested", Trips.pctOfNew(test.fullKwh), Trips.dateShown(test.endWall, cal))
                     : Words.t("batt_report_untested"));
             if (server != null) {
                 sh.text(Words.t("batt_report_open_wifi")).big("http://" + ips.get(0) + ":" + ReportServer.PORT);
@@ -935,6 +935,14 @@ final class BatteryScreen {
         android.widget.EditText e = new android.widget.EditText(a);
         e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                 | (decimal ? android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL : 0));
+        if (decimal) {
+            // A plain number field takes only the point, and silently drops a comma: "7,4" typed
+            // the way the German and Polish hints show it went in as 74. Take either (toInt
+            // reads both), keep the number keyboard, and still only one of them.
+            e.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789.,"));
+            e.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            e.setFilters(new android.text.InputFilter[]{ONE_MARK});
+        }
         e.setHint(hint);
         e.setText(value);
         e.setTextSize(22);
@@ -944,6 +952,17 @@ final class BatteryScreen {
         into.addView(e, new LinearLayout.LayoutParams(-1, -2));
         return e;
     }
+
+    /** Refuses whatever would put a second decimal mark (comma or point) in the field. */
+    private static final android.text.InputFilter ONE_MARK = (src, start, end, dest, dstart, dend) -> {
+        int marks = 0;
+        for (int i = start; i < end; i++) if (src.charAt(i) == '.' || src.charAt(i) == ',') marks++;
+        if (marks == 0) return null;
+        for (int i = 0; i < dest.length(); i++) {
+            if ((i < dstart || i >= dend) && (dest.charAt(i) == '.' || dest.charAt(i) == ',')) marks++;
+        }
+        return marks > 1 ? "" : null;
+    };
 
     private static int toInt(android.widget.EditText e, float times) {
         try {
@@ -986,7 +1005,7 @@ final class BatteryScreen {
         int socNow = NagService.live == null ? -1 : NagService.live.soc;
         if (run.running()) {
             new Sheet(a, Words.t("batt_test_running_title"))
-                    .text(Words.f("batt_test_started", Trips.dateLong(run.startWall, cal), Trips.clock(run.startWall, cal),
+                    .text(Words.f("batt_test_started", Trips.dateShown(run.startWall, cal), Trips.clock(run.startWall, cal),
                             run.lowSoc))
                     .steps(steps)
                     .button(Words.t("batt_test_stop"), false, () -> {
@@ -995,7 +1014,7 @@ final class BatteryScreen {
                     }).button(Words.t("batt_keep_going"), true, null).show();
         } else if (run.state == Trips.TestRun.DONE) {
             Sheet sh = new Sheet(a, Words.t("batt_test_result"))
-                    .text(Words.f("batt_test_result_body", Trips.dateLong(run.endWall, cal), run.lowSoc,
+                    .text(Words.f("batt_test_result_body", Trips.dateShown(run.endWall, cal), run.lowSoc,
                             Trips.one(run.kwhIn()), Trips.one(run.fullKwh), Trips.pctOfNew(run.fullKwh)))
                     .note(Words.t("batt_test_result_note"));
             float ch = testCharger(run.endWall);

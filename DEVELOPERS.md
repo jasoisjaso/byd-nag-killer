@@ -105,3 +105,9 @@ place in the button set and in driver profiles (a safety system is never copied 
 and is named in the driver notice). What's left is the car side: the read in
 `NagService.adasRead` and `state`, the off write in `killAdas`, the on write in `restore`, and
 the calls in `AdasClient`. `NagTest` and `DriversTest` fail if a row is half done.
+
+Its words also go in `app/res/values/strings.xml` (`pure_nag_<id>`, `pure_nag_<id>_sub`, and
+`_confirm` / `_confirm_title` for a safety system), with a `case` for it in `Nag.label()`,
+`sub()`, `confirm()` and `confirmTitle()`. Without those it still works, but it shows in English
+in every language. Anything else the app says on screen goes through `Words.t` / `Words.f` with
+the name written out in the call, which is what `WordsTest` looks for.

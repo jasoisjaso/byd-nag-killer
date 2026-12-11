@@ -69,6 +69,8 @@
     <string name="months_short">"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"</string>
     <!-- A day in a list: %1$s = short day name, %2$d = day of the month, %3$s = short month. -->
     <string name="day_date">"%1$s %2$d %3$s"</string>
+    <!-- A date with its year: %1$d = day of the month, %2$s = short month, %3$d = year. -->
+    <string name="date_long">"%1$d %2$s %3$d"</string>
     <!-- Leave both empty for a 24-hour clock (13:05). -->
     <string name="time_am">"am"</string>
     <string name="time_pm">"pm"</string>
@@ -292,6 +294,9 @@
     <string name="pure_health_healthy">"Healthy"</string>
     <string name="pure_health_above_warranty">"Above BYD's warranty level"</string>
     <string name="pure_health_below_warranty">"Below BYD's warranty level. Worth raising with BYD."</string>
+    <!-- Start of the grey line at the bottom of the Health page. %1$s = the odometer, e.g.
+    "16,929". The app adds the energy figures after it. -->
+    <string name="pure_since_new">"Since new: %1$s km"</string>
 
     <!-- ===== Trips page: range ===== -->
     <!-- %1$d = the range the car shows, %2$d = the range worked out from the owner's driving, in km -->

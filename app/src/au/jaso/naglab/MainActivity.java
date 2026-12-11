@@ -25,12 +25,9 @@ import android.widget.TextView;
 
 import android.text.TextUtils;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -344,7 +341,9 @@ public class MainActivity extends Activity {
             self[0].dismiss();
             addDriverSheet();
         });
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, dp(168));
+        // At least this tall, taller when a driver's safety line needs the room (upright it wraps).
+        t.setMinimumHeight(dp(168));
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
         tp.topMargin = dp(two ? 0 : 6);
         sh.body().addView(t, tp);
         if (two) {
@@ -942,7 +941,8 @@ public class MainActivity extends Activity {
         lab.setPadding(0, dp(10), 0, 0);
         box.addView(lab);
         LinearLayout line = null;
-        final int cols = 3;
+        // Upright the box is narrower: three across cut the longer names off (Polish, German).
+        final int cols = portrait ? 2 : 3;
         for (int i = 0; i < NagService.NAGS.length; i++) {
             final String nag = NagService.NAGS[i];
             if (i % cols == 0) {
@@ -1523,8 +1523,8 @@ public class MainActivity extends Activity {
         } else {
             int fixes = NagService.fixCount;
             fadeTo(headline, Words.t("main_all_set"), TEXT, true);
-            String last = fixes > 0 ? new SimpleDateFormat("h:mm a", Locale.US)
-                    .format(new Date(NagService.lastFixWall)).toLowerCase(Locale.US) : "";
+            // the app's clock: "2:05 pm", or "14:05" in a language that doesn't use am and pm
+            String last = fixes > 0 ? Trips.clock(NagService.lastFixWall, java.util.Calendar.getInstance()) : "";
             fadeTo(subline, Words.f("main_kept_off_n", keptCount)
                     + (fixes > 0 ? " " + (fixes == 1 ? Words.f("main_fixed_once", last)
                     : Words.f("main_fixed_n", fixes, last)) : ""), SUB, false);

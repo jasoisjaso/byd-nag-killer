@@ -153,8 +153,12 @@ final class CarReport {
                 .append(" fan above ").append(NagService.seatFanAbove(c)).append(" level ")
                 .append(NagService.seatAutoLevel(c)).append('\n');
         top.append("  only if sat in ").append(NagService.seatOccupancyOnly(c) ? "on" : "off").append('\n');
-        top.append("  sunshade       ").append(Sunshade.summary(NagService.sunshadePick(c),
-                NagService.sunshadeBelow(c), NagService.sunshadePercent(c))).append('\n');
+        // The picks themselves, not the Start-up row's words: those are in the app's language,
+        // and the report is read in English.
+        int shade = NagService.sunshadePick(c);
+        top.append("  sunshade       ").append(Sunshade.valid(shade) ? Sunshade.WORDS[shade] : String.valueOf(shade))
+                .append(", below ").append(NagService.sunshadeBelow(c)).append(" C, to ")
+                .append(NagService.sunshadePercent(c)).append("%\n");
 
         rest.append("\nBYD / TS app versions:\n");
         List<String> pk = new ArrayList<>();

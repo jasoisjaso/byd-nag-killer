@@ -433,10 +433,26 @@ public class ScreensTest {
     }
 
     private static void twoApps() {
+        installed("com.spotify.music/com.spotify.music.MainActivity", "Spotify");
+        installed("com.mapfactor.navigator/com.mapfactor.navigator.Navigator", "Navigator");
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
                 .putString(AutoOpen.KEY_FIRST, "com.spotify.music/com.spotify.music.MainActivity")
                 .putString(AutoOpen.KEY_SECOND, "com.mapfactor.navigator/com.mapfactor.navigator.Navigator")
                 .putString(AutoOpen.KEY_LAST, "both opened side by side").commit();
+    }
+
+    /** An app as the car has it: installed, with its name. (Not installed, its tile shows the
+     *  package name, which is what these scenes used to draw and no car does.) */
+    private static void installed(String component, String label) {
+        android.content.ComponentName cn = android.content.ComponentName.unflattenFromString(component);
+        android.content.pm.ActivityInfo ai = new android.content.pm.ActivityInfo();
+        ai.packageName = cn.getPackageName();
+        ai.name = cn.getClassName();
+        ai.nonLocalizedLabel = label;
+        ai.applicationInfo = new android.content.pm.ApplicationInfo();
+        ai.applicationInfo.packageName = cn.getPackageName();
+        ai.applicationInfo.nonLocalizedLabel = label;
+        org.robolectric.Shadows.shadowOf(app().getPackageManager()).addOrUpdateActivity(ai);
     }
 
     /** Both seats on Auto and two apps picked: the fullest the page gets. */
@@ -610,6 +626,107 @@ public class ScreensTest {
         }
     }
 
+    // ---- Every box, upright. The pages were always drawn upright too; the boxes weren't, and
+    // that is where a fourth button in the row (About > Language) pushed Close off the side.
+
+    /** Every box the app has, in the language and screen shape of the test that calls this.
+     *  What's wrong is collected across all of them and reported together. */
+    private void everySheet(String p) throws Exception {
+        open(p + "about-sheet", MainActivity.TAB_NAGS, "about");
+        open(p + "language-sheet", MainActivity.TAB_NAGS, "languages");
+        open(p + "driver-sheet-one", MainActivity.TAB_NAGS, "driverSheet");
+        open(p + "add-driver-sheet", MainActivity.TAB_NAGS, "addDriverSheet");
+        open(p + "quick-sheet-not-set-up", MainActivity.TAB_NAGS, "quickDialog");
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        open(p + "quick-sheet", MainActivity.TAB_NAGS, "quickDialog");
+        autoSeats();
+        NagService.outsideTemp = 21f;
+        open(p + "auto-sheet", MainActivity.TAB_START, "autoDialog");
+        rearAndWheel();
+        open(p + "rear-wheel-sheet", MainActivity.TAB_START, "extrasDialog");
+        open(p + "seat-memory-sheet", MainActivity.TAB_START, "memoryDialog");
+        NagService.outsideTemp = 18f;
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20)
+                .putInt(NagService.KEY_SUNSHADE_PCT, 50).commit();
+        open(p + "sunshade-sheet", MainActivity.TAB_START, "sunshadeDialog");
+        store(history());
+        testedScene();
+        open(p + "prices-sheet", MainActivity.TAB_BATTERY, "pricesDialog");
+        open(p + "share-sheet", MainActivity.TAB_HEALTH, "shareDialog");
+        restSheets(p);
+        twoDrivers();
+        // a third safety system off for Jess: the longest her tile's safety line gets on a car
+        // without child detection kept off too
+        app().getSharedPreferences(Drivers.STORE + 2, Context.MODE_PRIVATE).edit().putBoolean("fctb_off", true).commit();
+        open(p + "driver-sheet", MainActivity.TAB_NAGS, "driverSheet");
+        open(p + "edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
+        open(p + "drivers-seat-memory", MainActivity.TAB_START, "memoryDialog");
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
+    /** The Health page's boxes that had no scene of their own: which battery, and the battery
+     *  test before, during and after. */
+    private void restSheets(String p) throws Exception {
+        testedScene();
+        List<TextView> pack = open(p + "pack-sheet", MainActivity.TAB_HEALTH, "packDialog");
+        if (p.isEmpty() && !shows(pack, "91.3 kWh")) problems.add("pack-sheet: the third choice isn't on the screen without scrolling");
+        open(p + "test-result-sheet", MainActivity.TAB_HEALTH, "testDialog");
+        long low = at(0, 6, 5);
+        batteryTest(Trips.TestRun.CHARGE + "\t" + low + "\t" + low + "\t0\t8\t41\t6.8\t5560.0\tNaN\tNaN\t\t5560.0");
+        NagService.live = car(false, 0f, 0, 0f, 41, 220, 5560.0f, 1012f);
+        open(p + "test-running-sheet", MainActivity.TAB_HEALTH, "testDialog");
+        batteryTest(null);
+        NagService.live = car(false, 0f, 0, 0f, 8, 31, 5642.3f, 1012f);
+        NagService.live.bat = 6.8f;
+        open(p + "test-ready-sheet", MainActivity.TAB_HEALTH, "testDialog");
+        // stopped last time (the longest reason), and not low enough to start again
+        batteryTest(Trips.TestRun.FAILED + "\t" + low + "\t" + low + "\t0\t8\t63\t6.8\t5560.0\tNaN\tNaN\t"
+                + "It charged faster than an AC charger can (40.2 kWh in 1 h 05 min). The test needs an AC charger.\t5560.0");
+        NagService.live = car(false, 0f, 0, 0f, 76, 412, 5642.3f, 1012f);
+        open(p + "test-wait-sheet", MainActivity.TAB_HEALTH, "testDialog");
+        batteryTest(null);
+    }
+
+    @Test
+    public void healthSheets() throws Exception {
+        restSheets("");
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void sheetsUpright() throws Exception {
+        everySheet("upright-");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishHealthSheets() throws Exception {
+        restSheets("pl-");
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void polishSheetsUpright() throws Exception {
+        everySheet("pl-upright-");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanHealthSheets() throws Exception {
+        restSheets("de-");
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
+    @Test
+    @Config(qualifiers = "de-w720dp-h1164dp-port-hdpi")
+    public void germanSheetsUpright() throws Exception {
+        everySheet("de-upright-");
+    }
+
     // ---- Polish (issue #32). The longest words of any language so far: the page must still fit.
 
     @Test
@@ -781,6 +898,11 @@ public class ScreensTest {
         if (!shows(shown, "100") || !shows(shown, "Dobra kondycja") || !shows(shown, "Data testu")) {
             fail("pl-health-tested: the figure, the verdict or the test date isn't on the screen");
         }
+        // the date's month and the grey line under the page were left in English ("8 Dec 2026", "Since new:")
+        if (!matches(shown, "Data testu: \\d+ (sty|lut|mar|kwi|maj|cze|lip|sie|wrz|paź|lis|gru) \\d{4}.*")
+                || !shows(shown, "Od nowości: ") || shows(shown, "Since new")) {
+            fail("pl-health-tested: the test date or the since-new line isn't in Polish");
+        }
     }
 
     @Test
@@ -903,6 +1025,9 @@ public class ScreensTest {
                 .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20).commit();
         List<TextView> shown = sheet("pl-sunshade-sheet", MainActivity.TAB_START, "sunshadeDialog");
         if (!shows(shown, "Gdy chłodno") || !shows(shown, "Otwórz teraz")) fail("pl-sunshade-sheet: a choice or a button is missing");
+        // the row this choice adds: it was wholly below the fold while a box that had to scroll
+        // was made shorter than one that just fitted
+        if (!shows(shown, "Otwieraj poniżej")) fail("pl-sunshade-sheet: the temperature row isn't on the screen without scrolling");
     }
 
     @Test
@@ -971,6 +1096,7 @@ public class ScreensTest {
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
         List<TextView> shown = drawDialog("pl-share-sheet");
         if (!shows(shown, "Nie udostępniaj")) fail("pl-share-sheet: Don't share is missing");
+        if (!shows(shown, "Kraj")) fail("pl-share-sheet: the last row (country) isn't on the screen without scrolling");
     }
 
     // ---- German: long compound words, every page must still fit.
@@ -1143,6 +1269,11 @@ public class ScreensTest {
         List<TextView> shown = check("de-health-tested", MainActivity.TAB_HEALTH);
         if (!shows(shown, "100") || !shows(shown, "Gesund") || !shows(shown, "Getestet")) {
             fail("de-health-tested: the figure, the verdict or the test date isn't on the screen");
+        }
+        // the date and the grey line under the page were left in English ("8 Dec 2026", "Since new:")
+        if (!matches(shown, "Getestet am \\d+\\. (Jan|Feb|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez) \\d{4}.*")
+                || !shows(shown, "Seit Neu: ") || shows(shown, "Since new")) {
+            fail("de-health-tested: the test date or the since-new line isn't in German");
         }
     }
 
@@ -1318,6 +1449,17 @@ public class ScreensTest {
         testedScene();
         List<TextView> shown = sheet("de-prices-sheet", MainActivity.TAB_BATTERY, "pricesDialog");
         if (!shows(shown, "Deine Preise") || !shows(shown, "Speichern")) fail("de-prices-sheet: title or Save missing");
+        // Typed the way the hint shows it ("ca. 7,4"): the field used to drop the comma, so it
+        // went in as 74 and was saved as 30 L/100 km. A second comma or point is still refused.
+        android.widget.EditText l100 = field(org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView(), "12.0");
+        if (l100 == null) fail("de-prices-sheet: the L/100 km field isn't there");
+        l100.getText().clear();
+        l100.getText().append("7,4").append(",").append(".5");
+        if (!"7,4".contentEquals(l100.getText())) fail("de-prices-sheet: typing 7,4 left \"" + l100.getText() + "\" in the field");
+        for (TextView t : shown) if ("Speichern".contentEquals(t.getText())) t.performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        int saved = app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getInt(BatteryScreen.KEY_L100, -1);
+        if (saved != 74) fail("de-prices-sheet: 7,4 L/100 km was saved as " + saved / 10f);
     }
 
     @Test
@@ -1537,6 +1679,13 @@ public class ScreensTest {
 
     /** Opens one of the app's boxes over a page, draws it and checks its words fit. */
     private List<TextView> sheet(String name, int tab, String method) throws Exception {
+        List<TextView> shown = open(name, tab, method);
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+        return shown;
+    }
+
+    /** The same, but what's wrong is only noted (in problems): for drawing many boxes in a row. */
+    private List<TextView> open(String name, int tab, String method) throws Exception {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
                 .putInt(MainActivity.KEY_TAB, tab).commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
@@ -1553,11 +1702,17 @@ public class ScreensTest {
         m.setAccessible(true);
         m.invoke(on);
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-        return drawDialog(name);
+        return draw(name);
     }
 
     /** Draws the box that is up now and checks its words fit. */
     private List<TextView> drawDialog(String name) throws Exception {
+        List<TextView> shown = draw(name);
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+        return shown;
+    }
+
+    private List<TextView> draw(String name) throws Exception {
         android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog();
         View decor = d.getWindow().getDecorView();
         File out = new File(System.getProperty("screens.out", "build/screens"));
@@ -1577,10 +1732,64 @@ public class ScreensTest {
                 w.println(at[0] + "," + at[1] + " " + t.getWidth() + "x" + t.getHeight() + " "
                         + Math.round(t.getTextSize()) + "px  " + t.getText());
             }
+            int hidden = hiddenBelow(decor);
+            if (hidden > 0) w.println("the middle scrolls: " + hidden + " px of it is below the fold");
         }
         textFits(name, shown);
-        if (!problems.isEmpty()) fail(String.join("\n", problems));
+        fixedPartsWhole(name, decor);
         return shown;
+    }
+
+    /** The field holding this, wherever it is in the box (scrolled out of sight counts). */
+    private static android.widget.EditText field(View v, String holding) {
+        if (v instanceof android.widget.EditText) {
+            return holding.contentEquals(((android.widget.EditText) v).getText()) ? (android.widget.EditText) v : null;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.EditText e = field(g.getChildAt(i), holding);
+                if (e != null) return e;
+            }
+        }
+        return null;
+    }
+
+    /** How much of a box's scrolling middle doesn't fit (0 = it all shows). */
+    private static int hiddenBelow(View v) {
+        if (v instanceof android.widget.ScrollView) {
+            android.widget.ScrollView s = (android.widget.ScrollView) v;
+            return s.getChildCount() == 0 ? 0 : Math.max(0, s.getChildAt(0).getHeight() - s.getHeight());
+        }
+        int most = 0;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) most = Math.max(most, hiddenBelow(g.getChildAt(i)));
+        }
+        return most;
+    }
+
+    /** A box's title and buttons don't scroll, so each one has to be on the screen, whole. (What's
+     *  in the scrolling middle is checked by the scenes that care, with shows().) Four buttons in
+     *  one row used to push the last one off the side with the screen upright: it had no width,
+     *  so the other checks never saw it. */
+    private void fixedPartsWhole(String scene, View v) {
+        if (v.getVisibility() != View.VISIBLE || v instanceof android.widget.ScrollView) return;
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            if (t.getText() == null || t.getText().toString().trim().isEmpty()) return;
+            Rect seen = new Rect();
+            boolean any = t.getWidth() > 0 && t.getGlobalVisibleRect(seen);
+            if (!any || seen.width() < t.getWidth() || seen.height() < t.getHeight()) {
+                problems.add(scene + ": \"" + t.getText() + "\" (title or button) isn't all on the screen: "
+                        + (any ? seen.width() + " x " + seen.height() : "nothing") + " of " + t.getWidth() + " x "
+                        + t.getHeight() + " px showing");
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) fixedPartsWhole(scene, g.getChildAt(i));
+        }
     }
 
     // ---- Drawing and checking
@@ -1622,6 +1831,12 @@ public class ScreensTest {
         return false;
     }
 
+    /** Some piece of text on the screen is, as a whole, of this form. */
+    private static boolean matches(List<TextView> shown, String form) {
+        for (TextView t : shown) if (t.getText().toString().matches(form)) return true;
+        return false;
+    }
+
     private static void collect(View v, List<TextView> out) {
         if (v.getVisibility() != View.VISIBLE || v.getAlpha() == 0f) return;
         if (v instanceof TextView) {
@@ -1650,6 +1865,15 @@ public class ScreensTest {
                             + " px and has " + room);
                 }
                 if (l.getEllipsisCount(i) > 0) problems.add(what + "ends in ...");
+                // a word split across two lines: there wasn't room for even one word (a button
+                // squeezed by its neighbours showed "Schlie" over "ßen")
+                int end = l.getLineEnd(i);
+                CharSequence s = l.getText();
+                if (i + 1 < l.getLineCount() && end > 0 && end < s.length()
+                        && Character.isLetterOrDigit(s.charAt(end - 1)) && Character.isLetterOrDigit(s.charAt(end))) {
+                    problems.add(what + "is split in the middle of a word (\"" + s.subSequence(l.getLineStart(i), end)
+                            + "\" / \"" + s.subSequence(end, l.getLineEnd(i + 1)) + "\")");
+                }
             }
             // not enough height for its own lines: the bottom of the letters is sliced off
             int lines = t.getMaxLines() > 0 ? Math.min(l.getLineCount(), t.getMaxLines()) : l.getLineCount();
