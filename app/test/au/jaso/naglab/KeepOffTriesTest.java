@@ -9,13 +9,16 @@ public final class KeepOffTriesTest {
 
         check(k.mayWrite("lane", t), "first time: write");
         boolean paused = false;
+        long last = t + KeepOffTries.TRIES * 10_000L;
         for (int i = 1; i < KeepOffTries.TRIES; i++) paused |= k.wrote("lane", t + i * 10_000L);
-        check(!paused && k.mayWrite("lane", t + 60_000), "five writes that didn't take: still writing");
-        check(k.wrote("lane", t + 60_000), "the sixth in a row starts a pause");
-        check(!k.mayWrite("lane", t + 61_000), "paused: no write");
-        check(k.paused("lane", t + 61_000), "and it says so");
-        check(k.mayWrite("chime", t + 61_000), "other nags are not held up");
-        long after = t + 60_000 + KeepOffTries.PAUSE_MS;
+        check(!paused && k.mayWrite("lane", last), "writes that didn't take, one short of the limit: still writing");
+        check(k.wrote("lane", last), "the last one in a row starts a pause");
+        check(!k.mayWrite("lane", last + 1000), "paused: no write");
+        check(k.paused("lane", last + 1000), "and it says so");
+        check(k.mayWrite("chime", last + 1000), "other nags are not held up");
+        check(KeepOffTries.TRIES * 10_000L >= 120_000 && KeepOffTries.PAUSE_MS <= 60_000,
+                "at least 2 minutes of trying at the 10 s poll, and never more than a minute between tries");
+        long after = last + KeepOffTries.PAUSE_MS;
         check(k.mayWrite("lane", after), "after the pause: tried again");
         check(!k.paused("lane", after), "no longer paused");
         check(!k.wrote("lane", after), "and counting starts from one again");

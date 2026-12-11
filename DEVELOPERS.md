@@ -22,8 +22,10 @@ overnight. Two things bring the app back:
   doesn't read your notifications; this is only the hook.
 * A small background script (`naglab_watchdog.sh` in `/data/local/tmp`) that restarts the app
   within a few seconds. If it's gone after a reboot, the app starts it again over the car's own
-  debugging connection. It stops restarting for 10 minutes after 6 restarts in 10 minutes (a
-  build that crashes at start), and exits by itself about a minute after the app is uninstalled.
+  debugging connection. If the app dies within a minute of being started 5 times in a row (a
+  build that crashes at start), it waits 2 minutes before trying again. BYD's stop at power-off
+  doesn't count, and the start at power-on is never held back. It exits by itself about 5
+  minutes after the app is uninstalled.
 
 The car's "Disable Autostart" list works by switching off the app's boot receiver, and a BYD
 update can add the app to it. The service checks that receiver each time it starts and switches

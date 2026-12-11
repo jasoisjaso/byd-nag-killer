@@ -17,8 +17,10 @@ import java.util.Map;
  * still ends with the nag off.
  */
 final class KeepOffTries {
-    static final int TRIES = 6;
-    static final long PAUSE_MS = 5 * 60_000L;
+    /** 12 polls = 2 minutes of trying every 10 s after a start, longer than the car takes to wake. */
+    static final int TRIES = 12;
+    /** Then one more try a minute: the same pace as the normal poll after the first 3 minutes. */
+    static final long PAUSE_MS = 60_000L;
 
     private final Map<String, Integer> tries = new HashMap<>();
     private final Map<String, Long> pausedUntil = new HashMap<>();

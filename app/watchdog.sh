@@ -91,29 +91,21 @@ FAILED=0
 TICK=0
 # Seconds between checks (the tests shorten it; on the car it is always 5).
 STEP=${NAGLAB_WD_STEP:-5}
-# Crash-loop cap: a build that dies right after starting would otherwise be started every
-# STEP seconds until the screen reboots. After MAX_STARTS starts inside WINDOW seconds, wait
-# HOLD seconds, then try again. One power-off (BYD's force-stop) is one start, so a day of
-# short trips never gets near it.
-MAX_STARTS=6
-WINDOW=600
-HOLD=600
-STARTS=""        # epoch seconds of recent starts
+# Crash-loop cap. Only a QUICK death counts: the app gone again within QUICK seconds of being
+# started. BYD's force-stop at power-off comes after a drive, so a normal drive never counts
+# (only on/off inside a minute, five times running, could). After MAX_QUICK quick deaths in a
+# row, wait HOLD seconds, then try again. The power-on start (acc_watch) is never held back.
+QUICK=${NAGLAB_WD_QUICK:-60}
+MAX_QUICK=5
+HOLD=120
+LAST_START=0
+QUICK_DEATHS=0
 HOLD_UNTIL=0
 # App gone: after an uninstall nothing is left to start. Exit once the package has been
-# missing for GONE_CHECKS checks in a row (about a minute): an update also takes the package
+# missing for GONE_CHECKS checks in a row (about 5 minutes): an update also takes the package
 # away for a moment, and must not end us.
-GONE_CHECKS=12
+GONE_CHECKS=60
 GONE=0
-
-recent_starts() {   # keeps only the $STARTS within WINDOW of $1; RECENT = how many
-  kept=""
-  RECENT=0
-  for t in $STARTS; do
-    if [ $(( $1 - t )) -lt "$WINDOW" ]; then kept="$kept $t"; RECENT=$((RECENT + 1)); fi
-  done
-  STARTS=$kept
-}
 
 stop_all() {   # $1 = why
   echo "[$(date)] $1, exiting" >> "$LOG"
@@ -142,15 +134,20 @@ while true; do
       sleep "$STEP"
       continue
     fi
-    recent_starts "$NOW"
-    if [ "$RECENT" -ge "$MAX_STARTS" ]; then
-      echo "[$(date)] app stopped again after $MAX_STARTS starts in $((WINDOW / 60)) min: crash loop?, waiting $((HOLD / 60)) min" >> "$LOG"
+    if [ "$LAST_START" -gt 0 ] && [ $((NOW - LAST_START)) -lt "$QUICK" ]; then
+      QUICK_DEATHS=$((QUICK_DEATHS + 1))
+    else
+      QUICK_DEATHS=0
+    fi
+    if [ "$QUICK_DEATHS" -ge "$MAX_QUICK" ]; then
+      echo "[$(date)] app died within $QUICK s of starting $MAX_QUICK times in a row: crash loop?, waiting $((HOLD / 60)) min" >> "$LOG"
       HOLD_UNTIL=$((NOW + HOLD))
-      STARTS=""
+      QUICK_DEATHS=0
+      LAST_START=0
       sleep "$STEP"
       continue
     fi
-    STARTS="$STARTS $NOW"
+    LAST_START=$NOW
     if start_app; then
       echo "[$(date)] app was not running (BYD force-stop?) -> NagService started" >> "$LOG"
       sleep 2
