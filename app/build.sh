@@ -14,6 +14,10 @@ export JAVA_HOME
 [ -x "$JAVA_HOME/bin/javac" ] || { echo "no javac at '$JAVA_HOME' (install a JDK 17+ or set JAVA_HOME)" >&2; exit 1; }
 JAVAC="$JAVA_HOME/bin/javac"
 KEYSTORE="keys/naglab.keystore"   # created on first build; KEEP IT: a new key cannot update the installed app
+# SHA-256 of the certificate every published release is signed with (public, not a secret).
+# NK_RELEASE=1 ./build.sh refuses to make an APK signed with anything else: an APK with another
+# key can't update the app on owners' cars, and the in-app update would fail for everyone.
+RELEASE_CERT=5384d3fe90cd28dd8837cf8316ac2652e869c54e4bbb737a583818d76540b8c1
 
 if [ ! -f "$ANDROID_JAR" ] || [ ! -x "$BT/aapt2" ]; then
   echo "build tools missing: run tools/get-tools.sh first" >&2
@@ -37,6 +41,11 @@ cp watchdog.sh build/assets/naglab_watchdog.sh   # the app uploads it to /data/l
 "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
 
 if [ ! -f "$KEYSTORE" ]; then
+  if [ "${NK_RELEASE:-}" = 1 ]; then
+    echo "NK_RELEASE=1 but $KEYSTORE is missing: put the release keystore back, don't make a new one" >&2
+    exit 1
+  fi
+  echo "note: no $KEYSTORE, making a new signing key (your own builds only; it can't update a released install)" >&2
   mkdir -p "$(dirname "$KEYSTORE")"
   "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KEYSTORE" -storepass naglab -keypass naglab \
     -alias naglab -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=NagLab" >/dev/null
@@ -44,4 +53,14 @@ fi
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:naglab --key-pass pass:naglab \
   --out build/naglab.apk build/aligned.apk
 "$BT/apksigner" verify build/naglab.apk
+CERT=$("$BT/apksigner" verify --print-certs build/naglab.apk 2>/dev/null \
+  | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+if [ "$CERT" != "$RELEASE_CERT" ]; then
+  if [ "${NK_RELEASE:-}" = 1 ]; then
+    echo "NK_RELEASE=1 but the APK is signed with $CERT, not the release key: not a release" >&2
+    rm -f build/naglab.apk
+    exit 1
+  fi
+  echo "note: signed with your own key ($CERT), not the release key" >&2
+fi
 echo "built $(pwd)/build/naglab.apk"

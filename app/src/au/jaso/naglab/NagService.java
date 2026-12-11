@@ -59,6 +59,12 @@ public class NagService extends Service implements DmsClient.Listener {
     private static final long SLOW_POLL_MS = 60_000;
     private static final long FAST_WINDOW_MS = 180_000;
     private static final long MIN_ENFORCE_GAP_MS = 4_000;
+    /** Keep-off backs off a nag the car won't take the write for (handler thread). */
+    private final KeepOffTries keepOff = new KeepOffTries();
+    /** The first onStartCommand of this process is logged with what started it. */
+    private boolean startLogged;
+    /** When "start at boot" was found switched off and switched back on (wall ms, prefs). */
+    static final String KEY_BOOT_FIXED = "boot_receiver_fixed";
 
     // Read by MainActivity for the status screen (same process).
     static volatile boolean running;
@@ -218,7 +224,23 @@ public class NagService extends Service implements DmsClient.Listener {
         int gear = adas.gear();
         float speed = adas.speed();
         if (gear < 0 || !Seats.mayMove(gear, speed)) return false;
+        final float before = adas.driverSeatPosition();
         int r = adas.recallDriverSeat(n);
+        if (r != Integer.MIN_VALUE) {
+            // Did it move? The car's reply only says the command was taken. A seat that stays put
+            // was already there, or the car ignored the recall; either way it goes in the log.
+            final int want = n;
+            h.postDelayed(() -> {
+                if (!adas.isReady()) return;
+                float after = adas.driverSeatPosition();
+                String msg = Float.isNaN(before) || Float.isNaN(after)
+                        ? "seat memory: position " + want + ", can't read where the seat is"
+                        : before != after ? "seat memory: position " + want + ", seat moved (" + before + " -> " + after + ")"
+                        : "seat memory: position " + want + ", seat didn't move (" + after + "): already there, or the car ignored it";
+                Log.w(TAG, msg);
+                event(this, msg);
+            }, SEAT_CHECK_MS);
+        }
         Log.w(TAG, "seat memory: move to position " + n + " (" + why + ") reply " + r);
         long now = android.os.SystemClock.elapsedRealtime();
         if (r != Integer.MIN_VALUE && now - lastRecall < SEAT_TRAVEL_MS) {
@@ -252,6 +274,8 @@ public class NagService extends Service implements DmsClient.Listener {
     private long lastRecall;
     /** Longer than a full seat move from one end to the other. */
     private static final long SEAT_TRAVEL_MS = 25_000;
+    /** Long enough for a recalled seat to have started moving. */
+    private static final long SEAT_CHECK_MS = 6_000;
 
     /** Send an action to the service if it should be running. */
     static void send(Context c, String action) {
@@ -670,6 +694,7 @@ public class NagService extends Service implements DmsClient.Listener {
     @Override
     public void onCreate() {
         super.onCreate();
+        installCrashHook(this);
         Lang.apply(this);
         new java.io.File(getFilesDir(), OLD_TICKS_FILE).delete();
         NotificationManager nm = getSystemService(NotificationManager.class);
@@ -713,11 +738,85 @@ public class NagService extends Service implements DmsClient.Listener {
         self = this;
         fastUntil = SystemClock.elapsedRealtime() + FAST_WINDOW_MS;
         Log.w(TAG, "service created");
+        h.post(this::checkBootReceiver);
+    }
+
+    /**
+     * "Start at boot": the car's Disable Autostart list switches off an app's boot receiver
+     * (BootReceiver here), and a BYD update can put the app on that list by itself. Then the
+     * app no longer starts after a head-unit reboot or after its own update, and nothing says so.
+     * The service only runs when the owner has something switched on, so it switches its own
+     * receiver back on (an app may always change its own components) and notes it for the car
+     * report. Handler thread.
+     */
+    private void checkBootReceiver() {
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            android.content.ComponentName cn = new android.content.ComponentName(this, BootReceiver.class);
+            int s = pm.getComponentEnabledSetting(cn);
+            if (s != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                    && s != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER) return;
+            pm.setComponentEnabledSetting(cn, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            int after = pm.getComponentEnabledSetting(cn);
+            String msg = "start at boot was switched off by the car (" + s + "), switched back on: now " + after;
+            Log.w(TAG, msg);
+            event(this, msg);
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putLong(KEY_BOOT_FIXED, System.currentTimeMillis()).apply();
+        } catch (RuntimeException e) {
+            Log.w(TAG, "start at boot check failed: " + e);
+            event(this, "start at boot check failed: " + e);
+        }
+    }
+
+    /** One line in the app's own event log (kept across head-unit reboots, in the car report). */
+    static void event(Context c, String what) {
+        EventLog.add(c.getFilesDir(), System.currentTimeMillis(), what);
+    }
+
+    static String appVersion(Context c) {
+        try {
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return pi.versionName + " (" + pi.getLongVersionCode() + ")";
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
+    private static volatile boolean crashHookSet;
+
+    /**
+     * Saves a crash to last-crash.txt (and a line in the event log) before Android's own handler
+     * ends the process: logcat is gone after a head-unit reboot, the file isn't. Once per
+     * process, from the service and the app screen.
+     */
+    static void installCrashHook(Context c) {
+        if (crashHookSet) return;
+        crashHookSet = true;
+        final java.io.File dir = c.getApplicationContext().getFilesDir();
+        final String version = appVersion(c);
+        final Thread.UncaughtExceptionHandler next = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            EventLog.crash(dir, System.currentTimeMillis(), version, t.getName(), e);
+            if (next != null) next.uncaughtException(t, e);
+        });
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent != null ? intent.getAction() : null;
+        if (!startLogged) {
+            // What brought this process up: the watchdog and the boot receiver start it with
+            // no action, the system restarts it with no intent, the app with its own actions.
+            startLogged = true;
+            String why = intent == null ? "restarted by the system"
+                    : (action != null ? action.replace("au.jaso.naglab.", "")
+                    : intent.getStringExtra("why") != null ? "by " + intent.getStringExtra("why") : "started")
+                    + ((flags & START_FLAG_REDELIVERY) != 0 ? " (redelivered)" : "")
+                    + ((flags & START_FLAG_RETRY) != 0 ? " (retry)" : "");
+            event(this, "app started: " + why + ", up " + SystemClock.elapsedRealtime() / 60_000 + " min since screen boot");
+        }
         if (!ACTION_SET.equals(action) && !ACTION_SEATS.equals(action) && !shouldRun(this)) {
             Log.w(TAG, "started but nothing to do -> stopping");
             stopSelf();
@@ -977,11 +1076,20 @@ public class NagService extends Service implements DmsClient.Listener {
         wantOnTick();
         // Keep-off first: the seat and trip reads below are another 15 or so calls to the car.
         boolean wrote = false;
+        long nowEl = SystemClock.elapsedRealtime();
         for (String n : kept(this)) {   // DMS: killAdas returns false (its own callback path)
+            if (state(n) == 0) keepOff.readOff(n);   // the last write took
+            if (!keepOff.mayWrite(n, nowEl)) continue;
             if (killAdas(n)) {
                 wrote = true;
                 fixCount++;   // the screen's "switched off again N times" counts every nag
                 lastFixWall = System.currentTimeMillis();
+                if (keepOff.wrote(n, nowEl)) {
+                    String msg = "keep off: " + n + " still on after " + KeepOffTries.TRIES
+                            + " writes in a row, trying again in " + KeepOffTries.PAUSE_MS / 60_000 + " min";
+                    Log.w(TAG, msg);
+                    event(this, msg);
+                }
             }
         }
         if (wrote) {
@@ -1419,6 +1527,7 @@ public class NagService extends Service implements DmsClient.Listener {
         seatTries = 0;
         sunshadeDone = false;
         sunshadeTries = 0;
+        keepOff.reset();
         java.util.Arrays.fill(occ, -1);
         lastOccLog = "";
         keepWifi.reset();

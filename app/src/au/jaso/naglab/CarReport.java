@@ -51,6 +51,22 @@ final class CarReport {
     private CarReport() {
     }
 
+    /** Is the boot receiver still switched on (BYD's Disable Autostart switches it off)? */
+    private static String bootReceiver(Context c) {
+        int s;
+        try {
+            s = c.getPackageManager().getComponentEnabledSetting(
+                    new android.content.ComponentName(c, BootReceiver.class));
+        } catch (RuntimeException e) {
+            return "can't tell (" + e.getClass().getSimpleName() + ")";
+        }
+        boolean off = s == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                || s == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER;
+        long fixed = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getLong(NagService.KEY_BOOT_FIXED, 0);
+        return (off ? "OFF (the car's Disable Autostart list)" : "on")
+                + (fixed > 0 ? ", last switched back on " + EventLog.stamp(fixed) : "");
+    }
+
     /** Builds the report (blocking, up to ~10 s), saves it, returns {summary, path or error}. */
     static String[] make(Context c) {
         StringBuilder top = new StringBuilder(), rest = new StringBuilder();
@@ -131,6 +147,9 @@ final class CarReport {
         top.append("  helper         ").append(HelperPing.isAlive(c) ? "alive" : "not seen").append('\n');
         String helperErr = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(HelperSetup.KEY_LAST_ERROR, null);
         if (helperErr != null) top.append("  helper setup   ").append(helperErr.replace("\n", "\n                 ")).append('\n');
+        top.append("  start at boot  ").append(bootReceiver(c)).append('\n');
+        String crash = EventLog.lastCrash(c.getFilesDir(), 30);
+        if (crash != null) top.append("  last crash     ").append(crash.split("\n", 2)[0].replace("time", "").trim()).append('\n');
         String listeners = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
         top.append("  revive grant   ").append(listeners != null && listeners.contains(c.getPackageName())
                 ? "yes" : "no").append('\n');
@@ -159,6 +178,11 @@ final class CarReport {
         top.append("  sunshade       ").append(Sunshade.valid(shade) ? Sunshade.WORDS[shade] : String.valueOf(shade))
                 .append(", below ").append(NagService.sunshadeBelow(c)).append(" C, to ")
                 .append(NagService.sunshadePercent(c)).append("%\n");
+
+        if (crash != null) rest.append("\nLast crash:\n").append(crash);
+        String events = EventLog.tail(c.getFilesDir(), 40);
+        rest.append("\nApp events, newest last (kept across screen reboots):\n")
+                .append(events.isEmpty() ? "  none yet\n" : events);
 
         rest.append("\nBYD / TS app versions:\n");
         List<String> pk = new ArrayList<>();

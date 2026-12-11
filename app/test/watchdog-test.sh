@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016  # check() takes code to eval, single-quoted on purpose
+# Runs app/watchdog.sh on the Mac against stand-in pidof / am / pm / logcat and checks the
+# crash-loop cap and the exit after an uninstall. About 30 s (each start waits 2 s, as on the car).
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+WD=$(pwd)/watchdog.sh
+fails=0
+check() { if eval "$1"; then :; else echo "FAIL watchdog: $2"; fails=$((fails + 1)); fi; }
+
+# One scenario: $1 name; files in $T/state steer the stand-ins.
+setup() {
+  T=$(mktemp -d "${TMPDIR:-/tmp}/nk-wd.XXXXXX")
+  mkdir -p "$T/bin" "$T/state"
+  cp "$WD" "$T/naglab_watchdog.sh"
+  cat > "$T/bin/pidof" <<EOF
+#!/bin/sh
+[ -f "$T/state/running" ]
+EOF
+  cat > "$T/bin/am" <<EOF
+#!/bin/sh
+echo "\$*" >> "$T/state/am.log"
+exit 0
+EOF
+  cat > "$T/bin/pm" <<EOF
+#!/bin/sh
+[ -f "$T/state/gone" ] && exit 1
+if [ -f "$T/state/fail_left" ]; then
+  n=\$(cat "$T/state/fail_left")
+  if [ "\$n" -gt 0 ]; then echo \$((n - 1)) > "$T/state/fail_left"; exit 1; fi
+fi
+echo "package:/data/app/au.jaso.naglab/base.apk"
+EOF
+  printf '#!/bin/sh\nexec sleep 3600\n' > "$T/bin/logcat"
+  chmod +x "$T/bin/"*
+}
+
+# Starts the watchdog in its own session (it ends with kill 0 on its process group).
+run_wd() {
+  PATH="$T/bin:$PATH" NAGLAB_WD_STEP=0.05 perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' \
+    sh "$T/naglab_watchdog.sh" > /dev/null 2>&1 &
+  WDPID=$!
+  disown "$WDPID"
+}
+
+starts() {
+  if [ -f "$T/state/am.log" ]; then grep -c 'start-foreground-service' "$T/state/am.log" || true; else echo 0; fi
+}
+
+stop_wd() {
+  touch "$T/naglab_watchdog.disabled"
+  for _ in $(seq 1 50); do kill -0 "$WDPID" 2>/dev/null || break; sleep 0.1; done
+  kill -9 -- "-$WDPID" 2>/dev/null
+}
+
+# 1. App never stays up: six starts, then it waits.
+setup
+run_wd
+sleep 17
+check '[ "$(starts)" -eq 6 ]' "crash loop: expected 6 starts, got $(starts)"
+check 'grep -q "crash loop" "$T/naglab_watchdog.log"' "crash loop: logged"
+check 'grep -q -- "--es why watchdog" "$T/state/am.log"' "start says who started it"
+check 'kill -0 $WDPID 2>/dev/null' "crash loop: still running (waiting, not gone)"
+stop_wd
+check '! kill -0 $WDPID 2>/dev/null' "disabled marker still stops it"
+rm -rf "$T"
+
+# 2. Uninstalled: exits within a few seconds of steps, starts nothing, removes its pid file.
+setup
+touch "$T/state/gone"
+run_wd
+for _ in $(seq 1 40); do kill -0 "$WDPID" 2>/dev/null || break; sleep 0.1; done
+check '! kill -0 $WDPID 2>/dev/null' "uninstalled: exited"
+check '[ "$(starts)" -eq 0 ]' "uninstalled: started nothing"
+check 'grep -q "not installed any more" "$T/naglab_watchdog.log"' "uninstalled: logged"
+check '[ ! -f "$T/naglab_watchdog.pid" ]' "uninstalled: pid file removed"
+kill -9 -- "-$WDPID" 2>/dev/null
+rm -rf "$T"
+
+# 3. An update: the package is missing for a few checks, then back. Keeps going, starts the app.
+setup
+echo 5 > "$T/state/fail_left"
+run_wd
+sleep 3
+check 'kill -0 $WDPID 2>/dev/null' "update blip: still running"
+check '[ "$(starts)" -ge 1 ]' "update blip: app started once it was back"
+stop_wd
+rm -rf "$T"
+
+# 4. App running: nothing started.
+setup
+touch "$T/state/running"
+run_wd
+sleep 1
+check '[ "$(starts)" -eq 0 ]' "app running: nothing started"
+stop_wd
+rm -rf "$T"
+
+if [ "$fails" -eq 0 ]; then echo "WatchdogTest: all passed"; else echo "WatchdogTest: $fails FAILED"; exit 1; fi

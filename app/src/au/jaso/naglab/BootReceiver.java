@@ -11,7 +11,7 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent i) {
         Log.w(DmsClient.TAG, "boot receiver: " + i.getAction());
         if (NagService.shouldRun(c)) {
-            c.startForegroundService(new Intent(c, NagService.class));
+            c.startForegroundService(new Intent(c, NagService.class).putExtra("why", "boot receiver: " + i.getAction()));
         }
     }
 }

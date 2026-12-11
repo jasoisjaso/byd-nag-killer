@@ -44,7 +44,7 @@ ping_app() { am broadcast -n "$PKG/.HelperPing" -f 0x20 >/dev/null 2>&1; }
 
 # Start (or poke) NagService; harmless if it is already running (re-opens its fast-poll
 # window, which is what we want right after a power-on).
-start_app() { am start-foreground-service -n "$PKG/.NagService" >/dev/null 2>&1; }
+start_app() { am start-foreground-service -n "$PKG/.NagService" --es why watchdog >/dev/null 2>&1; }
 
 wake_overdrive() {
   [ -f "$OD_MARKER" ] || return 0
@@ -89,16 +89,68 @@ wake_overdrive &
 
 FAILED=0
 TICK=0
+# Seconds between checks (the tests shorten it; on the car it is always 5).
+STEP=${NAGLAB_WD_STEP:-5}
+# Crash-loop cap: a build that dies right after starting would otherwise be started every
+# STEP seconds until the screen reboots. After MAX_STARTS starts inside WINDOW seconds, wait
+# HOLD seconds, then try again. One power-off (BYD's force-stop) is one start, so a day of
+# short trips never gets near it.
+MAX_STARTS=6
+WINDOW=600
+HOLD=600
+STARTS=""        # epoch seconds of recent starts
+HOLD_UNTIL=0
+# App gone: after an uninstall nothing is left to start. Exit once the package has been
+# missing for GONE_CHECKS checks in a row (about a minute): an update also takes the package
+# away for a moment, and must not end us.
+GONE_CHECKS=12
+GONE=0
+
+recent_starts() {   # keeps only the $STARTS within WINDOW of $1; RECENT = how many
+  kept=""
+  RECENT=0
+  for t in $STARTS; do
+    if [ $(( $1 - t )) -lt "$WINDOW" ]; then kept="$kept $t"; RECENT=$((RECENT + 1)); fi
+  done
+  STARTS=$kept
+}
+
+stop_all() {   # $1 = why
+  echo "[$(date)] $1, exiting" >> "$LOG"
+  rm -f "$PIDFILE"
+  kill 0   # whole process group = us + acc_watch + its logcat (we are the setsid leader)
+  exit 0
+}
+
 while true; do
   TICK=$((TICK + 1))
   if [ $((TICK % 24)) -eq 0 ]; then ping_app; fi   # every ~2 min (app treats >6 min as dead)
   if [ -f "$OFF" ]; then
-    echo "[$(date)] disabled marker found, exiting" >> "$LOG"
-    rm -f "$PIDFILE"
-    kill 0   # whole process group = us + acc_watch + its logcat (we are the setsid leader)
-    exit 0
+    stop_all "disabled marker found"
   fi
   if ! pidof "$PKG" >/dev/null 2>&1; then
+    if pm path "$PKG" >/dev/null 2>&1; then
+      GONE=0
+    else
+      GONE=$((GONE + 1))
+      if [ "$GONE" -ge "$GONE_CHECKS" ]; then stop_all "Nag Killer is not installed any more"; fi
+      sleep "$STEP"
+      continue
+    fi
+    NOW=$(date +%s)
+    if [ "$NOW" -lt "$HOLD_UNTIL" ]; then
+      sleep "$STEP"
+      continue
+    fi
+    recent_starts "$NOW"
+    if [ "$RECENT" -ge "$MAX_STARTS" ]; then
+      echo "[$(date)] app stopped again after $MAX_STARTS starts in $((WINDOW / 60)) min: crash loop?, waiting $((HOLD / 60)) min" >> "$LOG"
+      HOLD_UNTIL=$((NOW + HOLD))
+      STARTS=""
+      sleep "$STEP"
+      continue
+    fi
+    STARTS="$STARTS $NOW"
     if start_app; then
       echo "[$(date)] app was not running (BYD force-stop?) -> NagService started" >> "$LOG"
       sleep 2
@@ -114,5 +166,5 @@ while true; do
   if [ "$(wc -c < "$LOG" 2>/dev/null)" -gt 65536 ] 2>/dev/null; then
     tail -n 200 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
   fi
-  sleep 5
+  sleep "$STEP"
 done

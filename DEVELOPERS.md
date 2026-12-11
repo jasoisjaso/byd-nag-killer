@@ -22,7 +22,19 @@ overnight. Two things bring the app back:
   doesn't read your notifications; this is only the hook.
 * A small background script (`naglab_watchdog.sh` in `/data/local/tmp`) that restarts the app
   within a few seconds. If it's gone after a reboot, the app starts it again over the car's own
-  debugging connection.
+  debugging connection. It stops restarting for 10 minutes after 6 restarts in 10 minutes (a
+  build that crashes at start), and exits by itself about a minute after the app is uninstalled.
+
+The car's "Disable Autostart" list works by switching off the app's boot receiver, and a BYD
+update can add the app to it. The service checks that receiver each time it starts and switches
+it back on. The car report shows whether this has happened.
+
+The app keeps its own small event log (`events.log`: what started it, crashes, keep-off backing
+off) and the last crash (`last-crash.txt`) in its files folder, because logcat is gone after the
+screen reboots. Both go in the car report.
+
+Releases are built with `NK_RELEASE=1 app/build.sh`, which stops unless the APK is signed with
+the release key.
 
 ## How it talks to the car
 

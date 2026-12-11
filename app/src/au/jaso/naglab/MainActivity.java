@@ -129,6 +129,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        NagService.installCrashHook(this);
         Lang.apply(this);   // the words, in the car's language or the one picked in About
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
