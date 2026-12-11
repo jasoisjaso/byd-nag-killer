@@ -210,6 +210,7 @@ The app follows the car's language, or pick one in About > Language.
 |---|---|
 | English | done |
 | Polski | new, fixes welcome |
+| Deutsch | new, fixes welcome |
 
 Spot a wrong or clumsy word? Open a
 [translation fix](https://github.com/jasoisjaso/byd-nag-killer/issues/new?template=translation.yml),

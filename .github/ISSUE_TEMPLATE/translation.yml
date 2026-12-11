@@ -13,6 +13,7 @@ body:
       label: Language
       options:
         - Polski
+        - Deutsch
         - A new language (say which below)
     validations:
       required: true

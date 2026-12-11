@@ -165,7 +165,7 @@
     <string name="pure_nag_cpd_confirm_title">"Keep child detection off?"</string>
     <string name="pure_nag_cpd_confirm">"Child detection warns you if a child is left in the car. With Keep off on, it stays off at every start."</string>
     <!-- Fallback title for a nag without its own line above. %1$s = the nag's name, first letter
-    made lower case. -->
+    made lower case unless lowercase_in_sentences is false. -->
     <string name="pure_nag_confirm_title">"Keep %1$s off?"</string>
 
     <!-- ===== Quick button: the result card ===== -->
@@ -412,7 +412,7 @@
     <string name="main_remove_driver_body">"%1$s's settings are deleted. Their trips stay in the log."</string>
     <string name="main_remove">"Remove"</string>
     <!-- Box title. %1$s = the driver's name, %2$s = "drive mode" or "regen" in small letters
-    (main_drive_mode / main_regen made lower case). -->
+    (main_drive_mode / main_regen made lower case unless lowercase_in_sentences is false). -->
     <string name="main_drive_pick_title">"%1$s's %2$s"</string>
     <string name="main_drive_pick_note">"Set at each start in Park, and when you switch to this driver. If you're already moving, it waits until you're next in Park. Don't set leaves it to the car."</string>
     <!-- A driver's seat position. %1$s = the driver's name. -->
