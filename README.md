@@ -204,7 +204,10 @@ an [issue](https://github.com/jasoisjaso/byd-nag-killer/issues).
 
 ## Languages
 
-The app follows the car's language, or pick one in About > Language.
+The app follows the car's language, or pick one in About > Language and units.
+
+Car set to miles? Switch on Distances in miles there. The car already gives its numbers in
+miles, so the app only changes km to mi.
 
 | Language | State |
 |---|---|
