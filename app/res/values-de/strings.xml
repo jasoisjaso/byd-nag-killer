@@ -274,6 +274,9 @@
     <string name="main_profiles_note">"Füge einen zweiten Fahrer hinzu, und jeder behält seine eigene Sitzposition, Sitzheizung, ausgeschaltete Warnungen, Schnelltaste und Start-Apps. Wechsel mit einem Tipp."</string>
     <string name="main_driver_button">"Fahrer-Taste"</string>
     <string name="main_driver_button_sub">"Schwebt über der Karte. Tippen, um den Fahrer zu wechseln."</string>
+    <!-- Driver box: a switch. At each car start, show the Who's driving box (issue #38). -->
+    <string name="main_start_box">"„Wer fährt“-Fenster beim Start"</string>
+    <string name="main_start_box_sub">"Statt der Leiste mit dem Namen. Tippe auf einen Fahrer, um zu wechseln."</string>
     <string name="main_save_seat">"Sitz speichern"</string>
     <string name="main_saved_as">"Gespeichert als %1$s"</string>
     <string name="main_seat_not_saved">"Sitz nicht gespeichert"</string>

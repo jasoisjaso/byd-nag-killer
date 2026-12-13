@@ -251,6 +251,18 @@ final class DriverKeys {
         return at;
     }
 
+    static final String START_BAR = "bar", START_BOX = "box", START_NOTIFICATION = "notification",
+            START_NOTHING = "nothing";
+
+    /** What a car start shows with two drivers (issue #38). box = the owner picked the Who's
+     *  driving box (one tap to switch; its tiles name any safety system kept off), else the
+     *  "Driving: name" bar. Neither can float without the overlay permission: then a driver with
+     *  a safety system off still gets a notification (docs/adr/0002) and nobody else gets anything. */
+    static String atStart(boolean boxPicked, boolean canFloat, boolean safetyOff) {
+        if (!canFloat) return safetyOff ? START_NOTIFICATION : START_NOTHING;
+        return boxPicked ? START_BOX : START_BAR;
+    }
+
     /** Where a floating button may sit up and down: on screen, and never in the top strip where
      *  the car's status bar is. A touch there pulls the car's menu down instead of reaching the
      *  button, so a button left there couldn't be dragged back (issue #37). If the screen is too

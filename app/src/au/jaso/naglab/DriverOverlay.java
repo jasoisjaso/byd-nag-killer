@@ -432,10 +432,18 @@ final class DriverOverlay {
         SpannableStringBuilder s = new SpannableStringBuilder();
         addAround(s, Words.f("drv_driving", Drivers.name(c, n)), Drivers.name(c, n), MainActivity.SUB, MainActivity.TEXT);
         if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, Words.t("drv_safety_kept_off")), MainActivity.ACCENT_TEXT, false);
-        if (!QuickButton.allowed(c) && !off.isEmpty()) {
-            // No overlay permission: the chip can't show, but the driver must still be told.
-            safetyNotification(Words.f("drv_driving", Drivers.name(c, n)), DriverKeys.safetyLine(off, Words.t("drv_safety_kept_off")));
-            return;
+        switch (DriverKeys.atStart(Drivers.startBox(c), QuickButton.allowed(c), !off.isEmpty())) {
+            case DriverKeys.START_NOTIFICATION:
+                // No overlay permission: nothing can float, but the driver must still be told.
+                safetyNotification(Words.f("drv_driving", Drivers.name(c, n)), DriverKeys.safetyLine(off, Words.t("drv_safety_kept_off")));
+                return;
+            case DriverKeys.START_NOTHING:
+                return;
+            case DriverKeys.START_BOX:
+                showCard();   // issue #38: one tap on a tile switches
+                return;
+            default:
+                break;
         }
         showChip(n, s, Words.t("drv_change"), this::showCard, !off.isEmpty(), off.isEmpty() ? NOTICE_MS : NOTICE_SAFETY_MS);
     }

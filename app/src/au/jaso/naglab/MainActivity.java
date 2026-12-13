@@ -367,6 +367,9 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
             rp.topMargin = dp(14);
             sh.body().addView(row, rp);
+            // Issue #38: the Who's driving box at each start, one tap to switch.
+            sh.body().addView(aboutSwitch(Words.t("main_start_box"), Words.t("main_start_box_sub"),
+                    Drivers.startBox(this), on -> Drivers.setStartBox(this, on)), new LinearLayout.LayoutParams(-1, -2));
             final int cur = Drivers.current(this);
             sh.button(Words.t("main_save_seat"), false, () -> NagService.saveSeat(cur, result -> new Sheet(this,
                     result == NagService.MOVE_SENT ? Words.f("main_saved_as", seatName(cur)) : Words.t("main_seat_not_saved"))
