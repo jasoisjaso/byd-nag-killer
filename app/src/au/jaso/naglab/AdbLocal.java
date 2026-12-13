@@ -23,7 +23,7 @@ import java.util.Base64;
 
 /**
  * Minimal ADB client (classic TCP protocol, RSA auth) so the app can talk to the car's own
- * adbd on 127.0.0.1:5555 and start the shell-uid watchdog - the same trick Overdrive uses.
+ * adbd on 127.0.0.1:5555 and start the shell-uid watchdog.
  * Pure Java (no android.*) so it is unit-tested on the Mac against the real adb key format.
  *
  * Protocol: https://android.googlesource.com/platform/packages/modules/adb/+/HEAD/protocol.txt

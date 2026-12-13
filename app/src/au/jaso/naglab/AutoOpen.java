@@ -59,10 +59,10 @@ final class AutoOpen {
                 + component + " 2>&1";
     }
 
-    /** The stacks with their modes, plus any line naming the app (null = just the stacks). */
+    /** Only the lines stackFor() reads: anything numbered with '#' (displays, stacks, tasks), anything
+     *  about a mode or a type, plus any line naming the app (pkg null = leave that part out). */
     static String stacksDump(String pkg) {
-        return "dumpsys activity activities | grep -E 'Display #|Stack #|ActivityStack|mWindowingMode|"
-                + "windowingMode|mode=|mActivityType|activityType|type=" + (pkg != null ? "|" + pkg + "/" : "") + "'";
+        return "dumpsys activity activities | grep -E '#[0-9]|[Mm]ode|[Tt]ype" + (pkg != null ? "|" + pkg + "/" : "") + "'";
     }
 
     /** The tasks, plus any line naming the app. */
