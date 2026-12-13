@@ -116,6 +116,10 @@ final class Trips {
         long seen;
         /** The counters of a drive that is over, being read again (see extend). Not stored. */
         boolean stale;
+        /** The battery went up with the car standing: charging after the drive (see extend). Not stored. */
+        boolean charged;
+        /** The battery kWh figure moves in 0.2 steps; more than this up while standing = charging. */
+        static final float BAT_RISE = 0.4f;
 
         /** A snapshot for the screens: the service keeps extending its own trip on its thread. */
         Trip copy() {
@@ -123,7 +127,7 @@ final class Trips {
             t.start = start; t.end = end; t.km = km; t.kwh = kwh; t.odoStart = odoStart; t.odoEnd = odoEnd;
             t.batStart = batStart; t.batEnd = batEnd; t.gridStart = gridStart; t.gridEnd = gridEnd;
             t.min = min; t.socStart = socStart; t.socEnd = socEnd; t.rise = rise;
-            t.merged = merged; t.live = live; t.driver = driver; t.seen = seen; t.stale = stale;
+            t.merged = merged; t.live = live; t.driver = driver; t.seen = seen; t.stale = stale; t.charged = charged;
             return t;
         }
 
@@ -150,14 +154,34 @@ final class Trips {
             // (Up to 0.10.4 this was judged from the trip's start time. A start stamped too
             // early then made a whole drive count as late: issue #28, a drive shown "72% → 72%".)
             long last = seen != 0 ? seen : end;   // loaded from the file: where it was last saved
+            boolean climbed = r.km > km + 0.05f;
+            // Plugged in straight after the drive, with the screen still awake (issue #39, 13 Dec
+            // 2026: 18% -> 78% overnight, no charge listed): the looks come a minute apart, so the
+            // gap rule never fires and the drive took the battery all the way up. A battery that
+            // goes UP while the car stands still is a charge, and the drive is over. Nothing about
+            // it changes from here until the km climb (charged with the car on, then driven on).
+            if (charged && !climbed) {
+                seen = r.wall;
+                return;
+            }
+            charged = false;
+            if (!climbed && km >= MIN_KM && ((socEnd >= 0 && r.soc > socEnd)
+                    || (!Float.isNaN(batEnd) && !Float.isNaN(r.bat) && r.bat > batEnd + BAT_RISE))) {
+                charged = true;
+                seen = r.wall;
+                return;
+            }
             if (last != 0 && r.wall - last > (r.min - min + 2) * 60_000L) stale = true;
-            else if (r.km > km + 0.05f) stale = false;
+            else if (climbed) stale = false;
             seen = r.wall;
             // A drive that is going on ends now. An old one ends by the car's own trip time, not
             // when we happened to look: stamping that look made the trip "end" hours later,
             // right before the next one, and the short-stop merge then glued a whole day of
             // drives onto the first (12 Nov: a "23 h 23" trip).
-            end = stale ? Math.max(end, Math.min(r.wall, start + (r.min + 1) * 60_000L)) : r.wall;
+            // Neither km nor trip clock moving is the car switched off with the screen still up
+            // (#39): that too ends by the trip clock.
+            boolean going = climbed || r.min > min;
+            end = stale || !going ? Math.max(end, Math.min(r.wall, start + (r.min + 1) * 60_000L)) : r.wall;
             km = r.km;
             min = r.min;
             if (!Float.isNaN(r.kwh)) kwh = r.kwh;
@@ -380,7 +404,22 @@ final class Trips {
         } catch (IOException ignored) {
         }
         unstick(out);
+        unrise(out);
         return out;
+    }
+
+    /** 0.10.5 and 0.10.6 (and 0.10.4 at times) could store a drive that took a charge made right
+     *  after it (issue #39: "22% → 71%" over 8.5 km). A drive that used energy can't end with
+     *  more battery than it began with, so such a row ends where its own kWh put it, and the
+     *  charge shows between it and the next drive again. Charged with the car on before driving
+     *  off is not this: the trip then starts from the charged battery (see Trip.rise). */
+    static void unrise(List<Trip> chrono) {
+        for (Trip t : chrono) {
+            if (t.socStart < 0 || t.socEnd < t.socStart + MIN_CHARGE_PCT || Float.isNaN(t.kwh) || t.kwh < 0.5f) continue;
+            t.socEnd = Math.max(0, Math.round(t.socStart - t.kwh / PACK_KWH * 100f));
+            if (!Float.isNaN(t.batStart) && !Float.isNaN(t.batEnd) && t.batEnd > t.batStart) t.batEnd = t.batStart - t.kwh;
+            if (!Float.isNaN(t.gridStart) && !Float.isNaN(t.gridEnd) && t.gridEnd > t.gridStart) t.gridEnd = t.gridStart - t.kwh;
+        }
     }
 
     /** A drive this size can't leave the battery where it was: 1.5% of the pack used moves the

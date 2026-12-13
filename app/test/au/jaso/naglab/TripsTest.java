@@ -698,6 +698,69 @@ public class TripsTest {
         since = Trips.sinceCharge(Arrays.asList(s1, s2, s3), sAgainCharged, r(at(2026, 12, 7, 2, 31), 12.5f, 20, 2.5f, 1062.5f, 90, 1));
         check(Float.isNaN(since[0]), "the last drive's counters seen again after a charge: nothing driven since, got " + since[0]);
 
+        // Issue #39 (13 Dec 2026): home at 18%, plugged in straight away, the screen stayed awake
+        // and the app kept looking once a minute while the battery went to 78%. No charge was
+        // listed: the drive took the battery all the way up, so the morning drive began where it
+        // ended. Same night with the trip clock stopped and with it running.
+        for (int clockRuns = 0; clockRuns <= 1; clockRuns++) {
+            Trips.Tracker n39 = new Trips.Tracker();
+            long home = at(2026, 12, 13, 18, 0);
+            drive28(n39, home - 25 * 60_000L, 25, 14.2f, 2.6f, 20000f, 21, 18);
+            long lastDrive = home;
+            int soc = 18;
+            for (int m = 1; m <= 600; m++) {   // ten hours on the charger, a look a minute
+                if (m % 10 == 0 && soc < 78) soc++;
+                Trips.Reading x = r(lastDrive + m * 60_000L, 14.2f, clockRuns == 1 ? (25 + m) % 60 : 25, 2.6f, 20014.2f, soc, 1);
+                x.bat = 14.6f + (soc - 18) * 0.81f;
+                n39.update(x);
+            }
+            check(n39.current != null && n39.current.socEnd == 18 && n39.current.km == 14.2f,
+                    "#39 clock " + (clockRuns == 1 ? "running" : "stopped") + ": charging after the drive leaves it at 18%, got "
+                            + (n39.current == null ? "no trip" : n39.current.socEnd + "% " + n39.current.km + " km"));
+            // Trip clock running with the car standing looks like waiting in P with the car on, so
+            // then it ends at the first look the battery went up (10 min here), never in the morning.
+            check(n39.current == null || n39.current.end <= home + (clockRuns == 1 ? 11 : 2) * 60_000L,
+                    "#39: the drive still ends when it ended, not in the morning");
+            long morn39 = at(2026, 12, 14, 7, 15);
+            n39.update(r(morn39, 14.2f, 25, 2.6f, 20014.2f, 78, 1));   // old counters for a few seconds
+            Trips.Trip eve39 = n39.update(r(morn39 + 10_000, 0f, 0, 0f, 20014.2f, 78, 1));
+            if (eve39 == null) eve39 = n39.update(r(morn39 + 20_000, 0f, 0, 0f, 20014.2f, 78, 1));
+            check(eve39 != null && eve39.socEnd == 18, "#39: the evening drive is stored at 18%");
+            if (eve39 != null) {
+                List<Trips.Charge> ch39 = Trips.charges(Arrays.asList(eve39), n39.current);
+                check(ch39.size() == 1 && ch39.get(0).socFrom == 18 && ch39.get(0).socTo == 78,
+                        "#39: the morning shows the overnight charge 18% -> 78%");
+            }
+        }
+        // Charged with the car left on, then driven on without a restart: the drive goes on from
+        // the charged battery (as before), the charging time isn't added to the end.
+        Trips.Tracker on39 = new Trips.Tracker();
+        long dcAt = at(2026, 12, 13, 12, 0);
+        drive28(on39, dcAt - 60 * 60_000L, 59, 100f, 18f, 30000f, 80, 58);
+        for (int m = 1; m <= 20; m++) on39.update(r(dcAt + m * 60_000L, 100f, 59, 18f, 30100f, 58 + m, 1));
+        check(on39.current.socEnd == 58, "charging with the car on: the drive is held at 58%");
+        on39.update(r(dcAt + 21 * 60_000L, 100.5f, 59, 18.1f, 30100.5f, 78, 4));
+        check(on39.current.socEnd == 78 && on39.current.km == 100.5f && !on39.current.charged,
+                "driven on after it: the trip carries on, now at 78%");
+        // Standing in traffic or a few seconds between looks: the battery only falls, nothing held.
+        Trips.Tracker jam = new Trips.Tracker();
+        drive28(jam, dcAt, 10, 5f, 1f, 40000f, 50, 49);
+        jam.update(r(dcAt + 11 * 60_000L, 5f, 11, 1.05f, 40005f, 48, 4));
+        check(jam.current.socEnd == 48 && !jam.current.charged, "standing with the battery falling: still the drive");
+
+        // Rows 0.10.6 and earlier stored with the charge in them (#39, and his 17 Nov "22% -> 71%").
+        Trips.Trip took = trip(at(2026, 11, 17, 18, 38), at(2026, 11, 17, 18, 59), 8.5f, 20, 1.7f, 16416.0f, 16424.4f, 22, 71);
+        took.batStart = 17.9f; took.batEnd = 57.5f;
+        Trips.Trip next39 = trip(at(2026, 11, 18, 17, 42), at(2026, 11, 18, 17, 47), 1.9f, 4, 0.6f, 16424.4f, 16426.4f, 71, 70);
+        Trips.Trip downhill = trip(at(2026, 11, 19, 9, 0), at(2026, 11, 19, 9, 20), 12f, 20, 0.2f, 16426.4f, 16438.4f, 70, 72);
+        Files.write(stuckFile.toPath(), Arrays.asList(took.line(), next39.line(), downhill.line()));
+        List<Trips.Trip> rows39 = Trips.load(stuckFile);
+        check(rows39.get(0).socEnd == 20 && Math.abs(rows39.get(0).batEnd - 16.2f) < 0.01f,
+                "stored 22% -> 71% over 1.7 kWh: shown as 22 -> 20, got " + rows39.get(0).socEnd + " / " + rows39.get(0).batEnd);
+        List<Trips.Charge> ch17 = Trips.charges(rows39, null);
+        check(ch17.size() == 1 && ch17.get(0).socFrom == 20 && ch17.get(0).socTo == 71, "and the 17 Nov charge is back: 20% -> 71%");
+        check(rows39.get(2).socEnd == 72, "a long downhill that used almost nothing is left alone");
+
         // The line under the health figure: BYD's 70% warranty level is the only hard line.
         check("Healthy".equals(Trips.verdict(100f)) && "Healthy".equals(Trips.verdict(90f)), "90% and up is healthy");
         check("Above BYD's warranty level".equals(Trips.verdict(89.9f))
