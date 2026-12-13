@@ -124,9 +124,14 @@ $ErrorActionPreference = "Continue"
 function Adb { & $Adb -s $Ser @args 2>&1 | ForEach-Object { "$_" } }
 
 # ---- 4. connect, and wait for "Allow USB debugging?" on the car
+# Said BEFORE connecting: the car's question pops up straight away, and said after it an owner
+# who had already tapped Allow went looking for a box that was gone (issue #37).
+Write-Host ""
+Write-Host "The car's screen will ask `"Allow USB debugging?`". Tick `"Always allow`" and tap Allow."
+Write-Host "Already tapped Allow? Then just wait here."
 & $Adb disconnect $Ser 2>&1 | Out-Null
 & $Adb connect $Ser 2>&1 | Out-Null
-$told = $false
+$told = $true
 $state = ""
 foreach ($n in 1..60) {
     $state = (Adb get-state | Select-Object -First 1)

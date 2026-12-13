@@ -95,9 +95,13 @@ SER="$IP:5555"
 probe "$IP" || die "Nothing is answering at $IP. Is debugging on in the car, and is it on this Wi-Fi?"
 
 # ---- 4. connect, and wait for "Allow USB debugging?" on the car
+# Said BEFORE connecting: the car's question pops up straight away, and said after it an owner
+# who had already tapped Allow went looking for a box that was gone (issue #37).
+note "The car's screen will ask \"Allow USB debugging?\". Tick \"Always allow\" and tap Allow."
+echo "Already tapped Allow? Then just wait here."
 "$ADB" disconnect "$SER" >/dev/null 2>&1
 "$ADB" connect "$SER" >/dev/null 2>&1
-TOLD=0
+TOLD=1
 KICKED=0
 for TRY in $(seq 1 60); do
   STATE="$("$ADB" -s "$SER" get-state 2>&1 | tr -d '\r')"

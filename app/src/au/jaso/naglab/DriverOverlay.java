@@ -135,12 +135,12 @@ final class DriverOverlay {
         int size = dp(SIZE_DP);
         if (prefs().contains(KEY_X)) {
             lp.x = Math.max(0, Math.min(prefs().getInt(KEY_X, 0), dm.widthPixels - size));
-            lp.y = Math.max(0, Math.min(prefs().getInt(KEY_Y, 0), dm.heightPixels - size));
+            lp.y = DriverKeys.floatY(prefs().getInt(KEY_Y, 0), size, dm.heightPixels, QuickButton.topStrip(c));
             return;
         }
         int[] q = QuickButton.spot(c);
         int[] at = DriverKeys.besideQuick(q[0], q[1], dp(QuickButton.SIZE_DP), size, dp(12),
-                dm.widthPixels, dm.heightPixels);
+                dm.widthPixels, dm.heightPixels, QuickButton.topStrip(c));
         lp.x = at[0];
         lp.y = at[1];
     }
@@ -615,7 +615,8 @@ final class DriverOverlay {
                     }
                     if (dragging) {
                         lp.x = startX + Math.round(e.getRawX() - downX);
-                        lp.y = startY + Math.round(e.getRawY() - downY);
+                        lp.y = DriverKeys.floatY(startY + Math.round(e.getRawY() - downY), v.getHeight(),
+                                c.getResources().getDisplayMetrics().heightPixels, QuickButton.topStrip(c));
                         try {
                             wm.updateViewLayout(v, lp);
                         } catch (RuntimeException ignored) {

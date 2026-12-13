@@ -47,8 +47,19 @@ final class QuickButton {
         int y = prefs(c).getInt(KEY_Y, (int) (dm.heightPixels * 0.55f));
         // Saved from the old 64 dp button: keep the bigger one on screen.
         x = Math.max(0, Math.min(x, dm.widthPixels - size));
-        y = Math.max(0, Math.min(y, dm.heightPixels - size));
+        y = DriverKeys.floatY(y, size, dm.heightPixels, topStrip(c));   // also moves one left in the status bar (#37)
         return new int[]{x, y};
+    }
+
+    /** Height in px of the strip at the top a floating button must stay out of: the car's
+     *  status bar (84 px on the Sealion 7) plus a finger's slack. A touch in it pulls the car's
+     *  menu down instead of reaching the button (issue #37). */
+    static int topStrip(Context c) {
+        android.content.res.Resources r = c.getResources();
+        float d = r.getDisplayMetrics().density;
+        int id = r.getIdentifier("status_bar_height", "dimen", "android");
+        int bar = id > 0 ? r.getDimensionPixelSize(id) : 0;
+        return Math.max(bar, Math.round(56 * d)) + Math.round(8 * d);
     }
     private static final long HOLD_MS = 400;   // hold this long before a move drags the button
 
@@ -359,7 +370,8 @@ final class QuickButton {
                     }
                     if (dragging) {
                         lp.x = startX + Math.round(e.getRawX() - downX);
-                        lp.y = startY + Math.round(e.getRawY() - downY);
+                        lp.y = DriverKeys.floatY(startY + Math.round(e.getRawY() - downY), v.getHeight(),
+                                c.getResources().getDisplayMetrics().heightPixels, topStrip(c));
                         try {
                             wm.updateViewLayout(v, lp);
                         } catch (RuntimeException ignored) {

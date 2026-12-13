@@ -125,6 +125,14 @@ public final class DriversTest {
         eq(Arrays.toString(DriverKeys.besideQuick(1800, 20, 80, 56, 12, 1920, 100)), "[1732, 32]");    // neither: beside, inwards
         eq(Arrays.toString(DriverKeys.besideQuick(0, 20, 80, 56, 12, 1920, 100)), "[92, 32]");
         eq(Arrays.toString(DriverKeys.besideQuick(1890, 111, 80, 56, 12, 1920, 1080)), "[1864, 203]"); // kept on screen
+        // Issue #37: a floating button dragged into the car's status bar strip can't be grabbed
+        // again (the touch pulls the car's menu down). The top strip (here 96 px) is off limits.
+        eq(String.valueOf(DriverKeys.floatY(0, 84, 1080, 96)), "96");      // dragged to the very top
+        eq(String.valueOf(DriverKeys.floatY(50, 84, 1080, 96)), "96");     // partly in the strip
+        eq(String.valueOf(DriverKeys.floatY(111, 84, 1080, 96)), "111");   // the owner's spot: left alone
+        eq(String.valueOf(DriverKeys.floatY(2000, 84, 1080, 96)), "996");  // off the bottom: on screen
+        eq(String.valueOf(DriverKeys.floatY(0, 84, 150, 96)), "66");       // a screen too short: bottom wins
+        eq(Arrays.toString(DriverKeys.besideQuick(1800, 20, 80, 56, 12, 1920, 1080, 96)), "[1812, 112]"); // beside a quick button: below the strip
 
         // Regen braking and drive mode are each driver's own (#29)
         eq(DriverKeys.owned("regen_mode"), true);

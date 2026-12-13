@@ -245,6 +245,20 @@ final class DriverKeys {
      * centred on it, or above it when there is no room below, or beside it (towards the middle
      * of the screen) when there is no room either way. All in px; returns top-left {x, y}.
      */
+    static int[] besideQuick(int qx, int qy, int quick, int size, int gap, int w, int h, int top) {
+        int[] at = besideQuick(qx, qy, quick, size, gap, w, h);
+        at[1] = floatY(at[1], size, h, top);
+        return at;
+    }
+
+    /** Where a floating button may sit up and down: on screen, and never in the top strip where
+     *  the car's status bar is. A touch there pulls the car's menu down instead of reaching the
+     *  button, so a button left there couldn't be dragged back (issue #37). If the screen is too
+     *  short for both, the bottom edge wins. */
+    static int floatY(int y, int size, int h, int top) {
+        return Math.max(0, Math.min(Math.max(y, top), h - size));
+    }
+
     static int[] besideQuick(int qx, int qy, int quick, int size, int gap, int w, int h) {
         int x = qx + (quick - size) / 2, y;
         if (qy + quick + gap + size <= h) {
