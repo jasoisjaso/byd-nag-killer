@@ -1122,6 +1122,18 @@ public class MainActivity extends Activity {
         Sheet sh = new Sheet(this, Words.t("lang_title"))
                 .text(Words.t("lang_body"))
                 .note(Words.f("lang_wrong_word", REPO.replaceFirst("^https?://", "")));
+        // km or miles (issue #36): the car's numbers are already in its own unit, so this only
+        // changes the word. Takes effect at once; the screen redraws when the box closes.
+        final boolean was = Units.miles();
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
+        mp.topMargin = dp(10);
+        sh.body().addView(aboutSwitch(Words.t("units_miles"), Words.t("units_miles_sub"), was, on -> {
+            getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putBoolean(Units.KEY, on).apply();
+            Units.use(on);
+        }), mp);
+        sh.onDismiss(() -> {
+            if (Units.miles() != was) recreate();
+        });
         sh.button(Words.t("lang_car"), now.isEmpty(), () -> pickLanguage(""));
         for (String code : Lang.offered(this)) {
             final String c = code;

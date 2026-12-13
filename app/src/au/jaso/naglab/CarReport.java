@@ -132,6 +132,9 @@ final class CarReport {
             int shadePct = adas.sunshadePercent();
             top.append(String.format(Locale.US, "  %-40s %s (state %s)%n", "sunshade open percent",
                     shadePct < 0 ? "no reading" : shadePct + "%", adas.sunshadeStateRaw()));
+            // issue #36: what a car set to miles answers here is not known yet (owner's car is km)
+            top.append(String.format(Locale.US, "  %-40s %s (app set to %s)%n", "distance units: odo/range/trip/use/speed",
+                    adas.readUnits(), Units.word()));
         }
         adas.disconnect();
         top.append("  DMS (driver monitoring) master/fatigue/attention  ")

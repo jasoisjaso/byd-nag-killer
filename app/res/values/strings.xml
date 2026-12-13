@@ -23,14 +23,17 @@
     <string name="lowercase_in_sentences">"true"</string>
 
     <!-- ===== Language (About > Language) ===== -->
-    <string name="lang_button">"Language"</string>
-    <string name="lang_title">"Language"</string>
+    <string name="lang_button">"Language and units"</string>
+    <string name="lang_title">"Language and units"</string>
     <string name="lang_body">"The app follows the car's language. Pick another one here if you want."</string>
     <string name="lang_car">"Car's language"</string>
     <!-- After a language that's still waiting for a second speaker to check it. -->
     <string name="lang_draft">"draft"</string>
     <!-- %1$s = the project's address on GitHub -->
     <string name="lang_wrong_word">"Wrong word or something hard to understand? Tell us on GitHub: %1$s, Issues, New issue, Translation fix."</string>
+    <!-- About > Language and units: a switch for cars set to miles (issue #36). -->
+    <string name="units_miles">"Distances in miles"</string>
+    <string name="units_miles_sub">"Switch on if the car's screen shows miles. The car's numbers stay as they are, only km becomes mi."</string>
 
     <!-- ===== Buttons and words used everywhere ===== -->
     <string name="btn_ok">"OK"</string>

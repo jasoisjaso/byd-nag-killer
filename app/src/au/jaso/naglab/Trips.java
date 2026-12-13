@@ -904,7 +904,7 @@ final class Trips {
         h.append("<h1>Battery report</h1><div class=\"sub\">BYD Sealion 7");
         if (vin != null) h.append(" &middot; VIN ").append(vin);
         h.append("<br>").append(dateLong(now, cal));
-        if (!Float.isNaN(odo)) h.append(" &middot; ").append(String.format(Locale.US, "%,.0f", odo)).append(" km");
+        if (!Float.isNaN(odo)) h.append(" &middot; ").append(String.format(Locale.US, "%,.0f", odo)).append(' ').append(Units.word());
         h.append("</div>");
 
         if (test != null) {
@@ -912,7 +912,7 @@ final class Trips {
             h.append("<h2>State of health</h2><div class=\"row\">").append(ringSvg(tk / PACK_KWH * 100f))
                     .append("<div><div class=\"big\">").append(pctOfNew(tk))
                     .append("% of new</div><div class=\"sub\">tested ").append(dateLong(test.endWall, cal))
-                    .append(Float.isNaN(test.lowOdo) ? "" : String.format(Locale.US, " at %,.0f km", test.lowOdo))
+                    .append(Float.isNaN(test.lowOdo) ? "" : String.format(Locale.US, " at %,.0f %s", test.lowOdo, Units.word()))
                     .append("<br>orange mark = the ").append((int) WARRANTY_PCT).append("% warranty line")
                     .append("</div></div></div><p>Battery test: one charge from ").append(test.lowSoc)
                     .append("% to 100% with no driving in between. The battery took <b>")
@@ -973,8 +973,8 @@ final class Trips {
         }
         if (!done.isEmpty()) {
             h.append("<h2>Driving</h2><p>").append(done.size() == 1 ? "1 trip" : done.size() + " trips").append(" logged since ")
-                    .append(dateLong(done.get(0).start, cal)).append(", ").append(String.format(Locale.US, "%,.0f", km)).append(" km");
-            if (kmE >= 1) h.append(", average ").append(one(kwhT / kmE * 100f)).append(" kWh/100km");
+                    .append(dateLong(done.get(0).start, cal)).append(", ").append(String.format(Locale.US, "%,.0f", km)).append(' ').append(Units.word());
+            if (kmE >= 1) h.append(", average ").append(one(kwhT / kmE * 100f)).append(" kWh/100").append(Units.word());
             h.append(".</p>");
         }
 
@@ -994,13 +994,13 @@ final class Trips {
         if (Float.isNaN(odo) || odo < 1) return null;
         boolean kwh = !Float.isNaN(lifeKwh), avg = !Float.isNaN(life100);
         if (!kwh && !avg) return null;
-        StringBuilder s = new StringBuilder(String.format(Locale.US, "%,.0f km", odo));
-        if (avg) s.append(" at an average of ").append(one(life100)).append(" kWh/100km (the car's own figure)");
+        StringBuilder s = new StringBuilder(String.format(Locale.US, "%,.0f %s", odo, Units.word()));
+        if (avg) s.append(" at an average of ").append(one(life100)).append(" kWh/100").append(Units.word()).append(" (the car's own figure)");
         s.append('.');
         if (kwh) {
             s.append(String.format(Locale.US, " The car counts %,.0f kWh used since new", lifeKwh))
                     .append(", about ").append(Math.round(lifeKwh / PACK_KWH)).append(" full charge cycles")
-                    .append(avg ? ". Divided by the km that count comes out higher than the car's own average,"
+                    .append(avg ? ". Divided by the distance that count comes out higher than the car's own average,"
                             + " so go by the average above." : ".");
         }
         return s.toString();
@@ -1011,7 +1011,7 @@ final class Trips {
         if (Float.isNaN(odo) || odo < 1 || (Float.isNaN(lifeKwh) && Float.isNaN(life100))) return "";
         StringBuilder s = new StringBuilder(Words.f("pure_since_new", String.format(Locale.US, "%,.0f", odo)));
         if (!Float.isNaN(lifeKwh)) s.append(String.format(Locale.US, "  \u00B7  %,.0f kWh", lifeKwh));
-        if (!Float.isNaN(life100)) s.append("  \u00B7  ").append(one(life100)).append(" kWh/100km");
+        if (!Float.isNaN(life100)) s.append("  \u00B7  ").append(one(life100)).append(' ').append(Words.t("unit_kwh_100km"));
         return s.toString();
     }
 

@@ -110,6 +110,32 @@ public class ShareTest {
         check(Share.bundled(Share.BUNDLED, 82.56f, 5560f) == null && Share.line(null) == null,
                 "the baseline this version ships with is empty, and nothing is shown for it");
 
+        // A car set to miles (issue #36): the car's figures are miles, the collector gets km.
+        Units.use(true);
+        Share.Result uk = new Share.Result();
+        uk.id = r.id;
+        uk.pack = 91.3f;
+        uk.full = 88.04f;
+        uk.lowPct = 10;
+        uk.odo = 3455f;          // miles: 5,560 km
+        uk.life100 = 28.87f;     // kWh/100mi: 17.94 kWh/100km
+        uk.endWall = r.endWall;
+        uk.app = "0.10.6";
+        String ju = Share.json(uk, cal);
+        check(ju.contains("\"odo_km\":6000,") && ju.contains("\"life_kwh100\":17.9,"),
+                "miles car: the collector still gets km and kWh/100km: " + ju);
+        StringBuilder su = new StringBuilder();
+        for (String[] row : Share.shown(uk, cal)) su.append(row[0]).append('=').append(row[1]).append('\n');
+        check(su.toString().contains("Odometer=about 3,000 mi") && su.toString().contains("28.9 kWh/100mi"),
+                "miles car: the owner is shown their own unit:\n" + su);
+        check(Share.bundled(all2, 82.56f, 3455f) != null && Share.bundled(all2, 82.56f, 3455f).results == 31
+                        && Share.bundled(all2, 91.3f, 11000f) == null
+                        && Share.bundled(all2, 91.3f, 15000f) != null,
+                "miles car: the band is found by km (15,000 mi = 24,140 km is in 20,000-40,000)");
+        check(Share.line(full).equals("Most Sealion 7s between 0 and 12,400 mi: 95 to 99% (20 cars)"),
+                "miles car: the band in miles, to 100: " + Share.line(full));
+        Units.use(false);
+
         if (fails > 0) {
             System.out.println(fails + " FAILED");
             System.exit(1);

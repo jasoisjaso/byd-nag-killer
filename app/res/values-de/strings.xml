@@ -13,12 +13,15 @@
     <string name="lowercase_in_sentences">"false"</string>
 
     <!-- ===== Language (About > Language) ===== -->
-    <string name="lang_button">"Sprache"</string>
-    <string name="lang_title">"Sprache"</string>
+    <string name="lang_button">"Sprache und Einheiten"</string>
+    <string name="lang_title">"Sprache und Einheiten"</string>
     <string name="lang_body">"Die App folgt der Sprache des Autos. Hier kannst du eine andere wählen."</string>
     <string name="lang_car">"Sprache des Autos"</string>
     <string name="lang_draft">"Entwurf"</string>
     <string name="lang_wrong_word">"Falsches Wort oder etwas unverständlich? Sag es uns auf GitHub: %1$s, Issues, New issue, Translation fix."</string>
+    <!-- About > Language and units: a switch for cars set to miles (issue #36). -->
+    <string name="units_miles">"Entfernungen in Meilen"</string>
+    <string name="units_miles_sub">"Einschalten, wenn der Bildschirm des Autos Meilen zeigt. Die Zahlen des Autos bleiben, nur aus km wird mi."</string>
 
     <!-- ===== Buttons and words used everywhere ===== -->
     <string name="btn_ok">"OK"</string>

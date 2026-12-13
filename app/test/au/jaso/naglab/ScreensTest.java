@@ -624,6 +624,55 @@ public class ScreensTest {
         if (!shows(shown, "Car's language") || !shows(shown, "Polski") || !shows(shown, "English")) {
             fail("language-sheet: a language button isn't on the screen");
         }
+        if (!shows(shown, "Distances in miles")) fail("language-sheet: the miles switch isn't on the screen");
+    }
+
+    // ---- A car set to miles (issue #36): the car's numbers, mi for km, nothing cut off.
+
+    private static void miles() {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(Units.KEY, true).commit();
+    }
+
+    @Test
+    public void milesTripsParked() throws Exception {
+        miles();
+        tripsParkedAfter46kmScene();
+        List<TextView> shown = check("mi-trips-parked", MainActivity.TAB_TRIPS);
+        if (!shows(shown, "mi") || shows(shown, "km")) fail("mi-trips-parked: km left on the page or no mi");
+    }
+
+    @Test
+    public void milesTripsDriving() throws Exception {
+        miles();
+        store(history());
+        driving(32.2f, 38, 6.0f, 45, 37, 199);
+        List<TextView> shown = check("mi-trips-driving", MainActivity.TAB_TRIPS);
+        if (shows(shown, "km")) fail("mi-trips-driving: km left on the page");
+    }
+
+    @Test
+    public void milesHealthShared() throws Exception {
+        miles();
+        testedScene();
+        long end = at(3, 7, 37);
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(Share.KEY_SENT, end + ":81.4")
+                .putString(Share.KEY_REPLY, "{\"ok\":true,\"shared\":64,\"min_results\":20,\"band\":{\"pack_kwh\":82.56,"
+                        + "\"from_km\":0,\"to_km\":20000,\"results\":31,\"enough\":true,\"low\":96.1,\"mid\":98,\"high\":99.6}}")
+                .commit();
+        List<TextView> shown = check("mi-health-shared", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Most Sealion 7s between 0 and 12,400 mi: 96 to 100% (31 cars)")) {
+            fail("mi-health-shared: the km band isn't said in miles");
+        }
+    }
+
+    @Test
+    public void milesCharging() throws Exception {
+        miles();
+        store(history());
+        NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
+        List<TextView> shown = check("mi-charging", MainActivity.TAB_BATTERY);
+        if (shows(shown, "km")) fail("mi-charging: km left on the page");
     }
 
     // ---- Every box, upright. The pages were always drawn upright too; the boxes weren't, and

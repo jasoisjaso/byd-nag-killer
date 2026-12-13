@@ -400,7 +400,7 @@ final class TripsScreen {
         // electricity cost at what they pay at home (the honest comparison: energy used, not
         // energy bought, so a full or empty battery at either end doesn't skew it).
         android.content.SharedPreferences pp = BatteryScreen.prefs(a);
-        float petrol = Trips.petrolCost(p.km, pp.getInt(BatteryScreen.KEY_L100, 0), pp.getInt(BatteryScreen.KEY_PETROL, 0));
+        float petrol = Trips.petrolCost(Units.toKm(p.km), pp.getInt(BatteryScreen.KEY_L100, 0), pp.getInt(BatteryScreen.KEY_PETROL, 0));
         int home = pp.getInt(BatteryScreen.KEY_PRICE, 0);
         if (!Float.isNaN(petrol) && home > 0 && p.kwh > 0 && p.km >= 1) {
             // p.kwh came out of the battery; the bill is for what went in at the wall (losses).

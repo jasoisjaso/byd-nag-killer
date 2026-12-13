@@ -43,8 +43,14 @@ final class Share {
         long endWall;
         Map<String, Integer> codes;
 
+        /** The odometer as shown to the owner: the car's unit, to the nearest 1,000. */
         int odoRounded() {
             return Math.round(odo / 1000f) * 1000;
+        }
+
+        /** The odometer as sent: km, to the nearest 1,000 (a miles car's figure converted). */
+        int odoKmRounded() {
+            return Math.round(Units.toKm(odo) / 1000f) * 1000;
         }
 
         String month(Calendar cal) {
@@ -91,10 +97,10 @@ final class Share {
         sb.append(",\"pack_kwh\":").append(f(r.pack, 2));
         sb.append(",\"full_kwh\":").append(f(r.full, 1));
         sb.append(",\"low_pct\":").append(r.lowPct);
-        sb.append(",\"odo_km\":").append(r.odoRounded());
+        sb.append(",\"odo_km\":").append(r.odoKmRounded());
         sb.append(",\"test_month\":").append(q(r.month(cal)));
         if (!Float.isNaN(r.charger)) sb.append(",\"charger_kwh\":").append(f(r.charger, 1));
-        if (!Float.isNaN(r.life100)) sb.append(",\"life_kwh100\":").append(f(r.life100, 1));
+        if (!Float.isNaN(r.life100)) sb.append(",\"life_kwh100\":").append(f(Units.per100Km(r.life100), 1));
         if (!Float.isNaN(r.dcShare) && r.charges > 0) {
             sb.append(",\"dc_share\":").append(f(r.dcShare, 2)).append(",\"charges\":").append(r.charges);
         }
@@ -200,10 +206,11 @@ final class Share {
         return b;
     }
 
-    /** From a whole baseline (the bundled one): the band for this battery and odometer, if it has
-     *  enough results; else null. */
-    static Baseline bundled(String json, float pack, float odoKm) {
-        if (json == null || Float.isNaN(odoKm)) return null;
+    /** From a whole baseline (the bundled one): the band for this battery and odometer (in the
+     *  car's unit; the bands are km), if it has enough results; else null. */
+    static Baseline bundled(String json, float pack, float odo) {
+        if (json == null || Float.isNaN(odo)) return null;
+        float odoKm = Units.toKm(odo);
         int at = json.indexOf("\"bands\":[");
         if (at < 0) return null;
         Matcher m = Pattern.compile("\\{[^{}]*\\}").matcher(json.substring(at));
@@ -220,10 +227,16 @@ final class Share {
     static String line(Baseline b) {
         if (b == null) return null;
         if (b.enough) {
-            return Words.f("pure_share_baseline", b.fromKm, b.toKm, Math.round(b.low), Math.round(b.high), b.results);
+            return Words.f("pure_share_baseline", shownDistance(b.fromKm), shownDistance(b.toKm),
+                    Math.round(b.low), Math.round(b.high), b.results);
         }
         if (b.shared < 0) return null;
         return b.shared <= 1 ? Words.t("pure_share_first")
                 : Words.f("pure_share_n_owners", b.shared);
+    }
+
+    /** A band edge (km) in the car's unit: as is in km, to the nearest 100 in miles. */
+    static int shownDistance(int km) {
+        return Units.miles() ? Math.round(Units.fromKm(km) / 100f) * 100 : km;
     }
 }

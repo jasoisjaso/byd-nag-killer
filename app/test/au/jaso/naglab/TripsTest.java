@@ -745,6 +745,20 @@ public class TripsTest {
         check(ln.equals("Since new: 16,929 km  \u00B7  3,500 kWh  \u00B7  19.4 kWh/100km"), "health line, got " + ln);
         check(Trips.sinceNewLine(16929f, 3500f, Float.NaN).equals("Since new: 16,929 km  \u00B7  3,500 kWh")
                 && Trips.sinceNewLine(Float.NaN, 3500f, 19.4f).isEmpty(), "health line without an average / km");
+
+        // A car set to miles (issue #36): the car's own numbers, said in miles; the warranty stays km.
+        Units.use(true);
+        String snMi = Trips.sinceNew(10519f, 3500f, 31.2f);
+        check(snMi.contains("10,519 mi at an average of 31.2 kWh/100mi") && !snMi.contains(" km"), "since new in miles, got " + snMi);
+        check(Trips.sinceNewLine(10519f, 3500f, 31.2f).equals("Since new: 10,519 mi  \u00B7  3,500 kWh  \u00B7  31.2 kWh/100mi"),
+                "health line in miles");
+        String repMi = Trips.report(hl, null, nov, 81.4f, null, 3532f, Float.NaN, Float.NaN, "0.10.6",
+                at(2026, 11, 17, 9, 0), CAL);
+        check(repMi.contains("3,532 mi") && repMi.contains("at 5,560 mi") && repMi.contains(" mi, average ")
+                        && repMi.contains("kWh/100mi") && repMi.contains("160,000 km")
+                        && !repMi.replace("160,000 km", "").contains(" km"),
+                "battery report in miles, warranty still in km");
+        Units.use(false);
         check(Float.isNaN(Trips.Reading.life100(102.3f)) && Float.isNaN(Trips.Reading.life100(0f))
                 && Trips.Reading.life100(16.9f) == 16.9f, "car average: 102.3 and 0 are no data");
         check(rep3.contains("5,684 km at an average of 16.9 kWh/100km") && !rep3.contains("18.5"),

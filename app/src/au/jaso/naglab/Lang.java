@@ -84,6 +84,7 @@ final class Lang {
         // and its day names must be English too).
         String served = s.get("lang_code");
         Words.use(s, served == null ? Locale.ENGLISH : Locale.forLanguageTag(served));
+        Units.use(c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getBoolean(Units.KEY, false));
     }
 
     /** The app's resources in a language ("" = as the car is set). */

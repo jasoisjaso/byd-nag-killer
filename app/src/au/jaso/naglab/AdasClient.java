@@ -636,6 +636,23 @@ final class AdasClient {
         return r;
     }
 
+    /** The car's own unit readers, read-only, as "a/b/c/d/e" ("-" = no answer): general
+     *  getMileageUnit, getDrivingRangeUnit, getCurrentTripMileageUnit, getElecConsUnit,
+     *  getSpeedUnit (found by @m1ckyb, issue #36). For the car report: what a miles car answers
+     *  is unknown, so the app doesn't act on them yet. */
+    String readUnits() {
+        Codes c = Codes.get();
+        StringBuilder sb = new StringBuilder();
+        for (String m : new String[]{"getMileageUnit", "getDrivingRangeUnit", "getCurrentTripMileageUnit",
+                "getElecConsUnit", "getSpeedUnit"}) {
+            int code = c.code(c.general, m);
+            int v = code > 0 ? call(general, GENERAL_DESC, code, m, null) : Integer.MIN_VALUE;
+            if (sb.length() > 0) sb.append('/');
+            sb.append(v == Integer.MIN_VALUE ? "-" : String.valueOf(v));
+        }
+        return sb.toString();
+    }
+
     /** Charging, read-only: {plug, kW, minutes to full, state}; NaN / -1 = not given.
      *  plug = getChargingGunState: 0 none, 1 AC, 2 DC, 3 both, 4 V2L (BYD's constants; BydCarSettings
      *  tests 1/2/3; only 1 seen on a car so far). state = getBatteryManagementDeviceState:

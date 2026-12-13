@@ -47,7 +47,7 @@ final class Words {
         Source s = source;
         if (s == null) s = source = english();
         String v = s.get(name);
-        return v == null ? name : v;
+        return v == null ? name : Units.say(name, v);   // km -> mi when the car shows miles
     }
 
     static String t(String name) {
