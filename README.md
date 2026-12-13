@@ -133,7 +133,9 @@ colour (off by default; switching it off is meant to put the car's own colour ba
 been checked on a car yet). The same for everyone: passenger and rear
 seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
 once; the seat moves in Park, or at the next Park. At each start a strip says "Driving: Jaso"
-with a Change button. It's orange if that driver keeps a safety system off.
+with a Change button. It's orange if that driver keeps a safety system off. Or switch on "Who's
+driving box at start" in the driver box: the driver tiles come up at each start instead, one tap
+to switch.
 
 **Seats.** Off, Fan low/high, Heat low/high or Auto per seat. Auto puts heat on below your "Heat
 below" temperature and the fan on above "Fan above". Set once per start; turn one off mid-drive
