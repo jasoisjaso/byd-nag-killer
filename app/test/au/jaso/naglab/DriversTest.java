@@ -125,6 +125,17 @@ public final class DriversTest {
         eq(Arrays.toString(DriverKeys.besideQuick(1800, 20, 80, 56, 12, 1920, 100)), "[1732, 32]");    // neither: beside, inwards
         eq(Arrays.toString(DriverKeys.besideQuick(0, 20, 80, 56, 12, 1920, 100)), "[92, 32]");
         eq(Arrays.toString(DriverKeys.besideQuick(1890, 111, 80, 56, 12, 1920, 1080)), "[1864, 203]"); // kept on screen
+        // Issue #38: what a car start shows. The Who's driving box only if picked; without the
+        // overlay permission nothing can float, so a driver with a safety system off still gets a
+        // notification (docs/adr/0002), and anyone else gets nothing.
+        eq(DriverKeys.atStart(false, true, false), DriverKeys.START_BAR);
+        eq(DriverKeys.atStart(true, true, false), DriverKeys.START_BOX);
+        eq(DriverKeys.atStart(true, true, true), DriverKeys.START_BOX);      // the tiles name it
+        eq(DriverKeys.atStart(true, false, true), DriverKeys.START_NOTIFICATION);
+        eq(DriverKeys.atStart(false, false, true), DriverKeys.START_NOTIFICATION);
+        eq(DriverKeys.atStart(true, false, false), DriverKeys.START_NOTHING);
+        eq(DriverKeys.atStart(false, false, false), DriverKeys.START_NOTHING);
+
         // Issue #37: a floating button dragged into the car's status bar strip can't be grabbed
         // again (the touch pulls the car's menu down). The top strip (here 96 px) is off limits.
         eq(String.valueOf(DriverKeys.floatY(0, 84, 1080, 96)), "96");      // dragged to the very top

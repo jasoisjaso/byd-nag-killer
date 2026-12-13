@@ -398,6 +398,9 @@
     <string name="main_profiles_note">"Dodaj drugiego kierowcę, a każdy z Was będzie miał własne ustawienie fotela, ogrzewanie foteli, wyłączone ostrzeżenia, szybki przycisk i aplikacje przy starcie. Zmiana jednym dotknięciem."</string>
     <string name="main_driver_button">"Przycisk kierowcy"</string>
     <string name="main_driver_button_sub">"Wyświetla się nad mapą. Dotknij, aby zmienić kierowcę."</string>
+    <!-- Driver box: a switch. At each car start, show the Who's driving box (issue #38). -->
+    <string name="main_start_box">"Okno „Kto prowadzi” przy starcie"</string>
+    <string name="main_start_box_sub">"Zamiast paska z imieniem. Dotknij kierowcy, aby zmienić."</string>
     <string name="main_save_seat">"Zapisz ustawienie fotela"</string>
     <!-- first go: needs checking -->
     <string name="main_saved_as">"Zapisano jako %1$s"</string>

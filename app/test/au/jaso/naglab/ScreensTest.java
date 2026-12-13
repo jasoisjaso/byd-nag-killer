@@ -1090,7 +1090,7 @@ public class ScreensTest {
                 || !shows(shown, "Edytuj kierowców") || !shows(shown, "Przycisk kierowcy")) {
             fail("pl-driver-sheet: a driver, the switch or Edit drivers is missing");
         }
-        if (!shows(shown, "Awaryjny powrót na pas i hamowanie awaryjne wył.")) fail("pl-driver-sheet: Jess's safety line is missing");
+        if (!shows(shown, "Awaryjny powrót na pas i hamowanie awaryjne wył.")) fail("pl-driver-sheet: Jess's safety line is missing");        if (!shows(shown, "Okno „Kto prowadzi” przy starcie")) fail("pl-driver-sheet: the start box switch (#38) is missing");
     }
 
     @Test

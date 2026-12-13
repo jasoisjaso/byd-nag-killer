@@ -387,6 +387,9 @@
     <!-- A small round button that floats over the map. -->
     <string name="main_driver_button">"Driver button"</string>
     <string name="main_driver_button_sub">"Floats over the map. Tap it to change driver."</string>
+    <!-- Driver box: a switch. At each car start, show the Who's driving box (issue #38). -->
+    <string name="main_start_box">"Who's driving box at start"</string>
+    <string name="main_start_box_sub">"Instead of the name bar. Tap a driver to switch."</string>
     <string name="main_save_seat">"Save seat"</string>
     <!-- %1$s = the seat's name, e.g. "Sam's seat" (main_seat_name) -->
     <string name="main_saved_as">"Saved as %1$s"</string>

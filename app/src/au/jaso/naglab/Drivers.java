@@ -121,6 +121,17 @@ final class Drivers {
     }
 
     /** The driver button floats over other apps: on when a second driver is added. */
+    /** At a car start: the Who's driving box instead of the "Driving: name" bar (issue #38). */
+    static final String KEY_START_BOX = "driver_start_box";
+
+    static boolean startBox(Context c) {
+        return prefs(c).getBoolean(KEY_START_BOX, false);
+    }
+
+    static void setStartBox(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_START_BOX, on).apply();
+    }
+
     static boolean buttonWanted(Context c) {
         return two(c) && prefs(c).getBoolean(KEY_BUTTON, true);
     }
