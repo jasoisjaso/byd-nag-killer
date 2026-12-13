@@ -1078,7 +1078,8 @@ public class NagService extends Service implements DmsClient.Listener {
         boolean wrote = false;
         long nowEl = SystemClock.elapsedRealtime();
         for (String n : kept(this)) {   // DMS: killAdas returns false (its own callback path)
-            if (state(n) == 0) keepOff.readOff(n);   // the last write took
+            int s = state(n);   // 1 = on; off is 0, or 2 for child detection
+            if (s >= 0 && s != 1) keepOff.readOff(n);   // the last write took
             if (!keepOff.mayWrite(n, nowEl)) continue;
             if (killAdas(n)) {
                 wrote = true;

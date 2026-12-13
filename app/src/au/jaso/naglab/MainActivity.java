@@ -1131,13 +1131,20 @@ public class MainActivity extends Activity {
             getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putBoolean(Units.KEY, on).apply();
             Units.use(on);
         }), mp);
+        final boolean[] picked = {false};   // a language pick redraws the screen itself
         sh.onDismiss(() -> {
-            if (Units.miles() != was) recreate();
+            if (!picked[0] && Units.miles() != was) recreate();
         });
-        sh.button(Words.t("lang_car"), now.isEmpty(), () -> pickLanguage(""));
+        sh.button(Words.t("lang_car"), now.isEmpty(), () -> {
+            picked[0] = true;
+            pickLanguage("");
+        });
         for (String code : Lang.offered(this)) {
             final String c = code;
-            sh.button(Lang.name(this, code), code.equals(now), () -> pickLanguage(c));
+            sh.button(Lang.name(this, code), code.equals(now), () -> {
+                picked[0] = true;
+                pickLanguage(c);
+            });
         }
         sh.show();
     }
