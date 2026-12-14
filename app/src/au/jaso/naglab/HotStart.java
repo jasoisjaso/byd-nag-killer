@@ -137,7 +137,7 @@ final class HotStart {
     }
 
     /** Above this the aired windows always shut, even with "keep the minute" picked. */
-    static final float DRIVE_MAX_KMH = 40f;
+    static final float DRIVE_MAX_KMH = 60f;   // owner, 14 Dec 2026: 40 was too low
 
     /** whileDriving = the owner picked "keep the minute" when you drive off (owner's call,
      *  14 Dec 2026): leaving Park no longer shuts them, but the minute, power off, an

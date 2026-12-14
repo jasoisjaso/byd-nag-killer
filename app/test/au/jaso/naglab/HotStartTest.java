@@ -68,8 +68,8 @@ public final class HotStartTest {
         eq(HotStart.keepOpen(10_000, -1, 0f, true), false);
         eq(HotStart.keepOpen(10_000, 1, 0f, false), false);
         // "keep the minute": D at town speed stays open, the minute / 40 km/h / off / no speed shut
-        eq(HotStart.keepOpen(10_000, 4, 30f, true, true), true);
-        eq(HotStart.keepOpen(10_000, 4, 41f, true, true), false);
+        eq(HotStart.keepOpen(10_000, 4, 55f, true, true), true);
+        eq(HotStart.keepOpen(10_000, 4, 61f, true, true), false);
         eq(HotStart.keepOpen(HotStart.VENT_MS, 4, 10f, true, true), false);
         eq(HotStart.keepOpen(10_000, 4, 10f, false, true), false);
         eq(HotStart.keepOpen(10_000, 4, Float.NaN, true, true), false);
