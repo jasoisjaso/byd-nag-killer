@@ -659,12 +659,10 @@ final class BatteryScreen {
         kind.setPadding(a.dp(12), 0, 0, a.dp(2));
         l1.addView(kind);
         l.addView(l1);
-        // The app wasn't watching: all it knows is the window the charge happened in.
-        String fromDay = Trips.day(c.from, now, cal);
-        TextView s = a.text((fromDay.equals(day) ? "" : fromDay + " ") + Trips.clock(c.from, cal) + " – "
-                        + Trips.clock(c.seenUntil > c.from ? c.seenUntil : c.to, cal),
-                17, MainActivity.SUB, false);
-        s.setSingleLine(true);
+        // The real times where the app saw them; else all it knows is the time it stood parked.
+        long[] when = Trips.seenFor(c, seen(a));
+        TextView s = a.text(Trips.chargeWhen(c, when[0], when[1], now, cal), 17, MainActivity.SUB, false);
+        s.setMaxLines(2);   // a park over several days with the dates in front can need two
         s.setPadding(0, a.dp(4), 0, 0);
         l.addView(s);
         r.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -891,6 +889,11 @@ final class BatteryScreen {
             KEY_PETROL = "petrol_cents", KEY_L100 = "petrol_l100_x10";
     /** + the test's end time: the kWh the charger showed for that battery test, typed in by the owner. */
     static final String KEY_TEST_KWH = "test_kwh_";
+
+    /** The charging the app saw itself (see Trips.Seen). */
+    static List<Trips.Seen> seen(android.content.Context c) {
+        return Trips.ChargeWatch.load(prefs(c).getString(Trips.KEY_CHARGES_SEEN, "")).log;
+    }
 
     static android.content.SharedPreferences prefs(android.content.Context c) {
         return c.getSharedPreferences(NagService.PREFS, android.content.Context.MODE_PRIVATE);

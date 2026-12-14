@@ -172,6 +172,16 @@ final class CarReport {
                 + (media != null ? ", background " + media : "")).append('\n');
         String lastOpen = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(AutoOpen.KEY_LAST, null);
         if (lastOpen != null) top.append("  last open      ").append(lastOpen).append('\n');
+        java.util.List<Trips.Seen> seenCh = BatteryScreen.seen(c);
+        java.text.SimpleDateFormat sf = new java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.US);
+        top.append("  charges seen   ").append(seenCh.size());
+        for (int i = Math.max(0, seenCh.size() - 3); i < seenCh.size(); i++) {
+            Trips.Seen s = seenCh.get(i);
+            top.append(i == Math.max(0, seenCh.size() - 3) ? ": " : ", ")
+                    .append(s.start == 0 ? "?" : sf.format(new java.util.Date(s.start))).append(" to ")
+                    .append(s.end == 0 ? "? (last " + sf.format(new java.util.Date(s.last)) + ")" : sf.format(new java.util.Date(s.end)));
+        }
+        top.append('\n');
         try {
             byte[] log = java.nio.file.Files.readAllBytes(new File(c.getFilesDir(), AutoOpen.LOG_FILE).toPath());
             rest.append("\nOpen at start, what the car said last time:\n")

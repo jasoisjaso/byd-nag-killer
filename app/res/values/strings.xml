@@ -799,6 +799,9 @@
     <!-- %1$s = day, %2$d and %3$d = battery percent before and after, %4$s = kWh -->
     <string name="batt_charge_body">"%1$s, %2$d%% → %3$d%%, %4$s kWh into the battery"</string>
     <string name="batt_charge_body_about">"%1$s, %2$d%% → %3$d%%, about %4$s kWh into the battery"</string>
+    <string name="batt_parked">"Parked %1$s – %2$s"</string>
+    <string name="batt_charging_from">"Charging from %1$s"</string>
+    <string name="batt_charged_until">"Charged until %1$s"</string>
     <string name="batt_kind_note">"AC: a wallbox, a portable charger or a power point. DC: a public fast charger, the thick cable."</string>
     <string name="batt_paid_label">"What this charge cost you, in dollars"</string>
     <!-- Grey hint inside the empty box. -->

@@ -305,7 +305,9 @@ public class ScreensTest {
     public void chargingParked() throws Exception {
         store(history());
         testedScene();
-        check("charging-parked", MainActivity.TAB_BATTERY);
+        List<TextView> shown = check("charging-parked", MainActivity.TAB_BATTERY);
+        // The car keeps no record of when a charge ran: the row says it is the time parked (#39).
+        if (!shows(shown, "Parked 5:10 pm – 8:20 am")) fail("charging-parked: the charge time isn't marked as parked");
     }
 
     /** Plugged in on the wallbox, car on: time to full and the power going in. */

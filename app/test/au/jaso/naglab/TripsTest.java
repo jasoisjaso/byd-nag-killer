@@ -829,10 +829,102 @@ public class TripsTest {
         check("415 km (~344 km)".equals(Trips.rangeText(415, 344)) && "415 km".equals(Trips.rangeText(415, -1))
                 && "".equals(Trips.rangeText(-1, -1)), "range text");
 
+        chargeTimes();
+
         if (fails > 0) {
             System.out.println(fails + " FAILED");
             System.exit(1);
         }
         System.out.println("TripsTest OK");
+    }
+
+    /** When a charge really began and ended, where the app saw it (issue #39). */
+    static void chargeTimes() {
+        // Issue #39, 14 Dec: parked 6:09 pm, charged 10:55 pm - 7:15 am with the car off, drove at
+        // 8:12 am. The car keeps no record of the charge times, so the row says it is the time parked.
+        long nowW = at(2026, 12, 14, 17, 26);
+        Trips.Trip pa = new Trips.Trip();
+        pa.start = at(2026, 12, 13, 17, 40); pa.end = at(2026, 12, 13, 18, 9); pa.km = 8.5f; pa.kwh = 3; pa.min = 29; pa.socStart = 22; pa.socEnd = 18;
+        Trips.Trip pb = new Trips.Trip();
+        pb.start = at(2026, 12, 14, 8, 12); pb.end = at(2026, 12, 14, 8, 40); pb.km = 20; pb.kwh = 4; pb.min = 28; pb.socStart = 78; pb.socEnd = 73;
+        Trips.Charge night = Trips.charges(Arrays.asList(pa, pb), null).get(0);
+        List<Trips.Seen> none = new ArrayList<>();
+        long[] w0 = Trips.seenFor(night, none);
+        check(w0[0] == 0 && w0[1] == 0, "nothing seen: no times");
+        String parked = Trips.chargeWhen(night, w0[0], w0[1], nowW, CAL);
+        check("Parked 6:09 pm – 8:12 am".equals(parked), "car off all night: the parked window, said so (" + parked + ")");
+
+        // Watched: plugged in with the car on, then left on until full.
+        Trips.ChargeWatch cw = new Trips.ChargeWatch();
+        long t = at(2026, 12, 13, 22, 53);
+        check(!cw.look(t, false), "not charging, nothing seen: nothing to save");
+        t += 60_000; check(!cw.look(t, false), "still not charging");
+        t = at(2026, 12, 13, 22, 55);
+        check(cw.look(t, true) && cw.log.size() == 1 && cw.log.get(0).start == t, "charging began, seen: real start");
+        for (int i = 0; i < 5; i++) { t += 60_000; cw.look(t, true); }
+        check(cw.log.size() == 1 && cw.log.get(0).end == 0 && cw.log.get(0).last == t, "same charge going on");
+        t += 60_000;
+        check(cw.look(t, false) && cw.log.get(0).end == t, "stopped while watched: real end");
+        check(!cw.look(t + 60_000, false), "stopped stays stopped");
+        Trips.ChargeWatch back = Trips.ChargeWatch.load(cw.save());
+        check(back.log.size() == 1 && back.log.get(0).start == cw.log.get(0).start && back.log.get(0).end == cw.log.get(0).end,
+                "saved and loaded");
+        check(back.prevLook == 0 && !back.prevCharging, "a loaded watch hasn't been watching");
+        long[] w1 = Trips.seenFor(night, back.log);
+        String both = Trips.chargeWhen(night, w1[0], w1[1], nowW, CAL);
+        check("Yesterday 10:55 pm – 11:01 pm".equals(both), "seen both ends: the real times (" + both + ")");
+
+        // Car switched on with it already charging (app just started): start unknown, end seen.
+        Trips.ChargeWatch late = new Trips.ChargeWatch();
+        long u = at(2026, 12, 14, 6, 50);
+        late.look(u, true);
+        check(late.log.get(0).start == 0, "already charging at the first look: start not known");
+        u = at(2026, 12, 14, 6, 51); late.look(u, true);
+        u = at(2026, 12, 14, 6, 52); late.look(u, false);
+        long[] w2 = Trips.seenFor(night, late.log);
+        check(w2[0] == 0 && w2[1] == u, "end seen");
+        check("Charged until 6:52 am".equals(Trips.chargeWhen(night, w2[0], w2[1], nowW, CAL)), "only the end: charged until");
+
+        // Plugged in with the car on, then switched off: start seen, end not.
+        Trips.ChargeWatch early = new Trips.ChargeWatch();
+        early.look(at(2026, 12, 13, 22, 54), false);
+        early.look(at(2026, 12, 13, 22, 55), true);
+        early.look(at(2026, 12, 13, 22, 56), true);
+        long[] w3 = Trips.seenFor(night, early.log);
+        check(w3[0] == at(2026, 12, 13, 22, 55) && w3[1] == 0, "start seen, end not");
+        check("Charging from yesterday 10:55 pm".equals(Trips.chargeWhen(night, w3[0], w3[1], nowW, CAL)), "only the start: charging from");
+        // The app restarted after a gap: a new charge entry, start unknown.
+        early.look(at(2026, 12, 14, 7, 10), true);
+        check(early.log.size() == 2 && early.log.get(1).start == 0, "gap in the looks: a new entry, start unknown");
+        early.prevLook = 0;
+        Trips.ChargeWatch early2 = Trips.ChargeWatch.load(early.save());
+        early2.look(at(2026, 12, 14, 7, 11), true);
+        check(early2.log.size() == 2, "restarted within a minute or two of the last look: same charge");
+
+        // A charge outside this window is not this one's.
+        Trips.ChargeWatch other = new Trips.ChargeWatch();
+        other.look(at(2026, 12, 10, 20, 0), false);
+        other.look(at(2026, 12, 10, 20, 1), true);
+        other.look(at(2026, 12, 10, 20, 2), false);
+        long[] w4 = Trips.seenFor(night, other.log);
+        check(w4[0] == 0 && w4[1] == 0, "a charge from another night is ignored");
+        // Charged with the car on, then driven off without a restart: Trip.rise is the real end.
+        pb.rise = at(2026, 12, 14, 7, 15);
+        Trips.Charge risen = Trips.charges(Arrays.asList(pa, pb), null).get(0);
+        long[] w5 = Trips.seenFor(risen, none);
+        check(w5[1] == pb.rise && "Charged until 7:15 am".equals(Trips.chargeWhen(risen, w5[0], w5[1], nowW, CAL)), "rise counts as a seen end");
+        pb.rise = 0;
+        // Parked over more than one night: the day goes in front.
+        Trips.Trip pz = new Trips.Trip();
+        pz.start = at(2026, 12, 11, 17, 0); pz.end = at(2026, 12, 11, 18, 9); pz.km = 8.5f; pz.kwh = 3; pz.min = 29; pz.socStart = 22; pz.socEnd = 18;
+        Trips.Charge weekend = Trips.charges(Arrays.asList(pz, pb), null).get(0);
+        String wk = Trips.chargeWhen(weekend, 0, 0, nowW, CAL);
+        check("Parked Fri 11 Dec 6:09 pm – 8:12 am".equals(wk), "parked for days: the day in front (" + wk + ")");
+        Trips.ChargeWatch ok = Trips.ChargeWatch.load("1,2,3;bad;4,x,6;");
+        check(ok.log.size() == 1, "damaged entries skipped");
+        Trips.ChargeWatch many = new Trips.ChargeWatch();
+        long m = at(2026, 11, 1, 0, 0);
+        for (int i = 0; i < 50; i++) { many.look(m, true); m += 10 * 60_000; }
+        check(many.log.size() == Trips.SEEN_KEEP, "keeps the last " + Trips.SEEN_KEEP);
     }
 }
