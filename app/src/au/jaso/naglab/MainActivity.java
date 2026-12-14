@@ -469,27 +469,17 @@ public class MainActivity extends Activity {
         b.setOrientation(LinearLayout.VERTICAL);
         final Object[] one = nameAndColour(a, Words.t("main_position_1"), Drivers.name(this, 1), Drivers.colourIndex(this, 1), cur == 1);
         final Object[] two = nameAndColour(b, Words.t("main_position_2"), Drivers.name(this, 2), Drivers.colourIndex(this, 2), cur == 2);
-        final int[] mode = {Drivers.drivePick(this, 1, NagService.KEY_DRIVE_MODE),
-                Drivers.drivePick(this, 2, NagService.KEY_DRIVE_MODE)};
-        final int[] regen = {Drivers.drivePick(this, 1, NagService.KEY_REGEN),
-                Drivers.drivePick(this, 2, NagService.KEY_REGEN)};
-        final int[] steer = {Drivers.drivePick(this, 1, NagService.KEY_STEER_FEEL),
-                Drivers.drivePick(this, 2, NagService.KEY_STEER_FEEL)};
-        final int[] brake = {Drivers.drivePick(this, 1, NagService.KEY_BRAKE_FEEL),
-                Drivers.drivePick(this, 2, NagService.KEY_BRAKE_FEEL)};
-        addDrivePickRow(a, 1, Words.t("main_drive_mode"), driveWords(), mode);
-        addDrivePickRow(b, 2, Words.t("main_drive_mode"), driveWords(), mode);
-        addDrivePickRow(a, 1, Words.t("main_regen"), regenWords(), regen);
-        addDrivePickRow(b, 2, Words.t("main_regen"), regenWords(), regen);
-        addDrivePickRow(a, 1, Words.t("main_steer_feel"), steerWords(), steer);
-        addDrivePickRow(b, 2, Words.t("main_steer_feel"), steerWords(), steer);
-        addDrivePickRow(a, 1, Words.t("main_brake_feel"), brakeWords(), brake);
-        addDrivePickRow(b, 2, Words.t("main_brake_feel"), brakeWords(), brake);
         cols.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
         bl.leftMargin = dp(28);
         cols.addView(b, bl);
         sh.body().addView(cols, new LinearLayout.LayoutParams(-1, -2));
+        // Drive mode, regen, steering and brake feel have their own box (a table, both drivers
+        // side by side): in here they were below the fold and nobody found them.
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-1, -2);
+        flp.topMargin = dp(10);
+        sh.body().addView(linkRow(Words.t("main_driving_feel"), text(Words.t("main_driving_feel_sub"), 15, SUB, false),
+                this::drivingFeelSheet), flp);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
         alp.topMargin = dp(14);
         // Kept until Save like everything else in this sheet. Switching it off puts the car's
@@ -516,17 +506,6 @@ public class MainActivity extends Activity {
             saved[0] = true;
             Drivers.rename(this, 1, ((android.widget.EditText) one[0]).getText().toString(), ((int[]) one[1])[0]);
             Drivers.rename(this, 2, ((android.widget.EditText) two[0]).getText().toString(), ((int[]) two[1])[0]);
-            // All four saved, then the car is told once (the mode, then the regen 2 s later:
-            // NagService.applyDriveInPark), and only if the driver at the wheel's own changed.
-            boolean mine = Drivers.setDrivePick(this, 1, NagService.KEY_DRIVE_MODE, mode[0]);
-            mine |= Drivers.setDrivePick(this, 2, NagService.KEY_DRIVE_MODE, mode[1]);
-            mine |= Drivers.setDrivePick(this, 1, NagService.KEY_REGEN, regen[0]);
-            mine |= Drivers.setDrivePick(this, 2, NagService.KEY_REGEN, regen[1]);
-            mine |= Drivers.setDrivePick(this, 1, NagService.KEY_STEER_FEEL, steer[0]);
-            mine |= Drivers.setDrivePick(this, 2, NagService.KEY_STEER_FEEL, steer[1]);
-            mine |= Drivers.setDrivePick(this, 1, NagService.KEY_BRAKE_FEEL, brake[0]);
-            mine |= Drivers.setDrivePick(this, 2, NagService.KEY_BRAKE_FEEL, brake[1]);
-            if (mine) NagService.drivePicksSaved();
             int colour = Drivers.colourIndex(this, Drivers.current(this));
             if (follow[0] != Drivers.ambientSync(this)) NagService.ambientFollow(this, follow[0], colour);
             else if (follow[0]) NagService.applyAmbientColor(this, colour);
@@ -559,23 +538,97 @@ public class MainActivity extends Activity {
         return w;
     }
 
-    private void addDrivePickRow(LinearLayout col, final int driverNum, final String label, final String[] words,
-                                 final int[] picks) {
-        final int idx = driverNum - 1;
-        final TextView val = text(words[picks[idx]], 15, picks[idx] == DriverKeys.LEAVE ? SUB : TEXT, false);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-        rp.topMargin = dp(6);
-        col.addView(linkRow(label, val, () -> {
-            Sheet sh = new Sheet(this, Words.f("main_drive_pick_title", Drivers.name(this, driverNum),
-                    Words.inSentence(label)));
-            sh.note(Words.t("main_drive_pick_note"));
-            extrasRowIn(sh.body(), label, label + " ", words, picks[idx], i -> {
-                picks[idx] = i;
-                val.setText(words[i]);
-                val.setTextColor(i == DriverKeys.LEAVE ? SUB : TEXT);
-            });
-            sh.button(Words.t("btn_done"), true, null).show();
-        }), rp);
+    /** The keys in the Driving feel table, top to bottom. */
+    private static final String[] FEEL_KEYS = {NagService.KEY_DRIVE_MODE, NagService.KEY_REGEN,
+            NagService.KEY_STEER_FEEL, NagService.KEY_BRAKE_FEEL};
+
+    private static String[] feelWords(String key) {
+        if (NagService.KEY_DRIVE_MODE.equals(key)) return driveWords();
+        if (NagService.KEY_REGEN.equals(key)) return regenWords();
+        if (NagService.KEY_STEER_FEEL.equals(key)) return steerWords();
+        return brakeWords();
+    }
+
+    private static String feelLabel(String key) {
+        if (NagService.KEY_DRIVE_MODE.equals(key)) return Words.t("main_drive_mode");
+        if (NagService.KEY_REGEN.equals(key)) return Words.t("main_regen");
+        if (NagService.KEY_STEER_FEEL.equals(key)) return Words.t("main_steer_feel");
+        return Words.t("main_brake_feel");
+    }
+
+    /**
+     * Drive mode, regen, steering feel and brake feel for both drivers in one table: a row per
+     * setting, a column per driver, everything visible without scrolling. Kept until Save; then
+     * the car is told once, in Park (NagService.applyDriveInPark), if the driver at the wheel's
+     * own changed.
+     */
+    void drivingFeelSheet() {
+        final Sheet sh = new Sheet(this, Words.t("main_driving_feel"));
+        sh.note(Words.t("main_drive_pick_note"));
+        final int[][] picks = new int[FEEL_KEYS.length][2];
+        for (int k = 0; k < FEEL_KEYS.length; k++) {
+            for (int n = 1; n <= 2; n++) picks[k][n - 1] = Drivers.drivePick(this, n, FEEL_KEYS[k]);
+        }
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 0.9f));
+        for (int n = 1; n <= 2; n++) {
+            TextView name = text(Drivers.name(this, n), 17, DriverKeys.COLOURS[Drivers.colourIndex(this, n)], true);
+            name.setSingleLine(true);
+            name.setPadding(dp(12), 0, 0, 0);
+            head.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.topMargin = dp(4);
+        sh.body().addView(head, hp);
+        for (int k = 0; k < FEEL_KEYS.length; k++) {
+            final String key = FEEL_KEYS[k], label = feelLabel(key);
+            final String[] words = feelWords(key);
+            final int[] row = picks[k];
+            LinearLayout r = new LinearLayout(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setMinimumHeight(dp(48));
+            TextView l = text(label, 17, TEXT, true);
+            l.setMaxLines(2);   // "Wspomaganie kierownicy" needs two lines upright
+            r.addView(l, new LinearLayout.LayoutParams(0, -2, 0.9f));
+            for (int n = 1; n <= 2; n++) {
+                final int idx = n - 1, driverNum = n;
+                final TextView val = text(words[row[idx]], 16, row[idx] == DriverKeys.LEAVE ? SUB : TEXT, false);
+                val.setSingleLine(true);
+                LinearLayout cell = new LinearLayout(this);
+                cell.setGravity(Gravity.CENTER_VERTICAL);
+                cell.setPadding(dp(12), 0, dp(8), 0);
+                cell.setMinimumHeight(dp(46));
+                cell.addView(val, new LinearLayout.LayoutParams(0, -2, 1f));
+                TextView chev = text("\u203A", 22, SUB, false);
+                chev.setPadding(dp(8), 0, 0, dp(3));
+                chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                cell.addView(chev);
+                cell.setBackground(ripple());
+                cell.setClickable(true);
+                cell.setContentDescription(Drivers.name(this, n) + ", " + label);
+                cell.setOnClickListener(v -> {
+                    Sheet p = new Sheet(this, Words.f("main_drive_pick_title", Drivers.name(this, driverNum),
+                            Words.inSentence(label)));
+                    extrasRowIn(p.body(), label, label + " ", words, row[idx], i -> {
+                        row[idx] = i;
+                        val.setText(words[i]);
+                        val.setTextColor(i == DriverKeys.LEAVE ? SUB : TEXT);
+                    });
+                    p.button(Words.t("btn_done"), true, null).show();
+                });
+                r.addView(cell, new LinearLayout.LayoutParams(0, -2, 1f));
+            }
+            sh.body().addView(r, new LinearLayout.LayoutParams(-1, -2));
+        }
+        sh.button(Words.t("btn_cancel"), false, null);
+        sh.button(Words.t("btn_save"), true, () -> {
+            boolean mine = false;
+            for (int k = 0; k < FEEL_KEYS.length; k++) {
+                for (int n = 1; n <= 2; n++) mine |= Drivers.setDrivePick(this, n, FEEL_KEYS[k], picks[k][n - 1]);
+            }
+            if (mine) NagService.drivePicksSaved();
+        }).show();
     }
 
     private LinearLayout brandOnly() {

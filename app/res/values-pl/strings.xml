@@ -458,6 +458,8 @@
     <string name="main_regen">"Rekuperacja"</string>
     <string name="main_steer_feel">"Wspomaganie kierownicy"</string>
     <string name="main_brake_feel">"Czułość hamulca"</string>
+    <string name="main_driving_feel">"Charakter jazdy"</string>
+    <string name="main_driving_feel_sub">"Tryb jazdy, rekuperacja, kierownica, hamulce"</string>
     <!-- first go: needs checking -->
     <string name="main_ambient">"Oświetlenie ambientowe w kolorze kierowcy"</string>
     <!-- first go: needs checking -->

@@ -320,6 +320,8 @@
     <string name="main_regen">"Rekuperation"</string>
     <string name="main_steer_feel">"Lenkgefühl"</string>
     <string name="main_brake_feel">"Bremsgefühl"</string>
+    <string name="main_driving_feel">"Fahrgefühl"</string>
+    <string name="main_driving_feel_sub">"Fahrmodus, Rekuperation, Lenkung, Bremse"</string>
     <string name="main_ambient">"Ambientelicht in Fahrerfarbe"</string>
     <string name="main_ambient_sub">"Das Innenlicht wechselt zur Farbe dessen, der fährt."</string>
     <string name="main_remove_driver">"%1$s entfernen"</string>

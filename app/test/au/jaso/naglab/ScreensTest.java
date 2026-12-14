@@ -731,6 +731,7 @@ public class ScreensTest {
         app().getSharedPreferences(Drivers.STORE + 2, Context.MODE_PRIVATE).edit().putBoolean("fctb_off", true).commit();
         open(p + "driver-sheet", MainActivity.TAB_NAGS, "driverSheet");
         open(p + "edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
+        open(p + "driving-feel-sheet", MainActivity.TAB_NAGS, "drivingFeelSheet");
         open(p + "drivers-seat-memory", MainActivity.TAB_START, "memoryDialog");
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
         if (!problems.isEmpty()) fail(String.join("\n", problems));
@@ -1134,13 +1135,9 @@ public class ScreensTest {
         twoDrivers();
         List<TextView> shown = sheet("pl-edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
         if (!shows(shown, "Usuń: Jess") || !shows(shown, "Zapisz")) fail("pl-edit-drivers-sheet: buttons missing");
-        int modes = 0, regens = 0;
-        for (TextView t : shown) {
-            String w = t.getText().toString();
-            if (w.equals("Tryb jazdy")) modes++;
-            if (w.equals("Rekuperacja")) regens++;
-        }
-        if (modes != 2 || regens != 2) fail("pl-edit-drivers-sheet: Drive mode or Regen isn't there for both drivers");
+        if (!shows(shown, "Charakter jazdy")) fail("pl-edit-drivers-sheet: the Driving feel row is missing");
+        shown = sheet("pl-driving-feel-sheet", MainActivity.TAB_NAGS, "drivingFeelSheet");
+        if (!shows(shown, "Tryb jazdy") || !shows(shown, "Rekuperacja")) fail("pl-driving-feel-sheet: Drive mode or Regen missing");
     }
 
     @Test
@@ -1503,13 +1500,9 @@ public class ScreensTest {
         twoDrivers();
         List<TextView> shown = sheet("de-edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
         if (!shows(shown, "Jess entfernen") || !shows(shown, "Speichern")) fail("de-edit-drivers-sheet: buttons missing");
-        int modes = 0, regens = 0;
-        for (TextView t : shown) {
-            String w = t.getText().toString();
-            if (w.equals("Fahrmodus")) modes++;
-            if (w.equals("Rekuperation")) regens++;
-        }
-        if (modes != 2 || regens != 2) fail("de-edit-drivers-sheet: Drive mode or Regen isn't there for both drivers");
+        if (!shows(shown, "Fahrgefühl")) fail("de-edit-drivers-sheet: the Driving feel row is missing");
+        shown = sheet("de-driving-feel-sheet", MainActivity.TAB_NAGS, "drivingFeelSheet");
+        if (!shows(shown, "Fahrmodus") || !shows(shown, "Rekuperation")) fail("de-driving-feel-sheet: Drive mode or Regen missing");
     }
 
     @Test
@@ -1777,16 +1770,26 @@ public class ScreensTest {
         twoDrivers();
         List<TextView> shown = sheet("edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
         if (!shows(shown, "Remove Jess") || !shows(shown, "Save")) fail("edit-drivers-sheet: buttons missing");
-        // Each driver's drive mode and regen (#29) are on screen without scrolling; no phone row
-        int modes = 0, regens = 0, phones = 0;
-        for (TextView t : shown) {
-            String w = t.getText().toString();
-            if (w.equals("Drive mode")) modes++;
-            if (w.equals("Regen")) regens++;
-            if (w.equals("Phone")) phones++;
-        }
-        if (modes != 2 || regens != 2) fail("edit-drivers-sheet: Drive mode or Regen isn't there for both drivers");
+        // The driving settings moved to their own box: one row leads there; no phone row
+        int phones = 0;
+        for (TextView t : shown) if (t.getText().toString().equals("Phone")) phones++;
+        if (!shows(shown, "Driving feel")) fail("edit-drivers-sheet: the Driving feel row is missing");
+        if (shows(shown, "Brake feel")) fail("edit-drivers-sheet: the driving settings are back in here");
         if (phones != 0) fail("edit-drivers-sheet: the phone row is back");
+    }
+
+    @Test
+    public void drivingFeelSheet() throws Exception {
+        twoDrivers();
+        List<TextView> shown = sheet("driving-feel-sheet", MainActivity.TAB_NAGS, "drivingFeelSheet");
+        // A row each for drive mode, regen, steering and brake feel, both drivers named once,
+        // all on screen without scrolling (checked in the .txt: no "below the fold" line)
+        for (String w : new String[]{"Drive mode", "Regen", "Steering feel", "Brake feel", "Jaso", "Jess", "Save"}) {
+            if (!shows(shown, w)) fail("driving-feel-sheet: " + w + " missing");
+        }
+        int dontSet = 0;
+        for (TextView t : shown) if (t.getText().toString().equals("Don't set")) dontSet++;
+        if (dontSet != 8) fail("driving-feel-sheet: expected 8 picks, saw " + dontSet);
     }
 
     @Test
