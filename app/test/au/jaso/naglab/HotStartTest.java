@@ -30,6 +30,18 @@ public final class HotStartTest {
         eq(HotStart.coolOffNow(true, 1, HotStart.MAX_COOL_MS - 1), false);
         eq(HotStart.coolOffNow(true, 2, HotStart.MAX_COOL_MS), false);   // driver switched it off
         eq(HotStart.coolOffNow(false, 1, HotStart.MAX_COOL_MS), false);  // driver's own Max cooling
+        // owner's car: flag reads 2 with Max on; temp + fan still where Max put them = still on
+        long M = HotStart.MAX_COOL_MS;
+        eq(HotStart.coolOffNow(true, 2, M, 17, 7, 17, 7), true);
+        eq(HotStart.coolOffNow(true, 2, M - 1, 17, 7, 17, 7), false);
+        eq(HotStart.coolOffNow(true, 2, M, 24, 1, 17, 7), false);   // driver changed it
+        eq(HotStart.coolOffNow(true, 2, M, 17, 5, 17, 7), false);   // fan turned down by hand
+        eq(HotStart.coolOffNow(true, 2, M, 17, 7, 0, 0), false);    // never read after on
+        eq(HotStart.coolOffNow(true, 1, M, 24, 1, 17, 7), true);    // a car whose flag works
+        eq(HotStart.coolOffNow(false, 2, M, 17, 7, 17, 7), false);
+        eq(HotStart.looksMax(2, 17, 7), true);
+        eq(HotStart.looksMax(2, 24, 1), false);
+        eq(HotStart.looksMax(1, 24, 1), true);
 
         // windows only open in Park, standing still
         eq(HotStart.mayOpen(1, 0f), true);

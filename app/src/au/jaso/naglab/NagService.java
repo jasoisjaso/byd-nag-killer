@@ -1860,6 +1860,8 @@ public class NagService extends Service implements DmsClient.Listener {
     private long ventAt;
     /** When the app put Max cooling on (elapsedRealtime), 0 = it didn't. */
     private long coolAt;
+    /** Set temperature and fan a few seconds after the app put Max on (0 = not read). */
+    private int coolTemp, coolWind;
     private static final long VENT_LOOK_MS = 2_000L;
 
     static boolean hotOn(Context c) {
@@ -1934,11 +1936,21 @@ public class NagService extends Service implements DmsClient.Listener {
         int ac = adas.acStateRaw();
         if (HotStart.acNeedsOn(ac)) Log.w(TAG, "hot start: A/C on (read " + ac + ") reply " + adas.acOn());
         int cool = adas.maxCoolRaw();
+        int t0 = adas.setTempMain(), w0 = adas.windLevel();
         coolAt = 0;
-        if (HotStart.coolNeedsOn(cool)) {
+        coolTemp = coolWind = 0;
+        if (HotStart.looksMax(cool, t0, w0)) {
+            Log.w(TAG, "hot start: Max cooling already on (read " + cool + ", " + t0 + " C, fan " + w0 + "), left to the driver");
+        } else {
             int r = adas.setMaxCool(true);
             coolAt = SystemClock.elapsedRealtime();
-            Log.w(TAG, "hot start: Max cooling on (read " + cool + ") reply " + r);
+            Log.w(TAG, "hot start: Max cooling on (read " + cool + ", " + t0 + " C, fan " + w0 + ") reply " + r);
+            h.postDelayed(() -> {
+                if (coolAt == 0) return;
+                coolTemp = adas.setTempMain();
+                coolWind = adas.windLevel();
+                Log.w(TAG, "hot start: Max cooling looks like " + coolTemp + " C, fan " + coolWind + " (flag " + adas.maxCoolRaw() + ")");
+            }, 4_000);
             h.postDelayed(coolOff, HotStart.MAX_COOL_MS);
         }
         boolean aired = false;
@@ -2002,10 +2014,14 @@ public class NagService extends Service implements DmsClient.Listener {
         if (coolAt == 0) return;
         int cool = adas.maxCoolRaw();
         long since = SystemClock.elapsedRealtime() - coolAt;
-        if (HotStart.coolOffNow(true, cool, since)) {
+        int tNow = adas.setTempMain(), wNow = adas.windLevel();
+        if (HotStart.coolOffNow(true, cool, since, tNow, wNow, coolTemp, coolWind)) {
             Log.w(TAG, "hot start: Max cooling off after 5 min reply " + adas.setMaxCool(false));
+            h.postDelayed(() -> Log.w(TAG, "hot start: after Max off " + adas.setTempMain() + " C, fan "
+                    + adas.windLevel() + " (flag " + adas.maxCoolRaw() + ")"), 4_000);
         } else {
-            Log.w(TAG, "hot start: Max cooling left as it is (reads " + cool + ")");
+            Log.w(TAG, "hot start: Max cooling left as it is (flag " + cool + ", " + tNow + " C, fan " + wNow
+                    + "; at on " + coolTemp + " C, fan " + coolWind + ")");
         }
         coolAt = 0;
     };

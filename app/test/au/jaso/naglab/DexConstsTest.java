@@ -83,6 +83,7 @@ public final class DexConstsTest {
         eq(hv.get("TRANSACTION_start"), 33);
         eq(hv.get("TRANSACTION_getAcStartState"), 23);
         eq(hv.get("TRANSACTION_getAcMaxCoolingState"), 9);
+        eq(hv.get("TRANSACTION_getAcWindLevel"), 40);
         eq(hv.get("TRANSACTION_setAcMaxCoolingState"), 10);
         eq(bo.get("TRANSACTION_getWindowOpenPercentLeftFront"), 70);
         eq(bo.get("TRANSACTION_getWindowOpenPercentRightRear"), 73);
@@ -126,7 +127,7 @@ public final class DexConstsTest {
             eq(eg.get("TRANSACTION_getTotalElecConValue"), 138);
             Map<String, Integer> eh = DexConsts.read(eu, "Lcom/ts/lib/caradapter/hvac/IHvacAdapterService$Stub;");
             eq(eh.get("TRANSACTION_getTempratureOut"), 18);
-            for (String n : new String[]{"start", "getAcStartState", "getAcMaxCoolingState", "setAcMaxCoolingState"}) {
+            for (String n : new String[]{"start", "getAcStartState", "getAcMaxCoolingState", "setAcMaxCoolingState", "getAcWindLevel"}) {
                 if (eh.get("TRANSACTION_" + n) == null) fail("EU jar has no " + n);
             }
             for (String n : new String[]{"getWindowOpenPercentLeftFront", "setWindowOpenPercentLeftFront",

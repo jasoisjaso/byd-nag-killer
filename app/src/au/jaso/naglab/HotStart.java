@@ -64,6 +64,25 @@ final class HotStart {
         return weTurnedItOn && coolRaw == COOL_ON && sinceMs >= MAX_COOL_MS;
     }
 
+    /** On the owner's AU car (14 Dec 2026, 2609) getAcMaxCoolingState reads 2 even with Max on:
+     *  BYD's Max is "coldest set temperature + top fan" (17 C / fan 7 with Max, 24 C / fan 1 after).
+     *  So Max also counts as on when the set temperature and fan are still where Max put them
+     *  (tempAtOn/windAtOn = read a few seconds after the app switched it on; <= 0 = not read). */
+    static boolean coolOffNow(boolean weTurnedItOn, int coolRaw, long sinceMs,
+                              int tempNow, int windNow, int tempAtOn, int windAtOn) {
+        if (!weTurnedItOn || sinceMs < MAX_COOL_MS) return false;
+        if (coolRaw == COOL_ON) return true;
+        return tempAtOn > 0 && windAtOn > 0 && tempNow == tempAtOn && windNow == windAtOn;
+    }
+
+    /** Coldest set temperature and top fan as BYD's Max sets them on the owner's car. */
+    static final int MAX_LOOK_TEMP = 17, MAX_LOOK_WIND = 7;
+
+    /** The driver already has Max-like cooling (coldest + top fan): leave it, don't own it. */
+    static boolean looksMax(int coolRaw, int temp, int wind) {
+        return coolRaw == COOL_ON || (temp == MAX_LOOK_TEMP && wind == MAX_LOOK_WIND);
+    }
+
     /** The windows only open in Park, standing still. Gear 1 = Park, -1 = unknown. */
     static boolean mayOpen(int gear, float speed) {
         return gear == 1 && !(speed > 0.5f);

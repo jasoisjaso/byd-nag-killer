@@ -620,6 +620,15 @@ final class AdasClient {
         return hvacCall("getAcMaxCoolingState", null);
     }
 
+    /** Driver's set temperature (C) and fan level (0-7) as they come. */
+    int setTempMain() {
+        return hvacCall("getTempratureMain", null);
+    }
+
+    int windLevel() {
+        return hvacCall("getAcWindLevel", null);
+    }
+
     /** BYD's Max cooling button: 1 on, 2 off (BYD's app turns its 0 into 2). */
     int setMaxCool(boolean on) {
         return hvacCall("setAcMaxCoolingState", on ? HotStart.COOL_ON : HotStart.COOL_OFF);
