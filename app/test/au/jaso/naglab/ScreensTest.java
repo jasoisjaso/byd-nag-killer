@@ -1944,6 +1944,7 @@ public class ScreensTest {
         }
         textFits(name, shown);
         figuresApart(name, shown);
+        topsWhole(name, shown);
         if (!problems.isEmpty()) fail(String.join("\n", problems));
         return shown;
     }
@@ -2012,6 +2013,27 @@ public class ScreensTest {
             if (seen.width() < t.getWidth()) {
                 problems.add(what + "is cut at the side by what's around it (" + seen.width()
                         + " of " + t.getWidth() + " px showing)");
+            }
+        }
+    }
+
+    /** The tops of the letters are on screen: a row lining text up by baseline pushed the
+     *  Charging battery % 37 px up out of its row, which sliced its top off (#48). */
+    private void topsWhole(String scene, List<TextView> shown) {
+        for (TextView t : shown) {
+            CharSequence s = t.getText();
+            Layout l = t.getLayout();
+            if (s == null || s.toString().trim().isEmpty() || l == null) continue;
+            Rect seen = new Rect();
+            if (!t.getGlobalVisibleRect(seen)) continue;
+            int[] at = new int[2];
+            t.getLocationInWindow(at);
+            Rect ink = new Rect();
+            String first = s.subSequence(l.getLineStart(0), l.getLineEnd(0)).toString();
+            t.getPaint().getTextBounds(first, 0, first.length(), ink);
+            int inkTop = at[1] + t.getTotalPaddingTop() + l.getLineBaseline(0) + ink.top;
+            if (inkTop < seen.top - 1) {
+                problems.add(scene + ": \"" + s + "\" has its top cut off (" + (seen.top - inkTop) + " px)");
             }
         }
     }
