@@ -58,6 +58,10 @@ public class NagService extends Service implements DmsClient.Listener {
     private static final long FAST_POLL_MS = 10_000;
     private static final long SLOW_POLL_MS = 60_000;
     private static final long FAST_WINDOW_MS = 180_000;
+    /** Right after the screen comes on: look every 2 s for 40 s so a car start is caught fast. */
+    private static final long WAKE_POLL_MS = 2_000;
+    private static final long WAKE_WINDOW_MS = 40_000;
+    private long wakeUntil;
     private static final long MIN_ENFORCE_GAP_MS = 4_000;
     /** Keep-off backs off a nag the car won't take the write for (handler thread). */
     private final KeepOffTries keepOff = new KeepOffTries();
@@ -688,8 +692,15 @@ public class NagService extends Service implements DmsClient.Listener {
             h.post(new Runnable() {
                 @Override
                 public void run() {
-                    fastUntil = SystemClock.elapsedRealtime() + FAST_WINDOW_MS;
-                    tick();
+                    // The screen often comes on a few seconds before power reads on, and the
+                    // poll already waiting was on the 60 s parked cadence: a start was only seen
+                    // up to a minute later (15 Dec: Hot day start 47 s after the screen). Restart
+                    // the poll and look every 2 s for a while, like the watchdog's kick does.
+                    long now = SystemClock.elapsedRealtime();
+                    h.removeCallbacks(poll);
+                    fastUntil = now + FAST_WINDOW_MS;
+                    wakeUntil = now + WAKE_WINDOW_MS;
+                    poll.run();
                 }
             });
         }
@@ -699,7 +710,8 @@ public class NagService extends Service implements DmsClient.Listener {
         @Override
         public void run() {
             tick();
-            long next = SystemClock.elapsedRealtime() < fastUntil ? FAST_POLL_MS : SLOW_POLL_MS;
+            long now = SystemClock.elapsedRealtime();
+            long next = now < wakeUntil ? WAKE_POLL_MS : now < fastUntil ? FAST_POLL_MS : SLOW_POLL_MS;
             h.postDelayed(this, next);
         }
     };
