@@ -372,7 +372,8 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         return uiOpen || SystemClock.elapsedRealtime() < busyUntil || !kept(c).isEmpty() || wantOnPending
                 || p.getBoolean(QuickButton.KEY_SHOW, false) || seatsPicked(c)
-                || sunshadePick(c) != Sunshade.OFF
+                || sunshadePick(c) != Sunshade.OFF || hotOn(c)
+                || p.getInt(KEY_HOT_MASK, 0) != 0
                 || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c);
     }
 
@@ -1500,6 +1501,7 @@ public class NagService extends Service implements DmsClient.Listener {
         seatDriver = adas.seatNow(true);
         seatPass = adas.seatNow(false);
         boolean anyAuto = anySeatAuto(this) || Sunshade.isCool(sunshadePick(this));
+        hotCleanup();
         int power = adas.powerRaw();
         if (power == Integer.MIN_VALUE) return;
         if (power != AdasClient.POWER_ON_RAW) {
@@ -1508,11 +1510,12 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         driverNoticeAtStart();
         readExtras();
-        if (anyAuto || uiOpen) {
+        if (anyAuto || uiOpen || (hotOn(this) && !hotDone)) {
             float t = adas.outsideTemp();
             if (!Float.isNaN(t)) outsideTemp = t;
         }
         sunshadeTick();
+        hotTick();
         driveAtStart();
         Updater.checkOnStart(this, null);
         seatTick(anyAuto);
@@ -1528,6 +1531,16 @@ public class NagService extends Service implements DmsClient.Listener {
         seatTries = 0;
         sunshadeDone = false;
         sunshadeTries = 0;
+        hotDone = false;
+        hotTries = 0;
+        if (ventAt > 0) {
+            // the car went off inside the airing minute: shut them now (hotCleanup does it
+            // again at the app's next start if BYD's force-stop gets in first)
+            Log.w(TAG, "hot start: car off while airing, closing the windows");
+            ventAt = 0;
+            h.removeCallbacks(ventLoop);
+            closeAired("car off");
+        }
         keepOff.reset();
         java.util.Arrays.fill(occ, -1);
         lastOccLog = "";
@@ -1799,6 +1812,208 @@ public class NagService extends Service implements DmsClient.Listener {
             sunshadeTries = 0;
         }
     }
+
+    // ---- Hot day start (#41, see HotStart): A/C on + Max cooling once per start when it's hot,
+    // and with "Air out the windows" the side windows open a little for the first minute in
+    // Park. Car-wide, not per driver.
+    static final String KEY_HOT = "hot_start", KEY_HOT_ABOVE = "hot_above", KEY_HOT_VENT = "hot_vent",
+            KEY_HOT_MASK = "hot_aired_mask", KEY_HOT_LAST_AT = "hot_last_at", KEY_HOT_LAST_TEMP = "hot_last_temp",
+            KEY_HOT_LAST_AIRED = "hot_last_aired";
+    private static volatile boolean hotDone;
+    private int hotTries;
+    /** When the windows were opened this start (elapsedRealtime), 0 = not airing. */
+    private long ventAt;
+    /** When the app put Max cooling on (elapsedRealtime), 0 = it didn't. */
+    private long coolAt;
+    private static final long VENT_LOOK_MS = 2_000L;
+
+    static boolean hotOn(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_HOT, false);
+    }
+
+    static int hotAbove(Context c) {
+        return HotStart.clampTemp(c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_HOT_ABOVE, HotStart.DEFAULT_ABOVE));
+    }
+
+    static boolean hotVent(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_HOT_VENT, true);
+    }
+
+    static void setHotOn(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_HOT, on).apply();
+        hotDone = true;   // switching it on now is not a car start
+        sync(c);
+    }
+
+    static void setHotAbove(Context c, int t) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_HOT_ABOVE, HotStart.clampTemp(t)).apply();
+    }
+
+    static void setHotVent(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_HOT_VENT, on).apply();
+    }
+
+    /** The last hot start for the box: {when (wall ms), temp, aired 0/1}, or null. */
+    static long[] hotLast(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        long at = p.getLong(KEY_HOT_LAST_AT, 0);
+        if (at <= 0) return null;
+        return new long[]{at, p.getInt(KEY_HOT_LAST_TEMP, 0), p.getBoolean(KEY_HOT_LAST_AIRED, false) ? 1 : 0};
+    }
+
+    /** Once per start: hot -> A/C on + Max cooling, then (Park only) air the windows. */
+    private void hotTick() {
+        if (hotDone) return;
+        if (!hotOn(this)) {
+            hotDone = true;   // Off at this start is this start's answer (like the sunshade)
+            return;
+        }
+        if (justUpdated(this)) {
+            Log.w(TAG, "hot start: app just updated, not a car start");
+            hotDone = true;
+            return;
+        }
+        int lock = adas.lockRaw();
+        int decision = HotStart.decide(true, outsideTemp, hotAbove(this), lock);
+        if (decision == HotStart.WAIT) {
+            if (++hotTries > 5) {
+                Log.w(TAG, "hot start: gave up waiting for outside temp");
+                hotDone = true;
+            }
+            return;
+        }
+        hotDone = true;
+        if (decision == HotStart.NO) {
+            Log.w(TAG, "hot start: outside " + outsideTemp + "C, above " + hotAbove(this) + "C picked, lock " + lock + ": nothing to do");
+            return;
+        }
+        int ac = adas.acStateRaw();
+        if (HotStart.acNeedsOn(ac)) Log.w(TAG, "hot start: A/C on (read " + ac + ") reply " + adas.acOn());
+        int cool = adas.maxCoolRaw();
+        coolAt = 0;
+        if (HotStart.coolNeedsOn(cool)) {
+            int r = adas.setMaxCool(true);
+            coolAt = SystemClock.elapsedRealtime();
+            Log.w(TAG, "hot start: Max cooling on (read " + cool + ") reply " + r);
+            h.postDelayed(coolOff, HotStart.MAX_COOL_MS);
+        }
+        boolean aired = false;
+        if (hotVent(this)) {
+            int gear = adas.gear();
+            float speed = adas.speed();
+            if (HotStart.mayOpen(gear, speed)) {
+                aired = openAired();
+            } else {
+                Log.w(TAG, "hot start: not in Park (gear " + gear + ", " + speed + " km/h), windows left alone");
+            }
+        }
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong(KEY_HOT_LAST_AT, System.currentTimeMillis())
+                .putInt(KEY_HOT_LAST_TEMP, Math.round(outsideTemp)).putBoolean(KEY_HOT_LAST_AIRED, aired).apply();
+        busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + HotStart.VENT_MS + 10_000);
+    }
+
+    /** Open the side windows that are shut (or nearly) to the airing gap and remember which. */
+    private boolean openAired() {
+        int mask = 0;
+        StringBuilder log = new StringBuilder();
+        for (int w = 0; w < HotStart.WINDOWS; w++) {
+            int pct = adas.windowPercent(w);
+            log.append(' ').append(pct);
+            if (!HotStart.openThis(pct)) continue;
+            // remembered BEFORE the write: if BYD force-stops us right after, the next start closes it
+            mask = HotStart.maskWith(mask, w);
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_HOT_MASK, mask).commit();
+            int r = adas.setWindowPercent(w, HotStart.VENT_PCT);
+            if (r == Integer.MIN_VALUE) {
+                mask &= ~(1 << w);
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_HOT_MASK, mask).commit();
+            }
+        }
+        Log.w(TAG, "hot start: windows read" + log + ", opening to " + HotStart.VENT_PCT + "% mask " + mask);
+        if (mask == 0) return false;
+        ventAt = SystemClock.elapsedRealtime();
+        h.postDelayed(ventLoop, VENT_LOOK_MS);
+        return true;
+    }
+
+    /** Every 2 s while airing: shut them when the minute is up or the car leaves Park. */
+    private final Runnable ventLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (ventAt == 0) return;
+            int power = adas.powerRaw();
+            int gear = adas.gear();
+            float speed = adas.speed();
+            long since = SystemClock.elapsedRealtime() - ventAt;
+            if (HotStart.keepOpen(since, gear, speed, power == AdasClient.POWER_ON_RAW)) {
+                h.postDelayed(this, VENT_LOOK_MS);
+                return;
+            }
+            ventAt = 0;
+            closeAired(since >= HotStart.VENT_MS ? "minute up" : "gear " + gear + ", " + speed + " km/h, power " + power);
+        }
+    };
+
+    private final Runnable coolOff = () -> {
+        if (coolAt == 0) return;
+        int cool = adas.maxCoolRaw();
+        long since = SystemClock.elapsedRealtime() - coolAt;
+        if (HotStart.coolOffNow(true, cool, since)) {
+            Log.w(TAG, "hot start: Max cooling off after 5 min reply " + adas.setMaxCool(false));
+        } else {
+            Log.w(TAG, "hot start: Max cooling left as it is (reads " + cool + ")");
+        }
+        coolAt = 0;
+    };
+
+    /** Close the windows the app opened (KEY_HOT_MASK), read back 3 s later, one more go. */
+    private void closeAired(String why) {
+        int mask = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_HOT_MASK, 0);
+        if (mask == 0) return;
+        for (int w = 0; w < HotStart.WINDOWS; w++) {
+            if (!HotStart.inMask(mask, w)) continue;
+            int pct = adas.windowPercent(w);
+            if (HotStart.closeThis(pct)) adas.setWindowPercent(w, 0);
+            else Log.w(TAG, "hot start: window " + w + " opened further by hand (" + pct + "%), left");
+        }
+        Log.w(TAG, "hot start: closing the aired windows (" + why + ")");
+        h.postDelayed(() -> checkClosed(1), 3_000);
+    }
+
+    private void checkClosed(int go) {
+        int mask = getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_HOT_MASK, 0);
+        int still = 0;
+        StringBuilder log = new StringBuilder();
+        for (int w = 0; w < HotStart.WINDOWS; w++) {
+            if (!HotStart.inMask(mask, w)) continue;
+            int pct = adas.windowPercent(w);
+            log.append(' ').append(pct);
+            if ((pct < 0 || pct > 3) && HotStart.closeThis(pct)) {
+                still = HotStart.maskWith(still, w);
+                if (go < 2) adas.setWindowPercent(w, 0);
+            }
+        }
+        Log.w(TAG, "hot start: windows read" + log + " after closing (go " + go + ")");
+        if (still != 0 && go < 2) {
+            h.postDelayed(() -> checkClosed(go + 1), 3_000);
+            return;
+        }
+        if (still != 0) Log.w(TAG, "hot start: windows still open after two goes, mask " + still);
+        // Only clear what is shut (an unreadable or stuck one stays for hotCleanup at the next start).
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_HOT_MASK, still).commit();
+    }
+
+    /** Windows the app opened and never saw shut (BYD force-stopped it inside the minute): shut
+     *  them as soon as the car answers. Every poll, car on or off; costs nothing when the mask is 0. */
+    private void hotCleanup() {
+        if (ventAt != 0 || !adas.isReady()) return;
+        if (getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_HOT_MASK, 0) == 0) return;
+        if (cleanupAt > 0 && SystemClock.elapsedRealtime() - cleanupAt < 30_000) return;
+        cleanupAt = SystemClock.elapsedRealtime();
+        closeAired("left open by an earlier run");
+    }
+
+    private long cleanupAt;
 
     /** On the handler thread: explicit "Open now" tap from the app UI. */
     private void openSunshadeNow(String why) {

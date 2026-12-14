@@ -716,6 +716,8 @@ public class ScreensTest {
                 .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20)
                 .putInt(NagService.KEY_SUNSHADE_PCT, 50).commit();
         open(p + "sunshade-sheet", MainActivity.TAB_START, "sunshadeDialog");
+        hotScene();
+        open(p + "hot-sheet", MainActivity.TAB_START, "hotDialog");
         store(history());
         testedScene();
         open(p + "prices-sheet", MainActivity.TAB_BATTERY, "pricesDialog");
@@ -1557,6 +1559,53 @@ public class ScreensTest {
         if (!shows(shown, "Sunshade") || !shows(shown, "Opens below 20°C")) {
             fail("startup-sunshade: the row or what's picked isn't on the screen without scrolling");
         }
+    }
+
+    /** Hot day start on, 33°C outside, a hot start that aired the windows this morning. */
+    private void hotScene() {
+        NagService.outsideTemp = 33f;
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 7);
+        cal.set(java.util.Calendar.MINUTE, 42);
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(NagService.KEY_HOT, true).putInt(NagService.KEY_HOT_ABOVE, 28)
+                .putLong(NagService.KEY_HOT_LAST_AT, cal.getTimeInMillis()).putInt(NagService.KEY_HOT_LAST_TEMP, 33)
+                .putBoolean(NagService.KEY_HOT_LAST_AIRED, true).commit();
+    }
+
+    /** Hot day start (#41): the row and its box, on a car with a sunshade but no rear seat heat
+     *  or heated wheel (the owner's AU Premium). A car with those too gets the row just below
+     *  the fold (the page scrolls): the Seats card was full already. */
+    @Test
+    public void startupHot() throws Exception {
+        autoSeats();
+        twoApps();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20).commit();
+        hotScene();
+        List<TextView> shown = check("startup-hot", MainActivity.TAB_START);
+        if (!shows(shown, "Hot day start") || !shows(shown, "Above 28°C")) {
+            fail("startup-hot: the row or what's picked isn't on the screen without scrolling");
+        }
+        List<TextView> box = sheet("hot-sheet-on", MainActivity.TAB_START, "hotDialog");
+        if (!shows(box, "Air out the windows") || !shows(box, "When hot")) fail("hot-sheet-on: a control is missing");
+        if (!shows(box, "Last ran Today 7:42 am, 33°C: A/C on max, windows aired.")) fail("hot-sheet-on: the last-run line is missing");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishHotSheet() throws Exception {
+        hotScene();
+        List<TextView> shown = sheet("pl-hot-sheet", MainActivity.TAB_START, "hotDialog");
+        if (!shows(shown, "Gdy gorąco") || !shows(shown, "Przewietrz szybami")) fail("pl-hot-sheet: a control is missing");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanHotSheet() throws Exception {
+        hotScene();
+        List<TextView> shown = sheet("de-hot-sheet", MainActivity.TAB_START, "hotDialog");
+        if (!shows(shown, "Wenn heiß") || !shows(shown, "Mit Fenstern lüften")) fail("de-hot-sheet: a control is missing");
     }
 
     /** "Only when someone's in it" on with plain picks (no Auto line), a part-open sunshade and

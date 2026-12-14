@@ -23,7 +23,7 @@ import java.util.List;
 final class StartupScreen {
     private final MainActivity a;
     private final View root;
-    private TextView seatNow, autoValue, extrasTitle, extrasValue, sunshadeValue;
+    private TextView seatNow, autoValue, extrasTitle, extrasValue, sunshadeValue, hotValue;
     private Toggle occToggle;
     private View extrasRow, sunshadeRow;
     private final TextView[][] seatSegs = new TextView[2][];
@@ -122,6 +122,8 @@ final class StartupScreen {
         sunshadeValue = a.text("", 15, MainActivity.SUB, false);
         sunshadeRow = a.linkRow(Words.t("start_sunshade"), sunshadeValue, this::sunshadeDialog);
         seats.addView(sunshadeRow);
+        hotValue = a.text("", 15, MainActivity.SUB, false);
+        seats.addView(a.linkRow(Words.t("start_hot"), hotValue, this::hotDialog));
 
 
         openCard = a.card();
@@ -179,6 +181,7 @@ final class StartupScreen {
         }
         sunshadeValue.setText(Sunshade.summary(NagService.sunshadePick(a),
                 NagService.sunshadeBelow(a), NagService.sunshadePercent(a)));
+        hotValue.setText(HotStart.summary(NagService.hotOn(a), NagService.hotAbove(a)));
 
         String first = NagService.openPick(a, true), second = NagService.openPick(a, false);
         String media = NagService.openMediaPick(a);
@@ -318,6 +321,95 @@ final class StartupScreen {
             NagService.setSunshadePercent(a, cfg[2]);
             NagService.openSunshadeNow(a);
         });
+        sh.button(Words.t("btn_done"), true, a::render).show();
+    }
+
+    /** Hot day start (#41): Off / When hot, the temperature, and whether to air the windows. */
+    private void hotDialog() {
+        Sheet sh = new Sheet(a, Words.t("start_hot"));
+        final boolean[] on = {NagService.hotOn(a), NagService.hotVent(a)};
+        final int[] above = {NagService.hotAbove(a)};
+        final TextView now = a.text("", 19, MainActivity.TEXT, false);
+        now.setLineSpacing(a.dp(5), 1f);
+        final TextView aboveVal = a.text("", 19, MainActivity.TEXT, true);
+        final LinearLayout trow = new LinearLayout(a);
+        trow.setGravity(Gravity.CENTER_VERTICAL);
+        final LinearLayout vrow = new LinearLayout(a);
+        vrow.setGravity(Gravity.CENTER_VERTICAL);
+        final Runnable show = () -> {
+            now.setText(HotStart.nowLine(on[0], NagService.outsideTemp, above[0], on[1]));
+            aboveVal.setText(above[0] + "°C");
+            trow.setVisibility(on[0] ? View.VISIBLE : View.GONE);
+            vrow.setVisibility(on[0] ? View.VISIBLE : View.GONE);
+        };
+        final Runnable tick = new Runnable() {
+            @Override
+            public void run() {
+                show.run();
+                a.ui.postDelayed(this, 5_000);
+            }
+        };
+        a.ui.postDelayed(tick, 5_000);
+        sh.onDismiss(() -> a.ui.removeCallbacks(tick));
+        sh.view(now);
+        sh.note(Words.t("start_hot_note"));
+        LinearLayout box = sh.body();
+        a.extrasRowIn(box, Words.t("start_at_start"), Words.t("start_hot_spoken"),
+                new String[]{Words.t("off"), Words.t("pure_hot_when_hot")}, on[0] ? 1 : 0, i -> {
+                    on[0] = i == 1;
+                    NagService.setHotOn(a, on[0]);
+                    show.run();
+                });
+
+        // one row: the temperature on the left, the windows switch on the right (two rows put the
+        // switch below the fold)
+        final LinearLayout both = new LinearLayout(a);
+        both.setGravity(Gravity.CENTER_VERTICAL);
+        trow.addView(a.text(Words.t("start_hot_above"), 18, MainActivity.TEXT, false), new LinearLayout.LayoutParams(-2, -2));
+        addTempStepper(trow, aboveVal, Words.t("start_hot_above"), () -> {
+            above[0] = HotStart.clampTemp(above[0] - 1);
+            NagService.setHotAbove(a, above[0]);
+            show.run();
+            a.render();
+        }, () -> {
+            above[0] = HotStart.clampTemp(above[0] + 1);
+            NagService.setHotAbove(a, above[0]);
+            show.run();
+            a.render();
+        });
+        both.addView(trow, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(0, a.dp(56), 1f);
+        vp.leftMargin = a.dp(32);
+        both.addView(vrow, vp);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.topMargin = a.dp(18);
+        box.addView(both, bp);
+
+        TextView ventWord = a.text(Words.t("start_hot_vent"), 18, MainActivity.TEXT, false);
+        ventWord.setGravity(Gravity.END);
+        ventWord.setPadding(0, 0, a.dp(12), 0);
+        vrow.addView(ventWord, new LinearLayout.LayoutParams(0, -2, 1f));
+        final Toggle vent = new Toggle(a);
+        vent.setLabel(Words.t("start_hot_vent_spoken"));
+        vent.setOn(on[1], false);
+        vent.setOnChange(v -> {
+            on[1] = v;
+            NagService.setHotVent(a, v);
+            show.run();
+        });
+        vrow.addView(vent, new LinearLayout.LayoutParams(a.dp(56), a.dp(30)));
+        vrow.setClickable(true);
+        vrow.setOnClickListener(v -> vent.flip());
+
+        long[] last = NagService.hotLast(a);
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        String when = last == null ? null
+                : Trips.day(last[0], System.currentTimeMillis(), cal) + " " + Trips.clock(last[0], cal);
+        TextView lastLine = a.text(HotStart.lastLine(when,
+                last == null ? 0 : (int) last[1], last != null && last[2] == 1), 15, MainActivity.SUB, false);
+        lastLine.setPadding(0, a.dp(12), 0, 0);
+        box.addView(lastLine);
+        show.run();
         sh.button(Words.t("btn_done"), true, a::render).show();
     }
 

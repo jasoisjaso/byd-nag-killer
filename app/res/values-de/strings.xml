@@ -154,6 +154,21 @@
     <string name="pure_sunshade_now_cool_to">"Draußen %1$d°C (unter %2$d°C), also öffnet der Sonnenschutz beim Start auf %3$d%%."</string>
     <string name="pure_sunshade_now_warm">"Draußen %1$d°C (%2$d°C oder wärmer), also bleibt der Sonnenschutz zu."</string>
     <string name="pure_no_outside_temp">"Das Auto hat noch keine Außentemperatur gemeldet."</string>
+    <string name="pure_hot_when_hot">"Wenn heiß"</string>
+    <string name="pure_hot_above">"Über %1$d°C"</string>
+    <string name="pure_hot_now_off">"Beim Start unverändert."</string>
+    <string name="pure_hot_now_hot_vent">"Draußen %1$d°C (%2$d°C oder heißer): beim nächsten Start kühlt die Klimaanlage auf Maximum und die Fenster öffnen sich eine Minute lang ein Stück."</string>
+    <string name="pure_hot_now_hot">"Draußen %1$d°C (%2$d°C oder heißer): beim nächsten Start kühlt die Klimaanlage auf Maximum."</string>
+    <string name="pure_hot_now_mild">"Draußen %1$d°C (unter %2$d°C), beim Start passiert nichts."</string>
+    <string name="pure_hot_last_never">"Noch nicht gelaufen."</string>
+    <string name="pure_hot_last_aired">"Zuletzt %1$s, %2$d°C: Klima auf Maximum, Fenster gelüftet."</string>
+    <string name="pure_hot_last_cooled">"Zuletzt %1$s, %2$d°C: Klima auf Maximum."</string>
+    <string name="start_hot">"Start bei Hitze"</string>
+    <string name="start_hot_note">"Maximale Kühlung in den ersten 5 Minuten. In P öffnen sich die Fenster eine Minute lang ein Stück, dann schließen sie."</string>
+    <string name="start_hot_spoken">"Start bei Hitze "</string>
+    <string name="start_hot_above">"Über"</string>
+    <string name="start_hot_vent">"Mit Fenstern lüften"</string>
+    <string name="start_hot_vent_spoken">"Beim Start mit Fenstern lüften"</string>
 
     <!-- ===== Start-up page: seats and steering wheel ===== -->
     <string name="pure_seats_fan_low">"Lüften 1"</string>

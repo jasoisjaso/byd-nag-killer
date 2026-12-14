@@ -79,6 +79,16 @@ public final class DexConstsTest {
         Map<String, Integer> hv = DexConsts.read(new File(a[0]),
                 "Lcom/ts/lib/caradapter/hvac/IHvacAdapterService$Stub;");
         eq(hv.get("TRANSACTION_getTempratureOut"), 18);
+        // hot day start (#41): BYD's A/C and Max cooling buttons, the side windows, the lock
+        eq(hv.get("TRANSACTION_start"), 33);
+        eq(hv.get("TRANSACTION_getAcStartState"), 23);
+        eq(hv.get("TRANSACTION_getAcMaxCoolingState"), 9);
+        eq(hv.get("TRANSACTION_setAcMaxCoolingState"), 10);
+        eq(bo.get("TRANSACTION_getWindowOpenPercentLeftFront"), 70);
+        eq(bo.get("TRANSACTION_getWindowOpenPercentRightRear"), 73);
+        eq(bo.get("TRANSACTION_setWindowOpenPercentLeftFront"), 77);
+        eq(bo.get("TRANSACTION_setWindowOpenPercentRightRear"), 80);
+        eq(bo.get("TRANSACTION_getDoorLockStatusRightFront"), 261);
         if (DexConsts.read(new File(a[0]), "Lno/such/Klass;").size() != 0) fail("missing class not empty");
         // A second jar, from an EU (left-hand-drive) Sealion 7, when there is one: BYD's EU
         // firmware has five more assist commands ahead of child detection, so those numbers
@@ -116,6 +126,13 @@ public final class DexConstsTest {
             eq(eg.get("TRANSACTION_getTotalElecConValue"), 138);
             Map<String, Integer> eh = DexConsts.read(eu, "Lcom/ts/lib/caradapter/hvac/IHvacAdapterService$Stub;");
             eq(eh.get("TRANSACTION_getTempratureOut"), 18);
+            for (String n : new String[]{"start", "getAcStartState", "getAcMaxCoolingState", "setAcMaxCoolingState"}) {
+                if (eh.get("TRANSACTION_" + n) == null) fail("EU jar has no " + n);
+            }
+            for (String n : new String[]{"getWindowOpenPercentLeftFront", "setWindowOpenPercentLeftFront",
+                    "getWindowOpenPercentRightRear", "setWindowOpenPercentRightRear", "getDoorLockStatusRightFront"}) {
+                if (eb.get("TRANSACTION_" + n) == null) fail("EU jar has no " + n);
+            }
             System.out.println("DexConstsTest: EU jar " + (fails > 0 ? "FAILED" : "ok"));
         } else {
             System.out.println("DexConstsTest: EU jar skipped (none given)");

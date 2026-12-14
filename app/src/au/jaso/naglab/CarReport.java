@@ -132,6 +132,12 @@ final class CarReport {
             int shadePct = adas.sunshadePercent();
             top.append(String.format(Locale.US, "  %-40s %s (state %s)%n", "sunshade open percent",
                     shadePct < 0 ? "no reading" : shadePct + "%", adas.sunshadeStateRaw()));
+            // hot day start (#41): 1 on / 2 off for both, windows 0-100, lock 1 unlocked / 2 locked
+            top.append(String.format(Locale.US, "  %-40s %s / %s%n", "A/C on, Max cooling (1 on, 2 off)",
+                    adas.acStateRaw(), adas.maxCoolRaw()));
+            top.append(String.format(Locale.US, "  %-40s %s / %s / %s / %s (lock %s)%n", "windows LF/RF/LR/RR percent",
+                    adas.windowPercent(0), adas.windowPercent(1), adas.windowPercent(2), adas.windowPercent(3),
+                    adas.lockRaw()));
             // issue #36: what a car set to miles answers here is not known yet (owner's car is km)
             top.append(String.format(Locale.US, "  %-40s %s (app set to %s)%n", "distance units: odo/range/trip/use/speed",
                     adas.readUnits(), Units.word()));
@@ -181,6 +187,10 @@ final class CarReport {
         top.append("  sunshade       ").append(Sunshade.valid(shade) ? Sunshade.WORDS[shade] : String.valueOf(shade))
                 .append(", below ").append(NagService.sunshadeBelow(c)).append(" C, to ")
                 .append(NagService.sunshadePercent(c)).append("%\n");
+        top.append("  hot day start  ").append(NagService.hotOn(c) ? "on" : "off").append(", above ")
+                .append(NagService.hotAbove(c)).append(" C, windows ").append(NagService.hotVent(c) ? "aired" : "left")
+                .append(", left-open mask ").append(c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
+                        .getInt(NagService.KEY_HOT_MASK, 0)).append("\n");
 
         if (crash != null) rest.append("\nLast crash:\n").append(crash);
         String events = EventLog.tail(c.getFilesDir(), 40);

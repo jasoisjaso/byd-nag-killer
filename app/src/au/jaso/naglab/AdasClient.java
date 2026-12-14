@@ -584,6 +584,60 @@ final class AdasClient {
         return call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", 1);
     }
 
+    // ---- Hot day start (#41): the same calls BYD's own climate app makes (BydHvac.apk).
+
+    private int hvacCall(String method, Integer arg) {
+        Codes c = Codes.get();
+        return call(hvac, HVAC_DESC, c.code(c.hvac, method), method, arg);
+    }
+
+    /** A/C on/off as it comes: 1 on, 2 off, 0 no value yet, MIN_VALUE no answer. */
+    int acStateRaw() {
+        return hvacCall("getAcStartState", null);
+    }
+
+    /** BYD's A/C button: start(0) (the adapter sends its A/C key 1). */
+    int acOn() {
+        return hvacCall("start", 0);
+    }
+
+    /** Max cooling as it comes: 1 on, 2 off. */
+    int maxCoolRaw() {
+        return hvacCall("getAcMaxCoolingState", null);
+    }
+
+    /** BYD's Max cooling button: 1 on, 2 off (BYD's app turns its 0 into 2). */
+    int setMaxCool(boolean on) {
+        return hvacCall("setAcMaxCoolingState", on ? HotStart.COOL_ON : HotStart.COOL_OFF);
+    }
+
+    private static final String[] WINDOW_GET = {"getWindowOpenPercentLeftFront", "getWindowOpenPercentRightFront",
+            "getWindowOpenPercentLeftRear", "getWindowOpenPercentRightRear"};
+    private static final String[] WINDOW_SET = {"setWindowOpenPercentLeftFront", "setWindowOpenPercentRightFront",
+            "setWindowOpenPercentLeftRear", "setWindowOpenPercentRightRear"};
+
+    /** How far one side window is open, 0-100 (HotStart order: LF, RF, LR, RR), -1 unknown. */
+    int windowPercent(int w) {
+        Codes c = Codes.get();
+        int v = call(body, BODY_DESC, c.code(c.body, WINDOW_GET[w]), WINDOW_GET[w], null);
+        return v >= 0 && v <= 100 ? v : -1;
+    }
+
+    /** Move one side window to a percent (0 shut). Same path as the sunshade's part-open
+     *  (setWindowOpenPercentPanel, proven on a car). MIN_VALUE = this car has no such command. */
+    int setWindowPercent(int w, int pct) {
+        Codes c = Codes.get();
+        int code = c.code(c.body, WINDOW_SET[w]);
+        if (code <= 0) return Integer.MIN_VALUE;
+        return call(body, BODY_DESC, code, WINDOW_SET[w], Math.max(0, Math.min(100, pct)));
+    }
+
+    /** Door lock as it comes (getDoorLockStatusRightFront): 1 unlocked, 2 locked. */
+    int lockRaw() {
+        Codes c = Codes.get();
+        return call(body, BODY_DESC, c.code(c.body, "getDoorLockStatusRightFront"), "getDoorLockStatusRightFront", null);
+    }
+
     /** Float reply of a no-argument getter, NaN on any failure or missing command. */
     private static float callFloat(IBinder b, String desc, int code, String method) {
         if (b == null || code <= 0) return Float.NaN;
