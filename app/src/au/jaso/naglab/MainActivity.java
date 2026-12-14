@@ -598,9 +598,12 @@ public class MainActivity extends Activity {
         m.addView(brand(), new LinearLayout.LayoutParams(-1, dp(40)));
 
         ImageView car = new ImageView(this);
-        car.setImageResource(R.drawable.car);
+        paintCar(car, savedPaint());
         car.setAdjustViewBounds(true);
-        car.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        car.setContentDescription(Words.t("paint_title"));
+        car.setClickable(true);
+        menuCar = car;
+        car.setOnClickListener(v -> paintSheet());
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(192), -2);
         cp.topMargin = dp(6);
         cp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -1083,6 +1086,94 @@ public class MainActivity extends Activity {
     /** "Selma's seat": the driver whose Position this is. */
     String seatName(int n) {
         return Words.f("main_seat_name", Drivers.name(this, n));
+    }
+
+    private int savedPaint() {
+        return CarPaint.sane(getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getInt(CarPaint.KEY, 0));
+    }
+
+    /** The menu's car picture in a paint (0 = the photo). Only this app's picture. */
+    private void paintCar(ImageView v, int paint) {
+        if (paint == 0) {
+            v.setImageResource(R.drawable.car);
+            return;
+        }
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inScaled = false;
+        android.graphics.Bitmap src = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.car, o);
+        if (src == null) {
+            v.setImageResource(R.drawable.car);
+            return;
+        }
+        int w = src.getWidth(), h = src.getHeight();
+        int[] px = new int[w * h];
+        src.getPixels(px, 0, w, 0, 0, w, h);
+        CarPaint.recolour(px, paint);
+        v.setImageBitmap(android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888));
+    }
+
+    /** Tap the car in the menu: pick its colour. A dot is a preview until Save. */
+    private ImageView menuCar;   // the menu's car picture (landscape only)
+
+    private void paintSheet() {
+        final Sheet sh = new Sheet(this, Words.t("paint_title"));
+        sh.text(Words.t("paint_body"));
+        final int[] chosen = {savedPaint()};
+        final ImageView preview = new ImageView(this);
+        preview.setAdjustViewBounds(true);
+        paintCar(preview, chosen[0]);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(300), -2);
+        pl.gravity = Gravity.CENTER_HORIZONTAL;
+        pl.topMargin = dp(6);
+        sh.body().addView(preview, pl);
+        final TextView name = text("", 18, SUB, false);
+        name.setGravity(Gravity.CENTER);
+        sh.body().addView(name, new LinearLayout.LayoutParams(-1, -2));
+        final LinearLayout dots = new LinearLayout(this);
+        dots.setOrientation(LinearLayout.VERTICAL);
+        final Runnable[] draw = new Runnable[1];
+        draw[0] = () -> {
+            dots.removeAllViews();
+            LinearLayout row = null;
+            for (int i = 0; i < CarPaint.PAINTS.length; i++) {
+                if (i % 5 == 0) {
+                    row = new LinearLayout(this);
+                    LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
+                    rl.gravity = Gravity.CENTER_HORIZONTAL;
+                    if (i > 0) rl.topMargin = dp(12);
+                    dots.addView(row, rl);
+                }
+                final int p = CarPaint.PAINTS[i];
+                final String nm = Words.t(CarPaint.NAMES[i]);
+                View d = new View(this);
+                GradientDrawable g = new GradientDrawable();
+                g.setShape(GradientDrawable.OVAL);
+                g.setColor(p == 0 ? 0xFF8A8D91 : p);
+                if (p == chosen[0]) g.setStroke(dp(3), TEXT);
+                else g.setStroke(dp(1), 0x55FFFFFF);
+                d.setBackground(g);
+                d.setContentDescription(nm);
+                d.setClickable(true);
+                d.setOnClickListener(v -> {
+                    chosen[0] = p;
+                    paintCar(preview, p);
+                    draw[0].run();
+                });
+                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(48), dp(48));
+                if (i % 5 > 0) dl.leftMargin = dp(16);
+                row.addView(d, dl);
+                if (p == chosen[0]) name.setText(nm);
+            }
+        };
+        draw[0].run();
+        LinearLayout.LayoutParams dsl = new LinearLayout.LayoutParams(-1, -2);
+        dsl.topMargin = dp(10);
+        sh.body().addView(dots, dsl);
+        sh.button(Words.t("btn_cancel"), false, null);
+        sh.button(Words.t("btn_save"), true, () -> {
+            getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putInt(CarPaint.KEY, chosen[0]).apply();
+            if (menuCar != null) paintCar(menuCar, chosen[0]);
+        }).show();
     }
 
     /** Version, what it is, where it lives, and the sharing switch. Tap the name. */

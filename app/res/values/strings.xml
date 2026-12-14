@@ -1052,4 +1052,17 @@
     <string name="svc_open_last_start">"%1$s (car start): %2$s"</string>
     <!-- Same, after the owner tapped "Try now". -->
     <string name="svc_open_last_try">"%1$s (try now): %2$s"</string>
+    <!-- Menu car picture colour (tap the car). Only the app's own picture. -->
+    <string name="paint_title">"Car colour"</string>
+    <string name="paint_body">"Pick your car's colour for the picture in the menu. This only changes Nag Killer's own picture."</string>
+    <string name="paint_photo">"As in the photo"</string>
+    <string name="paint_black">"Black"</string>
+    <string name="paint_dark_grey">"Dark grey"</string>
+    <string name="paint_grey">"Grey"</string>
+    <string name="paint_silver">"Silver"</string>
+    <string name="paint_white">"White"</string>
+    <string name="paint_blue">"Blue"</string>
+    <string name="paint_light_blue">"Light blue"</string>
+    <string name="paint_red">"Red"</string>
+    <string name="paint_green">"Green"</string>
 </resources>

@@ -1136,4 +1136,17 @@
     <!-- first go: needs checking -->
     <string name="svc_open_last_try">"%1$s (próba teraz): %2$s"</string>
 
+    <!-- Menu car picture colour (tap the car). Only the app's own picture. -->
+    <string name="paint_title">"Kolor auta"</string>
+    <string name="paint_body">"Wybierz kolor swojego auta dla obrazka w menu. Zmienia to tylko obrazek w Nag Killer."</string>
+    <string name="paint_photo">"Jak na zdjęciu"</string>
+    <string name="paint_black">"Czarny"</string>
+    <string name="paint_dark_grey">"Ciemnoszary"</string>
+    <string name="paint_grey">"Szary"</string>
+    <string name="paint_silver">"Srebrny"</string>
+    <string name="paint_white">"Biały"</string>
+    <string name="paint_blue">"Niebieski"</string>
+    <string name="paint_light_blue">"Jasnoniebieski"</string>
+    <string name="paint_red">"Czerwony"</string>
+    <string name="paint_green">"Zielony"</string>
 </resources>

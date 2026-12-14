@@ -751,4 +751,17 @@
     <string name="svc_open_resume_failed">"Konnte nicht im Hintergrund fortsetzen."</string>
     <string name="svc_open_last_start">"%1$s (Autostart): %2$s"</string>
     <string name="svc_open_last_try">"%1$s (Test jetzt): %2$s"</string>
+    <!-- Menu car picture colour (tap the car). Only the app's own picture. -->
+    <string name="paint_title">"Autofarbe"</string>
+    <string name="paint_body">"Wähl die Farbe deines Autos für das Bild im Menü. Das ändert nur das Bild in Nag Killer."</string>
+    <string name="paint_photo">"Wie auf dem Foto"</string>
+    <string name="paint_black">"Schwarz"</string>
+    <string name="paint_dark_grey">"Dunkelgrau"</string>
+    <string name="paint_grey">"Grau"</string>
+    <string name="paint_silver">"Silber"</string>
+    <string name="paint_white">"Weiß"</string>
+    <string name="paint_blue">"Blau"</string>
+    <string name="paint_light_blue">"Hellblau"</string>
+    <string name="paint_red">"Rot"</string>
+    <string name="paint_green">"Grün"</string>
 </resources>

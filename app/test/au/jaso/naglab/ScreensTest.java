@@ -616,6 +616,23 @@ public class ScreensTest {
         }
     }
 
+    /** Tap the menu's car: its colour box, every dot and both buttons on the screen. */
+    @Test
+    public void paintSheet() throws Exception {
+        List<TextView> shown = sheet("paint-sheet", MainActivity.TAB_NAGS, "paintSheet");
+        if (!shows(shown, "Car colour") || !shows(shown, "Save") || !shows(shown, "Cancel")) {
+            fail("paint-sheet: title or buttons aren't on the screen without scrolling");
+        }
+    }
+
+    /** A saved paint: the menu still draws (picture repainted, nothing else moves). */
+    @Test
+    public void menuPainted() throws Exception {
+        org.robolectric.RuntimeEnvironment.getApplication().getSharedPreferences(NagService.PREFS, 0)
+                .edit().putInt(CarPaint.KEY, 0xFFC02828).commit();
+        sheet("paint-sheet-red", MainActivity.TAB_NAGS, "paintSheet");
+    }
+
     /** About > Language: the car's language, every language the app has, and how to report a
      *  wrong word, all on the screen. */
     @Test
