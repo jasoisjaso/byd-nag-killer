@@ -445,6 +445,8 @@ public class NagService extends Service implements DmsClient.Listener {
     private boolean wasOverAc, wasBigKw;
     /** This plug-in has already been noted as a fast charge. */
     private boolean dcStamped;
+    /** When charging began and ended, where the app saw it (Trips.ChargeWatch). */
+    private Trips.ChargeWatch chargeWatch;
 
     static boolean tripsOn(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_TRIPS, true);
@@ -490,6 +492,16 @@ public class NagService extends Service implements DmsClient.Listener {
         if (plugged && plug != lastPlug) Log.w(TAG, "charge plug " + plug + " state " + (int) ch[3] + " kW " + chargeKw);
         lastPlug = plugged ? plug : 0;
         if (!plugged) dcStamped = false;
+        boolean chargingNow = plugged && ch[3] == 1;
+        if (chargeWatch == null) {
+            chargeWatch = Trips.ChargeWatch.load(getSharedPreferences(PREFS, MODE_PRIVATE)
+                    .getString(Trips.KEY_CHARGES_SEEN, ""));
+        }
+        boolean wasCharging = chargeWatch.prevCharging;
+        if (chargeWatch.look(r.wall, chargingNow)) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(Trips.KEY_CHARGES_SEEN, chargeWatch.save()).apply();
+            if (chargingNow != wasCharging) Log.w(TAG, "charging " + (chargingNow ? "began" : "ended") + " (seen)");
+        }
         if (fast && !dcStamped) {
             // Seen with our own eyes: the DC plug, or more than the car can take on AC. Once
             // per plug-in is enough to mark the charge.

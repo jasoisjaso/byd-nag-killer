@@ -828,6 +828,9 @@
     <string name="batt_charge_body">"%1$s, %2$d%% → %3$d%%, %4$s kWh do akumulatora"</string>
     <!-- first go: needs checking -->
     <string name="batt_charge_body_about">"%1$s, %2$d%% → %3$d%%, ok. %4$s kWh do akumulatora"</string>
+    <string name="batt_parked">"Postój %1$s – %2$s"</string>
+    <string name="batt_charging_from">"Ładowanie od %1$s"</string>
+    <string name="batt_charged_until">"Ładowanie do %1$s"</string>
     <string name="batt_kind_note">"AC: wallbox, ładowarka przenośna lub zwykłe gniazdko. DC: publiczna szybka ładowarka z grubym przewodem."</string>
     <string name="batt_paid_label">"Koszt tego ładowania, w zł"</string>
     <string name="batt_paid_hint">"pozostaw puste, aby użyć zwykłej ceny"</string>

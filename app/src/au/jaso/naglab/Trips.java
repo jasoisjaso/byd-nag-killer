@@ -619,6 +619,122 @@ final class Trips {
         }
     }
 
+    /** Charging the app saw itself, while it was running. The car keeps no record of when a
+     *  charge began or ended (getChargingStartAndEndTime is a stub that returns null), and the
+     *  app is stopped while the car is off, so these exist only when it was watching: charged
+     *  with the car on, or the screen awake. Issue #39, 14 Dec 2026: an overnight charge showed
+     *  as "6:09 pm - 8:12 am", the time parked, not 10:55 pm - 7:15 am. */
+    static final class Seen {
+        /** When charging began / ended, 0 = not seen (already going at the first look, or
+         *  still going at the last). last = the last look that found it charging. */
+        long start, end, last;
+    }
+
+    /** The app looks about once a minute; more than this between two looks = it wasn't watching. */
+    static final long WATCH_GAP_MS = 3 * 60_000L;
+    static final int SEEN_KEEP = 40;
+    static final String KEY_CHARGES_SEEN = "charges_seen";
+
+    static final class ChargeWatch {
+        /** Oldest first. */
+        final List<Seen> log = new ArrayList<>();
+        /** The look before this one. Memory only: an app that was just started wasn't watching. */
+        long prevLook;
+        boolean prevCharging;
+
+        /** One look at the car. charging = the car says it is charging (BMS state 1). True when
+         *  the log changed and wants saving. */
+        boolean look(long wall, boolean charging) {
+            boolean watched = prevLook != 0 && wall >= prevLook && wall - prevLook <= WATCH_GAP_MS;
+            Seen tail = log.isEmpty() ? null : log.get(log.size() - 1);
+            boolean open = tail != null && tail.end == 0 && wall >= tail.last && wall - tail.last <= WATCH_GAP_MS;
+            boolean changed = false;
+            if (charging) {
+                if (open) {
+                    tail.last = wall;
+                } else {
+                    Seen s = new Seen();
+                    // Not charging a minute ago with the app watching: it began just now.
+                    s.start = watched && !prevCharging ? wall : 0;
+                    s.last = wall;
+                    log.add(s);
+                    while (log.size() > SEEN_KEEP) log.remove(0);
+                }
+                changed = true;
+            } else if (open && watched && prevCharging) {
+                tail.end = wall;   // charging a minute ago, not now: it stopped (full, or unplugged)
+                changed = true;
+            }
+            prevLook = wall;
+            prevCharging = charging;
+            return changed;
+        }
+
+        String save() {
+            StringBuilder b = new StringBuilder();
+            for (Seen s : log) b.append(s.start).append(',').append(s.end).append(',').append(s.last).append(';');
+            return b.toString();
+        }
+
+        static ChargeWatch load(String saved) {
+            ChargeWatch w = new ChargeWatch();
+            if (saved == null) return w;
+            for (String one : saved.split(";")) {
+                String[] f = one.split(",");
+                if (f.length != 3) continue;
+                try {
+                    Seen s = new Seen();
+                    s.start = Long.parseLong(f[0]);
+                    s.end = Long.parseLong(f[1]);
+                    s.last = Long.parseLong(f[2]);
+                    if (s.last > 0) w.log.add(s);
+                } catch (NumberFormatException ignored) {
+                    // a damaged entry: skip it
+                }
+            }
+            return w;
+        }
+    }
+
+    /** {began, ended} for this charge where the app saw it, 0 where it didn't. Charged with
+     *  the car on and driven off without a restart counts as a seen end (Trip.rise). */
+    static long[] seenFor(Charge c, List<Seen> log) {
+        long start = 0, end = 0;
+        boolean first = true;
+        for (Seen s : log) {
+            if (s.last < c.from || s.last > c.until()) continue;
+            if (first) start = s.start;
+            first = false;
+            end = s.end;
+        }
+        if (end == 0 && c.seenUntil > c.from) end = c.seenUntil;
+        if (start > 0 && end > 0 && end < start) end = 0;
+        return new long[]{start, end};
+    }
+
+    /** The time line under a charge: when it really began and ended where the app saw it, else
+     *  the time the car stood parked, which is all that is known. The row sits under rowDay. */
+    static String chargeWhen(Charge c, long start, long end, long now, Calendar cal) {
+        String rowDay = day(c.to, now, cal);
+        if (start > 0 && end > 0) return stamp(start, rowDay, now, cal, false) + " – " + clock(end, cal);
+        if (start > 0) return Words.f("batt_charging_from", stamp(start, rowDay, now, cal, true));
+        if (end > 0) return Words.f("batt_charged_until", stamp(end, rowDay, now, cal, true));
+        // Parked overnight needs no day: the row is the morning after. Keeps the line on one row.
+        boolean overnight = Math.round((dayStart(c.to, cal) - dayStart(c.from, cal)) / 86_400_000.0) == 1;
+        return Words.f("batt_parked", overnight ? clock(c.from, cal) : stamp(c.from, rowDay, now, cal, true), clock(c.to, cal));
+    }
+
+    /** "9:05 pm", with the day in front when it isn't the row's day. inLine = after a word,
+     *  so "Yesterday" becomes "yesterday". */
+    private static String stamp(long wall, String rowDay, long now, Calendar cal, boolean inLine) {
+        String d = day(wall, now, cal);
+        if (d.equals(rowDay)) return clock(wall, cal);
+        if (inLine && (d.equals(Words.t("day_today")) || d.equals(Words.t("day_yesterday")))) {
+            d = d.substring(0, 1).toLowerCase(Locale.ROOT) + d.substring(1);
+        }
+        return d + " " + clock(wall, cal);
+    }
+
     /** Oldest first, from the trips as stored (plus the one in progress). */
     static List<Charge> charges(List<Trip> done, Trip current) {
         List<Charge> out = new ArrayList<>();
