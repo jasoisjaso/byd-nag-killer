@@ -1955,6 +1955,15 @@ public class NagService extends Service implements DmsClient.Listener {
         return new long[]{at, p.getInt(KEY_HOT_LAST_TEMP, 0), p.getBoolean(KEY_HOT_LAST_AIRED, false) ? 1 : 0};
     }
 
+    private static final long HOT_RETRY_MS = 1_000L;
+    private static final int HOT_TRIES = 20;
+    private final Runnable hotRetry = () -> {
+        if (hotDone || adas.powerRaw() != AdasClient.POWER_ON_RAW) return;
+        float t = adas.outsideTemp();
+        if (!Float.isNaN(t)) outsideTemp = t;
+        hotTick();
+    };
+
     /** Once per start: hot -> A/C on + Max cooling, then (Park only) air the windows. */
     private void hotTick() {
         if (hotDone) return;
@@ -1970,12 +1979,20 @@ public class NagService extends Service implements DmsClient.Listener {
         int lock = adas.lockRaw();
         int decision = HotStart.decide(true, outsideTemp, hotAbove(this), lock);
         if (decision == HotStart.WAIT) {
-            if (++hotTries > 5) {
+            // The outside temperature often isn't readable for the first second or two after
+            // power-on. Waiting for the next 10 s poll was too slow: on the car (14 Dec 2026)
+            // the decision came 11 s after power-on, by then the driver was in R and the
+            // windows were left shut. Look again every second instead.
+            if (++hotTries > HOT_TRIES) {
                 Log.w(TAG, "hot start: gave up waiting for outside temp");
                 hotDone = true;
+                return;
             }
+            h.removeCallbacks(hotRetry);
+            h.postDelayed(hotRetry, HOT_RETRY_MS);
             return;
         }
+        h.removeCallbacks(hotRetry);
         hotDone = true;
         if (decision == HotStart.NO) {
             Log.w(TAG, "hot start: outside " + outsideTemp + "C, above " + hotAbove(this) + "C picked, lock " + lock + ": nothing to do");
