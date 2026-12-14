@@ -287,6 +287,20 @@ final class AdasClient {
         return now;
     }
 
+    /** Set steering assist feel (DriverKeys.STEER_WRITE: 2 Comfort, 3 Sport) via ISettingService.setSteerAssis,
+     *  reading back getSteerAssis to confirm what the car accepted. */
+    int setSteeringFeel(int value) {
+        int w = settingCall("setSteerAssis", value);
+        int now = settingCall("getSteerAssis", null);
+        Log.w(TAG, "steering feel: setSteerAssis(" + value + ") reply " + w + ", reads " + now);
+        return now;
+    }
+
+    /** Current steering assist feel from ISettingService.getSteerAssis(). */
+    int steeringFeel() {
+        return settingCall("getSteerAssis", null);
+    }
+
     private static int call3(IBinder b, String desc, int code, String method, int a1, int a2, int a3) {
         if (b == null || code <= 0) return Integer.MIN_VALUE;
         Parcel d = Parcel.obtain(), r = Parcel.obtain();

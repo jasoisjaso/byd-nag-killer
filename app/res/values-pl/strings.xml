@@ -308,6 +308,7 @@
     <string name="pure_drive_eco">"Eco"</string>
     <!-- first go: needs checking -->
     <string name="pure_drive_sport">"Sport"</string>
+    <string name="pure_steer_comfort">"Komfort"</string>
     <!-- first go: needs checking -->
     <string name="pure_list_comma">", "</string>
     <!-- first go: needs checking -->
@@ -448,6 +449,7 @@
     <string name="main_drive_mode">"Tryb jazdy"</string>
     <!-- first go: needs checking -->
     <string name="main_regen">"Rekuperacja"</string>
+    <string name="main_steer_feel">"Wspomaganie kierownicy"</string>
     <!-- first go: needs checking -->
     <string name="main_ambient">"Oświetlenie ambientowe w kolorze kierowcy"</string>
     <!-- first go: needs checking -->

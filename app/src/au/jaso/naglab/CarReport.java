@@ -123,6 +123,9 @@ final class CarReport {
             top.append(String.format(Locale.US, "  %-40s %s / gear %s%n", "steering wheel heat (381/512)",
                     adas.readSetting("getSteeringWheelHeatingState"),
                     adas.readSetting("getSteeringWheelHeatingGear")));
+            top.append(String.format(Locale.US, "  %-40s %s (supported %s)%n", "steering feel (getSteerAssis)",
+                    adas.readSetting("getSteerAssis"),
+                    adas.readSetting("getSteerAssisSupported")));
             top.append(String.format(Locale.US, "  %-40s %s / %s / %s%n", "someone sitting? pass/RL/RR (75/76/77)",
                     adas.seatTakenRaw(Seats.SEAT_PASSENGER), adas.seatTakenRaw(Seats.SEAT_REAR_LEFT),
                     adas.seatTakenRaw(Seats.SEAT_REAR_RIGHT)));
