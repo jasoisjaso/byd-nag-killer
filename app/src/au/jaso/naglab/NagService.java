@@ -709,6 +709,7 @@ public class NagService extends Service implements DmsClient.Listener {
         super.onCreate();
         installCrashHook(this);
         Lang.apply(this);
+        if (justUpdated(this)) Log.w(TAG, "first run after an install: the car being on now is not a start");
         new java.io.File(getFilesDir(), OLD_TICKS_FILE).delete();
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Nag Killer",
@@ -1539,6 +1540,7 @@ public class NagService extends Service implements DmsClient.Listener {
      *  start arms itself in openTick. A fresh process is armed too: BYD force-stops the app at
      *  every power-off.) */
     private void carOff(int power) {
+        carSeenOff();
         if (seatDone || sunshadeDone) Log.w(TAG, "seat: car not on (" + power + "), armed");
         seatDone = false;
         seatTries = 0;
@@ -2144,11 +2146,35 @@ public class NagService extends Service implements DmsClient.Listener {
      * on the car 28 Nov: installing a build opened the apps.
      */
     static boolean justUpdated(Context c) {
+        synchronized (NagService.class) {
+            if (updateProcess == null) updateProcess = firstProcessAfterUpdate(c);
+            return updateProcess;
+        }
+    }
+
+    /** null = not worked out yet for this process. Only the FIRST process after an install
+     *  counts as "just updated", and only until the app sees the car off: a real off/on after
+     *  an install used to be swallowed for 3 minutes (owner, 14 Dec 2026). BYD kills the app
+     *  at ACC off, so the next start is a new process that finds the install already seen. */
+    private static Boolean updateProcess;
+    static final String KEY_UPDATE_SEEN = "update_seen_at";
+
+    private static boolean firstProcessAfterUpdate(Context c) {
         try {
             long t = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
+            SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+            if (p.getLong(KEY_UPDATE_SEEN, 0) == t) return false;
+            p.edit().putLong(KEY_UPDATE_SEEN, t).commit();
             return Math.abs(System.currentTimeMillis() - t) < 3 * 60_000;
         } catch (Exception e) {
             return false;
+        }
+    }
+
+    /** The car went off in this process: the next on is a real start, update or not. */
+    static void carSeenOff() {
+        synchronized (NagService.class) {
+            updateProcess = false;
         }
     }
 
