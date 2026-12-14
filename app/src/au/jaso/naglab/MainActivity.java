@@ -475,12 +475,16 @@ public class MainActivity extends Activity {
                 Drivers.drivePick(this, 2, NagService.KEY_REGEN)};
         final int[] steer = {Drivers.drivePick(this, 1, NagService.KEY_STEER_FEEL),
                 Drivers.drivePick(this, 2, NagService.KEY_STEER_FEEL)};
+        final int[] brake = {Drivers.drivePick(this, 1, NagService.KEY_BRAKE_FEEL),
+                Drivers.drivePick(this, 2, NagService.KEY_BRAKE_FEEL)};
         addDrivePickRow(a, 1, Words.t("main_drive_mode"), driveWords(), mode);
         addDrivePickRow(b, 2, Words.t("main_drive_mode"), driveWords(), mode);
         addDrivePickRow(a, 1, Words.t("main_regen"), regenWords(), regen);
         addDrivePickRow(b, 2, Words.t("main_regen"), regenWords(), regen);
         addDrivePickRow(a, 1, Words.t("main_steer_feel"), steerWords(), steer);
         addDrivePickRow(b, 2, Words.t("main_steer_feel"), steerWords(), steer);
+        addDrivePickRow(a, 1, Words.t("main_brake_feel"), brakeWords(), brake);
+        addDrivePickRow(b, 2, Words.t("main_brake_feel"), brakeWords(), brake);
         cols.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
         bl.leftMargin = dp(28);
@@ -520,6 +524,8 @@ public class MainActivity extends Activity {
             mine |= Drivers.setDrivePick(this, 2, NagService.KEY_REGEN, regen[1]);
             mine |= Drivers.setDrivePick(this, 1, NagService.KEY_STEER_FEEL, steer[0]);
             mine |= Drivers.setDrivePick(this, 2, NagService.KEY_STEER_FEEL, steer[1]);
+            mine |= Drivers.setDrivePick(this, 1, NagService.KEY_BRAKE_FEEL, brake[0]);
+            mine |= Drivers.setDrivePick(this, 2, NagService.KEY_BRAKE_FEEL, brake[1]);
             if (mine) NagService.drivePicksSaved();
             int colour = Drivers.colourIndex(this, Drivers.current(this));
             if (follow[0] != Drivers.ambientSync(this)) NagService.ambientFollow(this, follow[0], colour);
@@ -544,6 +550,12 @@ public class MainActivity extends Activity {
     private static String[] steerWords() {
         String[] w = new String[DriverKeys.STEER_WORDS.length];
         for (int i = 0; i < w.length; i++) w[i] = DriverKeys.steerWord(i);
+        return w;
+    }
+
+    private static String[] brakeWords() {
+        String[] w = new String[DriverKeys.BRAKE_WORDS.length];
+        for (int i = 0; i < w.length; i++) w[i] = DriverKeys.brakeWord(i);
         return w;
     }
 

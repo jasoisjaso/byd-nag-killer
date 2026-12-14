@@ -296,6 +296,20 @@ final class AdasClient {
         return now;
     }
 
+    /** Set brake feel (DriverKeys.BRAKE_WRITE: 2 Comfort, 1 Sport) via ISettingService.setBrakePedalMode,
+     *  reading back getBrakePedalMode (0 Comfort, 1 Sport). Returns the value read after. */
+    int setBrakeFeel(int value) {
+        int w = settingCall("setBrakePedalMode", value);
+        int now = settingCall("getBrakePedalMode", null);
+        Log.w(TAG, "brake feel: setBrakePedalMode(" + value + ") reply " + w + ", reads " + now);
+        return now;
+    }
+
+    /** Current brake feel from ISettingService.getBrakePedalMode(): 0 Comfort, 1 Sport. */
+    int brakeFeel() {
+        return settingCall("getBrakePedalMode", null);
+    }
+
     /** Current steering assist feel from ISettingService.getSteerAssis(). */
     int steeringFeel() {
         return settingCall("getSteerAssis", null);

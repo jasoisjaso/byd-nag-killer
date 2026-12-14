@@ -170,6 +170,14 @@ public final class DriversTest {
         eq(DriverKeys.parkWrite(2, rw, true, P, 0f), 3);                      // High, in Park
         eq(DriverKeys.parkWrite(1, rw, true, P, Float.NaN), 2);               // speed unread, gear says Park
         eq(DriverKeys.parkWrite(3, dw, true, P, 0f), 3);                      // Sport
+        int[] bw = DriverKeys.BRAKE_WRITE;                                    // brake feel: BYD's own writes
+        eq(DriverKeys.parkWrite(1, bw, true, P, 0f), 2);                      // Comfort writes 2
+        eq(DriverKeys.parkWrite(2, bw, true, P, 0f), 1);                      // Sport writes 1
+        eq(DriverKeys.brakeRead(2), 0);
+        eq(DriverKeys.brakeRead(1), 1);
+        eq(DriverKeys.parkWrite(2, bw, true, 4, 0f), DriverKeys.WAIT);        // never in D
+        eq(DriverKeys.pickCount(DriverKeys.KEY_BRAKE_FEEL), 3);
+        eq(DriverKeys.owned(DriverKeys.KEY_BRAKE_FEEL), true);
         eq(DriverKeys.parkWrite(2, rw, true, 4, 0f), DriverKeys.WAIT);        // in D at the lights
         eq(DriverKeys.parkWrite(2, rw, true, 2, 0f), DriverKeys.WAIT);        // in R
         eq(DriverKeys.parkWrite(2, rw, true, P, 3f), DriverKeys.WAIT);        // rolling

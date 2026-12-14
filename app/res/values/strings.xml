@@ -446,6 +446,7 @@
     <!-- Regenerative braking strength. -->
     <string name="main_regen">"Regen"</string>
     <string name="main_steer_feel">"Steering feel"</string>
+    <string name="main_brake_feel">"Brake feel"</string>
     <string name="main_ambient">"Ambient lights in driver colour"</string>
     <string name="main_ambient_sub">"The cabin lights change to whoever is driving."</string>
     <!-- %1$s = the second driver's name -->

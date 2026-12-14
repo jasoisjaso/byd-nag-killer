@@ -36,8 +36,9 @@ final class DriverKeys {
             "seat_driver", "seat_heat_below", "seat_fan_above", "seat_auto_level",
             // open at start + the background app
             "open_first", "open_second", "open_media",
-            // sunshade, keep Wi-Fi on, regen braking, drive mode (#29) and steering feel
+            // sunshade, keep Wi-Fi on, regen braking, drive mode (#29), steering feel and brake feel
             "sunshade_mode", "sunshade_below", "sunshade_pct", "keep_wifi_on", "regen_mode", "drive_mode", "steer_feel",
+            "brake_feel",
     };
     static final String BUTTON_PREFIX = Nag.BUTTON_PREFIX;
 
@@ -102,12 +103,14 @@ final class DriverKeys {
 
     // ---- Regen braking and drive mode (issue #29): per driver, only ever set in Park
 
-    static final String KEY_REGEN = "regen_mode", KEY_DRIVE_MODE = "drive_mode", KEY_STEER_FEEL = "steer_feel";
+    static final String KEY_REGEN = "regen_mode", KEY_DRIVE_MODE = "drive_mode", KEY_STEER_FEEL = "steer_feel",
+            KEY_BRAKE_FEEL = "brake_feel";
 
     /** How many picks KEY_REGEN, KEY_DRIVE_MODE or KEY_STEER_FEEL has. */
     static int pickCount(String key) {
         if (KEY_DRIVE_MODE.equals(key)) return DRIVE_WORDS.length;
         if (KEY_STEER_FEEL.equals(key)) return STEER_WORDS.length;
+        if (KEY_BRAKE_FEEL.equals(key)) return BRAKE_WORDS.length;
         return REGEN_WORDS.length;
     }
 
@@ -128,6 +131,17 @@ final class DriverKeys {
      *  (2 Comfort, 3 Sport; verified on AU Sealion 7, 14 Dec 2026). */
     static final String[] STEER_WORDS = {"Don't set", "Comfort", "Sport"};
     static final int[] STEER_WRITE = {0, 2, 3};
+    /** Brake feel (Vehicle > Intelligent Chassis > Brake assist mode) picks: Don't set / Comfort /
+     *  Sport via ISettingService.setBrakePedalMode. Writes what the car's own Settings sends
+     *  (AiChassisFragment: Comfort 2, Sport 1); getBrakePedalMode reads 0 Comfort, 1 Sport
+     *  (read mapped on the AU car 14 Dec 2026). */
+    static final String[] BRAKE_WORDS = {"Don't set", "Comfort", "Sport"};
+    static final int[] BRAKE_WRITE = {0, 2, 1};
+
+    /** What getBrakePedalMode reads after writing a BRAKE_WRITE value. */
+    static int brakeRead(int write) {
+        return write == 1 ? 1 : 0;
+    }
 
     static int driveModeRead(int write) {
         return write - 1;
@@ -219,6 +233,14 @@ final class DriverKeys {
     }
 
     static String steerWord(int pick) {
+        switch (pick) {
+            case 1: return Words.t("pure_steer_comfort");
+            case 2: return Words.t("pure_drive_sport");
+            default: return Words.t("pure_drive_dont_set");
+        }
+    }
+
+    static String brakeWord(int pick) {
         switch (pick) {
             case 1: return Words.t("pure_steer_comfort");
             case 2: return Words.t("pure_drive_sport");
