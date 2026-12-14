@@ -287,6 +287,7 @@
     <string name="pure_drive_normal">"Normal"</string>
     <string name="pure_drive_eco">"Eco"</string>
     <string name="pure_drive_sport">"Sport"</string>
+    <string name="pure_steer_comfort">"Comfort"</string>
     <!-- Joining the safety systems that are off: "Emergency lane keeping, cross traffic brake and
     emergency braking off". Keep the spaces. -->
     <string name="pure_list_comma">", "</string>
@@ -415,6 +416,7 @@
     <string name="main_drive_mode">"Drive mode"</string>
     <!-- Regenerative braking strength. -->
     <string name="main_regen">"Regen"</string>
+    <string name="main_steer_feel">"Steering feel"</string>
     <string name="main_ambient">"Ambient lights in driver colour"</string>
     <string name="main_ambient_sub">"The cabin lights change to whoever is driving."</string>
     <!-- %1$s = the second driver's name -->

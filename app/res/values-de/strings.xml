@@ -210,6 +210,7 @@
     <string name="pure_drive_normal">"Normal"</string>
     <string name="pure_drive_eco">"Eco"</string>
     <string name="pure_drive_sport">"Sport"</string>
+    <string name="pure_steer_comfort">"Komfort"</string>
     <string name="pure_list_comma">", "</string>
     <string name="pure_list_and">" und "</string>
 
@@ -295,6 +296,7 @@
     <string name="main_position_2">"POSITION 2"</string>
     <string name="main_drive_mode">"Fahrmodus"</string>
     <string name="main_regen">"Rekuperation"</string>
+    <string name="main_steer_feel">"Lenkgefühl"</string>
     <string name="main_ambient">"Ambientelicht in Fahrerfarbe"</string>
     <string name="main_ambient_sub">"Das Innenlicht wechselt zur Farbe dessen, der fährt."</string>
     <string name="main_remove_driver">"%1$s entfernen"</string>

@@ -1196,7 +1196,8 @@ public class NagService extends Service implements DmsClient.Listener {
         return occ[seat];
     }
     static final String KEY_SUNSHADE = "sunshade_mode", KEY_SUNSHADE_BELOW = "sunshade_below",
-            KEY_SUNSHADE_PCT = "sunshade_pct", KEY_REGEN = DriverKeys.KEY_REGEN, KEY_DRIVE_MODE = DriverKeys.KEY_DRIVE_MODE;
+            KEY_SUNSHADE_PCT = "sunshade_pct", KEY_REGEN = DriverKeys.KEY_REGEN,
+            KEY_DRIVE_MODE = DriverKeys.KEY_DRIVE_MODE, KEY_STEER_FEEL = DriverKeys.KEY_STEER_FEEL;
 
     /** The current driver's regen or drive mode pick (0 = the app leaves it to the car). */
     static int drivePick(Context c, String key) {
@@ -1701,14 +1702,16 @@ public class NagService extends Service implements DmsClient.Listener {
      */
     private boolean applyDriveInPark(String why) {
         boolean two = Drivers.two(this);
-        int mode = drivePick(this, KEY_DRIVE_MODE), regen = drivePick(this, KEY_REGEN);
-        if (!two || (mode == DriverKeys.LEAVE && regen == DriverKeys.LEAVE)) return true;
+        int mode = drivePick(this, KEY_DRIVE_MODE), regen = drivePick(this, KEY_REGEN),
+                steer = drivePick(this, KEY_STEER_FEEL);
+        if (!two || (mode == DriverKeys.LEAVE && regen == DriverKeys.LEAVE && steer == DriverKeys.LEAVE)) return true;
         if (!adas.isReady()) return false;
         int gear = adas.gear();
         float speed = adas.speed();
         int m = DriverKeys.parkWrite(mode, DriverKeys.DRIVE_WRITE, two, gear, speed);
         int r = DriverKeys.parkWrite(regen, DriverKeys.REGEN_WRITE, two, gear, speed);
-        if (m == DriverKeys.WAIT || r == DriverKeys.WAIT) return false;
+        int st = DriverKeys.parkWrite(steer, DriverKeys.STEER_WRITE, two, gear, speed);
+        if (m == DriverKeys.WAIT || r == DriverKeys.WAIT || st == DriverKeys.WAIT) return false;
         if (m != DriverKeys.NOTHING) {
             adas.setDriveMode(m);
             Log.w(TAG, "drive mode: " + DriverKeys.DRIVE_WORDS[mode] + " (" + why + ")");
@@ -1722,7 +1725,27 @@ public class NagService extends Service implements DmsClient.Listener {
             if (m != DriverKeys.NOTHING) h.postDelayed(() -> regenNow(why), REGEN_AFTER_MODE_MS);
             else regenNow(why);
         }
+        if (st != DriverKeys.NOTHING) {
+            if (m != DriverKeys.NOTHING) h.postDelayed(() -> steerNow(why), REGEN_AFTER_MODE_MS);
+            else steerNow(why);
+        }
         return true;
+    }
+
+    /** The steering feel half of applyDriveInPark, checked against Park again (it may run 2 s later). */
+    private void steerNow(String why) {
+        int pick = drivePick(this, KEY_STEER_FEEL);
+        int st = adas.isReady()
+                ? DriverKeys.parkWrite(pick, DriverKeys.STEER_WRITE, Drivers.two(this), adas.gear(), adas.speed())
+                : DriverKeys.WAIT;
+        if (st == DriverKeys.WAIT) {
+            pendingDrive = true;
+            return;
+        }
+        if (st == DriverKeys.NOTHING) return;
+        int now = adas.setSteeringFeel(st);
+        Log.w(TAG, "steering feel: " + DriverKeys.STEER_WORDS[pick] + " (" + why + ")"
+                + (now == st ? "" : ", car reads " + now));
     }
 
     /** The regen half of applyDriveInPark, checked against Park again (it may run 2 s later). */

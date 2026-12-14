@@ -36,8 +36,8 @@ final class DriverKeys {
             "seat_driver", "seat_heat_below", "seat_fan_above", "seat_auto_level",
             // open at start + the background app
             "open_first", "open_second", "open_media",
-            // sunshade, keep Wi-Fi on, regen braking and drive mode (#29)
-            "sunshade_mode", "sunshade_below", "sunshade_pct", "keep_wifi_on", "regen_mode", "drive_mode",
+            // sunshade, keep Wi-Fi on, regen braking, drive mode (#29) and steering feel
+            "sunshade_mode", "sunshade_below", "sunshade_pct", "keep_wifi_on", "regen_mode", "drive_mode", "steer_feel",
     };
     static final String BUTTON_PREFIX = Nag.BUTTON_PREFIX;
 
@@ -102,11 +102,13 @@ final class DriverKeys {
 
     // ---- Regen braking and drive mode (issue #29): per driver, only ever set in Park
 
-    static final String KEY_REGEN = "regen_mode", KEY_DRIVE_MODE = "drive_mode";
+    static final String KEY_REGEN = "regen_mode", KEY_DRIVE_MODE = "drive_mode", KEY_STEER_FEEL = "steer_feel";
 
-    /** How many picks KEY_REGEN or KEY_DRIVE_MODE has. */
+    /** How many picks KEY_REGEN, KEY_DRIVE_MODE or KEY_STEER_FEEL has. */
     static int pickCount(String key) {
-        return KEY_DRIVE_MODE.equals(key) ? DRIVE_WORDS.length : REGEN_WORDS.length;
+        if (KEY_DRIVE_MODE.equals(key)) return DRIVE_WORDS.length;
+        if (KEY_STEER_FEEL.equals(key)) return STEER_WORDS.length;
+        return REGEN_WORDS.length;
     }
 
     /** Pick 0 for both: the app doesn't set it and the car keeps its own. */
@@ -122,6 +124,10 @@ final class DriverKeys {
     /** What each drive mode pick writes: ICarBodyService setOperationMode 1 Normal, 2 Eco,
      *  3 Sport (4 Snow). getOperationMode reads one less (car test 9 Dec 2026). */
     static final int[] DRIVE_WRITE = {0, 1, 2, 3};
+    /** Steering feel (EPS assist) picks: Don't set / Comfort / Sport via ISettingService.setSteerAssis
+     *  (2 Comfort, 3 Sport; verified on AU Sealion 7, 14 Dec 2026). */
+    static final String[] STEER_WORDS = {"Don't set", "Comfort", "Sport"};
+    static final int[] STEER_WRITE = {0, 2, 3};
 
     static int driveModeRead(int write) {
         return write - 1;
@@ -208,6 +214,14 @@ final class DriverKeys {
             case 1: return Words.t("pure_drive_normal");
             case 2: return Words.t("pure_drive_eco");
             case 3: return Words.t("pure_drive_sport");
+            default: return Words.t("pure_drive_dont_set");
+        }
+    }
+
+    static String steerWord(int pick) {
+        switch (pick) {
+            case 1: return Words.t("pure_steer_comfort");
+            case 2: return Words.t("pure_drive_sport");
             default: return Words.t("pure_drive_dont_set");
         }
     }
