@@ -80,6 +80,24 @@ public final class HotStartTest {
         eq(HotStart.closeThis(20), true);
         eq(HotStart.closeThis(21), false);
         eq(HotStart.VENT_PCT, 15);
+        eq(HotStart.ventPct(25), 25);
+        eq(HotStart.ventPct(50), 50);
+        eq(HotStart.ventPct(40), 15);
+        eq(HotStart.openThis(20, 25), true);
+        eq(HotStart.openThis(23, 25), false);
+        eq(HotStart.closeThis(50, 50), true);
+        eq(HotStart.closeThis(60, 50), false);
+        // back to after Max
+        eq(HotStart.afterTarget(0, 24, 17), 24);     // as before, Max didn't restore
+        eq(HotStart.afterTarget(0, 24, 24), 0);      // as before, already back
+        eq(HotStart.afterTarget(0, 0, 17), 0);       // before unknown: leave it
+        eq(HotStart.afterTarget(22, 24, 17), 22);
+        eq(HotStart.afterTarget(22, 24, 22), 0);
+        eq(HotStart.afterTarget(99, 24, 17), 28);    // clamped
+        eq(HotStart.stepAfter(0, 1), 17);
+        eq(HotStart.stepAfter(17, -1), 0);
+        eq(HotStart.stepAfter(28, 1), 28);
+        eq(HotStart.stepAfter(0, -1), 0);
         eq(HotStart.WINDOWS, 2);
         eq(HotStart.closeThis(0), true);
         eq(HotStart.closeThis(60), false);
@@ -99,9 +117,9 @@ public final class HotStartTest {
         eq(HotStart.nowLine(false, 33f, 28, true), "Left alone at start.");
         eq(HotStart.nowLine(true, Float.NaN, 28, true), "The car hasn't given an outside temperature yet.");
         eq(HotStart.nowLine(true, 33f, 28, true),
-                "It's 33°C outside (28°C or hotter): at the next start the A/C goes on Max for a minute and, in Park, the front windows open a little for that minute.");
+                "It's 33°C outside: the next start cools and airs the front windows.");
         eq(HotStart.nowLine(true, 33f, 28, false),
-                "It's 33°C outside (28°C or hotter): at the next start the A/C goes on max.");
+                "It's 33°C outside: the next start cools.");
         eq(HotStart.nowLine(true, 24f, 28, true),
                 "It's 24°C outside (under 28°C), so nothing happens at start.");
         eq(HotStart.lastLine(null, 0, false), "Hasn't run yet.");

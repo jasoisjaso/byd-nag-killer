@@ -91,7 +91,43 @@ final class HotStart {
     /** Open one window only if the car says where it is and it's short of the airing gap.
      *  A window already further open is left as it is (opening to 20% would close it some). */
     static boolean openThis(int pct) {
-        return pct >= 0 && pct <= 100 && pct < VENT_PCT - 3;
+        return openThis(pct, VENT_PCT);
+    }
+
+    static boolean openThis(int pct, int target) {
+        return pct >= 0 && pct <= 100 && pct < target - 3;
+    }
+
+    /** How far the front windows open: the owner picks 15, 25 or 50 % (14 Dec 2026). */
+    static final int[] VENT_CHOICES = {15, 25, 50};
+
+    static int ventPct(int p) {
+        for (int c : VENT_CHOICES) if (c == p) return p;
+        return VENT_PCT;
+    }
+
+    /** "Back to" after Max: 0 = what it was before Max, else a set temperature (C). */
+    static final int AFTER_BEFORE = 0, AFTER_MIN = 17, AFTER_MAX = 28;
+
+    static int clampAfter(int t) {
+        if (t < AFTER_MIN) return AFTER_BEFORE;
+        return Math.min(AFTER_MAX, t);
+    }
+
+    /** One step of the Back to stepper: below AFTER_MIN is "as before". */
+    static int stepAfter(int t, int d) {
+        int c = clampAfter(t);
+        if (c == AFTER_BEFORE) return d > 0 ? AFTER_MIN : AFTER_BEFORE;
+        return clampAfter(c + d);
+    }
+
+    /** The temperature to put back after Max, or 0 = nothing to write.
+     *  pick = clampAfter value, before = set temp read before Max went on (<= 0 unknown),
+     *  now = set temp read after Max went off. Never writes outside BYD's 17-33. */
+    static int afterTarget(int pick, int before, int now) {
+        int want = clampAfter(pick) == AFTER_BEFORE ? before : clampAfter(pick);
+        if (want < 17 || want > 33) return 0;
+        return want == now ? 0 : want;
     }
 
     /** Whether the aired windows stay open now. Shut them the moment any of these is true:
@@ -116,7 +152,11 @@ final class HotStart {
     /** Close a window the app opened, unless someone has opened it further by hand since
      *  (then it's theirs). An unreadable window gets the close: a stuck-open window is worse. */
     static boolean closeThis(int pct) {
-        return !(pct > VENT_PCT + 5 && pct <= 100);
+        return closeThis(pct, VENT_PCT);
+    }
+
+    static boolean closeThis(int pct, int target) {
+        return !(pct > target + 5 && pct <= 100);
     }
 
     /** Bit mask of the windows the app opened (remembered across a restart: BYD force-stops

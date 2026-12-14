@@ -1851,7 +1851,7 @@ public class NagService extends Service implements DmsClient.Listener {
     // ---- Hot day start (#41, see HotStart): A/C on + Max cooling once per start when it's hot,
     // and with "Air out the windows" the side windows open a little for the first minute in
     // Park. Car-wide, not per driver.
-    static final String KEY_HOT = "hot_start", KEY_HOT_ABOVE = "hot_above", KEY_HOT_VENT = "hot_vent", KEY_HOT_DRIVE = "hot_vent_drive",
+    static final String KEY_HOT = "hot_start", KEY_HOT_ABOVE = "hot_above", KEY_HOT_VENT = "hot_vent", KEY_HOT_DRIVE = "hot_vent_drive", KEY_HOT_PCT = "hot_vent_pct", KEY_HOT_AFTER = "hot_after",
             KEY_HOT_MASK = "hot_aired_mask", KEY_HOT_LAST_AT = "hot_last_at", KEY_HOT_LAST_TEMP = "hot_last_temp",
             KEY_HOT_LAST_AIRED = "hot_last_aired";
     private static volatile boolean hotDone;
@@ -1861,7 +1861,7 @@ public class NagService extends Service implements DmsClient.Listener {
     /** When the app put Max cooling on (elapsedRealtime), 0 = it didn't. */
     private long coolAt;
     /** Set temperature and fan a few seconds after the app put Max on (0 = not read). */
-    private int coolTemp, coolWind;
+    private int coolTemp, coolWind, coolBefore;
     private static final long VENT_LOOK_MS = 2_000L;
 
     static boolean hotOn(Context c) {
@@ -1884,6 +1884,23 @@ public class NagService extends Service implements DmsClient.Listener {
 
     static void setHotAbove(Context c, int t) {
         c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_HOT_ABOVE, HotStart.clampTemp(t)).apply();
+    }
+
+    static int hotVentPct(Context c) {
+        return HotStart.ventPct(c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_HOT_PCT, HotStart.VENT_PCT));
+    }
+
+    static void setHotVentPct(Context c, int p) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_HOT_PCT, HotStart.ventPct(p)).apply();
+    }
+
+    /** After Max: 0 = as before, else a set temperature. */
+    static int hotAfter(Context c) {
+        return HotStart.clampAfter(c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(KEY_HOT_AFTER, HotStart.AFTER_BEFORE));
+    }
+
+    static void setHotAfter(Context c, int t) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_HOT_AFTER, HotStart.clampAfter(t)).apply();
     }
 
     /** true = the aired windows stay open for the rest of the minute when you drive off. */
@@ -1939,6 +1956,7 @@ public class NagService extends Service implements DmsClient.Listener {
         int t0 = adas.setTempMain(), w0 = adas.windLevel();
         coolAt = 0;
         coolTemp = coolWind = 0;
+        coolBefore = t0;
         if (HotStart.looksMax(cool, t0, w0)) {
             Log.w(TAG, "hot start: Max cooling already on (read " + cool + ", " + t0 + " C, fan " + w0 + "), left to the driver");
         } else {
@@ -1975,17 +1993,17 @@ public class NagService extends Service implements DmsClient.Listener {
         for (int w = 0; w < HotStart.WINDOWS; w++) {
             int pct = adas.windowPercent(w);
             log.append(' ').append(pct);
-            if (!HotStart.openThis(pct)) continue;
+            if (!HotStart.openThis(pct, hotVentPct(this))) continue;
             // remembered BEFORE the write: if BYD force-stops us right after, the next start closes it
             mask = HotStart.maskWith(mask, w);
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_HOT_MASK, mask).commit();
-            int r = adas.setWindowPercent(w, HotStart.VENT_PCT);
+            int r = adas.setWindowPercent(w, hotVentPct(this));
             if (r == Integer.MIN_VALUE) {
                 mask &= ~(1 << w);
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_HOT_MASK, mask).commit();
             }
         }
-        Log.w(TAG, "hot start: windows read" + log + ", opening to " + HotStart.VENT_PCT + "% mask " + mask);
+        Log.w(TAG, "hot start: windows read" + log + ", opening to " + hotVentPct(this) + "% mask " + mask);
         if (mask == 0) return false;
         ventAt = SystemClock.elapsedRealtime();
         h.postDelayed(ventLoop, VENT_LOOK_MS);
@@ -2017,8 +2035,16 @@ public class NagService extends Service implements DmsClient.Listener {
         int tNow = adas.setTempMain(), wNow = adas.windLevel();
         if (HotStart.coolOffNow(true, cool, since, tNow, wNow, coolTemp, coolWind)) {
             Log.w(TAG, "hot start: Max cooling off after the minute reply " + adas.setMaxCool(false));
-            h.postDelayed(() -> Log.w(TAG, "hot start: after Max off " + adas.setTempMain() + " C, fan "
-                    + adas.windLevel() + " (flag " + adas.maxCoolRaw() + ")"), 4_000);
+            final int before = coolBefore, pick = hotAfter(this);
+            h.postDelayed(() -> {
+                int t = adas.setTempMain();
+                Log.w(TAG, "hot start: after Max off " + t + " C, fan " + adas.windLevel() + " (flag " + adas.maxCoolRaw() + ")");
+                int want = HotStart.afterTarget(pick, before, t);
+                if (want == 0) return;
+                Log.w(TAG, "hot start: set temperature back to " + want + " C (" + (pick == 0 ? "as before" : "picked")
+                        + ") reply " + adas.setTempBoth(want));
+                h.postDelayed(() -> Log.w(TAG, "hot start: set temperature now reads " + adas.setTempMain() + " C"), 3_000);
+            }, 4_000);
         } else {
             Log.w(TAG, "hot start: Max cooling left as it is (flag " + cool + ", " + tNow + " C, fan " + wNow
                     + "; at on " + coolTemp + " C, fan " + coolWind + ")");
@@ -2033,7 +2059,7 @@ public class NagService extends Service implements DmsClient.Listener {
         for (int w = 0; w < HotStart.WINDOWS; w++) {
             if (!HotStart.inMask(mask, w)) continue;
             int pct = adas.windowPercent(w);
-            if (HotStart.closeThis(pct)) adas.setWindowPercent(w, 0);
+            if (HotStart.closeThis(pct, hotVentPct(this))) adas.setWindowPercent(w, 0);
             else Log.w(TAG, "hot start: window " + w + " opened further by hand (" + pct + "%), left");
         }
         Log.w(TAG, "hot start: closing the aired windows (" + why + ")");

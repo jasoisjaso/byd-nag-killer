@@ -329,21 +329,24 @@ final class StartupScreen {
         Sheet sh = new Sheet(a, Words.t("start_hot"));
         final boolean[] on = {NagService.hotOn(a), NagService.hotVent(a)};
         final int[] above = {NagService.hotAbove(a)};
+        final int[] after = {NagService.hotAfter(a)};
         final TextView now = a.text("", 19, MainActivity.TEXT, false);
         now.setLineSpacing(a.dp(5), 1f);
         final TextView aboveVal = a.text("", 19, MainActivity.TEXT, true);
-        final LinearLayout trow = new LinearLayout(a);
-        trow.setGravity(Gravity.CENTER_VERTICAL);
-        final LinearLayout vrow = new LinearLayout(a);
-        vrow.setGravity(Gravity.CENTER_VERTICAL);
+        final TextView afterVal = a.text("", 19, MainActivity.TEXT, true);
+        final LinearLayout both = new LinearLayout(a);
+        both.setGravity(Gravity.CENTER_VERTICAL);
+        final LinearLayout wrow = new LinearLayout(a);
+        wrow.setOrientation(LinearLayout.VERTICAL);
         final LinearLayout drow = new LinearLayout(a);
         drow.setOrientation(LinearLayout.VERTICAL);
         final Runnable show = () -> {
             now.setText(HotStart.nowLine(on[0], NagService.outsideTemp, above[0], on[1]));
-            drow.setVisibility(on[0] && on[1] ? View.VISIBLE : View.GONE);
             aboveVal.setText(above[0] + "°C");
-            trow.setVisibility(on[0] ? View.VISIBLE : View.GONE);
-            vrow.setVisibility(on[0] ? View.VISIBLE : View.GONE);
+            afterVal.setText(after[0] == HotStart.AFTER_BEFORE ? Words.t("start_hot_after_before") : after[0] + "°C");
+            both.setVisibility(on[0] ? View.VISIBLE : View.GONE);
+            wrow.setVisibility(on[0] ? View.VISIBLE : View.GONE);
+            drow.setVisibility(on[0] && on[1] ? View.VISIBLE : View.GONE);
         };
         final Runnable tick = new Runnable() {
             @Override
@@ -363,10 +366,9 @@ final class StartupScreen {
                     show.run();
                 });
 
-        // one row: the temperature on the left, the windows switch on the right (two rows put the
-        // switch below the fold)
-        final LinearLayout both = new LinearLayout(a);
-        both.setGravity(Gravity.CENTER_VERTICAL);
+        // one row: "Above" on the left, "Back to" (after the Max minute) on the right
+        LinearLayout trow = new LinearLayout(a);
+        trow.setGravity(Gravity.CENTER_VERTICAL);
         trow.addView(a.text(Words.t("start_hot_above"), 18, MainActivity.TEXT, false), new LinearLayout.LayoutParams(-2, -2));
         addTempStepper(trow, aboveVal, Words.t("start_hot_above"), () -> {
             above[0] = HotStart.clampTemp(above[0] - 1);
@@ -380,28 +382,42 @@ final class StartupScreen {
             a.render();
         });
         both.addView(trow, new LinearLayout.LayoutParams(-2, -2));
-        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(0, a.dp(56), 1f);
-        vp.leftMargin = a.dp(32);
-        both.addView(vrow, vp);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
-        bp.topMargin = a.dp(18);
-        box.addView(both, bp);
-
-        TextView ventWord = a.text(Words.t("start_hot_vent"), 18, MainActivity.TEXT, false);
-        ventWord.setGravity(Gravity.END);
-        ventWord.setPadding(0, 0, a.dp(12), 0);
-        vrow.addView(ventWord, new LinearLayout.LayoutParams(0, -2, 1f));
-        final Toggle vent = new Toggle(a);
-        vent.setLabel(Words.t("start_hot_vent_spoken"));
-        vent.setOn(on[1], false);
-        vent.setOnChange(v -> {
-            on[1] = v;
-            NagService.setHotVent(a, v);
+        LinearLayout arow = new LinearLayout(a);
+        arow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        arow.addView(a.text(Words.t("start_hot_after"), 18, MainActivity.TEXT, false), new LinearLayout.LayoutParams(-2, -2));
+        addTempStepper(arow, afterVal, Words.t("start_hot_after"), () -> {
+            after[0] = HotStart.stepAfter(after[0], -1);
+            NagService.setHotAfter(a, after[0]);
+            show.run();
+        }, () -> {
+            after[0] = HotStart.stepAfter(after[0], 1);
+            NagService.setHotAfter(a, after[0]);
             show.run();
         });
-        vrow.addView(vent, new LinearLayout.LayoutParams(a.dp(56), a.dp(30)));
-        vrow.setClickable(true);
-        vrow.setOnClickListener(v -> vent.flip());
+        afterVal.getLayoutParams().width = a.dp(104);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(0, -2, 1f);
+        ap.leftMargin = a.dp(24);
+        both.addView(arow, ap);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.topMargin = a.dp(14);
+        box.addView(both, bp);
+
+        // front windows: Off / 15 / 25 / 50 %
+        int[] pcts = HotStart.VENT_CHOICES;
+        String[] wl = new String[pcts.length + 1];
+        wl[0] = Words.t("off");
+        int wsel = 0, cur = NagService.hotVentPct(a);
+        for (int i = 0; i < pcts.length; i++) {
+            wl[i + 1] = pcts[i] + "%";
+            if (on[1] && pcts[i] == cur) wsel = i + 1;
+        }
+        a.extrasRowIn(wrow, Words.t("start_hot_windows"), Words.t("start_hot_vent_spoken"), wl, wsel, i -> {
+            on[1] = i > 0;
+            NagService.setHotVent(a, on[1]);
+            if (i > 0) NagService.setHotVentPct(a, pcts[i - 1]);
+            show.run();
+        });
+        box.addView(wrow);
 
         // when you drive off inside the minute: shut at once (default) or keep the minute
         a.extrasRowIn(drow, Words.t("start_hot_drive"), Words.t("start_hot_drive_spoken"),
@@ -415,7 +431,7 @@ final class StartupScreen {
                 : Trips.day(last[0], System.currentTimeMillis(), cal) + " " + Trips.clock(last[0], cal);
         TextView lastLine = a.text(HotStart.lastLine(when,
                 last == null ? 0 : (int) last[1], last != null && last[2] == 1), 15, MainActivity.SUB, false);
-        lastLine.setPadding(0, a.dp(12), 0, 0);
+        lastLine.setPadding(0, a.dp(10), 0, 0);
         box.addView(lastLine);
         show.run();
         sh.button(Words.t("btn_done"), true, a::render).show();

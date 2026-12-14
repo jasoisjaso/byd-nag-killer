@@ -221,8 +221,8 @@
     <!-- Inside the Hot day start box: what happens at the next start. -->
     <string name="pure_hot_now_off">"Left alone at start."</string>
     <!-- %1$d = the outside temperature now, %2$d = the temperature picked, both in °C -->
-    <string name="pure_hot_now_hot_vent">"It's %1$d°C outside (%2$d°C or hotter): at the next start the A/C goes on Max for a minute and, in Park, the front windows open a little for that minute."</string>
-    <string name="pure_hot_now_hot">"It's %1$d°C outside (%2$d°C or hotter): at the next start the A/C goes on max."</string>
+    <string name="pure_hot_now_hot_vent">"It's %1$d°C outside: the next start cools and airs the front windows."</string>
+    <string name="pure_hot_now_hot">"It's %1$d°C outside: the next start cools."</string>
     <string name="pure_hot_now_mild">"It's %1$d°C outside (under %2$d°C), so nothing happens at start."</string>
     <!-- What the last hot start did. %1$s = when (e.g. "Today 7:42 am"), %2$d = outside temperature then, °C -->
     <string name="pure_hot_last_never">"Hasn't run yet."</string>
@@ -237,6 +237,9 @@
     <string name="start_hot_drive_spoken">"When you drive off inside the minute"</string>
     <string name="start_hot_drive_close">"Close"</string>
     <string name="start_hot_drive_keep">"Keep the minute"</string>
+    <string name="start_hot_after">"Back to"</string>
+    <string name="start_hot_after_before">"As before"</string>
+    <string name="start_hot_windows">"Windows"</string>
     <string name="start_hot_vent">"Air out the front windows"</string>
     <string name="start_hot_vent_spoken">"Air out the front windows at start"</string>
 

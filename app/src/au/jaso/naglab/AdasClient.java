@@ -625,6 +625,11 @@ final class AdasClient {
         return hvacCall("getTempratureMain", null);
     }
 
+    /** Both front set temperatures at once, C (BYD's climate app: setAcTemperature area 0). */
+    int setTempBoth(int c) {
+        return hvacCall("setAcTemperatureMainDeputy", c);
+    }
+
     int windLevel() {
         return hvacCall("getAcWindLevel", null);
     }
