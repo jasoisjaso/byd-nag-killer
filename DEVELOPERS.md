@@ -77,6 +77,11 @@ Everything else: bind `com.ts.appservice.caradapter/.CarAdapterService` (action
 | Driver seat to a saved position | | 173 `resetSeatParamsDriver`: 1 or 2 |
 | Save the driver seat's position | | 254 `saveSeatParamsAllDriver`: 1 or 2 |
 | Regen braking | 19 `getEnergyFeedback`: 2 standard, 3 high | 20 `setEnergyFeedback`: same |
+| Steering feel | `getSteerAssis`: 2 comfort, 3 sport | `setSteerAssis`: same |
+| Brake feel (Brake assist mode) | 140 `getBrakePedalMode`: 0 comfort, 1 sport | 141 `setBrakePedalMode`: 2 comfort, 1 sport |
+
+Brake feel reads the new value a moment after the write (a read 10 ms later still shows the old
+one), so the app reads it back 1.5 s later. The writes are what BYD's own chassis screen sends.
 
 Seat writes are the reverse of reads. 355 and 347 look like the passenger getters but read 0 on
 the AU car; the climate app uses 462 and 459. A seat's heat and fan are exclusive.
@@ -93,6 +98,12 @@ always 0), read 5 `getOperationMode` 0-3, one less than the write. The `"drive_m
 is null on the AU car. Ambient light: write 272 `setIalColor(0, colour 1-127, 1)`, read 269
 `getIalColorFront` (assumed to be the same 1-127 scale; not checked on a car yet, the app logs
 it after every write).
+
+Hot day start: `"hvac"` A/C on = `start(0)` (what BYD's A/C button sends), read
+`getAcStartState` 1 on, 2 off; Max cooling `setAcMaxCoolingState` 1 on, 2 off (on the AU car the
+read can say 2 with Max on, so the app judges it by the set temperature and fan). `"body"`
+front windows `setWindowOpenPercent*` / `getWindowOpenPercent*` 0-100, lock state
+`getDoorLockStatusRightFront` 1 unlocked, 2 locked. Numbers are looked up by name on each car.
 
 Drive mode and regen change how the car drives, so the app only sends them in Park and standing
 still (`DriverKeys.parkWrite`), the mode first and the regen 2 s later. The car refuses a regen

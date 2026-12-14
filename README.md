@@ -32,13 +32,16 @@ switches the ones you pick off again within seconds:
 **Quick button.** A floating button, over CarPlay too, that switches your chosen nags off in one
 tap.
 
-**Driver profiles** (new). Two drivers, each with their own nags, seat heat, seat position,
-drive mode, regen braking, apps and quick button. Tap your initial to switch, and the seat
+**Driver profiles.** Two drivers, each with their own nags, seat heat, seat position,
+drive mode, regen braking, steering feel, brake feel, apps and quick button. Tap your initial to switch, and the seat
 moves to your spot.
 
 **Seats.** Fan or heat on at every start, or Auto by the outside temperature. Passenger and rear
 seats can stay off until someone sits in them. Heated wheel, rear seat heat and roof sunshade
 too, where fitted.
+
+**Hot day start** (new). On a hot day the A/C goes on Max cooling for the first minute, and
+in Park the front windows drop a little to let the hot air out, then close.
 
 **Open at start.** Your apps open by themselves when the car comes on, two side by side if you
 like, or one playing in the background.
@@ -120,6 +123,9 @@ has the version, updates and the car report.
   on need debugging left on in the car.
 * **Driver profiles:** tap the person button at the top of the menu, then Add driver. To set
   each person's seat, sit it their way and tap **Save seat** on the driver card (in Park).
+  Drive mode, regen, steering feel and brake feel for both drivers are in **Edit drivers >
+  Driving feel**.
+* **Hot day start:** on Start-up. Pick the temperature it kicks in at (28°C to start with).
 * **Battery test:** on Health. Start it at 10% or less and charge to 100% on AC without driving.
 
 <details>
@@ -127,8 +133,10 @@ has the version, updates and the car report.
 
 **Driver profiles.** Per driver: nags kept off, quick button set, driver's seat heat/fan and
 Auto temperatures, seat position (driver 1 = the car's Position 1, driver 2 = Position 2), Open
-at start and background app, sunshade, Keep Wi-Fi on, drive mode (Normal, Eco or Sport) and
-regen braking (Edit drivers; only ever set in Park). Ambient lights can follow the driver's
+at start and background app, sunshade, Keep Wi-Fi on, drive mode (Normal, Eco or Sport), regen
+braking, steering feel (Comfort or Sport) and brake feel (the car's Brake assist mode, Comfort or
+Sport). The last four are in Edit drivers > Driving feel, one table for both drivers, and are only
+ever set in Park. Ambient lights can follow the driver's
 colour (off by default; switching it off is meant to put the car's own colour back, which hasn't
 been checked on a car yet). The same for everyone: passenger and rear
 seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
@@ -145,6 +153,16 @@ and it stays off. "Only when someone's in it" keeps passenger and rear seats off
 **Sunshade.** Off, Always, or When cool. Opens once about 10 seconds after start, to your "Open
 amount". It only ever opens the blind. Hidden on cars without one.
 
+**Hot day start.** Off, or on above your temperature (outside, as the car reads it). At the
+start: A/C on with Max cooling for one minute, then back to the temperature you had (or one you
+pick). If the car is in Park, the front windows open to 15, 25 or 50% for that minute and close
+again. Driving off inside the minute closes them, or keeps them open for the rest of the minute
+under 60 km/h if you pick that. They also close if the car turns off. Rear windows are never
+touched. A locked car (a remote pre-cool from the BYD app) is left alone.
+
+**Car colour.** Tap the car picture in the menu to pick your paint colour. It only changes Nag
+Killer's own picture.
+
 **Open at start.** One or two apps (side by side in the car's split screen), plus an optional
 background app. Music apps marked "Silent play" start without coming on screen. Leaves CarPlay
 and Android Auto alone.
@@ -156,7 +174,9 @@ back on. It gives up for the drive if the car turns it off four times in ten min
 join into one trip. A second range figure, "~", is worked out from your own driving. A copy of
 the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
 
-**Charging.** Each charge with kWh and cost (enter your AC and DC prices). AC costs include
+**Charging.** Each charge with kWh and cost (enter your AC and DC prices). The car keeps no record
+of when charging started, so a charge row shows when the car was parked ("Parked 6:09 pm –
+8:12 am"). If the app was running while it charged, it shows the real times. AC costs include
 charging losses, 8% unless your battery test measured yours.
 
 **Health.** What a full battery holds now against new (82.56 kWh, or 91.3 kWh on the European
@@ -250,8 +270,10 @@ charge.
 
 Next:
 
-* **More in driver profiles.** Climate temperature, heated steering wheel, side mirrors and auto
-  wipers, saved per driver and set when you switch.
+* **More in driver profiles.** HUD height and brightness, climate temperature, ambient light
+  brightness and heated steering wheel, saved per driver and set when you switch.
+* **Auto wipers that wait.** Keep the auto wipers from sweeping while you're getting in, on with
+  the first gear instead.
 * **Your lock settings per driver.** BYD's own lock options (auto lock while driving, unlock when
   you turn the car off, close the windows after locking, fold the mirrors) set the way each driver
   likes them. The car still does the locking; Nag Killer only sets its switches.
@@ -274,7 +296,7 @@ To hear about new versions: Watch > Custom > Releases.
 
 Built by [@jasoisjaso](https://github.com/jasoisjaso), with a lot of features from
 [@m1ckyb](https://github.com/m1ckyb) (auto seats, rear and wheel heat, sunshade, Keep Wi-Fi on,
-background app) and testing from owners in Australia and Europe.
+background app, steering feel) and testing from owners in Australia and Europe.
 
 Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
 
