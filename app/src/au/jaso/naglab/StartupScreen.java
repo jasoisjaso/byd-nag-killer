@@ -336,8 +336,11 @@ final class StartupScreen {
         trow.setGravity(Gravity.CENTER_VERTICAL);
         final LinearLayout vrow = new LinearLayout(a);
         vrow.setGravity(Gravity.CENTER_VERTICAL);
+        final LinearLayout drow = new LinearLayout(a);
+        drow.setOrientation(LinearLayout.VERTICAL);
         final Runnable show = () -> {
             now.setText(HotStart.nowLine(on[0], NagService.outsideTemp, above[0], on[1]));
+            drow.setVisibility(on[0] && on[1] ? View.VISIBLE : View.GONE);
             aboveVal.setText(above[0] + "°C");
             trow.setVisibility(on[0] ? View.VISIBLE : View.GONE);
             vrow.setVisibility(on[0] ? View.VISIBLE : View.GONE);
@@ -352,7 +355,6 @@ final class StartupScreen {
         a.ui.postDelayed(tick, 5_000);
         sh.onDismiss(() -> a.ui.removeCallbacks(tick));
         sh.view(now);
-        sh.note(Words.t("start_hot_note"));
         LinearLayout box = sh.body();
         a.extrasRowIn(box, Words.t("start_at_start"), Words.t("start_hot_spoken"),
                 new String[]{Words.t("off"), Words.t("pure_hot_when_hot")}, on[0] ? 1 : 0, i -> {
@@ -400,6 +402,12 @@ final class StartupScreen {
         vrow.addView(vent, new LinearLayout.LayoutParams(a.dp(56), a.dp(30)));
         vrow.setClickable(true);
         vrow.setOnClickListener(v -> vent.flip());
+
+        // when you drive off inside the minute: shut at once (default) or keep the minute
+        a.extrasRowIn(drow, Words.t("start_hot_drive"), Words.t("start_hot_drive_spoken"),
+                new String[]{Words.t("start_hot_drive_close"), Words.t("start_hot_drive_keep")},
+                NagService.hotVentDrive(a) ? 1 : 0, i -> NagService.setHotVentDrive(a, i == 1));
+        box.addView(drow);
 
         long[] last = NagService.hotLast(a);
         java.util.Calendar cal = java.util.Calendar.getInstance();

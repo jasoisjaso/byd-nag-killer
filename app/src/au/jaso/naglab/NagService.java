@@ -1851,7 +1851,7 @@ public class NagService extends Service implements DmsClient.Listener {
     // ---- Hot day start (#41, see HotStart): A/C on + Max cooling once per start when it's hot,
     // and with "Air out the windows" the side windows open a little for the first minute in
     // Park. Car-wide, not per driver.
-    static final String KEY_HOT = "hot_start", KEY_HOT_ABOVE = "hot_above", KEY_HOT_VENT = "hot_vent",
+    static final String KEY_HOT = "hot_start", KEY_HOT_ABOVE = "hot_above", KEY_HOT_VENT = "hot_vent", KEY_HOT_DRIVE = "hot_vent_drive",
             KEY_HOT_MASK = "hot_aired_mask", KEY_HOT_LAST_AT = "hot_last_at", KEY_HOT_LAST_TEMP = "hot_last_temp",
             KEY_HOT_LAST_AIRED = "hot_last_aired";
     private static volatile boolean hotDone;
@@ -1882,6 +1882,15 @@ public class NagService extends Service implements DmsClient.Listener {
 
     static void setHotAbove(Context c, int t) {
         c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_HOT_ABOVE, HotStart.clampTemp(t)).apply();
+    }
+
+    /** true = the aired windows stay open for the rest of the minute when you drive off. */
+    static boolean hotVentDrive(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_HOT_DRIVE, false);
+    }
+
+    static void setHotVentDrive(Context c, boolean keep) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_HOT_DRIVE, keep).apply();
     }
 
     static void setHotVent(Context c, boolean on) {
@@ -1980,7 +1989,7 @@ public class NagService extends Service implements DmsClient.Listener {
             int gear = adas.gear();
             float speed = adas.speed();
             long since = SystemClock.elapsedRealtime() - ventAt;
-            if (HotStart.keepOpen(since, gear, speed, power == AdasClient.POWER_ON_RAW)) {
+            if (HotStart.keepOpen(since, gear, speed, power == AdasClient.POWER_ON_RAW, hotVentDrive(NagService.this))) {
                 h.postDelayed(this, VENT_LOOK_MS);
                 return;
             }

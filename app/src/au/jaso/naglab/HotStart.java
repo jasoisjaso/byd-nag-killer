@@ -78,9 +78,20 @@ final class HotStart {
     /** Whether the aired windows stay open now. Shut them the moment any of these is true:
      *  the minute is up, the car isn't in Park, it moves, it's off or can't be read. */
     static boolean keepOpen(long sinceMs, int gear, float speed, boolean carOn) {
+        return keepOpen(sinceMs, gear, speed, carOn, false);
+    }
+
+    /** Above this the aired windows always shut, even with "keep the minute" picked. */
+    static final float DRIVE_MAX_KMH = 40f;
+
+    /** whileDriving = the owner picked "keep the minute" when you drive off (owner's call,
+     *  14 Dec 2026): leaving Park no longer shuts them, but the minute, power off, an
+     *  unreadable speed or going over DRIVE_MAX_KMH still do. */
+    static boolean keepOpen(long sinceMs, int gear, float speed, boolean carOn, boolean whileDriving) {
         if (!carOn) return false;
         if (sinceMs >= VENT_MS) return false;
-        return mayOpen(gear, speed);
+        if (!whileDriving) return mayOpen(gear, speed);
+        return !Float.isNaN(speed) && speed <= DRIVE_MAX_KMH;
     }
 
     /** Close a window the app opened, unless someone has opened it further by hand since

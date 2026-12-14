@@ -167,6 +167,10 @@
     <string name="start_hot_note">"Maximale Kühlung in den ersten 5 Minuten. In P öffnen sich die vorderen Fenster eine Minute lang ein Stück, dann schließen sie."</string>
     <string name="start_hot_spoken">"Start bei Hitze "</string>
     <string name="start_hot_above">"Über"</string>
+    <string name="start_hot_drive">"Losfahren"</string>
+    <string name="start_hot_drive_spoken">"Beim Losfahren innerhalb der Minute"</string>
+    <string name="start_hot_drive_close">"Schließen"</string>
+    <string name="start_hot_drive_keep">"Minute lassen"</string>
     <string name="start_hot_vent">"Vorne mit Fenstern lüften"</string>
     <string name="start_hot_vent_spoken">"Beim Start vorne mit Fenstern lüften"</string>
 

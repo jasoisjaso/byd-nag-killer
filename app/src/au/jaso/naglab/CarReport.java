@@ -201,7 +201,7 @@ final class CarReport {
                 .append(", below ").append(NagService.sunshadeBelow(c)).append(" C, to ")
                 .append(NagService.sunshadePercent(c)).append("%\n");
         top.append("  hot day start  ").append(NagService.hotOn(c) ? "on" : "off").append(", above ")
-                .append(NagService.hotAbove(c)).append(" C, windows ").append(NagService.hotVent(c) ? "aired" : "left")
+                .append(NagService.hotAbove(c)).append(" C, windows ").append(NagService.hotVent(c) ? (NagService.hotVentDrive(c) ? "aired, kept when driving off" : "aired") : "left")
                 .append(", left-open mask ").append(c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
                         .getInt(NagService.KEY_HOT_MASK, 0)).append("\n");
 

@@ -209,6 +209,10 @@
     <string name="start_hot_note">"Maksymalne chłodzenie przez pierwsze 5 minut. Na P przednie szyby uchylają się na minutę, potem zamykają."</string>
     <string name="start_hot_spoken">"Start w upał "</string>
     <string name="start_hot_above">"Powyżej"</string>
+    <string name="start_hot_drive">"Gdy ruszysz"</string>
+    <string name="start_hot_drive_spoken">"Gdy ruszysz przed upływem minuty"</string>
+    <string name="start_hot_drive_close">"Zamknij"</string>
+    <string name="start_hot_drive_keep">"Zostaw na minutę"</string>
     <string name="start_hot_vent">"Przewietrz przednimi szybami"</string>
     <string name="start_hot_vent_spoken">"Przewietrz przednimi szybami przy starcie"</string>
 
