@@ -43,6 +43,14 @@ run_wd() {
   disown "$WDPID"
 }
 
+# Waits until $1 (code to eval) holds, up to $2 seconds. Fixed sleeps failed when the Mac was
+# busy (a screen test run alongside): the watchdog was just slower, not wrong.
+wait_for() {
+  local end=$((SECONDS + $2))
+  while [ "$SECONDS" -lt "$end" ]; do eval "$1" && return 0; sleep 0.2; done
+  return 1
+}
+
 starts() {
   if [ -f "$T/state/am.log" ]; then grep -c 'start-foreground-service' "$T/state/am.log" || true; else echo 0; fi
 }
@@ -56,7 +64,8 @@ stop_wd() {
 # 1. App never stays up: five starts that each die at once, then it waits.
 setup
 run_wd
-sleep 17
+wait_for 'grep -q "crash loop" "$T/naglab_watchdog.log" 2>/dev/null' 60
+sleep 3   # it is now waiting: no sixth start may follow
 check '[ "$(starts)" -eq 5 ]' "crash loop: expected 5 starts, got $(starts)"
 check 'grep -q "crash loop" "$T/naglab_watchdog.log"' "crash loop: logged"
 check 'grep -q -- "--es why watchdog" "$T/state/am.log"' "start says who started it"
@@ -69,7 +78,7 @@ rm -rf "$T"
 # force-stop after a drive, not a crash. Never held back.
 setup
 QUICK_ENV=1 run_wd
-sleep 17
+wait_for '[ "$(starts)" -ge 7 ]' 60
 check '[ "$(starts)" -ge 7 ]' "slow deaths: kept starting it (got $(starts))"
 check '! grep -q "crash loop" "$T/naglab_watchdog.log"' "slow deaths: no crash loop"
 stop_wd
@@ -91,7 +100,7 @@ rm -rf "$T"
 setup
 echo 5 > "$T/state/fail_left"
 run_wd
-sleep 3
+wait_for '[ "$(starts)" -ge 1 ]' 30
 check 'kill -0 $WDPID 2>/dev/null' "update blip: still running"
 check '[ "$(starts)" -ge 1 ]' "update blip: app started once it was back"
 stop_wd
