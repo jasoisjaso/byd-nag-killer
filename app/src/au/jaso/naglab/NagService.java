@@ -2016,7 +2016,7 @@ public class NagService extends Service implements DmsClient.Listener {
         long since = SystemClock.elapsedRealtime() - coolAt;
         int tNow = adas.setTempMain(), wNow = adas.windLevel();
         if (HotStart.coolOffNow(true, cool, since, tNow, wNow, coolTemp, coolWind)) {
-            Log.w(TAG, "hot start: Max cooling off after 5 min reply " + adas.setMaxCool(false));
+            Log.w(TAG, "hot start: Max cooling off after the minute reply " + adas.setMaxCool(false));
             h.postDelayed(() -> Log.w(TAG, "hot start: after Max off " + adas.setTempMain() + " C, fan "
                     + adas.windLevel() + " (flag " + adas.maxCoolRaw() + ")"), 4_000);
         } else {

@@ -164,7 +164,7 @@
     <string name="pure_hot_last_aired">"Zuletzt %1$s, %2$d°C: Klima auf Maximum, vordere Fenster gelüftet."</string>
     <string name="pure_hot_last_cooled">"Zuletzt %1$s, %2$d°C: Klima auf Maximum."</string>
     <string name="start_hot">"Start bei Hitze"</string>
-    <string name="start_hot_note">"Maximale Kühlung in den ersten 5 Minuten. In P öffnen sich die vorderen Fenster eine Minute lang ein Stück, dann schließen sie."</string>
+    <string name="start_hot_note">"Maximale Kühlung in der ersten Minute. In P öffnen sich die vorderen Fenster eine Minute lang ein Stück, dann schließen sie."</string>
     <string name="start_hot_spoken">"Start bei Hitze "</string>
     <string name="start_hot_above">"Über"</string>
     <string name="start_hot_drive">"Losfahren"</string>

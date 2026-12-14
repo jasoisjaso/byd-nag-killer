@@ -99,7 +99,7 @@ public final class HotStartTest {
         eq(HotStart.nowLine(false, 33f, 28, true), "Left alone at start.");
         eq(HotStart.nowLine(true, Float.NaN, 28, true), "The car hasn't given an outside temperature yet.");
         eq(HotStart.nowLine(true, 33f, 28, true),
-                "It's 33°C outside (28°C or hotter): at the next start the A/C goes on Max for 5 minutes and, in Park, the front windows open a little for a minute.");
+                "It's 33°C outside (28°C or hotter): at the next start the A/C goes on Max for a minute and, in Park, the front windows open a little for that minute.");
         eq(HotStart.nowLine(true, 33f, 28, false),
                 "It's 33°C outside (28°C or hotter): at the next start the A/C goes on max.");
         eq(HotStart.nowLine(true, 24f, 28, true),

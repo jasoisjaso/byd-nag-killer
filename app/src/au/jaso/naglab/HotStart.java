@@ -25,7 +25,7 @@ final class HotStart {
     static final int DEFAULT_ABOVE = 28, MIN_TEMP = 20, MAX_TEMP = 40;
     /** How far the windows open, how long they stay open, how long Max cooling runs. */
     static final int VENT_PCT = 15;
-    static final long VENT_MS = 60_000L, MAX_COOL_MS = 5 * 60_000L;
+    static final long VENT_MS = 60_000L, MAX_COOL_MS = 60_000L;   // Max for the airing minute only (owner, 14 Dec 2026: 5 min was too long)
     /** Only the two front windows (left front, right front: BYD's areas 1-2). The rear ones
      *  stay shut: kids in the back (owner's call, 14 Dec 2026). */
     static final int WINDOWS = 2;
