@@ -154,7 +154,20 @@ final class BatteryScreen {
         t.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
         t.setSingleLine(true);
         t.setIncludeFontPadding(false);
+        // Without the font padding the box ends at the font's ascent. Some cars' light font
+        // draws its figures taller than that, and the top of the battery % was cut off (#48,
+        // a German car on its own firmware). Give back just what the figures need: nothing
+        // on a font where they fit, so the page doesn't move there.
+        t.setPadding(0, glyphOverhang(t.getPaint()), 0, 0);
         return t;
+    }
+
+    /** Pixels the figures (and %) rise above the font's ascent, 0 when they fit. */
+    static int glyphOverhang(android.graphics.Paint p) {
+        android.graphics.Rect r = new android.graphics.Rect();
+        p.getTextBounds("0123456789%", 0, 11, r);
+        float over = -r.top + p.getFontMetrics().ascent;
+        return over > 0 ? (int) Math.ceil(over) + 1 : 0;
     }
 
     private LinearLayout stat(TextView val, TextView sub) {
