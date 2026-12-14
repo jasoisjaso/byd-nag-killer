@@ -1721,6 +1721,8 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** Gap between setting the drive mode and the regen, so the regen goes to the new mode. */
     private static final long REGEN_AFTER_MODE_MS = 2_000L;
+    /** The car's brake mode reads the new value only a moment after the write. */
+    private static final long BRAKE_READ_BACK_MS = 1_500L;
 
     /**
      * The current driver's drive mode, then regen braking. Both change how the car drives, so
@@ -1793,9 +1795,13 @@ public class NagService extends Service implements DmsClient.Listener {
             return;
         }
         if (bk == DriverKeys.NOTHING) return;
-        int now = adas.setBrakeFeel(bk);
-        Log.w(TAG, "brake feel: " + DriverKeys.BRAKE_WORDS[pick] + " (" + why + ")"
-                + (now == DriverKeys.brakeRead(bk) ? "" : ", car reads " + now));
+        adas.setBrakeFeel(bk);
+        Log.w(TAG, "brake feel: " + DriverKeys.BRAKE_WORDS[pick] + " (" + why + ")");
+        final int sent = bk;
+        h.postDelayed(() -> {
+            int now = adas.brakeFeel();
+            Log.w(TAG, "brake feel: car reads " + now + (now == DriverKeys.brakeRead(sent) ? " (as sent)" : " after writing " + sent));
+        }, BRAKE_READ_BACK_MS);
     }
 
     /** The regen half of applyDriveInPark, checked against Park again (it may run 2 s later). */
