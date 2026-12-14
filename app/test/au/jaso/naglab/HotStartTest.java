@@ -41,7 +41,9 @@ public final class HotStartTest {
         // a window already further open, or one the car can't place, is left alone
         eq(HotStart.openThis(0), true);
         eq(HotStart.openThis(10), true);
-        eq(HotStart.openThis(18), false);
+        eq(HotStart.openThis(13), false);
+        eq(HotStart.openThis(11), true);
+        eq(HotStart.openThis(12), false);   // within 3 of the 15% gap: already aired
         eq(HotStart.openThis(60), false);
         eq(HotStart.openThis(-1), false);
         eq(HotStart.openThis(255), false);
@@ -56,7 +58,10 @@ public final class HotStartTest {
 
         // closing: ours unless someone opened it further by hand; unreadable gets the close
         eq(HotStart.closeThis(20), true);
-        eq(HotStart.closeThis(25), true);
+        eq(HotStart.closeThis(20), true);
+        eq(HotStart.closeThis(21), false);
+        eq(HotStart.VENT_PCT, 15);
+        eq(HotStart.WINDOWS, 2);
         eq(HotStart.closeThis(0), true);
         eq(HotStart.closeThis(60), false);
         eq(HotStart.closeThis(-1), true);
@@ -75,13 +80,13 @@ public final class HotStartTest {
         eq(HotStart.nowLine(false, 33f, 28, true), "Left alone at start.");
         eq(HotStart.nowLine(true, Float.NaN, 28, true), "The car hasn't given an outside temperature yet.");
         eq(HotStart.nowLine(true, 33f, 28, true),
-                "It's 33°C outside (28°C or hotter): at the next start the A/C goes on max and the windows open a little for a minute.");
+                "It's 33°C outside (28°C or hotter): at the next start the A/C goes on max and the front windows open a little for a minute.");
         eq(HotStart.nowLine(true, 33f, 28, false),
                 "It's 33°C outside (28°C or hotter): at the next start the A/C goes on max.");
         eq(HotStart.nowLine(true, 24f, 28, true),
                 "It's 24°C outside (under 28°C), so nothing happens at start.");
         eq(HotStart.lastLine(null, 0, false), "Hasn't run yet.");
-        eq(HotStart.lastLine("Today 7:42 am", 33, true), "Last ran Today 7:42 am, 33°C: A/C on max, windows aired.");
+        eq(HotStart.lastLine("Today 7:42 am", 33, true), "Last ran Today 7:42 am, 33°C: A/C on max, front windows aired.");
         eq(HotStart.lastLine("Today 7:42 am", 33, false), "Last ran Today 7:42 am, 33°C: A/C on max.");
 
         if (fails > 0) {

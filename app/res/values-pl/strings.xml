@@ -199,18 +199,18 @@
     <string name="pure_hot_when_hot">"Gdy gorąco"</string>
     <string name="pure_hot_above">"Powyżej %1$d°C"</string>
     <string name="pure_hot_now_off">"Bez zmian przy starcie."</string>
-    <string name="pure_hot_now_hot_vent">"Na zewnątrz %1$d°C (%2$d°C lub więcej): przy następnym starcie klimatyzacja ruszy na maksa, a szyby uchylą się na minutę."</string>
+    <string name="pure_hot_now_hot_vent">"Na zewnątrz %1$d°C (%2$d°C lub więcej): przy następnym starcie klimatyzacja ruszy na maksa, a przednie szyby uchylą się na minutę."</string>
     <string name="pure_hot_now_hot">"Na zewnątrz %1$d°C (%2$d°C lub więcej): przy następnym starcie klimatyzacja ruszy na maksa."</string>
     <string name="pure_hot_now_mild">"Na zewnątrz %1$d°C (poniżej %2$d°C), więc przy starcie nic się nie dzieje."</string>
     <string name="pure_hot_last_never">"Jeszcze nie działało."</string>
-    <string name="pure_hot_last_aired">"Ostatnio %1$s, %2$d°C: klimatyzacja na maksa, szyby przewietrzone."</string>
+    <string name="pure_hot_last_aired">"Ostatnio %1$s, %2$d°C: klimatyzacja na maksa, przednie szyby przewietrzone."</string>
     <string name="pure_hot_last_cooled">"Ostatnio %1$s, %2$d°C: klimatyzacja na maksa."</string>
     <string name="start_hot">"Start w upał"</string>
-    <string name="start_hot_note">"Maksymalne chłodzenie przez pierwsze 5 minut. Na P szyby uchylają się na minutę, potem zamykają."</string>
+    <string name="start_hot_note">"Maksymalne chłodzenie przez pierwsze 5 minut. Na P przednie szyby uchylają się na minutę, potem zamykają."</string>
     <string name="start_hot_spoken">"Start w upał "</string>
     <string name="start_hot_above">"Powyżej"</string>
-    <string name="start_hot_vent">"Przewietrz szybami"</string>
-    <string name="start_hot_vent_spoken">"Przewietrz szybami przy starcie"</string>
+    <string name="start_hot_vent">"Przewietrz przednimi szybami"</string>
+    <string name="start_hot_vent_spoken">"Przewietrz przednimi szybami przy starcie"</string>
 
     <!-- ===== Start-up page: seats and steering wheel ===== -->
     <!-- first go: needs checking (shortened to fit the screen; was "Wentylator – niski") -->

@@ -1912,7 +1912,7 @@ public class NagService extends Service implements DmsClient.Listener {
         busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + HotStart.VENT_MS + 10_000);
     }
 
-    /** Open the side windows that are shut (or nearly) to the airing gap and remember which. */
+    /** Open the front windows that are shut (or nearly) to the airing gap and remember which. */
     private boolean openAired() {
         int mask = 0;
         StringBuilder log = new StringBuilder();

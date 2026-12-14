@@ -2,7 +2,7 @@ package au.jaso.naglab;
 
 /**
  * Hot day start (issue #41): on a hot day, at the car start, the A/C goes on with Max cooling
- * and the windows open a little for the first minute to let the hot air out, then close.
+ * and the front windows open a little for the first minute to let the hot air out, then close.
  * BYD's own manual says the same (Sealion 7 AU handbook, A/C: "drive for a few minutes with the
  * windows open to exhaust hot air and speed up A/C cooling"). One switch, one temperature, one
  * tick for the windows: the car's own climate does the rest.
@@ -24,10 +24,11 @@ final class HotStart {
     /** Default and bounds (°C) for "above". */
     static final int DEFAULT_ABOVE = 28, MIN_TEMP = 20, MAX_TEMP = 40;
     /** How far the windows open, how long they stay open, how long Max cooling runs. */
-    static final int VENT_PCT = 20;
+    static final int VENT_PCT = 15;
     static final long VENT_MS = 60_000L, MAX_COOL_MS = 5 * 60_000L;
-    /** Windows: left front, right front, left rear, right rear (BYD's order, areas 1-4). */
-    static final int WINDOWS = 4;
+    /** Only the two front windows (left front, right front: BYD's areas 1-2). The rear ones
+     *  stay shut: kids in the back (owner's call, 14 Dec 2026). */
+    static final int WINDOWS = 2;
 
     /** Decision results. */
     static final int WAIT = -1, NO = 0, YES = 1;

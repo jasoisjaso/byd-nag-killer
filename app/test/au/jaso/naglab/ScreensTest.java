@@ -1588,8 +1588,8 @@ public class ScreensTest {
             fail("startup-hot: the row or what's picked isn't on the screen without scrolling");
         }
         List<TextView> box = sheet("hot-sheet-on", MainActivity.TAB_START, "hotDialog");
-        if (!shows(box, "Air out the windows") || !shows(box, "When hot")) fail("hot-sheet-on: a control is missing");
-        if (!shows(box, "Last ran Today 7:42 am, 33°C: A/C on max, windows aired.")) fail("hot-sheet-on: the last-run line is missing");
+        if (!shows(box, "Air out the front windows") || !shows(box, "When hot")) fail("hot-sheet-on: a control is missing");
+        if (!shows(box, "Last ran Today 7:42 am, 33°C: A/C on max, front windows aired.")) fail("hot-sheet-on: the last-run line is missing");
     }
 
     @Test
@@ -1597,7 +1597,7 @@ public class ScreensTest {
     public void polishHotSheet() throws Exception {
         hotScene();
         List<TextView> shown = sheet("pl-hot-sheet", MainActivity.TAB_START, "hotDialog");
-        if (!shows(shown, "Gdy gorąco") || !shows(shown, "Przewietrz szybami")) fail("pl-hot-sheet: a control is missing");
+        if (!shows(shown, "Gdy gorąco") || !shows(shown, "Przewietrz przednimi szybami")) fail("pl-hot-sheet: a control is missing");
     }
 
     @Test
@@ -1605,7 +1605,7 @@ public class ScreensTest {
     public void germanHotSheet() throws Exception {
         hotScene();
         List<TextView> shown = sheet("de-hot-sheet", MainActivity.TAB_START, "hotDialog");
-        if (!shows(shown, "Wenn heiß") || !shows(shown, "Mit Fenstern lüften")) fail("de-hot-sheet: a control is missing");
+        if (!shows(shown, "Wenn heiß") || !shows(shown, "Vorne mit Fenstern lüften")) fail("de-hot-sheet: a control is missing");
     }
 
     /** "Only when someone's in it" on with plain picks (no Auto line), a part-open sunshade and
