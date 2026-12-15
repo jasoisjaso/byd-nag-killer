@@ -314,6 +314,8 @@ it going. Tap a link or scan a code with your phone:
 - **[Card, Apple Pay or Google Pay](https://donate.stripe.com/cNi6oG77G9S62m02sq4AU01)**: no account or login needed
 - **[PayPal](https://paypal.me/jaso1990)**
 
+It's also in the app: Shout me a coffee, in the side menu and in About.
+
 ## Disclaimer
 
 Use at your own risk. Driver monitoring, child detection, emergency braking, cross traffic brake
