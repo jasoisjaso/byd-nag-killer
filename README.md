@@ -56,8 +56,12 @@ The screenshots show sample drivers (the portraits are AI-generated, credits in 
 
 ## Using it
 
-Open **Driver Profiles** and tap a driver to load them. **Edit** opens a driver: **Car settings** (tick, then set), **Phone** (the phone the car should connect for this driver) and
-**Profile preferences** (name, photo, colour, offer to save changes, order, delete). **Settings** holds the language, the background helper, **Check settings**, the Car report and the Car probe.
+Open **Driver Profiles** and tap a driver to load them. 
+**Edit** opens a driver:
+  **Car settings** - Tick, then set
+  **Phone** - The phone the car should connect for this driver
+  **Profile preferences** - Name, photo, colour, offer to save changes, order, delete.
+**Settings** holds the language, the background helper, **Check settings**, the Car report and the Car probe.
 
 Photos can also be pushed from a computer: `app/install.sh --photo Alex=alex.jpg --photo Sam=sam.png`.
 
