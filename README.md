@@ -11,6 +11,7 @@ nothing on the car's system is changed.
 [![Latest release](https://img.shields.io/github/v/release/jasoisjaso/byd-nag-killer?label=download)](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/jasoisjaso/byd-nag-killer/total)](https://github.com/jasoisjaso/byd-nag-killer/releases)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+[![Shout me a coffee](https://img.shields.io/badge/shout_me_a_coffee-tip-orange)](#shout-me-a-coffee)
 
 <a href="https://youtu.be/Y4R-WaEi63g"><img src="img/video.jpg" width="640" alt="Video: what Nag Killer does, in two minutes"></a>
 
@@ -302,7 +303,16 @@ Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DE
 
 If Nag Killer saves you some grief, give it a star. That's how other owners find it.
 
-Want to shout me a coffee? [Tip with PayPal](https://paypal.me/jaso1990). Nag Killer stays free either way.
+
+## Shout me a coffee
+
+Nag Killer is free and always will be. If it saves you some grief, a couple of dollars helps keep
+it going. Tap a link or scan a code with your phone:
+
+<a href="https://donate.stripe.com/cNi6oG77G9S62m02sq4AU01"><img src="img/tip-qr-card.png" width="160" alt="QR code: tip by card, Apple Pay or Google Pay"></a>&nbsp;&nbsp;&nbsp;<a href="https://paypal.me/jaso1990"><img src="img/tip-qr-paypal.png" width="160" alt="QR code: tip with PayPal"></a>
+
+- **[Card, Apple Pay or Google Pay](https://donate.stripe.com/cNi6oG77G9S62m02sq4AU01)**: no account or login needed
+- **[PayPal](https://paypal.me/jaso1990)**
 
 ## Disclaimer
 
