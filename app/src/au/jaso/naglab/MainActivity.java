@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
     /** The nags kept off that the car has switched back on (what "Switch off now" acts on). */
     private final List<String> backOn = new ArrayList<>();
     private TextView quickSub, helperLine;
-    private TextView menuPct, menuRange;
+    private TextView menuPct, menuRange, menuReal;
     private BatteryViews.Bar menuBar;
     private String helperMsg;
     private boolean autoTried;
@@ -714,6 +714,12 @@ public class MainActivity extends Activity {
         menuRange.setPadding(dp(9), 0, 0, dp(3));
         nums.addView(menuRange);
         bat.addView(nums);
+        // The same battery at your own recent driving (#51): its own line, the row above has no
+        // room for both at 500+ km. Hidden until there is enough driving to work it out.
+        menuReal = text("", 15, SUB, false);
+        menuReal.setSingleLine(true);
+        menuReal.setVisibility(View.GONE);
+        bat.addView(menuReal);
         menuBar = new BatteryViews.Bar(this);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(7));
         bp.topMargin = dp(7);
@@ -759,6 +765,11 @@ public class MainActivity extends Activity {
         menuRange.setSingleLine(true);
         menuRange.setPadding(dp(9), 0, 0, 0);
         h.addView(menuRange);
+        menuReal = text("", 16, SUB, false);
+        menuReal.setSingleLine(true);
+        menuReal.setPadding(dp(12), 0, 0, 0);
+        menuReal.setVisibility(View.GONE);
+        h.addView(menuReal);
         return h;
     }
 
@@ -1659,9 +1670,11 @@ public class MainActivity extends Activity {
         Trips.Reading r = NagService.live;
         int soc = r == null ? -1 : r.soc;
         menuPct.setText(soc < 0 ? "–" : soc + "%");
-        // The car's own figure only: the menu column has no room for both at 500+ km (the
-        // from-your-driving figure is on Trips and Charging).
+        // The car's own figure on the % row; the from-your-driving figure (#51) on its own line.
         menuRange.setText(r != null && r.range >= 0 ? r.range + " " + Words.t("unit_km") : "");
+        int realKm = r == null ? -1 : NagService.realRangeKm(this);
+        menuReal.setText(realKm >= 0 ? Words.f("batt_range_real", realKm) : "");
+        menuReal.setVisibility(realKm >= 0 ? View.VISIBLE : View.GONE);
         if (menuBar != null) {
             menuBar.setLow(soc >= 0 && soc <= BatteryScreen.LOW_PCT);
             menuBar.set(-1, Math.max(0, soc), false);
