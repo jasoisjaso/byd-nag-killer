@@ -55,6 +55,8 @@ public class MainActivity extends Activity {
     private static final long CONNECT_TIMEOUT_MS = 20_000;
     private static final long FADE_MS = 150;
     private static final String REPO = "github.com/jasoisjaso/byd-nag-killer";
+    static final String TIP_CARD = "donate.stripe.com/cNi6oG77G9S62m02sq4AU01";
+    static final String TIP_PAYPAL = "paypal.me/jaso1990";
 
     final Handler ui = new Handler(Looper.getMainLooper());
     private TextView headline, subline, killBtn;
@@ -1281,9 +1283,50 @@ public class MainActivity extends Activity {
         sh.body().addView(pair, rp);
 
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
+                .button(Words.t("tip_button"), false, this::tip)
                 .button(Words.t("main_car_report"), false, this::runReport).button(Words.t("main_check_update"), false, this::checkUpdate)
                 .button(Words.t("lang_button"), false, this::languages)
                 .button(Words.t("btn_close"), true, null).show();
+    }
+
+    /** Shout me a coffee: nobody pays on the car's screen, so two QR codes for the phone, side by
+     *  side. Stripe first (card, Apple Pay, Google Pay, no account), PayPal for those who'd rather.
+     *  Each has its link written under it. Nothing is sent from the car. */
+    private void tip() {
+        Sheet sh = new Sheet(this, Words.t("tip_button")).text(Words.t("tip_body"));
+        LinearLayout pair = new LinearLayout(this);
+        pair.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        pair.addView(tipCode(R.drawable.tip_qr_card, Words.t("tip_card"), TIP_CARD));
+        View pp = tipCode(R.drawable.tip_qr_paypal, Words.t("tip_paypal"), TIP_PAYPAL);
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(-2, -2);
+        second.leftMargin = dp(48);
+        pair.addView(pp, second);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, -2);
+        pl.topMargin = dp(12);
+        sh.body().addView(pair, pl);
+        sh.note(Words.t("tip_scan")).button(Words.t("btn_close"), true, null).show();
+    }
+
+    /** One tip QR code with what it's for above it and its link under it. */
+    private View tipCode(int drawable, String what, String url) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView name = text(what, 19, TEXT, true);
+        name.setGravity(Gravity.CENTER);
+        col.addView(name);
+        ImageView qr = new ImageView(this);
+        qr.setImageResource(drawable);
+        qr.setContentDescription(what + ": " + url);
+        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(dp(200), dp(200));
+        ql.topMargin = dp(8);
+        col.addView(qr, ql);
+        TextView link = text(url, 13, SUB, false);
+        link.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(dp(260), -2);
+        ll.topMargin = dp(6);
+        col.addView(link, ll);
+        return col;
     }
 
     /** Language: the car's, or one the app has. The one in use is the white button. Also where
