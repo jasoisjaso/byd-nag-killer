@@ -449,10 +449,14 @@
     <string name="main_brake_feel">"Brake feel"</string>
     <string name="main_driving_feel">"Driving feel"</string>
     <string name="main_driving_feel_sub">"Drive mode, regen, steering, brakes"</string>
+    <string name="main_follow">"Follow the driver"</string>
+    <string name="main_follow_sub">"Ambient lights, HUD, temperature"</string>
     <string name="main_ambient">"Ambient lights in driver colour"</string>
-    <string name="main_ambient_sub">"The cabin lights change to whoever is driving."</string>
+    <string name="main_ambient_sub">"Colour and brightness follow whoever is driving."</string>
     <string name="main_hud">"HUD for each driver"</string>
-    <string name="main_hud_sub">"Height and brightness come back when you switch. Set them in the car as usual."</string>
+    <string name="main_temp">"Temperature for each driver"</string>
+    <string name="main_temp_sub">"Your temperature comes back when you switch."</string>
+    <string name="main_hud_sub">"Height and brightness come back when you switch."</string>
     <!-- %1$s = the second driver's name -->
     <string name="main_remove_driver">"Remove %1$s"</string>
     <string name="main_remove_driver_title">"Remove %1$s?"</string>

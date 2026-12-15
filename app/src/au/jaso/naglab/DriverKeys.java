@@ -146,6 +146,26 @@ final class DriverKeys {
         return height >= 1 && height <= HUD_HEIGHT_MAX && brightness >= 1 && brightness <= HUD_BRIGHT_MAX;
     }
 
+    /** Ambient light brightness: BYD's My Car slider, 1-6 (it refuses anything else). */
+    static final int AMBIENT_BRIGHT_MIN = 1, AMBIENT_BRIGHT_MAX = 6;
+
+    static boolean ambientBrightOk(int b) {
+        return b >= AMBIENT_BRIGHT_MIN && b <= AMBIENT_BRIGHT_MAX;
+    }
+
+    /** Driver's set temperature, whole degrees C as getTempratureMain reads it (24 on the AU car). */
+    static final int TEMP_MIN = 17, TEMP_MAX = 33;
+
+    static boolean tempOk(int t) {
+        return t >= TEMP_MIN && t <= TEMP_MAX;
+    }
+
+    /** A driver's temperature goes in only while the A/C is on (1) and Hot day start isn't in
+     *  its Max cooling minute: never switches the A/C on by itself, never fights Hot day start. */
+    static boolean tempNow(int acRaw, boolean hotCooling) {
+        return acRaw == 1 && !hotCooling;
+    }
+
     /** What getBrakePedalMode reads after writing a BRAKE_WRITE value. */
     static int brakeRead(int write) {
         return write == 1 ? 1 : 0;

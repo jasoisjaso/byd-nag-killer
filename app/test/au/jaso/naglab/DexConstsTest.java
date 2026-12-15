@@ -82,6 +82,11 @@ public final class DexConstsTest {
         // hot day start (#41): BYD's A/C and Max cooling buttons, the side windows, the lock
         eq(hv.get("TRANSACTION_start"), 33);
         eq(hv.get("TRANSACTION_getAcStartState"), 23);
+        // per-driver temperature and ambient brightness
+        eq(hv.get("TRANSACTION_getTempratureMain"), 15);
+        eq(hv.get("TRANSACTION_setAcTemperatureMain"), 27);
+        eq(bo.get("TRANSACTION_getIalBrightnessFront"), 274);
+        eq(bo.get("TRANSACTION_setIalBrightness"), 277);
         eq(hv.get("TRANSACTION_getAcMaxCoolingState"), 9);
         eq(hv.get("TRANSACTION_getAcWindLevel"), 40);
         eq(hv.get("TRANSACTION_setAcMaxCoolingState"), 10);

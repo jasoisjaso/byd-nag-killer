@@ -184,6 +184,24 @@ public final class DriversTest {
         eq(DriverKeys.hudOk(22, 6), false);
         eq(DriverKeys.hudOk(11, 12), false);
         eq(DriverKeys.hudOk(Integer.MIN_VALUE, 6), false);   // the call failed
+        // Ambient brightness and driver temperature per driver: only values BYD's own controls give
+        eq(DriverKeys.ambientBrightOk(6), true);
+        eq(DriverKeys.ambientBrightOk(1), true);
+        eq(DriverKeys.ambientBrightOk(0), false);
+        eq(DriverKeys.ambientBrightOk(7), false);
+        eq(DriverKeys.ambientBrightOk(Integer.MIN_VALUE), false);
+        eq(DriverKeys.tempOk(24), true);
+        eq(DriverKeys.tempOk(17), true);
+        eq(DriverKeys.tempOk(33), true);
+        eq(DriverKeys.tempOk(0), false);
+        eq(DriverKeys.tempOk(16), false);
+        eq(DriverKeys.tempOk(34), false);
+        eq(DriverKeys.tempOk(Integer.MIN_VALUE), false);
+        // the temperature never switches the A/C on, and waits out Hot day start's Max minute
+        eq(DriverKeys.tempNow(1, false), true);
+        eq(DriverKeys.tempNow(2, false), false);     // A/C off
+        eq(DriverKeys.tempNow(0, false), false);     // no value yet
+        eq(DriverKeys.tempNow(1, true), false);      // Hot day start cooling
         eq(DriverKeys.parkWrite(2, bw, true, 4, 0f), DriverKeys.WAIT);        // never in D
         eq(DriverKeys.pickCount(DriverKeys.KEY_BRAKE_FEEL), 3);
         eq(DriverKeys.owned(DriverKeys.KEY_BRAKE_FEEL), true);
