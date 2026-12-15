@@ -4,7 +4,7 @@
 
 This is a fork of [byd-nag-killer](https://github.com/jasoisjaso/byd-nag-killer) by jasoisjaso, but focuses on driver profile settings.
 
-Fair warning: this was written using Claude Code, but it has been tested on my own car. Use your own judgement about installing it on yours. It fixes a glaring omission from the standard BYD software and addresses a need I had. I'm sharing it as I thought it would be of use to others.
+Fair warning: this was written using Claude Code, but it has been tested on my own car. Use your own judgement about installing it on yours. It fixes a gap in the standard BYD software and addresses a need I had. I thought it would be of use to others.
 
 Each driver gets a profile and the car settings are applied when they pick it. It supports settings such as seat and mirrors, sunshade position, climate, seat heating and ventilation, HUD, ambient lighting, driver-assistance settings, etc.
 
