@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_bg">#FF0F1013</color>
+    <color name="home_card_bg">#E61F2126</color>
+    <color name="home_card_edge">#1FFFFFFF</color>
+    <color name="home_card_text">#FFF2F3F5</color>
+    <color name="home_card_pressed">#29FFFFFF</color>
+</resources>

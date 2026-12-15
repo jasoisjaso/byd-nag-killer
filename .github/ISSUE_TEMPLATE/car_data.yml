@@ -1,0 +1,15 @@
+name: Real-car data (report or probe)
+description: Results from running the Car report or Car probe on a real car
+labels: [help wanted]
+body:
+  - type: input
+    id: car
+    attributes: {label: Car, description: "Model, variant, year, market, left/right-hand drive, software version", placeholder: "Sealion 7 Premium, 2025, AU, RHD, ..."}
+    validations: {required: true}
+  - type: textarea
+    id: report
+    attributes: {label: Car report or probe output, description: "Paste, or attach car-report.txt / car-probe.txt. See PROBE.md for what to do at the car. Remove your VIN, number plate, phone names and Wi-Fi name first: the app does not ask for them, but check."}
+    validations: {required: true}
+  - type: textarea
+    id: notes
+    attributes: {label: Anything that surprised you}

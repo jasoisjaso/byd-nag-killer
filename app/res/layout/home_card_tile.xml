@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- one driver (or the way into the app) on the home screen card -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/home_card_tile" style="@style/HomeCardTile">
+    <ImageView android:id="@+id/home_card_face" style="@style/HomeCardFace" />
+    <TextView android:id="@+id/home_card_name" style="@style/HomeCardName" />
+</LinearLayout>

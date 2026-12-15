@@ -1,0 +1,9 @@
+tools/build-tools/
+tools/platforms/
+__pycache__/
+*.pyc
+app/lang/zz.txt
+car-day-evidence/
+.car-day.env
+car-day-evidence-*/
+app/.car-check-from

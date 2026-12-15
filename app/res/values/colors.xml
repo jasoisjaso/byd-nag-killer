@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window background from the first frame, per system theme: no flash of the wrong colour while an activity starts. -->
+    <color name="window_bg">#FFF3F5F8</color>
+    <!-- the home screen card, matched by eye to BYD's own cards -->
+    <color name="home_card_bg">#E6EDEEF4</color>
+    <color name="home_card_edge">#CCFFFFFF</color>
+    <color name="home_card_text">#FF1C1E22</color>
+    <color name="home_card_pressed">#1F000000</color>
+</resources>

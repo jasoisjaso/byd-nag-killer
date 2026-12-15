@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "id": "unknown",
+ "name": "A car this app does not know yet",
+ "status": "Used when the car's model is not in any definition. Only the settings proven on a real Sealion 7 are offered. Run Settings > Car report and Car probe and send the files (PROBE.md).",
+ "identity": {
+  "autoType": []
+ },
+ "screens": [],
+ "settings": {
+  "adas.dms": {
+   "status": "proven"
+  },
+  "adas.fatigue": {
+   "status": "proven"
+  },
+  "adas.distraction": {
+   "status": "proven"
+  },
+  "adas.lane": {
+   "status": "proven"
+  },
+  "adas.chime": {
+   "status": "proven"
+  },
+  "adas.cpd": {
+   "status": "proven"
+  },
+  "adas.aeb": {
+   "status": "proven"
+  },
+  "adas.fctb": {
+   "status": "proven"
+  },
+  "adas.elka": {
+   "status": "proven"
+  },
+  "cabin.seatclimate": {
+   "status": "proven"
+  }
+ },
+ "movement": {
+  "seat": [],
+  "mirrors": false,
+  "sunshade": false
+ },
+ "gates": {}
+}

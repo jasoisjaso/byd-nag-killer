@@ -1,0 +1,14 @@
+name: Feature or setting request
+description: A new setting, screen or behaviour
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes: {label: What would you like, description: "As a driver: what should happen, and when."}
+    validations: {required: true}
+  - type: input
+    id: car
+    attributes: {label: Which cars, description: "Model, year, market. Say if you know BYD's own screen has this setting."}
+  - type: textarea
+    id: notes
+    attributes: {label: Anything else, description: "Screenshots of BYD's own page for the setting are very helpful."}

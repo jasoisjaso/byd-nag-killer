@@ -1,0 +1,21 @@
+name: Bug report
+description: Something in the app behaves wrongly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: "And what you expected instead."}
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: Steps to reproduce}
+  - type: input
+    id: where
+    attributes: {label: "Where did you see it?", description: "Which car (model, year, market, software version), or say if you have not tried it on a car.", placeholder: "2025 Sealion 7 Premium, AU, software version ..."}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: App version, description: "Settings > Driver Profiles > About", placeholder: "1.0.0"}
+  - type: textarea
+    id: report
+    attributes: {label: Car report, description: "Settings > Car report. Attach the text or car-report.txt. It contains no VIN or serials."}

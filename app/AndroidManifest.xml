@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.chrisfriday.driverprofiles"
+    android:versionCode="24"
+    android:versionName="1.0.0">
+
+    <!-- targetSdk 28: no Android 11 package-visibility filtering when binding BYD's service. -->
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="28" />
+
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- the start-up picker floats over other apps; the app-op is granted by install.sh -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- local socket to the car's own adbd (127.0.0.1:5555) to start the shell watchdog -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- screen brightness as a profile setting (spec 9.21); the app-op itself is granted over adb by install.sh / the helper -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <!-- Granted by adb (install.sh and the on-car helper, pm grant), never by a prompt: the display mode and screensaver settings -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- which phone is connected, for driver detection -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <!-- the car probe asks the car's CarPlay service which phone it is on (spec 9.12). Defined by BYD's CarPlay app at protectionLevel normal; it also
+         covers connecting and disconnecting phones, which the app does not do -->
+    <uses-permission android:name="car.permission.CARPLAY_DEVICE_LIST" />
+    <!-- reading photos that install.sh pushes to /sdcard/DriverProfiles/import; granted by install.sh -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <!-- protectionLevel normal on the Sealion 7; for the speed-chime / lane-assist work later. -->
+    <uses-permission android:name="android.permission.BYDAUTO_SETTING_GET" />
+    <uses-permission android:name="android.permission.BYDAUTO_SETTING_SET" />
+    <uses-permission android:name="android.permission.BYDAUTO_ADAS_GET" />
+    <uses-permission android:name="android.permission.BYDAUTO_ADAS_SET" />
+
+    <!-- the home screen card add-on (homecard/) accepts the card only from a holder of this -->
+    <permission android:name="com.chrisfriday.driverprofiles.permission.HOME_CARD" android:protectionLevel="signature" />
+    <uses-permission android:name="com.chrisfriday.driverprofiles.permission.HOME_CARD" />
+
+    <application
+        android:supportsRtl="true"
+        android:name=".App"
+        android:label="Driver Profiles"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/AppTheme"
+        android:allowBackup="false">
+        <!-- opening the app lands on the profile picker (spec 5.1) -->
+        <activity
+            android:name=".ProfilesActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden"
+            android:label="Driver Profiles" android:icon="@mipmap/ic_launcher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- start-up picker: full screen, only ever shown in Park (PickerPresenter, spec 8.2) -->
+        <!-- "Loaded [name] / Undo" (out of Park, or where the app may not draw over others; see Bubbles) and the seat/mirror prompt: small windows over whatever is showing -->
+        <activity android:name=".LoadedBubbleActivity" android:exported="false"
+            android:theme="@style/FloatTheme" android:excludeFromRecents="true" android:taskAffinity=""
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden"
+            android:launchMode="singleTask" />
+        <activity android:name=".ChangesPromptActivity" android:exported="false"
+            android:theme="@style/FloatTheme" android:excludeFromRecents="true" android:taskAffinity=""
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden"
+            android:launchMode="singleTask" />
+
+        <!-- a driver tapped on the home screen card (only PendingIntents this app made can reach it) -->
+        <receiver android:name=".HomeCardTap" android:exported="false" />
+        <receiver android:name=".HomeCardReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="com.chrisfriday.driverprofiles.CARD_WANTED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- debug builds only act on these (see FakeReceiver) -->
+        <receiver android:name=".FakeReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="com.chrisfriday.driverprofiles.FAKE" />
+                <action android:name="com.chrisfriday.driverprofiles.DUMP" />
+            </intent-filter>
+        </receiver>
+
+        <!-- exported: the shell watchdog (uid 2000) must be able to start it after BYD force-stops us.
+             Starting it only re-applies the owner's saved choice; it does nothing when disabled. -->
+        <service android:name=".ProfileService" android:exported="true" />
+
+        <!-- heartbeat from the shell watchdog (am broadcast -n com.chrisfriday.driverprofiles/.HelperPing) -->
+        <receiver android:name=".HelperPing" android:exported="true" />
+
+        <!-- revive hook: the system binds granted notification listeners at boot and after
+             process death, so this brings the app back without ADB (see ReviveListener). -->
+        <service android:name=".ReviveListener"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

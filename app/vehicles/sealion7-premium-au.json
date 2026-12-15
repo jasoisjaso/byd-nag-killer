@@ -1,0 +1,534 @@
+{
+ "schema": 1,
+ "id": "sealion7-premium-au",
+ "name": "BYD Sealion 7 Premium (Australia, right-hand drive)",
+ "status": "Settings marked proven were checked on a car. Everything else is assumed from public equipment lists and has not been tried on a car.",
+ "identity": {
+  "autoType": [
+   208
+  ],
+  "market": "AU",
+  "driveSide": "right"
+ },
+ "screens": [
+  {
+   "width": 1920,
+   "height": 1080,
+   "densityDpi": 240,
+   "checked": true
+  }
+ ],
+ "notFitted": [
+  "cabin.wheelheat",
+  "cabin.clustertheme",
+  "audio.navvolume"
+ ],
+ "settings": {
+  "adas.dms": {
+   "status": "proven"
+  },
+  "adas.fatigue": {
+   "status": "proven"
+  },
+  "adas.distraction": {
+   "status": "proven"
+  },
+  "adas.lane": {
+   "status": "proven"
+  },
+  "adas.chime": {
+   "status": "proven"
+  },
+  "adas.cpd": {
+   "status": "proven"
+  },
+  "adas.aeb": {
+   "status": "proven"
+  },
+  "adas.fctb": {
+   "status": "proven"
+  },
+  "adas.elka": {
+   "status": "proven"
+  },
+  "cabin.seatclimate": {
+   "status": "proven",
+   "gates": [
+    "setting:getSeatHeatingStateDriver",
+    "setting:getSeatHeatingNotL1PState"
+   ]
+  },
+  "cabin.climate": {
+   "status": "proven"
+  },
+  "cabin.ambient": {
+   "status": "proven",
+   "gates": [
+    "setting:getAmbientLightColorSupport",
+    "setting:getAmbientLightSupport",
+    "setting:getAmbientAreaSupport",
+    "body:getAmbientColorsSupport",
+    "setting:getAmbientMusicModeState(1)"
+   ]
+  },
+  "cabin.hud": {
+   "status": "proven",
+   "gates": [
+    "body:hasMessage(156)",
+    "setting:getHudModeParams"
+   ]
+  },
+  "cabin.screenbrightness": {
+   "status": "proven"
+  },
+  "drive.regen": {
+   "status": "proven"
+  },
+  "drive.steering": {
+   "status": "proven",
+   "gates": [
+    "selfstudy:getSteerAssisSupport",
+    "setting:getSteerAssisSupported"
+   ]
+  },
+  "drive.brake": {
+   "status": "proven",
+   "gates": [
+    "selfstudy:getBrakePedalModeSupport"
+   ]
+  },
+  "body.autowiper": {
+   "status": "proven",
+   "gates": [
+    "selfstudy:getAutoWiperSupport"
+   ]
+  },
+  "body.headlightheight": {
+   "status": "proven",
+   "gates": [
+    "selfstudy:getHeadlampSupport"
+   ]
+  },
+  "body.mirrorfold": {
+   "status": "seen",
+   "gates": [
+    "setting:getAutoExternalRearMirrorFollowUpSwitchSupport",
+    "body:hasMessage(174)"
+   ]
+  },
+  "body.sunshade": {
+   "status": "proven",
+   "gates": [
+    "body:getMoonRoofConfigTwo",
+    "body:getMoonRoofPercentControlFlag",
+    "body:getWindowblindInitState",
+    "body:getMoonRoofConfig"
+   ]
+  },
+  "body.seat": {
+   "status": "seen",
+   "gates": [
+    "selfstudy:getMainDriverSeatAdjustmentConfigurationByLeftBodyCtrl",
+    "selfstudy:getMainSeatRememberSupport",
+    "selfstudy:getMainDriverSeatAdjustmentConfigurationByGCtrl"
+   ]
+  },
+  "body.mirrors": {
+   "status": "proven",
+   "gates": [
+    "body:getRearviewMirrorSupport"
+   ]
+  },
+  "drive.mode": {
+   "status": "assumed",
+   "gates": [
+    "body:getOperationMode"
+   ]
+  },
+  "audio.volume": {
+   "status": "assumed"
+  },
+  "body.windowshortcuts": {
+   "status": "proven"
+  },
+  "body.homelights": {
+   "status": "proven"
+  },
+  "drive.comfortparking": {
+   "status": "proven",
+   "gates": [
+    "selfstudy:getComfortableParkingSupport"
+   ]
+  },
+  "cabin.acextras": {
+   "status": "assumed"
+  },
+  "body.easyentry": {
+   "status": "seen"
+  },
+  "cabin.rangedisplay": {
+   "status": "proven",
+   "gates": [
+    "selfstudy:getDriveDistanceShowModeSupport",
+    "setting:getTrailerModeMileage"
+   ]
+  },
+  "cabin.instrument": {
+   "status": "proven"
+  },
+  "cabin.timeformat": {
+   "status": "proven"
+  },
+  "cabin.displaymode": {
+   "status": "proven"
+  },
+  "cabin.screensaver": {
+   "status": "proven"
+  },
+  "adas.bsd": {
+   "status": "assumed",
+   "gates": [
+    "selfstudy:getSupportBlindSpotAssist"
+   ]
+  },
+  "adas.dow": {
+   "status": "assumed",
+   "gates": [
+    "selfstudy:getSupportDoorOpenWarning"
+   ]
+  },
+  "body.adaptivelight": {
+   "status": "assumed",
+   "gates": [
+    "selfstudy:getSupportAiDistanceLight"
+   ]
+  },
+  "adas.rcw": {
+   "status": "assumed",
+   "gates": [
+    "selfstudy:getSupportRearCollisionWarning"
+   ]
+  },
+  "adas.fcw": {
+   "status": "proven",
+   "gates": [
+    "selfstudy:getHasPredictCrashAlertMode"
+   ]
+  },
+  "adas.fcta": {
+   "status": "assumed"
+  },
+  "adas.rcta": {
+   "status": "assumed",
+   "gates": [
+    "selfstudy:getSupportRearTrafficCrossingAlert"
+   ]
+  },
+  "adas.rctb": {
+   "status": "assumed",
+   "gates": [
+    "selfstudy:getSupportRearCrossBrake"
+   ]
+  },
+  "audio.spokenalerts": {
+   "status": "proven"
+  },
+  "drive.cruiseassist": {
+   "status": "proven",
+   "gates": [
+    "selfstudy:getSupportIntelligentNavigation"
+   ]
+  },
+  "drive.signs": {
+   "status": "proven",
+   "gates": [
+    "selfstudy:getSupportTrafficSignRecogniton"
+   ]
+  },
+  "drive.speedcontrol": {
+   "status": "seen"
+  },
+  "drive.lanealert": {
+   "status": "proven",
+   "gates": [
+    "selfstudy:getSupportShakeAlert"
+   ]
+  },
+  "cabin.clusterbrightness": {
+   "status": "proven",
+   "gates": [
+    "selfstudy:getInstrumentHeightSupport"
+   ]
+  },
+  "audio.keysound": {
+   "status": "proven"
+  },
+  "cabin.welcome": {
+   "status": "seen",
+   "gates": [
+    "selfstudy:getUsherLightSupport"
+   ]
+  },
+  "cabin.adaptivebrightness": {
+   "status": "proven"
+  }
+ },
+ "movement": {
+  "seat": [
+   "horizontal",
+   "backrest",
+   "height"
+  ],
+  "mirrors": true,
+  "sunshade": true,
+  "sunshadeStop": 254
+ },
+ "gates": {
+  "body:getAmbientColorsSupport": 1,
+  "body:getAmbientMulticolorMode(0)": 1,
+  "body:getAmbientMulticolorMode(1)": 1,
+  "body:getAmbientMulticolorState(0)": 2,
+  "body:getAmbientMulticolorState(1)": 2,
+  "body:getAmbientMusicMode(0)": 1,
+  "body:getAmbientMusicMode(1)": 1,
+  "body:getAmbientMusicModeState(0)": 2,
+  "body:getAmbientMusicModeState(1)": 2,
+  "body:getDayLightSupport": 1,
+  "body:getMoonRoofConfig": 0,
+  "body:getMoonRoofConfigTwo": 2,
+  "body:getMoonRoofPercentControlFlag": 1,
+  "body:getOperationMode": 1,
+  "body:getRearviewMirrorSupport": 1,
+  "body:getWindowInitStateLeftFront": 1,
+  "body:getWindowInitStateLeftRear": 1,
+  "body:getWindowInitStateRightFront": 1,
+  "body:getWindowInitStateRightRear": 1,
+  "body:getWindowblindInitState": 1,
+  "body:hasMessage(1)": 1,
+  "body:hasMessage(10)": 1,
+  "body:hasMessage(18)": 1,
+  "body:hasMessage(19)": 1,
+  "body:hasMessage(2)": 1,
+  "body:hasMessage(156)": 1,
+  "body:hasMessage(171)": 1,
+  "body:hasMessage(174)": 1,
+  "body:hasMessage(43)": 1,
+  "body:hasMessage(52)": 1,
+  "body:hasMessage(53)": 1,
+  "body:hasMessage(60)": 1,
+  "cabin:getEPBConfig": 1,
+  "cabin:getFrontWiperCheckState": 2,
+  "dms:distraction": 1,
+  "dms:fatigue": 1,
+  "dms:mode": 0,
+  "dms:switch": 1,
+  "hvac:getAcRemoteCtrlTime": 1,
+  "hvac:getAcHeatingButtonConfig": 1,
+  "hvac:getDefrostRearConfig": 2,
+  "selfstudy:getAmplifierConfiguration": 1,
+  "selfstudy:getAutoWiperSupport": 1,
+  "selfstudy:getHasPredictCrashAlertMode": 1,
+  "selfstudy:getInstrumentHeightSupport": 1,
+  "selfstudy:getIntelligentSpeedLimitMapVersionDisplay": 1,
+  "selfstudy:getSupportAcChargingLimit": 2,
+  "selfstudy:getSupportESP": 2,
+  "selfstudy:getSupportIntelligentNavigation": 1,
+  "selfstudy:getSupportIntelligentNavigationBy432": 1,
+  "selfstudy:getSupportLampSingnal": 1,
+  "selfstudy:getSupportPanoramaImage": 1,
+  "selfstudy:getSupportPredictCrashAlertMode": 0,
+  "selfstudy:getSupportShakeAlert": 1,
+  "selfstudy:getTsrLitSpdChgSwitchState": 2,
+  "selfstudy:getUsherLightSupport": 2,
+  "selfstudy:getBrakePedalModeSupport": 1,
+  "selfstudy:getChargeLimitSupport": 1,
+  "selfstudy:getComfortableParkingSupport": 1,
+  "selfstudy:getDigtalKeySupport": 1,
+  "selfstudy:getDischargeSupport": 1,
+  "selfstudy:getDoorLightSupport": 1,
+  "selfstudy:getDriveDistanceShowModeSupport": 2,
+  "selfstudy:getDynamicSuspensionModeSupport": 1,
+  "selfstudy:getEPedalStateSupport": 1,
+  "selfstudy:getEnergyShowSupport": 1,
+  "selfstudy:getHeadlampSupport": 1,
+  "selfstudy:getHudHeightAdjustSupport": 1,
+  "selfstudy:getHudLightSdjustSupport": 1,
+  "selfstudy:getHudShowParamsSupport": 1,
+  "selfstudy:getIndoorLightSupport": 1,
+  "selfstudy:getMainDriverSeatAdjustmentConfigurationByGCtrl": 0,
+  "selfstudy:getMainDriverSeatAdjustmentConfigurationByLeftBodyCtrl": 1,
+  "selfstudy:getMainSeatRememberSupport": 1,
+  "selfstudy:getPreSaleModelSupport": 1,
+  "selfstudy:getSteerAssisSupport": 1,
+  "selfstudy:getSupportAVH": 1,
+  "selfstudy:getSupportAiDistanceLight": 1,
+  "selfstudy:getSupportAiEmergencyBrake": 1,
+  "selfstudy:getSupportBlindSpotAssist": 1,
+  "selfstudy:getSupportDoorOpenWarning": 1,
+  "selfstudy:getSupportEmergencyLaneKeepAssist": 0,
+  "selfstudy:getSupportHighwayNavigation": 1,
+  "selfstudy:getSupportLaneChangeAssist": 1,
+  "selfstudy:getSupportLaneDepartureStop": 0,
+  "selfstudy:getSupportLaneDepartureWarning": 1,
+  "selfstudy:getSupportMistakeGas": 1,
+  "selfstudy:getSupportNegativeIon": 2,
+  "selfstudy:getSupportPM25Mode": 1,
+  "selfstudy:getSupportRearCollisionWarning": 1,
+  "selfstudy:getSupportRearCrossBrake": 1,
+  "selfstudy:getSupportRearTrafficCrossingAlert": 1,
+  "selfstudy:getSupportSlw": 2,
+  "selfstudy:getSupportTrafficLightAttention": 1,
+  "selfstudy:getSupportTrafficSignRecogniton": 1,
+  "selfstudy:getSupportTrafficSignsRecognition": 1,
+  "selfstudy:getWadingModeSetFlag": 1,
+  "setting:getACAutoAir": 1,
+  "setting:getAmbientAreaSupport": 2,
+  "setting:getAmbientLightColorSupport": 6,
+  "setting:getAmbientLightSupport": 2,
+  "setting:getAmbientMulticolorMode(0)": 1,
+  "setting:getAmbientMulticolorMode(1)": 1,
+  "setting:getAmbientMulticolorState(0)": 2,
+  "setting:getAmbientMulticolorState(1)": 2,
+  "setting:getAmbientMusicMode(0)": 1,
+  "setting:getAmbientMusicMode(1)": 1,
+  "setting:getAmbientMusicModeState(0)": 2,
+  "setting:getAmbientMusicModeState(1)": 2,
+  "setting:getAutoExternalRearMirrorFollowUpSwitchSupport": 2,
+  "setting:getAutoPowerOffState": 2,
+  "setting:getAutoPowerOnState": 2,
+  "setting:getAutoPurificationState": 2,
+  "setting:getBackDoorOpenedHeight": 100,
+  "setting:getBackHomeLightDelayValue": 1,
+  "setting:getBrakePedalMode": 2,
+  "setting:getDoorHeightSupport": 1,
+  "setting:getDoorknobAutoShrinkState": 3,
+  "setting:getDriverSeatAutoReturn": 1,
+  "setting:getElectroniChildLockConfig": 2,
+  "setting:getEnergyFeedback": 2,
+  "setting:getHSpeedAutoCloseState": 1,
+  "setting:getHudBrightness": 6,
+  "setting:getHudDisplayContentDriver": 1,
+  "setting:getHudDisplayContentNavigation": 1,
+  "setting:getHudHeight": 11,
+  "setting:getHudMode": 1,
+  "setting:getHudModeParams": 1,
+  "setting:getHudRotationAngle": 6,
+  "setting:getHudState": 1,
+  "setting:getIALArea": 3,
+  "setting:getIALBrightnessBack": 4,
+  "setting:getIALBrightnessFront": 4,
+  "setting:getIALColor(2)": 1,
+  "setting:getIALColorFront": 1,
+  "setting:getLeftHomeLightDelayValue": 1,
+  "setting:getLockCarRiseWindow": 1,
+  "setting:getLockOff": 2,
+  "setting:getMicroSwitchLockWindowState": 1,
+  "setting:getMicroSwitchUnlockWindowState": 2,
+  "setting:getRainAutoLockWindowState": 1,
+  "setting:getRearViewEcuMirrorFlipState": 2,
+  "setting:getRemoteControlDownwindowState": 2,
+  "setting:getRemoteControlUpwindowState": 1,
+  "setting:getSeatHeatingNotL1PState": 1,
+  "setting:getSeatHeatingStateDriver": 1,
+  "setting:getSteerAssis": 1,
+  "setting:getSteerAssisSupported": 0,
+  "setting:getSupportDrivingMode": 1,
+  "selfstudy:getCpdSupportR": 1,
+  "setting:getTrailerModeMileage": 1,
+  "body:getDriveDistanceShowMode": 1,
+  "cabin:getMilesType": 1,
+  "assist:getIntelligentSpeedLimitControl32FState": 2,
+  "cabin:getInstrumentBrightnessLeft": 8,
+  "setting:getSmartWelcomeLightState": 2
+ },
+ "validated": [
+  "adas.aeb|on",
+  "adas.chime|on",
+  "adas.cpd|on",
+  "adas.distraction|on",
+  "adas.dms|on",
+  "adas.elka|on",
+  "adas.fatigue|on",
+  "adas.fctb|on",
+  "adas.fcw|warning",
+  "adas.lane|mode",
+  "adas.speedwarn|on",
+  "audio.keysound|on",
+  "audio.spokenalerts|doorUnlocked",
+  "audio.spokenalerts|driverMonitor",
+  "audio.spokenalerts|keyBattery",
+  "audio.spokenalerts|leaveNotInP",
+  "audio.spokenalerts|nightLight",
+  "audio.spokenalerts|noKey",
+  "audio.spokenalerts|parkingBrake",
+  "audio.spokenalerts|powerFail",
+  "audio.spokenalerts|safetyBroadcast",
+  "audio.spokenalerts|seatbelt",
+  "body.autowiper|on",
+  "body.easyentry|on",
+  "body.headlightheight|level",
+  "body.homelights|afterExit",
+  "body.homelights|beforeEnter",
+  "body.mirrorfold|autoFold",
+  "body.mirrors|xLeft",
+  "body.mirrors|xRight",
+  "body.mirrors|yLeft",
+  "body.mirrors|yRight",
+  "body.seat|backrest",
+  "body.seat|height",
+  "body.seat|horizontal",
+  "body.sunshade|position",
+  "body.windowshortcuts|keyClose",
+  "body.windowshortcuts|keyOpen",
+  "body.windowshortcuts|microClose",
+  "body.windowshortcuts|microOpen",
+  "cabin.acextras|autoMode",
+  "cabin.acextras|parkingRecirculation",
+  "cabin.acextras|purification",
+  "cabin.acextras|remoteMinutes",
+  "cabin.adaptivebrightness|on",
+  "cabin.ambient|area",
+  "cabin.ambient|brightness",
+  "cabin.ambient|colour",
+  "cabin.ambient|dynamicMulticolour",
+  "cabin.ambient|dynamicStyle",
+  "cabin.ambient|on",
+  "cabin.ambient|rhythm",
+  "cabin.ambient|rhythmStyle",
+  "cabin.climate|ac",
+  "cabin.climate|auto",
+  "cabin.climate|distribution",
+  "cabin.climate|driverTemp",
+  "cabin.climate|fan",
+  "cabin.climate|passengerTemp",
+  "cabin.climate|recirculation",
+  "cabin.climate|sync",
+  "cabin.clusterbrightness|level",
+  "cabin.displaymode|mode",
+  "cabin.hud|brightness",
+  "cabin.hud|displayMode",
+  "cabin.hud|height",
+  "cabin.hud|navigation",
+  "cabin.hud|on",
+  "cabin.hud|rotation",
+  "cabin.hud|safeDriving",
+  "cabin.instrument|mileage",
+  "cabin.instrument|navDisplay",
+  "cabin.rangedisplay|mode",
+  "cabin.screenbrightness|level",
+  "cabin.screensaver|style",
+  "cabin.seatclimate|driverHeat",
+  "cabin.seatclimate|driverVent",
+  "cabin.seatclimate|passengerHeat",
+  "cabin.seatclimate|passengerVent",
+  "cabin.timeformat|format",
+  "cabin.welcome|lights",
+  "drive.brake|feel",
+  "drive.comfortparking|on",
+  "drive.cruiseassist|on",
+  "drive.lanealert|alert",
+  "drive.regen|level",
+  "drive.signs|on",
+  "drive.steering|feel"
+ ]
+}

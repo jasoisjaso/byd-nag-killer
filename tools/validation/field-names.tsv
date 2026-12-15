@@ -1,0 +1,19 @@
+adas.bsd.on	Blind Spot Detection	ADAS > Safety Assist
+adas.dow.on	Door Open Warning	ADAS > Safety Assist
+adas.rcw.on	Rear Collision Warning	ADAS > Safety Assist
+adas.fcta.on	Front Cross Traffic Alert	ADAS > Safety Assist
+adas.rcta.on	Rear Cross Traffic Alert	ADAS > Safety Assist
+adas.rctb.on	Rear Cross Traffic Brake	ADAS > Safety Assist
+body.adaptivelight.on	Adaptive Front Light	ADAS > Safety Assist
+drive.signs.on	Traffic Sign Recognition	ADAS > Safety Assist
+drive.cruiseassist.on	Intelligent Cruise Control	ADAS > Driving Assist
+body.mirrorfold.reverseTilt	Tilt While Reversing (mirrors)	Vehicle > Comfort Driving
+cabin.acextras.callFanReduction	Auto Fan Speed Reduction During Bluetooth Calls	Vehicle > A/C
+cabin.instrument.navDisplay	Navigation display on the driver's screen	Vehicle > Instrument
+drive.mode.mode	Drive mode (normal, eco, sport, snow)	the car's drive mode control
+drive.creep.on	Creep mode	place not known: s to skip if you can't find it
+body.lockbehaviour.autoLock	Auto-lock	probably Vehicle > Locks
+body.lockbehaviour.closeWindows	Close windows on locking	probably Vehicle > Locks, Auto Close Windows after Locking
+cabin.welcome.ceremony	Welcome ceremony	place not known, maybe Vehicle > Light: s to skip if you can't find it
+adas.speedwarn.on	Over-speed alarm, on or off	place not known: s to skip if you can't find it
+adas.speedwarn.speed	Over-speed alarm, the speed it sounds at	place not known: s to skip if you can't find it

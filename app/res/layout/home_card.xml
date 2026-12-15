@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen card with two drivers: the size of BYD's own small cards. HomeCard fills it with tiles. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/home_card" android:layout_width="280dp" android:layout_height="100dp" android:orientation="horizontal"
+    android:background="@drawable/home_card_bg" android:padding="6dp" />

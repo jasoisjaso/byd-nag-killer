@@ -1,0 +1,108 @@
+{
+ "schema": 1,
+ "id": "atto3-evo-premium-au",
+ "name": "BYD Atto 3 Evo Premium (Australia, right-hand drive)",
+ "status": "Settings marked proven were checked on a car. Everything else is assumed from public equipment lists and has not been tried on a car.",
+ "identity": {
+  "autoType": [],
+  "market": "AU",
+  "driveSide": "right"
+ },
+ "screens": [],
+ "notFitted": [
+  "cabin.hud",
+  "cabin.wheelheat",
+  "cabin.clustertheme",
+  "body.easyentry",
+  "audio.navvolume",
+  "body.windowshortcuts",
+  "body.homelights",
+  "drive.comfortparking",
+  "cabin.acextras",
+  "cabin.rangedisplay",
+  "cabin.instrument",
+  "cabin.timeformat",
+  "cabin.displaymode",
+  "cabin.screensaver",
+  "adas.bsd",
+  "adas.dow",
+  "adas.rcw",
+  "adas.fcw",
+  "adas.fcta",
+  "adas.rcta",
+  "adas.rctb",
+  "audio.spokenalerts",
+  "drive.cruiseassist",
+  "drive.signs",
+  "drive.speedcontrol",
+  "drive.lanealert",
+  "cabin.clusterbrightness",
+  "audio.keysound",
+  "body.adaptivelight",
+  "cabin.adaptivebrightness"
+ ],
+ "settings": {
+  "adas.dms": {
+   "status": "assumed"
+  },
+  "adas.lane": {
+   "status": "assumed"
+  },
+  "adas.chime": {
+   "status": "assumed"
+  },
+  "adas.cpd": {
+   "status": "assumed"
+  },
+  "adas.aeb": {
+   "status": "assumed"
+  },
+  "adas.fctb": {
+   "status": "assumed"
+  },
+  "adas.elka": {
+   "status": "assumed"
+  },
+  "cabin.seatclimate": {
+   "status": "assumed"
+  },
+  "cabin.climate": {
+   "status": "assumed"
+  },
+  "cabin.ambient": {
+   "status": "assumed"
+  },
+  "cabin.screenbrightness": {
+   "status": "assumed"
+  },
+  "drive.regen": {
+   "status": "assumed"
+  },
+  "drive.steering": {
+   "status": "assumed"
+  },
+  "drive.brake": {
+   "status": "assumed"
+  },
+  "body.autowiper": {
+   "status": "assumed"
+  },
+  "body.headlightheight": {
+   "status": "assumed"
+  },
+  "body.mirrorfold": {
+   "status": "assumed"
+  },
+  "drive.mode": {
+   "status": "assumed"
+  },
+  "audio.volume": {
+   "status": "assumed"
+  }
+ },
+ "movement": {
+  "seat": [],
+  "mirrors": false,
+  "sunshade": false
+ }
+}
