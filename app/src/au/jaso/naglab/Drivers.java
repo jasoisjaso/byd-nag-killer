@@ -23,7 +23,9 @@ final class Drivers {
     static final String KEY_COUNT = "drivers", KEY_CURRENT = "driver_current",
             KEY_NAME = "driver_name_", KEY_COLOUR = "driver_colour_",
             KEY_BUTTON = "driver_button", KEY_SEAT_SAVED = "driver_seat_saved_",
-            KEY_AMBIENT_SYNC = "driver_ambient_sync", KEY_AMBIENT_BEFORE = "driver_ambient_before";
+            KEY_AMBIENT_SYNC = "driver_ambient_sync", KEY_AMBIENT_BEFORE = "driver_ambient_before",
+            KEY_HUD_SYNC = "driver_hud_sync", KEY_HUD_HEIGHT = "driver_hud_height_",
+            KEY_HUD_BRIGHT = "driver_hud_bright_";
     static final String STORE = "naglab_driver_";
 
     private static SharedPreferences prefs(Context c) {
@@ -108,6 +110,28 @@ final class Drivers {
 
     static void setAmbientSync(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_AMBIENT_SYNC, on).apply();
+    }
+
+    /** The HUD's height and brightness follow the driver (issue #42). One switch for the car,
+     *  off by default. */
+    static boolean hudSync(Context c) {
+        return prefs(c).getBoolean(KEY_HUD_SYNC, false);
+    }
+
+    static void setHudSync(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_HUD_SYNC, on).apply();
+    }
+
+    /** Driver n's HUD {height, brightness} as it was when they last drove, or null. */
+    static int[] hud(Context c, int n) {
+        int h = prefs(c).getInt(KEY_HUD_HEIGHT + n, 0), b = prefs(c).getInt(KEY_HUD_BRIGHT + n, 0);
+        return DriverKeys.hudOk(h, b) ? new int[]{h, b} : null;
+    }
+
+    /** Keep driver n's HUD; a reading the car didn't really give is ignored. */
+    static void saveHud(Context c, int n, int[] v) {
+        if (v == null || !DriverKeys.hudOk(v[0], v[1])) return;
+        prefs(c).edit().putInt(KEY_HUD_HEIGHT + n, v[0]).putInt(KEY_HUD_BRIGHT + n, v[1]).apply();
     }
 
     /** The colour the car had before the lights first followed a driver (raw 1-127), or 0. */

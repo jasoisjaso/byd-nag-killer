@@ -305,6 +305,23 @@ final class AdasClient {
         return w;
     }
 
+    /** HUD height (raw 1-21; BYD's screen shows raw - 11) and brightness (raw 1-11), {height,
+     *  brightness}, via ISettingService getHudHeight / getHudBrightness. A value outside its
+     *  range (DriverKeys.hudOk) = couldn't read it. Issue #42. */
+    int[] hud() {
+        return new int[]{settingCall("getHudHeight", null), settingCall("getHudBrightness", null)};
+    }
+
+    /** Put the HUD where a driver had it: setHudHeight / setHudBrightness with the raw values,
+     *  as BYD's own HUD sliders send them. Written and read back on the AU car 15 Dec 2026
+     *  (height 8 -> 9 -> 8, brightness 11 -> 10 -> 11, each read back within half a second). */
+    void setHud(int height, int brightness) {
+        int wh = settingCall("setHudHeight", height), wb = settingCall("setHudBrightness", brightness);
+        int[] now = hud();
+        Log.w(TAG, "hud: height " + height + " (reply " + wh + ", reads " + now[0] + "), brightness "
+                + brightness + " (reply " + wb + ", reads " + now[1] + ")");
+    }
+
     /** Current brake feel from ISettingService.getBrakePedalMode(): 0 Comfort, 1 Sport. */
     int brakeFeel() {
         return settingCall("getBrakePedalMode", null);

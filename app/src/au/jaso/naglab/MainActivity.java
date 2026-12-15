@@ -488,8 +488,16 @@ public class MainActivity extends Activity {
         // Kept until Save like everything else in this sheet. Switching it off puts the car's
         // own colour back.
         final boolean[] follow = {Drivers.ambientSync(this)};
-        sh.body().addView(aboutSwitch(Words.t("main_ambient"),
-                Words.t("main_ambient_sub"), follow[0], on -> follow[0] = on), alp);
+        // The two "follow the driver" switches side by side, so both fit without scrolling.
+        LinearLayout follows = new LinearLayout(this);
+        follows.setGravity(Gravity.TOP);
+        follows.addView(aboutSwitch(Words.t("main_ambient"), Words.t("main_ambient_sub"), follow[0],
+                on -> follow[0] = on), new LinearLayout.LayoutParams(0, -2, 1f));
+        final boolean[] hud = {Drivers.hudSync(this)};
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1f);
+        hp.leftMargin = dp(28);
+        follows.addView(aboutSwitch(Words.t("main_hud"), Words.t("main_hud_sub"), hud[0], on -> hud[0] = on), hp);
+        sh.body().addView(follows, alp);
         // A colour tapped but not saved was only a preview: put the saved one back.
         final boolean[] saved = {false};
         sh.onDismiss(() -> {
@@ -510,6 +518,7 @@ public class MainActivity extends Activity {
             Drivers.rename(this, 1, ((android.widget.EditText) one[0]).getText().toString(), ((int[]) one[1])[0]);
             Drivers.rename(this, 2, ((android.widget.EditText) two[0]).getText().toString(), ((int[]) two[1])[0]);
             int colour = Drivers.colourIndex(this, Drivers.current(this));
+            if (hud[0] != Drivers.hudSync(this)) NagService.hudFollow(this, hud[0]);
             if (follow[0] != Drivers.ambientSync(this)) NagService.ambientFollow(this, follow[0], colour);
             else if (follow[0]) NagService.applyAmbientColor(this, colour);
             ui.postDelayed(this::recreate, 150);

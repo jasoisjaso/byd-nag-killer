@@ -465,6 +465,10 @@
     <!-- first go: needs checking -->
     <string name="main_ambient_sub">"Oświetlenie wnętrza zmienia kolor na kolor osoby, która prowadzi."</string>
     <!-- first go: needs checking -->
+    <string name="main_hud">"HUD dla każdego kierowcy"</string>
+    <!-- first go: needs checking -->
+    <string name="main_hud_sub">"Wysokość i jasność wracają po zmianie kierowcy. Ustawiasz je w aucie jak zwykle."</string>
+    <!-- first go: needs checking -->
     <string name="main_remove_driver">"Usuń: %1$s"</string>
     <!-- first go: needs checking -->
     <string name="main_remove_driver_title">"Usunąć: %1$s?"</string>

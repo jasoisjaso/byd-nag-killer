@@ -211,8 +211,15 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (Drivers.ambientSync(this)) {
                     adas.setAmbientColorIndex(Drivers.colourIndex(this, n));
                 }
+                if (Drivers.hudSync(this)) {
+                    // The HUD as it is now is the last driver's, unless their own never got
+                    // there (still waiting): then it's someone else's and isn't kept for them.
+                    if (!pendingHud) Drivers.saveHud(this, 3 - n, adas.hud());
+                    pendingHud = !applyHud("driver " + n);
+                }
             } else {
                 pendingDrive = true;
+                pendingHud = Drivers.hudSync(this);
             }
             pendingSeat = now || !saved ? 0 : n;
             final boolean moved = now;
@@ -1130,6 +1137,7 @@ public class NagService extends Service implements DmsClient.Listener {
         startTick();
         if (pendingSeat > 0 && seatToPosition(pendingSeat, "in Park now")) pendingSeat = 0;
         if (pendingDrive && applyDriveInPark("in Park now")) pendingDrive = false;
+        if (pendingHud && applyHud("standing still now")) pendingHud = false;
         openTick(adas.powerRaw());
         tripTick();
     }
@@ -1728,6 +1736,37 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** This start's drive mode and regen have been handled. Cleared when the car reads off. */
     private boolean driveDone;
+    /** A driver switch's HUD, waiting for the car to stand still. Kept over a car off: the next
+     *  start doesn't set the HUD by itself. Handler thread. */
+    private boolean pendingHud;
+
+    /** The current driver's HUD height and brightness, only while standing still (the picture
+     *  in front of the driver doesn't jump while driving). False = not now. */
+    private boolean applyHud(String why) {
+        if (!Drivers.hudSync(this) || !Drivers.two(this)) return true;
+        int[] want = Drivers.hud(this, Drivers.current(this));
+        if (want == null) return true;   // never kept: the HUD stays as it is
+        if (!adas.isReady() || adas.speed() >= 1f) return false;
+        Log.w(TAG, "hud: driver " + Drivers.current(this) + "'s (" + why + ")");
+        adas.setHud(want[0], want[1]);
+        return true;
+    }
+
+    /** The HUD starts or stops following the driver (Edit drivers > Save). On: what the HUD
+     *  shows now is the current driver's. Off: it's left as it is. */
+    static void hudFollow(Context c, final boolean on) {
+        final Context app = c.getApplicationContext();
+        Drivers.setHudSync(app, on);
+        final NagService s = self;
+        if (!on || s == null || s.h == null) return;
+        s.h.post(() -> {
+            if (s.adas == null || !s.adas.isReady()) return;
+            int[] now = s.adas.hud();
+            Drivers.saveHud(app, Drivers.current(app), now);
+            Log.w(TAG, "hud: following the driver, driver " + Drivers.current(app) + " keeps " + now[0] + "/" + now[1]);
+        });
+    }
+
     /** A driver switch's (or a new pick's) drive mode and regen, waiting for Park. Handler thread. */
     private boolean pendingDrive;
 

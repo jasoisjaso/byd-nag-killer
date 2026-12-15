@@ -175,6 +175,15 @@ public final class DriversTest {
         eq(DriverKeys.parkWrite(2, bw, true, P, 0f), 1);                      // Sport writes 1
         eq(DriverKeys.brakeRead(2), 0);
         eq(DriverKeys.brakeRead(1), 1);
+        // HUD per driver (#42): only readings BYD's sliders can give are kept or sent
+        eq(DriverKeys.hudOk(8, 11), true);
+        eq(DriverKeys.hudOk(1, 1), true);
+        eq(DriverKeys.hudOk(21, 11), true);
+        eq(DriverKeys.hudOk(0, 6), false);     // 0 = the car gave no reading
+        eq(DriverKeys.hudOk(11, 0), false);
+        eq(DriverKeys.hudOk(22, 6), false);
+        eq(DriverKeys.hudOk(11, 12), false);
+        eq(DriverKeys.hudOk(Integer.MIN_VALUE, 6), false);   // the call failed
         eq(DriverKeys.parkWrite(2, bw, true, 4, 0f), DriverKeys.WAIT);        // never in D
         eq(DriverKeys.pickCount(DriverKeys.KEY_BRAKE_FEEL), 3);
         eq(DriverKeys.owned(DriverKeys.KEY_BRAKE_FEEL), true);

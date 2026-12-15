@@ -138,6 +138,14 @@ final class DriverKeys {
     static final String[] BRAKE_WORDS = {"Don't set", "Comfort", "Sport"};
     static final int[] BRAKE_WRITE = {0, 2, 1};
 
+    /** HUD (issue #42): BYD's sliders, raw. Height 1-21 (shown as -10 to +10), brightness 1-11. */
+    static final int HUD_HEIGHT_MAX = 21, HUD_BRIGHT_MAX = 11;
+
+    /** A HUD reading the car really gave (0 = no reading, BYD's own screen then shows its default). */
+    static boolean hudOk(int height, int brightness) {
+        return height >= 1 && height <= HUD_HEIGHT_MAX && brightness >= 1 && brightness <= HUD_BRIGHT_MAX;
+    }
+
     /** What getBrakePedalMode reads after writing a BRAKE_WRITE value. */
     static int brakeRead(int write) {
         return write == 1 ? 1 : 0;
