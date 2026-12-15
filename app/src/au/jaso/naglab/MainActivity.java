@@ -720,6 +720,12 @@ public class MainActivity extends Activity {
         m.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
         helperLine = helperLine();
         m.addView(helperLine, new LinearLayout.LayoutParams(-1, -2));
+        TextView tipLine = text(Words.t("tip_button"), 15, SUB, false);
+        tipLine.setGravity(Gravity.CENTER_VERTICAL);
+        tipLine.setPadding(dp(15), 0, 0, 0);
+        tipLine.setClickable(true);
+        tipLine.setOnClickListener(v -> tip());
+        m.addView(tipLine, new LinearLayout.LayoutParams(-1, dp(40)));
         TextView ab = text(Words.f("main_version_about", version()), 15, SUB, false);
         ab.setGravity(Gravity.CENTER_VERTICAL);
         ab.setPadding(dp(15), 0, 0, 0);

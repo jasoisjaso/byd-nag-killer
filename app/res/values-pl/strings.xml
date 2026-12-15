@@ -583,12 +583,18 @@
     <string name="main_car_report">"Raport auta"</string>
     <!-- first go: needs checking (shortened to fit the screen; was "Sprawdź aktualizacje") -->
     <string name="main_check_update">"Sprawdź wersję"</string>
+    <!-- first go: needs checking -->
     <string name="tip_button">"Postaw mi kawę"</string>
-    <string name="tip_body">"Nag Killer jest darmowy i taki zostanie. Jeśli oszczędza Ci nerwów, kilka złotych pomoże go dalej rozwijać. Zeskanuj kod telefonem."</string>
+    <!-- first go: needs checking -->
+    <string name="tip_body">"Nag Killer jest darmowy i taki zostanie. Jeśli oszczędza Ci nerwów, kilka złotych pomoże utrzymać go przy życiu. Zeskanuj kod telefonem."</string>
+    <!-- first go: needs checking -->
     <string name="tip_scan">"Bez konta i bez logowania"</string>
+    <!-- first go: needs checking -->
     <string name="tip_card">"Karta, Apple Pay, Google Pay"</string>
+    <!-- first go: needs checking -->
     <string name="tip_paypal">"PayPal"</string>
-    <string name="tip_row_sub">"Kilka złotych pomoże dalej rozwijać Nag Killera"</string>
+    <!-- first go: needs checking -->
+    <string name="tip_row_sub">"Kilka złotych pomoże utrzymać Nag Killera przy życiu"</string>
 
     <!-- ===== Updates ===== -->
     <!-- first go: needs checking -->
