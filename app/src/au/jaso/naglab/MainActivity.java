@@ -26,6 +26,7 @@ import android.widget.TextView;
 import android.text.TextUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,8 +56,8 @@ public class MainActivity extends Activity {
     private static final long CONNECT_TIMEOUT_MS = 20_000;
     private static final long FADE_MS = 150;
     private static final String REPO = "github.com/jasoisjaso/byd-nag-killer";
-    static final String TIP_CARD = "donate.stripe.com/cNi6oG77G9S62m02sq4AU01";
-    static final String TIP_PAYPAL = "paypal.me/jaso1990";
+    static final String TIP_CARD_URL = "donate.stripe.com/cNi6oG77G9S62m02sq4AU01";
+    static final String TIP_PAYPAL_URL = "paypal.me/jaso1990";
 
     final Handler ui = new Handler(Looper.getMainLooper());
     private TextView headline, subline, killBtn;
@@ -1289,30 +1290,13 @@ public class MainActivity extends Activity {
         sh.body().addView(pair, rp);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
         tl.topMargin = dp(4);
-        sh.body().addView(tipRow(), tl);
+        sh.body().addView(linkRow(Words.t("tip_button"), text(Words.t("tip_row_sub"), 15, SUB, false),
+                this::tip), tl);
 
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
                 .button(Words.t("main_car_report"), false, this::runReport).button(Words.t("main_check_update"), false, this::checkUpdate)
                 .button(Words.t("lang_button"), false, this::languages)
                 .button(Words.t("btn_close"), true, null).show();
-    }
-
-    /** About's way in to tipping: a row like the switches' above it, with a › where the switch
-     *  would be. The whole row is the touch target. */
-    private View tipRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(56));
-        LinearLayout words = new LinearLayout(this);
-        words.setOrientation(LinearLayout.VERTICAL);
-        words.addView(text(Words.t("tip_button"), 19, TEXT, true));
-        words.addView(text(Words.t("tip_row_sub"), 15, SUB, false));
-        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
-        row.addView(text("\u203A", 30, TEXT, false));
-        row.setContentDescription(Words.t("tip_button") + ". " + Words.t("tip_row_sub"));
-        row.setClickable(true);
-        row.setOnClickListener(v -> tip());
-        return row;
     }
 
     /** Shout me a coffee: nobody pays on the car's screen, so two QR codes for the phone, side by
@@ -1324,19 +1308,19 @@ public class MainActivity extends Activity {
         LinearLayout pair = new LinearLayout(this);
         pair.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         // two equal halves, so both fit the upright screen as well as the landscape one
-        pair.addView(tipCode(R.drawable.tip_qr_card, Words.t("tip_card"), TIP_CARD, Words.t("tip_scan")),
+        pair.addView(tipCode(R.drawable.tip_qr_card, Words.t("tip_card"), TIP_CARD_URL, Words.t("tip_scan")),
                 new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, -2, 1f);
         second.leftMargin = dp(24);
-        pair.addView(tipCode(R.drawable.tip_qr_paypal, Words.t("tip_paypal"), TIP_PAYPAL, null), second);
+        pair.addView(tipCode(R.drawable.tip_qr_paypal, Words.t("tip_paypal"), TIP_PAYPAL_URL), second);
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, -2);
         pl.topMargin = dp(8);
         sh.body().addView(pair, pl);
         sh.button(Words.t("btn_close"), true, null).show();
     }
 
-    /** One tip QR code: what it's for above it, its link (and a line, if any) under it. */
-    private View tipCode(int drawable, String what, String url, String line) {
+    /** One tip QR code: what it's for above it, its link and any further lines under it. */
+    private View tipCode(int drawable, String what, String url, String... more) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1349,8 +1333,11 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(dp(140), dp(140));
         ql.topMargin = dp(6);
         col.addView(qr, ql);
-        for (String s : line == null ? new String[] {url} : new String[] {url, line}) {
-            TextView t = text(s, 14, SUB, false);
+        List<String> under = new ArrayList<>();
+        under.add(url);
+        under.addAll(Arrays.asList(more));
+        for (String s : under) {
+            TextView t = text(s, 15, SUB, false);   // DESIGN.md: row detail 15 sp secondary
             t.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
             tp.topMargin = dp(4);

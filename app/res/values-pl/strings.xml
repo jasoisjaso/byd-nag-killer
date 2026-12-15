@@ -586,7 +586,7 @@
     <!-- first go: needs checking -->
     <string name="tip_button">"Postaw mi kawę"</string>
     <!-- first go: needs checking -->
-    <string name="tip_body">"Nag Killer jest darmowy i taki zostanie. Jeśli oszczędza Ci nerwów, kilka złotych pomoże utrzymać go przy życiu. Zeskanuj kod telefonem."</string>
+    <string name="tip_body">"Nag Killer jest darmowy i taki zostanie. Jeśli oszczędza Ci nerwów, drobna kwota pomoże utrzymać go przy życiu. Zeskanuj kod telefonem."</string>
     <!-- first go: needs checking -->
     <string name="tip_scan">"Bez konta i bez logowania"</string>
     <!-- first go: needs checking -->
@@ -594,7 +594,7 @@
     <!-- first go: needs checking -->
     <string name="tip_paypal">"PayPal"</string>
     <!-- first go: needs checking -->
-    <string name="tip_row_sub">"Kilka złotych pomoże utrzymać Nag Killera przy życiu"</string>
+    <string name="tip_row_sub">"Drobna kwota pomoże utrzymać Nag Killera przy życiu"</string>
 
     <!-- ===== Updates ===== -->
     <!-- first go: needs checking -->

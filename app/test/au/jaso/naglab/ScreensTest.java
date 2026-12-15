@@ -422,8 +422,8 @@ public class ScreensTest {
     @Test
     public void tipSheet() throws Exception {
         List<TextView> shown = sheet("tip-sheet", MainActivity.TAB_NAGS, "tip");
-        for (String w : new String[] {"Card, Apple Pay, Google Pay", "PayPal", MainActivity.TIP_CARD,
-                MainActivity.TIP_PAYPAL, "No account or login", "Close"}) {
+        for (String w : new String[] {"Card, Apple Pay, Google Pay", "PayPal", MainActivity.TIP_CARD_URL,
+                MainActivity.TIP_PAYPAL_URL, "No account or login", "Close"}) {
             if (!shows(shown, w)) fail("tip-sheet: \"" + w + "\" isn't on the screen without scrolling");
         }
     }
