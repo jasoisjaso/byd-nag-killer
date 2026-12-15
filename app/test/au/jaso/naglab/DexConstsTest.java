@@ -90,6 +90,11 @@ public final class DexConstsTest {
         eq(bo.get("TRANSACTION_setWindowOpenPercentLeftFront"), 77);
         eq(bo.get("TRANSACTION_setWindowOpenPercentRightRear"), 80);
         eq(bo.get("TRANSACTION_getDoorLockStatusRightFront"), 261);
+        // #47 battery temperature, car report only
+        eq(bo.get("TRANSACTION_getChargeBatteryTemp"), 192);
+        eq(bo.get("TRANSACTION_getChargeBatteryLimitTemp"), 191);
+        eq(bo.get("TRANSACTION_getChargeTempCtlState"), 115);
+        eq(hv.get("TRANSACTION_getAcSubBatteryTemperature"), 87);
         if (DexConsts.read(new File(a[0]), "Lno/such/Klass;").size() != 0) fail("missing class not empty");
         // A second jar, from an EU (left-hand-drive) Sealion 7, when there is one: BYD's EU
         // firmware has five more assist commands ahead of child detection, so those numbers

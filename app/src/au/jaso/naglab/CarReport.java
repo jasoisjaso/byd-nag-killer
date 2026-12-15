@@ -143,6 +143,10 @@ final class CarReport {
             top.append(String.format(Locale.US, "  %-40s %s / %s / %s / %s (lock %s)%n", "windows LF/RF/LR/RR percent",
                     adas.windowPercent(0), adas.windowPercent(1), adas.windowPercent(2), adas.windowPercent(3),
                     adas.lockRaw()));
+            // issue #47: which of these fill in while the battery heats or on a fast charger
+            int[] bt = adas.batteryTempRaw();
+            top.append(String.format(Locale.US, "  %-40s %s / %s / %s / %s%n", "battery temp: charge/limit/control/hvac",
+                    bt[0], bt[1], bt[2], bt[3]));
             // issue #36: what a car set to miles answers here is not known yet (owner's car is km)
             top.append(String.format(Locale.US, "  %-40s %s (app set to %s)%n", "distance units: odo/range/trip/use/speed",
                     adas.readUnits(), Units.word()));

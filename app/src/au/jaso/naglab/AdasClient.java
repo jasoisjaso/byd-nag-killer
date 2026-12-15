@@ -692,6 +692,17 @@ final class AdasClient {
     }
 
     /** Door lock as it comes (getDoorLockStatusRightFront): 1 unlocked, 2 locked. */
+    /** Battery temperature getters, raw, for the car report only (#47). All read 0 on the AU
+     *  car parked, driving and AC charging in summer; maybe filled in while the battery heats. */
+    int[] batteryTempRaw() {
+        Codes c = Codes.get();
+        return new int[] {
+                call(body, BODY_DESC, c.code(c.body, "getChargeBatteryTemp"), "getChargeBatteryTemp", null),
+                call(body, BODY_DESC, c.code(c.body, "getChargeBatteryLimitTemp"), "getChargeBatteryLimitTemp", null),
+                call(body, BODY_DESC, c.code(c.body, "getChargeTempCtlState"), "getChargeTempCtlState", null),
+                hvacCall("getAcSubBatteryTemperature", null)};
+    }
+
     int lockRaw() {
         Codes c = Codes.get();
         return call(body, BODY_DESC, c.code(c.body, "getDoorLockStatusRightFront"), "getDoorLockStatusRightFront", null);
