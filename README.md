@@ -139,7 +139,8 @@ braking, steering feel (Comfort or Sport) and brake feel (the car's Brake assist
 Sport). The last four are in Edit drivers > Driving feel, one table for both drivers, and are only
 ever set in Park. Ambient lights can follow the driver's
 colour (off by default; switching it off is meant to put the car's own colour back, which hasn't
-been checked on a car yet). The same for everyone: passenger and rear
+been checked on a car yet). HUD height and brightness can follow the driver too (Edit drivers,
+off by default); they're set when the car is standing still. The same for everyone: passenger and rear
 seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
 once; the seat moves in Park, or at the next Park. At each start a strip says "Driving: Jaso"
 with a Change button. It's orange if that driver keeps a safety system off. Or switch on "Who's
@@ -179,6 +180,8 @@ the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
 of when charging started, so a charge row shows when the car was parked ("Parked 6:09 pm –
 8:12 am"). If the app was running while it charged, it shows the real times. AC costs include
 charging losses, 8% unless your battery test measured yours.
+Parked, it also says when the battery last got to 100% and how far you've driven since: the
+Blade battery wants a full charge now and then to keep its percentage right.
 
 **Health.** What a full battery holds now against new (82.56 kWh, or 91.3 kWh on the European
 Excellence AWD), against BYD's 70% warranty line. The battery report is a one-page summary you
@@ -215,7 +218,7 @@ Never sent: VIN, location, trips, charges, your name. The code is in
 
 | Car | Status |
 |---|---|
-| Sealion 7, Australia | Tested daily on the developer's car |
+| Sealion 7, Australia | Tested daily on the developer's car, now on BYD's V3.2.0 update |
 | Sealion 7, Europe | Confirmed by owners |
 | Shark 6 | Works, reported by an owner; background helper confirmed on 0.10.3. Updating from inside the app still to be confirmed ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22)) |
 | Other DiLink 5 cars | Might work; please report |
@@ -266,13 +269,12 @@ no code needed. Want the app in your language? See [Translations](CONTRIBUTING.m
 
 ## Roadmap
 
-Being worked on: leave lock (locks itself once everyone's out), distance since the last full
-charge.
+Being worked on: leave lock (locks itself once everyone's out).
 
 Next:
 
-* **More in driver profiles.** HUD height and brightness, climate temperature, ambient light
-  brightness and heated steering wheel, saved per driver and set when you switch.
+* **More in driver profiles.** Climate temperature, ambient light brightness and heated
+  steering wheel, saved per driver and set when you switch. (HUD height and brightness are done.)
 * **Auto wipers that wait.** Keep the auto wipers from sweeping while you're getting in, on with
   the first gear instead.
 * **Your lock settings per driver.** BYD's own lock options (auto lock while driving, unlock when
