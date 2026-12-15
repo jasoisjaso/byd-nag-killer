@@ -554,10 +554,11 @@
     <string name="main_car_report">"Car report"</string>
     <string name="main_check_update">"Check for update"</string>
     <string name="tip_button">"Shout me a coffee"</string>
-    <string name="tip_body">"Nag Killer is free and always will be. If it saves you some grief, a couple of dollars helps keep it going."</string>
-    <string name="tip_scan">"Scan with your phone. Card, Apple Pay or Google Pay need no account or login."</string>
+    <string name="tip_body">"Nag Killer is free and always will be. If it saves you some grief, a couple of dollars helps keep it going. Scan a code with your phone."</string>
+    <string name="tip_scan">"No account or login needed"</string>
     <string name="tip_card">"Card, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
+    <string name="tip_row_sub">"A couple of dollars helps keep Nag Killer going"</string>
 
     <!-- ===== Updates ===== -->
     <string name="main_update_available">"Update available"</string>

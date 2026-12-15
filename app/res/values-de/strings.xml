@@ -401,10 +401,11 @@
     <string name="main_car_report">"Fahrzeugbericht"</string>
     <string name="main_check_update">"Update suchen"</string>
     <string name="tip_button">"Spendier mir einen Kaffee"</string>
-    <string name="tip_body">"Nag Killer ist kostenlos und bleibt es. Wenn es dir Ärger erspart, helfen ein paar Euro, es am Laufen zu halten."</string>
-    <string name="tip_scan">"Mit dem Handy scannen. Für Karte, Apple Pay oder Google Pay brauchst du kein Konto."</string>
+    <string name="tip_body">"Nag Killer ist kostenlos und bleibt es. Wenn es dir Ärger erspart, helfen ein paar Euro, es am Laufen zu halten. Scanne einen Code mit dem Handy."</string>
+    <string name="tip_scan">"Kein Konto, keine Anmeldung nötig"</string>
     <string name="tip_card">"Karte, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
+    <string name="tip_row_sub">"Ein paar Euro helfen, Nag Killer am Laufen zu halten"</string>
 
     <!-- ===== Updates ===== -->
     <string name="main_update_available">"Update verfügbar"</string>

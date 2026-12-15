@@ -1281,51 +1281,75 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
         rp.topMargin = dp(10);
         sh.body().addView(pair, rp);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
+        tl.topMargin = dp(4);
+        sh.body().addView(tipRow(), tl);
 
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
-                .button(Words.t("tip_button"), false, this::tip)
                 .button(Words.t("main_car_report"), false, this::runReport).button(Words.t("main_check_update"), false, this::checkUpdate)
                 .button(Words.t("lang_button"), false, this::languages)
                 .button(Words.t("btn_close"), true, null).show();
     }
 
+    /** About's way in to tipping: a row like the switches' above it, with a › where the switch
+     *  would be. The whole row is the touch target. */
+    private View tipRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(56));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.addView(text(Words.t("tip_button"), 19, TEXT, true));
+        words.addView(text(Words.t("tip_row_sub"), 15, SUB, false));
+        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(text("\u203A", 30, TEXT, false));
+        row.setContentDescription(Words.t("tip_button") + ". " + Words.t("tip_row_sub"));
+        row.setClickable(true);
+        row.setOnClickListener(v -> tip());
+        return row;
+    }
+
     /** Shout me a coffee: nobody pays on the car's screen, so two QR codes for the phone, side by
      *  side. Stripe first (card, Apple Pay, Google Pay, no account), PayPal for those who'd rather.
-     *  Each has its link written under it. Nothing is sent from the car. */
+     *  Each has its link written under it. 140 dp codes so it all fits the landscape screen
+     *  without scrolling (ScreensTest.tipSheet). Nothing is sent from the car. */
     private void tip() {
         Sheet sh = new Sheet(this, Words.t("tip_button")).text(Words.t("tip_body"));
         LinearLayout pair = new LinearLayout(this);
         pair.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-        pair.addView(tipCode(R.drawable.tip_qr_card, Words.t("tip_card"), TIP_CARD));
-        View pp = tipCode(R.drawable.tip_qr_paypal, Words.t("tip_paypal"), TIP_PAYPAL);
-        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(-2, -2);
-        second.leftMargin = dp(48);
-        pair.addView(pp, second);
+        // two equal halves, so both fit the upright screen as well as the landscape one
+        pair.addView(tipCode(R.drawable.tip_qr_card, Words.t("tip_card"), TIP_CARD, Words.t("tip_scan")),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, -2, 1f);
+        second.leftMargin = dp(24);
+        pair.addView(tipCode(R.drawable.tip_qr_paypal, Words.t("tip_paypal"), TIP_PAYPAL, null), second);
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, -2);
-        pl.topMargin = dp(12);
+        pl.topMargin = dp(8);
         sh.body().addView(pair, pl);
-        sh.note(Words.t("tip_scan")).button(Words.t("btn_close"), true, null).show();
+        sh.button(Words.t("btn_close"), true, null).show();
     }
 
-    /** One tip QR code with what it's for above it and its link under it. */
-    private View tipCode(int drawable, String what, String url) {
+    /** One tip QR code: what it's for above it, its link (and a line, if any) under it. */
+    private View tipCode(int drawable, String what, String url, String line) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView name = text(what, 19, TEXT, true);
         name.setGravity(Gravity.CENTER);
-        col.addView(name);
+        col.addView(name, new LinearLayout.LayoutParams(-1, -2));
         ImageView qr = new ImageView(this);
         qr.setImageResource(drawable);
         qr.setContentDescription(what + ": " + url);
-        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(dp(200), dp(200));
-        ql.topMargin = dp(8);
+        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(dp(140), dp(140));
+        ql.topMargin = dp(6);
         col.addView(qr, ql);
-        TextView link = text(url, 13, SUB, false);
-        link.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(dp(260), -2);
-        ll.topMargin = dp(6);
-        col.addView(link, ll);
+        for (String s : line == null ? new String[] {url} : new String[] {url, line}) {
+            TextView t = text(s, 14, SUB, false);
+            t.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
+            tp.topMargin = dp(4);
+            col.addView(t, tp);
+        }
         return col;
     }
 

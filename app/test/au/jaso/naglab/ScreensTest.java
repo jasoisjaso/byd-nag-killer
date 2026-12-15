@@ -417,6 +417,17 @@ public class ScreensTest {
         }
     }
 
+    /** Shout me a coffee (About): both QR codes, what each is for, both links and Close, all on
+     *  the screen without scrolling, so the owner can scan straight off the car. */
+    @Test
+    public void tipSheet() throws Exception {
+        List<TextView> shown = sheet("tip-sheet", MainActivity.TAB_NAGS, "tip");
+        for (String w : new String[] {"Card, Apple Pay, Google Pay", "PayPal", MainActivity.TIP_CARD,
+                MainActivity.TIP_PAYPAL, "No account or login", "Close"}) {
+            if (!shows(shown, w)) fail("tip-sheet: \"" + w + "\" isn't on the screen without scrolling");
+        }
+    }
+
     /** The same box before the permission is given: says how to set it up. */
     @Test
     public void quickSheetNotSetUp() throws Exception {
@@ -701,6 +712,7 @@ public class ScreensTest {
      *  What's wrong is collected across all of them and reported together. */
     private void everySheet(String p) throws Exception {
         open(p + "about-sheet", MainActivity.TAB_NAGS, "about");
+        open(p + "tip-sheet", MainActivity.TAB_NAGS, "tip");
         open(p + "language-sheet", MainActivity.TAB_NAGS, "languages");
         open(p + "driver-sheet-one", MainActivity.TAB_NAGS, "driverSheet");
         open(p + "add-driver-sheet", MainActivity.TAB_NAGS, "addDriverSheet");
