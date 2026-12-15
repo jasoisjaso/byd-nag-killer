@@ -235,8 +235,8 @@
     <string name="start_hot_above">"Above"</string>
     <string name="start_hot_drive">"Driving off"</string>
     <string name="start_hot_drive_spoken">"When you drive off inside the minute"</string>
-    <string name="start_hot_drive_close">"Close"</string>
-    <string name="start_hot_drive_keep">"Keep the minute"</string>
+    <string name="start_hot_drive_close">"Close windows"</string>
+    <string name="start_hot_drive_keep">"Leave open 1 min"</string>
     <string name="start_hot_after">"Back to"</string>
     <string name="start_hot_after_before">"As before"</string>
     <string name="start_hot_windows">"Windows"</string>
@@ -532,7 +532,6 @@
     <string name="main_quick_permission">"It needs permission to show over other apps. Turn on debugging the way you did to install, then tap Set up."</string>
     <string name="main_quick_show">"Show the quick button"</string>
     <!-- Small capitals label. -->
-    <string name="main_quick_one_tap">"ONE TAP SWITCHES OFF"</string>
     <!-- %1$s = a safety system's name in small letters, e.g. "lane keeping" -->
     <string name="main_quick_add_title">"Add %1$s to the button?"</string>
     <string name="main_quick_add_body">"One tap on the button will then switch %1$s off, with no question asked. It stays off until the next start or until you switch it back on."</string>
@@ -912,7 +911,7 @@
     <!-- The numbered steps in the box. -->
     <string name="batt_test_step1">"Plug into an AC charger, 7 kW (32 amp) if you can. Not a fast charger. A power point works but takes about a day and a half."</string>
     <string name="batt_test_step2">"Let it charge to 100%% without stopping. The car can be off. Don't drive it until it's full."</string>
-    <string name="batt_test_step3">"Start the car. The result is here, and on the battery report."</string>
+    <string name="batt_test_step3">"Start the car. The result shows on the Health tab and in the battery report."</string>
     <string name="batt_test_running_title">"Battery test is running"</string>
     <!-- %1$s = date, %2$s = time, %3$d = battery percent it started from -->
     <string name="batt_test_started">"Started %1$s at %2$s from %3$d%%. The app is following it, and the Health tab says where it is up to."</string>

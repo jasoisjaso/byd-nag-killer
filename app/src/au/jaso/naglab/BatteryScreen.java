@@ -1040,15 +1040,17 @@ final class BatteryScreen {
             Sheet sh = new Sheet(a, Words.t("batt_test_title"));
             if (run.state == Trips.TestRun.FAILED) sh.text(Words.f("batt_test_last_stopped", run.reasonShown()));
             sh.text(Words.t("batt_test_intro"));
-            sh.note(Words.t("batt_test_intro_note"));
+            // The steps before the background note: they're what a driver needs, and the note
+            // pushed step 1 behind the buttons.
             if (ready) {
                 sh.text(Words.f("batt_test_ready", socNow)).steps(steps)
                         .note(Words.t("batt_test_ready_note"))
+                        .note(Words.t("batt_test_intro_note"))
                         .button(Words.t("btn_not_now"), false, null).button(Words.t("batt_test_start"), true, () -> startTest(run)).show();
             } else {
                 sh.text(socNow >= 0 ? Words.f("batt_test_wait_at", Trips.TEST_FROM_PCT, socNow)
                         : Words.f("batt_test_wait", Trips.TEST_FROM_PCT))
-                        .steps(steps).button(Words.t("btn_ok"), true, null).show();
+                        .steps(steps).note(Words.t("batt_test_intro_note")).button(Words.t("btn_ok"), true, null).show();
             }
         }
     }

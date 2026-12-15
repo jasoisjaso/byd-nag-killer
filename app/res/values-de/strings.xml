@@ -169,8 +169,8 @@
     <string name="start_hot_above">"Über"</string>
     <string name="start_hot_drive">"Losfahren"</string>
     <string name="start_hot_drive_spoken">"Beim Losfahren innerhalb der Minute"</string>
-    <string name="start_hot_drive_close">"Schließen"</string>
-    <string name="start_hot_drive_keep">"Minute lassen"</string>
+    <string name="start_hot_drive_close">"Fenster schließen"</string>
+    <string name="start_hot_drive_keep">"1 Min. offen lassen"</string>
     <string name="start_hot_after">"Danach"</string>
     <string name="start_hot_after_before">"Wie vorher"</string>
     <string name="start_hot_windows">"Fenster"</string>
@@ -382,7 +382,6 @@
     <string name="main_quick_note">"Ein Tipp schaltet die hier gewählten Warnungen aus. Halten und ziehen zum Verschieben."</string>
     <string name="main_quick_permission">"Die Taste braucht die Erlaubnis, über anderen Apps zu erscheinen. Schalte Debugging ein wie bei der Installation, dann tippe auf Einrichten."</string>
     <string name="main_quick_show">"Schnelltaste anzeigen"</string>
-    <string name="main_quick_one_tap">"EIN TIPP SCHALTET AUS"</string>
     <string name="main_quick_add_title">"%1$s zur Taste hinzufügen?"</string>
     <string name="main_quick_add_body">"Ein Tipp auf die Taste schaltet %1$s dann ohne Rückfrage aus. Es bleibt aus bis zum nächsten Start oder bis du es wieder einschaltest."</string>
     <string name="main_add_it">"Hinzufügen"</string>
@@ -663,7 +662,7 @@
     <string name="batt_test_title">"Akkutest"</string>
     <string name="batt_test_step1">"An einen AC-Lader anstecken, wenn möglich 7 kW (32 A). Kein Schnelllader. Eine Steckdose geht, dauert aber ca. anderthalb Tage."</string>
     <string name="batt_test_step2">"Ohne Pause bis 100%% laden lassen. Das Auto kann aus sein. Nicht fahren, bis er voll ist."</string>
-    <string name="batt_test_step3">"Auto starten. Das Ergebnis steht hier und im Akkubericht."</string>
+    <string name="batt_test_step3">"Auto starten. Das Ergebnis steht im Tab Zustand und im Akkubericht."</string>
     <string name="batt_test_running_title">"Akkutest läuft"</string>
     <string name="batt_test_started">"Gestartet am %1$s um %2$s bei %3$d%%. Die App verfolgt ihn, und der Tab Zustand zeigt, wie weit er ist."</string>
     <string name="batt_test_stop">"Test stoppen"</string>

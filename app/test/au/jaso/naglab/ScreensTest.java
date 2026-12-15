@@ -1608,7 +1608,7 @@ public class ScreensTest {
             fail("startup-hot: the row or what's picked isn't on the screen without scrolling");
         }
         List<TextView> box = sheet("hot-sheet-on", MainActivity.TAB_START, "hotDialog");
-        if (!shows(box, "Back to") || !shows(box, "25%") || !shows(box, "Keep the minute") || !shows(box, "When hot")) fail("hot-sheet-on: a control is missing");
+        if (!shows(box, "Back to") || !shows(box, "25%") || !shows(box, "Leave open 1 min") || !shows(box, "When hot")) fail("hot-sheet-on: a control is missing");
         // the "Last ran" line sits just below the fold since the windows % and Back to choices
         // came in (14 Dec 2026, owner's ask); it's a scroll away, the controls are all on screen
         if (!shows(box, "Driving off")) fail("hot-sheet-on: the Driving off row is below the fold");

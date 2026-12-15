@@ -211,8 +211,8 @@
     <string name="start_hot_above">"Powyżej"</string>
     <string name="start_hot_drive">"Gdy ruszysz"</string>
     <string name="start_hot_drive_spoken">"Gdy ruszysz przed upływem minuty"</string>
-    <string name="start_hot_drive_close">"Zamknij"</string>
-    <string name="start_hot_drive_keep">"Zostaw na minutę"</string>
+    <string name="start_hot_drive_close">"Zamknij okna"</string>
+    <string name="start_hot_drive_keep">"Zostaw otwarte 1 min"</string>
     <string name="start_hot_after">"Potem"</string>
     <string name="start_hot_after_before">"Jak było"</string>
     <string name="start_hot_windows">"Szyby"</string>
@@ -555,7 +555,6 @@
     <string name="main_quick_permission">"Aplikacja potrzebuje uprawnienia do wyświetlania nad innymi aplikacjami. Włącz debugowanie tak jak podczas instalacji, potem dotknij Skonfiguruj."</string>
     <string name="main_quick_show">"Pokaż przycisk szybkiego działania"</string>
     <!-- first go: needs checking -->
-    <string name="main_quick_one_tap">"JEDNO DOTKNIĘCIE WYŁĄCZA"</string>
     <!-- first go: needs checking -->
     <string name="main_quick_add_title">"Dodać do przycisku: %1$s?"</string>
     <!-- first go: needs checking -->
@@ -984,7 +983,7 @@
     <!-- first go: needs checking -->
     <string name="batt_test_step2">"Ładuj do 100%% bez przerwy. Samochód może być wyłączony. Nie jedź, dopóki nie będzie pełny."</string>
     <!-- first go: needs checking -->
-    <string name="batt_test_step3">"Uruchom samochód. Wynik pojawi się tutaj i w raporcie akumulatora."</string>
+    <string name="batt_test_step3">"Uruchom samochód. Wynik pojawi się w zakładce Kondycja i w raporcie akumulatora."</string>
     <string name="batt_test_running_title">"Test akumulatora jest w toku"</string>
     <!-- first go: needs checking -->
     <string name="batt_test_started">"Rozpoczęto %1$s o %2$s przy %3$d%%. Aplikacja śledzi test, a zakładka Kondycja pokazuje postęp."</string>

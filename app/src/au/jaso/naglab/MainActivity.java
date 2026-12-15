@@ -1039,9 +1039,6 @@ public class MainActivity extends Activity {
             rp.topMargin = dp(8);
             box.addView(row, rp);
         }
-        TextView lab = eyebrow(Words.t("main_quick_one_tap"));
-        lab.setPadding(0, dp(10), 0, 0);
-        box.addView(lab);
         LinearLayout line = null;
         // Upright the box is narrower: three across cut the longer names off (Polish, German).
         final int cols = portrait ? 2 : 3;
@@ -1050,7 +1047,7 @@ public class MainActivity extends Activity {
             if (i % cols == 0) {
                 line = new LinearLayout(this);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-                lp.topMargin = dp(6);
+                lp.topMargin = dp(i == 0 ? 14 : 8);
                 box.addView(line, lp);
             }
             final TextView chip = text(NagService.label(nag), 16, TEXT, true);
@@ -1077,12 +1074,12 @@ public class MainActivity extends Activity {
                 }
                 set.run();
             });
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(50), 1f);
             if (i % cols > 0) cp.leftMargin = dp(8);
             line.addView(chip, cp);
         }
         for (int i = NagService.NAGS.length % cols; i > 0 && i < cols; i++) {   // last line: same widths
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(50), 1f);
             cp.leftMargin = dp(8);
             line.addView(new View(this), cp);
         }
@@ -1217,13 +1214,24 @@ public class MainActivity extends Activity {
         final ImageView preview = new ImageView(this);
         preview.setAdjustViewBounds(true);
         paintCar(preview, chosen[0]);
+        // Landscape: the picture beside the colours, or the second row of colours sits below the fold.
+        final LinearLayout pair = new LinearLayout(this);
+        pair.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        pair.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(dp(300), -2);
-        pl.gravity = Gravity.CENTER_HORIZONTAL;
+        pl.gravity = Gravity.CENTER;
         pl.topMargin = dp(6);
-        sh.body().addView(preview, pl);
+        pair.addView(preview, pl);
+        final LinearLayout pick = new LinearLayout(this);
+        pick.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(-2, -2);
+        kl.gravity = Gravity.CENTER;
+        if (!portrait) kl.leftMargin = dp(40);
+        pair.addView(pick, kl);
+        sh.body().addView(pair, new LinearLayout.LayoutParams(-1, -2));
         final TextView name = text("", 18, SUB, false);
         name.setGravity(Gravity.CENTER);
-        sh.body().addView(name, new LinearLayout.LayoutParams(-1, -2));
+        pick.addView(name, new LinearLayout.LayoutParams(-1, -2));
         final LinearLayout dots = new LinearLayout(this);
         dots.setOrientation(LinearLayout.VERTICAL);
         final Runnable[] draw = new Runnable[1];
@@ -1261,9 +1269,9 @@ public class MainActivity extends Activity {
             }
         };
         draw[0].run();
-        LinearLayout.LayoutParams dsl = new LinearLayout.LayoutParams(-1, -2);
+        LinearLayout.LayoutParams dsl = new LinearLayout.LayoutParams(-2, -2);
         dsl.topMargin = dp(10);
-        sh.body().addView(dots, dsl);
+        pick.addView(dots, dsl);
         sh.button(Words.t("btn_cancel"), false, null);
         sh.button(Words.t("btn_save"), true, () -> {
             getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putInt(CarPaint.KEY, chosen[0]).apply();
