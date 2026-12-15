@@ -302,6 +302,8 @@ Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DE
 
 If Nag Killer saves you some grief, give it a star. That's how other owners find it.
 
+Want to shout me a coffee? [Tip with PayPal](https://paypal.me/jaso1990). Nag Killer stays free either way.
+
 ## Disclaimer
 
 Use at your own risk. Driver monitoring, child detection, emergency braking, cross traffic brake
