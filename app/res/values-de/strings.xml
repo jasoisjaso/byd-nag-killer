@@ -546,6 +546,9 @@
     <string name="batt_kw_going_in">"kW Ladeleistung"</string>
     <string name="batt_km_since_charge">"km seit der letzten Ladung"</string>
     <string name="batt_kwh_used">"kWh verbraucht"</string>
+    <string name="batt_full_last">"Letzte Vollladung: %1$s"</string>
+    <string name="batt_full_since">"Letzte Vollladung: %1$s, vor %2$s km"</string>
+    <string name="batt_days_ago">"vor %1$d Tagen"</string>
     <string name="batt_range">"%1$d km Reichweite"</string>
     <string name="batt_range_real">"~%1$d km real"</string>
     <string name="batt_charge_complete">"Laden fertig"</string>

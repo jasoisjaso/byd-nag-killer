@@ -1187,7 +1187,10 @@ final class BatteryScreen {
                 sinceRow.setContentDescription(sinceKwhV > 0 ? Words.f("batt_since_spoken_kwh", Trips.km(sinceKmV), Trips.km(sinceKwhV))
                         : Words.f("batt_since_spoken", Trips.km(sinceKmV)));
             }
-            liveFoot.setVisibility(View.GONE);
+            // When the battery last got to 100% (the Blade battery wants that now and then).
+            String full = Trips.fullLine(Trips.sinceFull(done, currentTrip(), r, now), now, cal);
+            liveFoot.setText(full);
+            liveFoot.setVisibility(full.isEmpty() ? View.GONE : View.VISIBLE);
             return;
         }
         sinceRow.setVisibility(View.GONE);

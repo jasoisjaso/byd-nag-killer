@@ -698,6 +698,24 @@ public class TripsTest {
         since = Trips.sinceCharge(Arrays.asList(s1, s2, s3), sAgainCharged, r(at(2026, 12, 7, 2, 31), 12.5f, 20, 2.5f, 1062.5f, 90, 1));
         check(Float.isNaN(since[0]), "the last drive's counters seen again after a charge: nothing driven since, got " + since[0]);
 
+        // The last full charge (the Blade battery wants one now and then): when, and km since.
+        Trips.Trip f2 = trip(at(2026, 12, 5, 9, 0), at(2026, 12, 5, 9, 40), 30f, 40, 6f, 1020f, 1050f, 100, 94);   // 45 -> 100 overnight
+        Trips.Trip f3 = trip(at(2026, 12, 6, 9, 0), at(2026, 12, 6, 9, 20), 12.5f, 20, 2.5f, 1050f, 1062.5f, 94, 91);
+        Trips.Trip f4 = trip(at(2026, 12, 7, 9, 0), at(2026, 12, 7, 9, 10), 7.5f, 10, 1.5f, 1062.5f, 1070f, 97, 96);   // topped up 91 -> 97
+        long fNow = at(2026, 12, 8, 19, 2);
+        double[] sf = Trips.sinceFull(Arrays.asList(s1, f2, f3, f4), null, r(fNow, 0f, 0, 0f, 1073.2f, 96, 1), fNow);
+        check(sf != null && Math.abs(sf[0] - 53.2) < 0.01 && (long) sf[1] == f2.start && sf[2] == 0,
+                "a top-up since: the full charge is still the one before it, 53.2 km on the odometer since");
+        sf = Trips.sinceFull(Arrays.asList(s1, f2, f3), null, null, fNow);
+        check(sf != null && Math.abs(sf[0] - 42.5) < 0.01 && sf[2] == 1, "the last charge was the full one: 42.5 km, marked as the last charge");
+        check(Trips.sinceFull(Arrays.asList(s1, s2, s3), null, null, fNow) == null, "only a charge to 80%: no full charge to show");
+        check(Trips.sinceFull(Arrays.asList(s1, f2, f3), null, null, fNow + 100L * 86_400_000L) == null,
+                "a full charge more than 90 days back isn't looked for");
+        Trips.Trip f2NoOdo = trip(f2.start, f2.end, 30f, 40, 6f, Float.NaN, Float.NaN, 100, 94);
+        Trips.Trip f3NoOdo = trip(f3.start, f3.end, 12.5f, 20, 2.5f, Float.NaN, Float.NaN, 94, 91);
+        sf = Trips.sinceFull(Arrays.asList(s1, f2NoOdo, f3NoOdo), null, null, fNow);
+        check(sf != null && Math.abs(sf[0] - 42.5) < 0.01, "no odometer on the rows: the trips added up, got " + (sf == null ? "null" : sf[0]));
+
         // Issue #39 (13 Dec 2026): home at 18%, plugged in straight away, the screen stayed awake
         // and the app kept looking once a minute while the battery went to 78%. No charge was
         // listed: the drive took the battery all the way up, so the morning drive began where it

@@ -310,6 +310,19 @@ public class ScreensTest {
         if (!shows(shown, "Parked 5:10 pm – 8:20 am")) fail("charging-parked: the charge time isn't marked as parked");
     }
 
+    /** Parked, a full charge five days ago: the line under the figures says when and how far. */
+    @Test
+    public void chargingSinceFull() throws Exception {
+        List<Trips.Trip> l = new ArrayList<>();
+        l.add(trip(6, 18, 0, 20, 10.2f, 2.0f, 50, 47, 11800.0f));
+        l.add(trip(5, 8, 0, 30, 25.0f, 4.0f, 100, 95, 11810.2f));   // charged 47 -> 100 overnight
+        l.addAll(history());
+        store(l);
+        testedScene();
+        List<TextView> shown = check("charging-since-full", MainActivity.TAB_BATTERY);
+        if (!shows(shown, "Last full charge: 5 days ago")) fail("charging-since-full: no line for the full charge 5 days ago");
+    }
+
     /** Plugged in on the wallbox, car on: time to full and the power going in. */
     @Test
     public void chargingLive() throws Exception {

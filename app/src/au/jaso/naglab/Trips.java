@@ -786,6 +786,53 @@ final class Trips {
         return new float[]{km < MIN_KM ? Float.NaN : km, kwh};
     }
 
+    /** A charge to this is a full charge. BYD's Blade (LFP) battery only learns where 100% is
+     *  when it gets there, so owners are told to charge full now and then. */
+    static final int FULL_PCT = 100;
+    /** How far back to look for one: the page asks every second, and the log can be years long. */
+    static final long FULL_LOOKBACK_MS = 90L * 86_400_000L;
+
+    /** The last full charge in the log: {km driven since (NaN = can't tell), when it ended (the
+     *  start of the drive after it), 1 when it is also the last charge}. Null when there's none
+     *  in the last 90 days. km the same way as sinceCharge: off the odometer, trips added up
+     *  when there isn't one. current = the trip in progress or null; live = latest reading or null. */
+    static double[] sinceFull(List<Trip> done, Trip current, Reading live, long now) {
+        int stored = done.size(), n = stored + (current != null ? 1 : 0);
+        int full = -1, lastCharge = -1;
+        for (int i = n - 1; i >= 1 && full < 0; i--) {
+            Trip b = i < stored ? done.get(i) : current;
+            if (now - b.start > FULL_LOOKBACK_MS) break;
+            Charge c = Charge.between(done.get(i - 1), b);
+            if (c == null) continue;
+            if (lastCharge < 0) lastCharge = i;
+            if (c.socTo >= FULL_PCT) full = i;
+        }
+        if (full < 0) return null;
+        Trip after = full < stored ? done.get(full) : current;
+        Trip newest = current != null ? current : done.get(stored - 1);
+        boolean again = current != null && ghost(stored == 0 ? null : done.get(stored - 1), current);
+        float km = 0;
+        for (int i = full; i < n; i++) {
+            if (i == stored && again) continue;
+            km += (i < stored ? done.get(i) : current).km;
+        }
+        float from = !Float.isNaN(after.odoStart) ? after.odoStart : done.get(full - 1).odoEnd;
+        float to = live != null && !Float.isNaN(live.odo) ? live.odo : newest.odoEnd;
+        if (!(again && full == stored) && !Float.isNaN(from) && !Float.isNaN(to) && to >= from) km = to - from;
+        return new double[]{km, after.start, full == lastCharge ? 1 : 0};
+    }
+
+    /** "Last full charge: 5 days ago, 292 km ago" for the Charging page, "" when there's none. */
+    static String fullLine(double[] f, long now, Calendar cal) {
+        if (f == null) return "";
+        int ago = (int) Math.round((dayStart(now, cal) - dayStart((long) f[1], cal)) / 86_400_000.0);
+        String when = ago <= 0 ? Words.t("day_today") : ago == 1 ? Words.t("day_yesterday") : Words.f("batt_days_ago", ago);
+        when = when.substring(0, 1).toLowerCase(Locale.getDefault()) + when.substring(1);
+        float km = (float) f[0];
+        if (f[2] == 1 || Float.isNaN(km) || km < MIN_KM) return Words.f("batt_full_last", when);
+        return Words.f("batt_full_since", when, km(km));
+    }
+
     // ---- Battery health = the battery test (below): one full charge, start to finish.
 
     /** BYD Australia battery warranty: 8 years / 160,000 km, at least this much capacity. */

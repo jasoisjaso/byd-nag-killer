@@ -806,6 +806,12 @@
     <string name="batt_km_since_charge">"km od ostatniego ładowania"</string>
     <string name="batt_kwh_used">"Zużycie energii (kWh)"</string>
     <!-- first go: needs checking -->
+    <string name="batt_full_last">"Ostatnie pełne ładowanie: %1$s"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_full_since">"Ostatnie pełne ładowanie: %1$s, %2$s km temu"</string>
+    <!-- first go: needs checking -->
+    <string name="batt_days_ago">"%1$d dni temu"</string>
+    <!-- first go: needs checking -->
     <string name="batt_range">"%1$d km zasięgu"</string>
     <!-- first go: needs checking -->
     <string name="batt_range_real">"~%1$d km realnie"</string>

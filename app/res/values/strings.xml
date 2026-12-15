@@ -756,6 +756,10 @@
     <string name="batt_km_since_charge">"km since the last charge"</string>
     <!-- Under a kWh figure. Short. -->
     <string name="batt_kwh_used">"kWh used"</string>
+    <!-- Parked, Charging page. %1$s = today / yesterday / 5 days ago (from batt_days_ago). -->
+    <string name="batt_full_last">"Last full charge: %1$s"</string>
+    <string name="batt_full_since">"Last full charge: %1$s, %2$s km ago"</string>
+    <string name="batt_days_ago">"%1$d days ago"</string>
     <!-- %1$d = the car's range in km. Under the battery percent. -->
     <string name="batt_range">"%1$d km range"</string>
     <!-- %1$d = the range worked out from the owner's own recent driving. -->
