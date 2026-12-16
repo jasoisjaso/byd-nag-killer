@@ -160,10 +160,54 @@ final class Live {
     /** The one running count, fed by the service. */
     static final Energy drive = new Energy(stats);
 
-    /** All-wheel drive shows itself two ways: a front-motor speed (the owner's RWD gives 8191,
-     *  none) or more power than one rear motor has (the RWD's is 230 kW). Until then, RWD. */
-    static boolean awd(float motorRaw, float peakOut) {
-        return rpmOk(motorRaw) && motorRaw > 0 || peakOut > 240;
+    /** The car's drive configuration (AdasClient.driveConfig) in the words of BYD's own data
+     *  app, which sends it on as the car's motor layout: 1 front drive, 2 dual drive, 3 rear
+     *  drive, 4 four-wheel drive, 5 front drive with two motors (hybrids), 0 not known. The
+     *  owner's rear-drive car reads 3 in every snapshot. No all-wheel-drive car has been read
+     *  yet: the car report prints the figure so the first one settles it. */
+    static final int DRIVE_FRONT = 1, DRIVE_DUAL = 2, DRIVE_REAR = 3, DRIVE_FOUR = 4, DRIVE_FRONT_TWO = 5;
+
+    /** All-wheel drive? Yes when the car's drive configuration says a motor on each axle, or
+     *  when the drive shows it: a front-motor speed, or more power than one rear motor has
+     *  (230 kW). The second way alone got the all-wheel-drive cars in #53 wrong: they give no
+     *  motor speed either (8191, like the rear-drive car), and one peaked at 192 kW. It stays,
+     *  as that much power is all-wheel drive whatever the configuration turns out to read. */
+    static boolean awd(int driveConfig, float motorRaw, float peakOut) {
+        return driveConfig == DRIVE_DUAL || driveConfig == DRIVE_FOUR
+                || rpmOk(motorRaw) && motorRaw > 0 || peakOut > 240;
+    }
+
+    /** Rear-wheel drive, to write under the car on the Live page? Only on the car's own word
+     *  (3), and not when the drive itself shows a second motor. When the car hasn't said, the
+     *  page says neither: an all-wheel-drive car that answers something else isn't called
+     *  rear-wheel drive (#53). */
+    static boolean rwd(int driveConfig, float motorRaw, float peakOut) {
+        return driveConfig == DRIVE_REAR && !awd(driveConfig, motorRaw, peakOut);
+    }
+
+    /** For the car report: the drive configuration in words, "" for a figure not in BYD's list. */
+    static String driveWord(int driveConfig) {
+        switch (driveConfig) {
+            case 0: return "not known to the car";
+            case DRIVE_FRONT: return "front-wheel drive";
+            case DRIVE_DUAL: return "dual drive";
+            case DRIVE_REAR: return "rear-wheel drive";
+            case DRIVE_FOUR: return "four-wheel drive";
+            case DRIVE_FRONT_TWO: return "front-wheel drive, two motors";
+            default: return "";
+        }
+    }
+
+    /** Where the power dial ends, kW: 250 with one motor (the rear-drive car has 230), 400 with
+     *  two (390), or once the drive itself has gone past what one motor gives. */
+    static float driveDialMax(boolean awd, float kwNow, float peakOut) {
+        return awd || Math.max(peakOut, Float.isNaN(kwNow) ? 0 : kwNow) > 245 ? 400 : 250;
+    }
+
+    /** Where the charging dial ends, kW: 25 on AC (the car takes 11 at most), 250 on a fast
+     *  charger (the big-battery car takes up to 230, see Trips.BIG_PACK_KW). */
+    static float chargeDialMax(float kw) {
+        return kw > 22 ? 250 : 25;
     }
 
     /** Colour of each drive mode: Normal white, Eco a cool green, Sport red, Snow ice blue. */

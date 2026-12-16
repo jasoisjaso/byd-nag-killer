@@ -100,6 +100,14 @@ public final class DexConstsTest {
         eq(bo.get("TRANSACTION_getChargeBatteryLimitTemp"), 191);
         eq(bo.get("TRANSACTION_getChargeTempCtlState"), 115);
         eq(hv.get("TRANSACTION_getAcSubBatteryTemperature"), 87);
+        // #53 which wheels drive, and discussion #57 what a hybrid gives for its fuel: Live and the
+        // car report. No built-in numbers, so the names must exist.
+        Map<String, Integer> ss = DexConsts.read(new File(a[0]),
+                "Lcom/ts/lib/caradapter/selfstudy/ISelfStudyService$Stub;");
+        eq(ss.get("TRANSACTION_getDriveConfig"), 6);
+        eq(ge.get("TRANSACTION_getFuelDrivingRangeValue"), 129);
+        eq(ge.get("TRANSACTION_getFuelPercentageValue"), 130);
+        eq(ge.get("TRANSACTION_getDrivingRangeAll"), 134);
         if (DexConsts.read(new File(a[0]), "Lno/such/Klass;").size() != 0) fail("missing class not empty");
         // A second jar, from an EU (left-hand-drive) Sealion 7, when there is one: BYD's EU
         // firmware has five more assist commands ahead of child detection, so those numbers
@@ -137,6 +145,8 @@ public final class DexConstsTest {
             eq(eg.get("TRANSACTION_getTotalElecConValue"), 138);
             Map<String, Integer> eh = DexConsts.read(eu, "Lcom/ts/lib/caradapter/hvac/IHvacAdapterService$Stub;");
             eq(eh.get("TRANSACTION_getTempratureOut"), 18);
+            // the all-wheel-drive cars are European: their Live page goes by this one (#53)
+            eq(DexConsts.read(eu, "Lcom/ts/lib/caradapter/selfstudy/ISelfStudyService$Stub;").get("TRANSACTION_getDriveConfig"), 6);
             for (String n : new String[]{"start", "getAcStartState", "getAcMaxCoolingState", "setAcMaxCoolingState", "getAcWindLevel"}) {
                 if (eh.get("TRANSACTION_" + n) == null) fail("EU jar has no " + n);
             }

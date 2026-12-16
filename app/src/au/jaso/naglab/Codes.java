@@ -22,6 +22,7 @@ final class Codes {
     static final String CABIN_STUB = "Lcom/ts/lib/caradapter/cabin/ICabinService$Stub;";
     static final String SENSOR_STUB = "Lcom/ts/lib/caradapter/sensor/ICarSensorService$Stub;";
     static final String HVAC_STUB = "Lcom/ts/lib/caradapter/hvac/IHvacAdapterService$Stub;";
+    static final String SELFSTUDY_STUB = "Lcom/ts/lib/caradapter/selfstudy/ISelfStudyService$Stub;";
 
     /** "car" = read from the car, "built-in" = file unreadable, using the AU numbers. */
     final String source;
@@ -37,6 +38,8 @@ final class Codes {
     final Map<String, Integer> setting, body;
     /** Trips & HVAC: "general" (trip counters, odometer, range), "cabin" (gear), "sensor" (speed), "hvac" (temp). */
     final Map<String, Integer> general, cabin, sensor, hvac;
+    /** "selfstudy": how the car was built (which wheels drive). Read-only, no built-in numbers. */
+    final Map<String, Integer> selfstudy;
     private final Map<String, Integer> builtIn = new HashMap<>();
 
     private static Codes instance;
@@ -48,7 +51,8 @@ final class Codes {
 
     private Codes(String source, String error, int adapterLookup, Map<String, Integer> assist,
                   Map<String, Integer> setting, Map<String, Integer> body, Map<String, Integer> general,
-                  Map<String, Integer> cabin, Map<String, Integer> sensor, Map<String, Integer> hvac) {
+                  Map<String, Integer> cabin, Map<String, Integer> sensor, Map<String, Integer> hvac,
+                  Map<String, Integer> selfstudy) {
         this.source = source;
         this.error = error;
         this.writes = CarFamily.writesAllowed("car".equals(source), Build.PRODUCT, Build.VERSION.SDK_INT);
@@ -62,6 +66,7 @@ final class Codes {
         this.cabin = cabin;
         this.sensor = sensor;
         this.hvac = hvac;
+        this.selfstudy = selfstudy;
         for (String[] p : AdasClient.BUILT_IN) builtIn.put(p[0], Integer.parseInt(p[1]));
         for (String[] p : AdasClient.BUILT_IN_SEAT) builtIn.put(p[0], Integer.parseInt(p[1]));
         for (String[] p : AdasClient.BUILT_IN_TRIP) builtIn.put(p[0], Integer.parseInt(p[1]));
@@ -120,11 +125,23 @@ final class Codes {
             Map<String, Integer> ca = strip(DexConsts.read(jar, CABIN_STUB));
             Map<String, Integer> se = strip(DexConsts.read(jar, SENSOR_STUB));
             Map<String, Integer> hv = strip(DexConsts.read(jar, HVAC_STUB));
-            return new Codes("car", null, look, a, st, bo, ge, ca, se, hv);
+            return new Codes("car", null, look, a, st, bo, ge, ca, se, hv, selfstudy(jar));
         } catch (Throwable e) {
             Log.w(DmsClient.TAG, "codes: can't read the car's list, using built-in numbers: " + e);
             return new Codes("built-in", String.valueOf(e), 2, new HashMap<>(), new HashMap<>(), new HashMap<>(),
-                    new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>());
+                    new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>(), new HashMap<>());
+        }
+    }
+
+    /** The "selfstudy" list only feeds one reading on the Live page and in the car report. If it
+     *  can't be read, that reading goes without: it must never be why the rest of the car's
+     *  numbers are thrown away, which would stop the app changing anything (see writes). */
+    private static Map<String, Integer> selfstudy(File jar) {
+        try {
+            return strip(DexConsts.read(jar, SELFSTUDY_STUB));
+        } catch (Throwable e) {
+            Log.w(DmsClient.TAG, "codes: no selfstudy list from the car: " + e);
+            return new HashMap<>();
         }
     }
 

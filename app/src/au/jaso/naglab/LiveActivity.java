@@ -42,6 +42,8 @@ public class LiveActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private volatile boolean running;
     private int ticks, mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE;
+    /** AdasClient.driveConfig, as of the last slow reading. */
+    private int driveConfig = Integer.MIN_VALUE;
 
     private LiveDial speedDial, powerDial;
     private LiveViews.TyreCar car;
@@ -101,6 +103,7 @@ public class LiveActivity extends Activity {
                     slowLive = adas.readLive();
                     mode = adas.driveMode();
                     regen = adas.regenLevel();
+                    driveConfig = adas.driveConfig();
                 } else {
                     float[] l = slowLive.clone();
                     l[0] = adas.power();
@@ -118,6 +121,7 @@ public class LiveActivity extends Activity {
         }
         s.mode = mode;
         s.regen = regen;
+        s.driveConfig = driveConfig;
         synchronized (Live.drive) {
             s.outKwh = Live.drive.outKwh;
             s.inKwh = Live.drive.inKwh;
@@ -139,7 +143,7 @@ public class LiveActivity extends Activity {
         float speed = Float.NaN, kw = Float.NaN, peakOut, peakIn;
         double outKwh, inKwh;
         int gear = -1, plug = -1, rest = -1, state = -1, soc = -1, range = -1, real = -1, back = -1;
-        int mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE;
+        int mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE, driveConfig = Integer.MIN_VALUE;
         float[] live;
     }
 
@@ -178,6 +182,7 @@ public class LiveActivity extends Activity {
         String range = s.range >= 0 ? s.range + " km" : NONE;
         String real = s.real >= 0 ? Words.t("live_your_range") + "  ~" + s.real + " km" : "";
         String recent = Live.consumptionOk(per100) ? Words.t("live_recent") + "  " + one(per100) + " kWh/100" : "";
+        boolean awd = Live.awd(s.driveConfig, v[1], s.peakOut);
         if (charging) {
             boolean on = s.state == 1 && !Float.isNaN(s.kw);
             speedDial.scale(0, 100, 0, 2.5f, 25, Float.NaN);
@@ -187,7 +192,7 @@ public class LiveActivity extends Activity {
             speedDial.top(Words.t(s.state == 2 ? "live_charge_done" : "live_charging"), MainActivity.ACCENT, "", SUB, false);
             speedDial.bottom(s.rest >= 0 ? (s.rest / 60) + ":" + String.format(java.util.Locale.US, "%02d", s.rest % 60) : NONE,
                     TEXT, Words.t("live_to_full"));
-            float kwMax = on && s.kw > 22 ? 200 : 25;
+            float kwMax = Live.chargeDialMax(on ? s.kw : Float.NaN);
             powerDial.scale(0, kwMax, 0, kwMax / 40f, kwMax > 25 ? 50 : 5, Float.NaN);
             powerDial.look(MainActivity.ACCENT, false);
             powerDial.value(on ? s.kw : Float.NaN, Float.NaN, Float.NaN);
@@ -208,7 +213,7 @@ public class LiveActivity extends Activity {
             speedDial.bottom(range, TEXT, real);
 
             float d = Live.drive(v[0]);
-            float driveMax = Math.max(s.peakOut, Float.isNaN(d) ? 0 : d) > 245 ? 400 : 250;
+            float driveMax = Live.driveDialMax(awd, d, s.peakOut);
             powerDial.scale(-100, driveMax, 0, 10, 50, driveMax * 0.85f);
             powerDial.look(mc, high);
             powerDial.value(d, s.peakOut > 1 ? s.peakOut : Float.NaN, s.peakIn > 1 ? -s.peakIn : Float.NaN);
@@ -225,15 +230,16 @@ public class LiveActivity extends Activity {
             a(2, s.back >= 0 ? String.valueOf(s.back) : NONE, "%", Words.t("live_back"), TEXT);
         }
 
-        boolean awd = Live.awd(v[1], s.peakOut);
         car.set(new String[]{Live.tyreText(v[3]), Live.tyreText(v[4]), Live.tyreText(v[5]), Live.tyreText(v[6])},
                 new String[4]);
         car.setDrive(charging ? Float.NaN : Live.drive(v[0]), awd, mc);
-        tyreLabel.setText(Words.t(awd ? "live_awd" : "live_rwd") + "  ·  " + Words.t("live_tyres"));
+        String drive = awd ? Words.t("live_awd") : Live.rwd(s.driveConfig, v[1], s.peakOut) ? Words.t("live_rwd") : "";
+        tyreLabel.setText((drive.isEmpty() ? "" : drive + "  ·  ") + Words.t("live_tyres"));
         if (showModes && statsTick++ % 4 == 0) fillModes();
         // For testers (#53): what the car handed over, untouched.
         rawLine.setText((s.ok ? Words.t("live_test_note") : Words.t("live_no_car")) + "   ·   "
-                + Words.t("live_raw") + " power " + raw(v[0]) + ", motor " + raw(v[1]) + ", plug " + s.plug + "/" + s.state
+                + Words.t("live_raw") + " power " + raw(v[0]) + ", motor " + raw(v[1])
+                + ", drive " + (s.driveConfig == Integer.MIN_VALUE ? NONE : s.driveConfig) + ", plug " + s.plug + "/" + s.state
                 + ", mode " + (s.mode == Integer.MIN_VALUE ? NONE : s.mode)
                 + ", regen " + (s.regen == Integer.MIN_VALUE ? NONE : s.regen) + ", read " + lastTickMs + " ms, dash " + NagService.dashState());
     }

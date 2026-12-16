@@ -862,6 +862,9 @@ public class NagService extends Service implements DmsClient.Listener {
     private static volatile int dashFocus;
     private static final String FOCUS_KEY = "moet_extension_navi_focus_map";
     private int dashTicks, dashMode = Integer.MIN_VALUE, dashRegen = Integer.MIN_VALUE, dashReal = -1;
+    /** AdasClient.driveConfig and the motor-speed reading, for Live.awd. */
+    private int dashDrive = Integer.MIN_VALUE;
+    private float dashMotor = Float.NaN;
     private long dashOkAt = -1, dashTriedAt = -DASH_RETRY_MS;
 
     static boolean dashWanted(Context c) {
@@ -908,6 +911,8 @@ public class NagService extends Service implements DmsClient.Listener {
                         dashReal = live == null ? -1 : realRangeKm(NagService.this);
                         float[] l = adas.readLive();
                         dashPer100 = l == null ? Float.NaN : l[2];
+                        dashMotor = l == null ? Float.NaN : l[1];
+                        dashDrive = adas.driveConfig();
                     }
                     d.ok = !Float.isNaN(d.power);
                 }
@@ -933,6 +938,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 d.peakIn = Live.drive.peakIn;
                 d.km = Live.drive.km;
             }
+            d.awd = Live.awd(dashDrive, dashMotor, d.peakOut);
             d.back = Live.drive.backPct();
             final boolean up = dashOkAt >= 0 && now - dashOkAt < DASH_LOST_MS && dashFocus <= 1;
             final boolean retry = now - dashTriedAt >= DASH_RETRY_MS;

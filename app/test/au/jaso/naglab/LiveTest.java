@@ -36,7 +36,35 @@ public final class LiveTest {
         check(st2.rows.isEmpty(), "stats: junk ignored");
         check(new Live.Energy(null).backPct() == -1, "energy: nothing to say yet");
         check(Math.abs(Live.per100(10, 2, 0.4) - 16f) < 1e-4 && Live.per100(0.5, 1, 0) == -1, "kWh/100 per mode");
-        check(!Live.awd(8191, 138) && Live.awd(3200, 50) && Live.awd(8191, 300), "AWD: front motor or over 240 kW");
+        // Which wheels drive: the car's own drive configuration says (3 on the owner's rear-drive
+        // car, every snapshot). The all-wheel-drive cars in #53 give no front-motor speed (8191,
+        // like the rear-drive car) and one peaked at 192 kW, so nothing the drive shows tells them apart.
+        final int none = Integer.MIN_VALUE;
+        check(Live.awd(4, 8191, 192) && Live.awd(2, 8191, 0) && Live.awd(4, Float.NaN, 0),
+                "drive configuration 2 or 4: all-wheel drive, with no motor speed and under 240 kW");
+        check(!Live.awd(3, 8191, 138) && !Live.awd(3, Float.NaN, 0) && !Live.awd(1, 8191, 138) && !Live.awd(5, 8191, 138)
+                && !Live.awd(0, 8191, 138) && !Live.awd(none, 8191, 138) && !Live.awd(7, 8191, 138),
+                "any other drive configuration, or none: not called all-wheel drive on that alone");
+        check(Live.awd(none, 3200, 50) && Live.awd(none, 8191, 300) && Live.awd(3, 8191, 300) && Live.awd(0, 3200, 50),
+                "a front-motor speed or over 240 kW is all-wheel drive whatever the configuration reads");
+        check(Live.rwd(3, 8191, 138) && Live.rwd(3, Float.NaN, 0) && !Live.rwd(3, 8191, 300) && !Live.rwd(3, 3200, 50)
+                && !Live.rwd(4, 8191, 192) && !Live.rwd(2, Float.NaN, 0),
+                "under the car: rear-wheel drive on the car's own word (3), unless the drive shows a second motor");
+        check(!Live.rwd(none, 8191, 138) && !Live.rwd(0, 8191, 138) && !Live.rwd(1, 8191, 138) && !Live.rwd(5, Float.NaN, 0)
+                && !Live.rwd(7, 8191, 0),
+                "under the car: neither when the car hasn't said which wheels drive (not rear-wheel drive by default)");
+        check(Live.driveWord(3).equals("rear-wheel drive") && Live.driveWord(4).equals("four-wheel drive")
+                && Live.driveWord(2).equals("dual drive") && Live.driveWord(0).equals("not known to the car")
+                && Live.driveWord(9).isEmpty() && Live.driveWord(none).isEmpty(), "drive configuration in words, for the car report");
+        check(Live.driveDialMax(false, 120f, 138f) == 250 && Live.driveDialMax(false, Float.NaN, 0f) == 250,
+                "power dial: one motor runs to 250 kW");
+        check(Live.driveDialMax(true, 0f, 0f) == 400 && Live.driveDialMax(true, Float.NaN, 192f) == 400,
+                "power dial: all-wheel drive runs to 400 kW from the start (pama84-spec's peaked at 192)");
+        check(Live.driveDialMax(false, 250f, 0f) == 400 && Live.driveDialMax(false, 10f, 251f) == 400,
+                "power dial: past 245 kW it runs to 400 either way");
+        check(Live.chargeDialMax(7f) == 25 && Live.chargeDialMax(22f) == 25 && Live.chargeDialMax(Float.NaN) == 25,
+                "charging dial: AC runs to 25 kW");
+        check(Live.chargeDialMax(91.2f) == 250 && Live.chargeDialMax(230f) == 250, "charging dial: a fast charger runs to 250 kW (the big battery takes 230)");
         check(!Live.rpmOk(8191) && Live.rpmOk(4500), "motor speed: 8191 means none");
         check(Live.consumptionOk(16.0f) && !Live.consumptionOk(102.3f) && !Live.consumptionOk(0), "kWh/100km: 102.3 and 0 are no data");
 

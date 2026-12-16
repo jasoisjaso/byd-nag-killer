@@ -115,6 +115,8 @@ final class LiveDash {
     /** What the dash shows, read by the service. NaN / -1 / MIN_VALUE = the car didn't give it. */
     static final class Data {
         boolean ok;
+        /** All-wheel drive (Live.awd): the power arc then runs to 400 kW from the start. */
+        boolean awd;
         float power = Float.NaN, peakOut, peakIn;
         int mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE, soc = -1, real = -1, back = -1;
         float per100 = Float.NaN;
@@ -193,7 +195,7 @@ final class LiveDash {
             float target = Float.isNaN(v.power) ? 0 : v.power;
             shown += (target - shown) * 0.35f;
             if (Math.abs(target - shown) > 0.3f) anim = true; else shown = target;
-            float driveMax = Math.max(v.peakOut, shown) > 245 ? 400 : 250, regenMax = 100;
+            float driveMax = Live.driveDialMax(v.awd, shown, v.peakOut), regenMax = 100;
             float redAt = driveMax * 0.85f;
 
             // track: hairline, with a faint inner ring for depth
