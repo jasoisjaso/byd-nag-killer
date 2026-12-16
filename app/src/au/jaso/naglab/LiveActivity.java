@@ -45,7 +45,7 @@ public class LiveActivity extends Activity {
 
     private LiveDial speedDial, powerDial;
     private LiveViews.TyreCar car;
-    private TextView tabDrive, tabModes, tyreLabel, rawLine;
+    private TextView tabDrive, tabModes, tyreLabel, rawLine, dashBtn;
     private final TextView[] aNum = new TextView[3], aUnit = new TextView[3], aLabel = new TextView[3];
     private View drivePanel;
     private LinearLayout modesPanel;
@@ -235,7 +235,7 @@ public class LiveActivity extends Activity {
         rawLine.setText((s.ok ? Words.t("live_test_note") : Words.t("live_no_car")) + "   ·   "
                 + Words.t("live_raw") + " power " + raw(v[0]) + ", motor " + raw(v[1]) + ", plug " + s.plug + "/" + s.state
                 + ", mode " + (s.mode == Integer.MIN_VALUE ? NONE : s.mode)
-                + ", regen " + (s.regen == Integer.MIN_VALUE ? NONE : s.regen) + ", read " + lastTickMs + " ms");
+                + ", regen " + (s.regen == Integer.MIN_VALUE ? NONE : s.regen) + ", read " + lastTickMs + " ms, dash " + NagService.dashState());
     }
 
     private static int gearIndex(int g) {
@@ -295,6 +295,13 @@ public class LiveActivity extends Activity {
         TextView e = text(Words.t(shown == 0 ? "live_modes_empty" : "live_modes_note"), 13, SUB);
         e.setPadding(0, dp(12), 0, 0);
         modesPanel.addView(e);
+    }
+
+    private void dashLook() {
+        boolean on = NagService.dashWanted(this);
+        dashBtn.setText(Words.t(on ? "live_dash_on" : "live_dash"));
+        dashBtn.setTextColor(on ? BG : TEXT);
+        dashBtn.setBackground(pill(on ? TEXT : MainActivity.RAISED));
     }
 
     private void setTab(boolean modes) {
@@ -363,6 +370,18 @@ public class LiveActivity extends Activity {
         TextView title = text(Words.t("live_title"), 20, TEXT);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        // #53: Live on the car's dash, in place of the map. White when on (selected), tone when off.
+        dashBtn = text(Words.t("live_dash"), 16, TEXT);
+        dashBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        dashBtn.setGravity(Gravity.CENTER);
+        dashBtn.setPadding(dp(22), 0, dp(22), 0);
+        dashBtn.setClickable(true);
+        dashBtn.setOnClickListener(x -> {
+            NagService.setDash(this, !NagService.dashWanted(this));
+            dashLook();
+        });
+        top.addView(dashBtn, new LinearLayout.LayoutParams(-2, dp(48)));
+        dashLook();
         root.addView(top);
 
         speedDial = new LiveDial(this);

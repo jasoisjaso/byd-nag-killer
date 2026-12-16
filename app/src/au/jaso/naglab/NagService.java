@@ -420,7 +420,8 @@ public class NagService extends Service implements DmsClient.Listener {
                 || p.getBoolean(QuickButton.KEY_SHOW, false) || seatsPicked(c)
                 || sunshadePick(c) != Sunshade.OFF || hotOn(c)
                 || p.getInt(KEY_HOT_MASK, 0) != 0
-                || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c);
+                || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c)
+                || p.getBoolean(KEY_LIVE_DASH, false);
     }
 
     // ---- Trips: copies of the car's own trip counters (see Trips). No extra polling: one
@@ -845,7 +846,101 @@ public class NagService extends Service implements DmsClient.Listener {
         h.post(this::checkBootReceiver);
         Live.stats.load(getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_LIVE_STATS, null));
         h.postDelayed(energyLoop, 5_000);
+        if (dashWanted(this)) h.postDelayed(dashLoop, 3_000);
     }
+
+    // ---- Live on the dash (#53, test): see LiveDash. Four readings a second while it's wanted;
+    // it comes down by itself when the car stops answering for 10 s, and goes back up after.
+    static final String KEY_LIVE_DASH = "live_dash";
+    private static final long DASH_MS = 250, DASH_LOST_MS = 10_000, DASH_RETRY_MS = 10_000;
+    private LiveDash dash;
+    private float dashPer100 = Float.NaN;
+    private int dashTicks, dashMode = Integer.MIN_VALUE, dashRegen = Integer.MIN_VALUE, dashReal = -1;
+    private long dashOkAt = -1, dashTriedAt = -DASH_RETRY_MS;
+
+    static boolean dashWanted(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_LIVE_DASH, false);
+    }
+
+    static void setDash(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_LIVE_DASH, on).apply();
+        Log.w(TAG, "dash: " + (on ? "wanted" : "not wanted"));
+        NagService s = self;
+        if (s != null) {
+            s.h.removeCallbacks(s.dashLoop);
+            s.h.post(s.dashLoop);
+        } else if (on) {
+            sync(c);
+        }
+    }
+
+    /** Where the dash window is, for the Live page's tester line. */
+    static String dashState() {
+        NagService s = self;
+        if (s == null || s.dash == null) return "off";
+        return s.dash.showing() ? s.dash.how : "waiting";
+    }
+
+    private final Runnable dashLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            if (!dashWanted(NagService.this)) {
+                mainH.post(() -> {
+                    if (dash != null) dash.hide();
+                });
+                return;
+            }
+            long now = SystemClock.elapsedRealtime();
+            final LiveDash.Data d = new LiveDash.Data();
+            try {
+                if (adas.isReady()) {
+                    d.power = Live.drive(adas.power());
+                    if (dashTicks++ % 8 == 0) {
+                        dashMode = adas.driveMode();
+                        dashRegen = adas.regenLevel();
+                        dashReal = live == null ? -1 : realRangeKm(NagService.this);
+                        float[] l = adas.readLive();
+                        dashPer100 = l == null ? Float.NaN : l[2];
+                    }
+                    d.ok = !Float.isNaN(d.power);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "dash read: " + t);
+            }
+            if (d.ok) dashOkAt = now;
+            d.mode = dashMode;
+            d.regen = dashRegen;
+            d.real = dashReal;
+            d.per100 = dashPer100;
+            Trips.Reading r = live;
+            d.soc = r == null ? -1 : r.soc;
+            synchronized (Live.drive) {
+                d.outKwh = Live.drive.outKwh;
+                d.inKwh = Live.drive.inKwh;
+                d.peakOut = Live.drive.peakOut;
+                d.peakIn = Live.drive.peakIn;
+            }
+            d.back = Live.drive.backPct();
+            final boolean up = dashOkAt >= 0 && now - dashOkAt < DASH_LOST_MS;
+            final boolean retry = now - dashTriedAt >= DASH_RETRY_MS;
+            mainH.post(() -> {
+                if (!running) return;
+                if (dash == null) dash = new LiveDash(NagService.this);
+                if (up) {
+                    if (!dash.showing() && retry) {
+                        dashTriedAt = SystemClock.elapsedRealtime();
+                        if (!dash.show()) event(NagService.this, "live dash: no way onto the dash display");
+                    }
+                    dash.update(d);
+                } else if (dash.showing()) {
+                    Log.w(TAG, "dash: car quiet for 10 s, taking it down");
+                    dash.hide();
+                }
+            });
+            h.postDelayed(this, DASH_MS);
+        }
+    };
 
     // ---- Live (#53): this drive's energy and the by-mode totals. Once a second while the car is
     // in D or R or moving (one call: getEnginePower); every 10 s otherwise (gear and speed).
@@ -3008,6 +3103,7 @@ public class NagService extends Service implements DmsClient.Listener {
         running = false;
         self = null;
         connected = false;
+        if (dash != null) dash.hide();
         quick.hide();
         if (drivers != null) drivers.hide();
         try {

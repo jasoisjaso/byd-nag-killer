@@ -440,6 +440,8 @@
     <string name="live_back">"Zurückgewonnen"</string>
     <string name="live_your_range">"Bei deiner Fahrweise"</string>
     <string name="live_recent">"Letzter Verbrauch"</string>
+    <string name="live_dash">"Im Kombiinstrument zeigen"</string>
+    <string name="live_dash_on">"Im Kombiinstrument"</string>
     <string name="live_tab_drive">"Diese Fahrt"</string>
     <string name="live_tab_modes">"Nach Modus"</string>
     <string name="live_rwd">"Heckantrieb"</string>

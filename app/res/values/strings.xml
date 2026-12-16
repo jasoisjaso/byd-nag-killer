@@ -593,6 +593,8 @@
     <string name="live_back">"Won back"</string>
     <string name="live_your_range">"At your driving"</string>
     <string name="live_recent">"Recent use"</string>
+    <string name="live_dash">"Show on dash"</string>
+    <string name="live_dash_on">"On dash"</string>
     <string name="live_tab_drive">"This drive"</string>
     <string name="live_tab_modes">"By mode"</string>
     <string name="live_rwd">"Rear-wheel drive"</string>
