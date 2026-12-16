@@ -1,5 +1,6 @@
 package au.jaso.naglab;
 
+import android.os.Build;
 import android.util.Log;
 
 import java.io.File;
@@ -24,6 +25,10 @@ final class Codes {
 
     /** "car" = read from the car, "built-in" = file unreadable, using the AU numbers. */
     final String source;
+    /** May the app change anything in this car? Only on the Sealion 7 family with the numbers read
+     *  from the car (CarFamily). When false every command that isn't a read gets no number, so
+     *  nothing is sent: report-only mode. */
+    final boolean writes;
     final String error;
     final int adapterLookup;
     /** Every TRANSACTION_* in the assist interface on this car (name without prefix). */
@@ -46,6 +51,9 @@ final class Codes {
                   Map<String, Integer> cabin, Map<String, Integer> sensor, Map<String, Integer> hvac) {
         this.source = source;
         this.error = error;
+        this.writes = CarFamily.writesAllowed("car".equals(source), Build.PRODUCT, Build.VERSION.SDK_INT);
+        if (!writes) Log.w(DmsClient.TAG, "codes: REPORT-ONLY, no writes: "
+                + CarFamily.reportLine("car".equals(source), Build.PRODUCT, Build.VERSION.SDK_INT));
         this.adapterLookup = adapterLookup;
         this.assist = assist;
         this.setting = setting;
@@ -61,6 +69,7 @@ final class Codes {
 
     /** Command number in the setting or body interface, -1 when this firmware doesn't have it. */
     int code(Map<String, Integer> iface, String method) {
+        if (!writes && !CarFamily.isRead(method)) return -1;   // report-only: send nothing
         if ("car".equals(source)) {
             Integer v = iface.get(method);
             return v == null ? -1 : v;
@@ -71,11 +80,19 @@ final class Codes {
 
     /** Command number, or -1 when this firmware doesn't have the command. */
     int code(String method) {
+        if (!writes && !CarFamily.isRead(method)) return -1;   // report-only: send nothing
         if ("car".equals(source)) {
             Integer v = assist.get(method);
             return v == null ? -1 : v;
         }
         Integer v = builtIn.get(method);
+        return v == null ? -1 : v;
+    }
+
+    /** This car's number for a command in the assist interface, for the car report ONLY: it ignores
+     *  report-only mode so an untested car's report still shows its real numbers. Never send with it. */
+    int shown(String method) {
+        Integer v = "car".equals(source) ? assist.get(method) : builtIn.get(method);
         return v == null ? -1 : v;
     }
 

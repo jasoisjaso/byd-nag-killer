@@ -95,9 +95,11 @@ final class CarReport {
         top.append("\nCommand numbers: ").append("car".equals(codes.source)
                 ? "read from this car (" + codes.assist.size() + " commands)"
                 : "BUILT-IN AU numbers, couldn't read the car's list: " + codes.error).append('\n');
+        top.append("writes   ").append(CarFamily.reportLine("car".equals(codes.source), Build.PRODUCT,
+                Build.VERSION.SDK_INT)).append('\n');
         int moved = 0;
         for (String[] p : AdasClient.BUILT_IN) {
-            int here = codes.code(p[0]), au = codes.builtIn(p[0]);
+            int here = codes.shown(p[0]), au = codes.builtIn(p[0]);
             String mark = here < 0 ? "  MISSING on this car" : here != au ? "  moved (2604 firmware: " + au + ")" : "";
             if (here != au) moved++;
             top.append(String.format(Locale.US, "  %-40s %4s%s%n", p[0], here < 0 ? "-" : String.valueOf(here), mark));

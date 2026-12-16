@@ -231,6 +231,10 @@ final class DmsClient {
     private boolean call(int code, Integer arg) {
         IBinder b = dms;
         if (b == null) return false;
+        if ((code == SET_SWITCH || code == SET_FATIGUE || code == SET_ATTENTION) && !Codes.get().writes) {
+            Log.w(TAG, "report-only: not sending DMS write " + code);
+            return false;
+        }
         Parcel d = Parcel.obtain(), r = Parcel.obtain();
         try {
             d.writeInterfaceToken(DMS_DESC);
