@@ -10,7 +10,7 @@ Each driver gets a profile and the car settings are applied when they pick it. I
 
 ![The drivers screen](img/drivers.png)
 
-**Safety.* Some settings can switch off driver-assistance and safety systems. That is your choice and your risk. See the [disclaimer](#disclaimer).
+**Safety.** Some settings can switch off driver-assistance and safety systems. That is your choice and your risk. See the [disclaimer](#disclaimer).
 
 **Status.** Built and tested on an Australian Premium Sealion, including:
 
