@@ -565,6 +565,26 @@
     <string name="main_prereleases_sub">"Check for update offers test versions too."</string>
     <string name="main_car_report">"Car report"</string>
     <string name="main_check_update">"Check for update"</string>
+    <!-- #53: the Live page (test build). -->
+    <string name="live_open">"Live ›"</string>
+    <string name="live_title">"Live"</string>
+    <string name="live_test_note">"Test build: power is shown as the car gives it, not checked yet"</string>
+    <string name="live_no_car">"Waiting for the car"</string>
+    <string name="live_speed">"Speed"</string>
+    <string name="live_kmh">"km/h"</string>
+    <string name="live_power_test">"Power (test)"</string>
+    <string name="live_charging">"Charging"</string>
+    <string name="live_charge_done">"Charged"</string>
+    <string name="live_battery">"Battery"</string>
+    <string name="live_per_hour">"Range added an hour"</string>
+    <string name="live_to_full">"To full"</string>
+    <string name="live_range">"Car's range"</string>
+    <string name="live_real_range">"Range at your driving"</string>
+    <string name="live_last50">"Recent use, kWh/100"</string>
+    <string name="live_gear">"Gear"</string>
+    <string name="live_tyres">"Tyres, as on the dash"</string>
+    <string name="live_tyres_temp">"Tyres, as on the dash · %1$d °C"</string>
+    <string name="live_raw">"From the car:"</string>
     <string name="tip_button">"Shout me a coffee"</string>
     <string name="tip_body">"Nag Killer is free and always will be. If it saves you some grief, a couple of dollars helps keep it going. Scan a code with your phone."</string>
     <string name="tip_scan">"No account or login needed"</string>

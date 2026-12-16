@@ -842,6 +842,28 @@ final class AdasClient {
         return new float[]{plug, kw, rest, state};
     }
 
+    /** Live page (#53), all read-only body getters, raw. NaN / MIN_VALUE = not given.
+     *  {power (getEnginePower 41, int, meaning unproven: 0 to -36 on the owner's drive),
+     *   motor speed (getEngineSpeed 42, 8191 = none on the owner's RWD),
+     *   last 50 km kWh/100km (getLast50KmElectricConAvg 35, 16.0 on the owner's car),
+     *   tyres Lf Rf Lb Rb (344-347, raw = tenths of the dash's own unit, 442 = 44.2 psi),
+     *   tyre temperature (352)} */
+    float[] readLive() {
+        Codes c = Codes.get();
+        float[] v = new float[8];
+        int p = call(body, BODY_DESC, c.code(c.body, "getEnginePower"), "getEnginePower", null);
+        v[0] = p == Integer.MIN_VALUE ? Float.NaN : p;
+        int s = call(body, BODY_DESC, c.code(c.body, "getEngineSpeed"), "getEngineSpeed", null);
+        v[1] = s == Integer.MIN_VALUE ? Float.NaN : s;
+        v[2] = callFloat(body, BODY_DESC, c.code(c.body, "getLast50KmElectricConAvg"), "getLast50KmElectricConAvg");
+        String[] t = {"getTyrePressureValueByTypeLf", "getTyrePressureValueByTypeRf",
+                "getTyrePressureValueByTypeLb", "getTyrePressureValueByTypeRb"};
+        for (int i = 0; i < 4; i++) v[3 + i] = callFloat(body, BODY_DESC, c.code(c.body, t[i]), t[i]);
+        int tt = call(body, BODY_DESC, c.code(c.body, "getTyreTemperatureValue"), "getTyreTemperatureValue", null);
+        v[7] = tt == Integer.MIN_VALUE ? Float.NaN : tt;
+        return v;
+    }
+
     /** The car's VIN, or null. Only for the owner's own battery report, which stays on the car
      *  until they pull it off; it never goes in the car report people post on GitHub. */
     String vin() {

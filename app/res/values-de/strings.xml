@@ -412,6 +412,26 @@
     <string name="main_prereleases_sub">"Update suchen bietet auch Testversionen an."</string>
     <string name="main_car_report">"Fahrzeugbericht"</string>
     <string name="main_check_update">"Update suchen"</string>
+    <!-- #53: the Live page (test build). -->
+    <string name="live_open">"Live ›"</string>
+    <string name="live_title">"Live"</string>
+    <string name="live_test_note">"Testversion: Leistung so, wie das Auto sie liefert, noch nicht geprüft"</string>
+    <string name="live_no_car">"Warte auf das Auto"</string>
+    <string name="live_speed">"Geschwindigkeit"</string>
+    <string name="live_kmh">"km/h"</string>
+    <string name="live_power_test">"Leistung (Test)"</string>
+    <string name="live_charging">"Lädt"</string>
+    <string name="live_charge_done">"Geladen"</string>
+    <string name="live_battery">"Batterie"</string>
+    <string name="live_per_hour">"Reichweite pro Stunde"</string>
+    <string name="live_to_full">"Bis voll"</string>
+    <string name="live_range">"Reichweite laut Auto"</string>
+    <string name="live_real_range">"Reichweite bei deiner Fahrweise"</string>
+    <string name="live_last50">"Letzter Verbrauch, kWh/100"</string>
+    <string name="live_gear">"Gang"</string>
+    <string name="live_tyres">"Reifen, wie im Kombiinstrument"</string>
+    <string name="live_tyres_temp">"Reifen, wie im Kombiinstrument · %1$d °C"</string>
+    <string name="live_raw">"Vom Auto:"</string>
     <string name="tip_button">"Spendier mir einen Kaffee"</string>
     <string name="tip_body">"Nag Killer ist kostenlos und bleibt es. Wenn es dir Ärger erspart, hilft ein kleiner Betrag, es am Laufen zu halten. Scanne einen Code mit dem Handy."</string>
     <string name="tip_scan">"Kein Konto, keine Anmeldung nötig"</string>

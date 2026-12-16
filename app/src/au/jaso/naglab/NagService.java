@@ -2572,6 +2572,12 @@ public class NagService extends Service implements DmsClient.Listener {
 
     private static volatile NagService self;
 
+    /** The service's car connection, for the Live page (#53, reads only). Null when not running. */
+    static AdasClient adasNow() {
+        NagService s = self;
+        return s == null ? null : s.adas;
+    }
+
     /** Move the driver's seat to position 1 or 2. */
     static void recallSeat(int slot, SeatMoved cb) {
         seatMemory(slot, false, cb);

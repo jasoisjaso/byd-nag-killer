@@ -257,8 +257,25 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(brandOnly(), new LinearLayout.LayoutParams(0, -1, 1f));
+        row.addView(liveButton(), liveParams());
         row.addView(personButton(), new LinearLayout.LayoutParams(dp(36), dp(36)));
         return row;
+    }
+
+    /** The way in to the Live page (#53): a small dial beside the brand, so the menu keeps its
+     *  height (a line of its own pushed About off the bottom). */
+    private View liveButton() {
+        View d = new LiveViews.Dial(this);
+        d.setContentDescription(Words.t("live_title"));
+        d.setClickable(true);
+        d.setOnClickListener(v -> startActivity(new Intent(this, LiveActivity.class)));
+        return d;
+    }
+
+    private LinearLayout.LayoutParams liveParams() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(36), dp(36));
+        p.rightMargin = dp(8);
+        return p;
     }
 
     /** A small round person mark: the way in to driver profiles with one driver. */
@@ -305,7 +322,11 @@ public class MainActivity extends Activity {
         pill.setOnClickListener(v -> driverSheet());
         LinearLayout wrap = new LinearLayout(this);
         wrap.setGravity(Gravity.CENTER_VERTICAL);
-        wrap.addView(pill, new LinearLayout.LayoutParams(-1, dp(40)));
+        wrap.addView(pill, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        LinearLayout.LayoutParams lp = liveParams();
+        lp.leftMargin = dp(8);
+        lp.rightMargin = 0;
+        wrap.addView(liveButton(), lp);
         return wrap;
     }
 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="au.jaso.naglab"
-    android:versionCode="74"
-    android:versionName="0.10.16-exp1">
+    android:versionCode="75"
+    android:versionName="0.10.16-exp2">
 
     <!-- targetSdk 28: no Android 11 package-visibility filtering when binding BYD's service. -->
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="28" />
@@ -41,6 +41,9 @@
         <!-- Open at start: see-through placeholders the shell opens in a split-screen half
              (GhostLeftActivity). Exported so `am start` from the shell can open them; they only
              close themselves after 4.5 s. -->
+        <activity
+            android:name=".LiveActivity"
+            android:exported="false" />
         <activity
             android:name=".GhostLeftActivity"
             android:exported="true"
