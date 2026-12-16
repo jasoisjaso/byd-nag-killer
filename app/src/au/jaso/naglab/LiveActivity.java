@@ -183,7 +183,7 @@ public class LiveActivity extends Activity {
             b(2, Live.consumptionOk(per100) ? one(per100) : NONE, "kWh/100", Words.t("live_recent"));
         } else {
             float d = Live.drive(v[0]);
-            gauge.setDrive(Float.isNaN(s.speed) ? NONE : String.valueOf(Math.round(s.speed)), Words.t("live_kmh"),
+            gauge.setDrive(Float.isNaN(s.speed) ? NONE : String.valueOf(Math.round(s.speed)), s.speed, Words.t("live_kmh"),
                     d, s.peakOut, s.peakIn, Float.isNaN(d) ? NONE : Math.round(Math.abs(d)) + " kW",
                     Words.t(!Float.isNaN(d) && d < -0.5f ? "live_regen" : "live_power"));
             logPower(s.speed, v[0], v[1]);
@@ -202,8 +202,8 @@ public class LiveActivity extends Activity {
         car.set(new String[]{Live.tyreText(v[3]), Live.tyreText(v[4]), Live.tyreText(v[5]), Live.tyreText(v[6])},
                 new String[4]);
         car.setDrive(charging ? Float.NaN : Live.drive(v[0]), awd, mc);
-        String temp = Live.tyreTempOk(v[7]) ? "  ·  " + Words.f("live_tyre_latest", Math.round(v[7])) : "";
-        tyreLabel.setText(Words.t(awd ? "live_awd" : "live_rwd") + "  ·  " + Words.t("live_tyres") + temp);
+        // Tyre temperature: the car sends one wheel at a time without saying which, so it's left off.
+        tyreLabel.setText(Words.t(awd ? "live_awd" : "live_rwd") + "  ·  " + Words.t("live_tyres"));
         if (showModes && statsTick++ % 4 == 0) fillModes();
         // For testers (#53): what the car handed over, untouched.
         rawLine.setText((s.ok ? Words.t("live_test_note") : Words.t("live_no_car")) + "   ·   "
