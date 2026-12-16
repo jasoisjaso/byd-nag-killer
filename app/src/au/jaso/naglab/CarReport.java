@@ -166,6 +166,12 @@ final class CarReport {
         top.append("  DMS keep off switches off                ")
                 .append(NagService.dmsMode == DmsMode.DISTRACTION ? "distraction only (1/1/0)" : "everything (0/0/0)")
                 .append('\n');
+        synchronized (NagService.wifiNotes) {
+            if (!NagService.wifiNotes.isEmpty()) {
+                top.append("  Keep Wi-Fi on, last looks:\n");
+                for (String l : NagService.wifiNotes) top.append("    ").append(l).append('\n');
+            }
+        }
 
         top.append("\nApp state:\n");
         StringBuilder kept = new StringBuilder();

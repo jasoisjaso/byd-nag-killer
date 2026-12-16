@@ -44,10 +44,90 @@ final class KeepWifi {
      *  within 3 s of CarPlay ending. The hotspot's neighbour table is no good for this: it keeps
      *  a phone REACHABLE for up to 30 min (base_reachable_time 1800000), and `ip link` is
      *  refused to the shell on this car. */
-    static final String LINKS = "for p in $(ip -o -4 addr show 2>/dev/null | grep -E ' (wlan1|ap0|p2p[^ ]*) '"
-            + " | sed -n 's/.* inet \\([0-9]*\\.[0-9]*\\.[0-9]*\\)\\.[0-9]*\\/.*/\\1/p');"
-            + " do ss -tn state established 2>/dev/null | grep -F \" $p.\"; done;"
-            + " ss -tn state established 2>/dev/null | grep -F 'fe80::' || true";
+    /** 0.10.14 found the phone only from open connections, and on an Android Auto car (#54,
+     *  Germany, fw 2606030) it stopped switching Wi-Fi on at all, where 0.10.13's `ip link`
+     *  check had worked. Likely why: 0.10.14 only matched " 192.168.43.x", and a Java app's
+     *  connection is listed as "[::ffff:192.168.43.x]" (seen on the owner's car, 16 Dec). So ask
+     *  all three and decide in look(): open connections when the car lets us list them (ss
+     *  falls back to /proc/net when netlink is refused, so it reads on the owner's car), the links
+     *  being up when it doesn't. */
+    /** The car's own hotspot / direct links (not wlan0, the car's Wi-Fi to home). */
+    static final String IFACES = "(wlan[1-9]|swlan[0-9]|ap[0-9]|softap[0-9]|p2p[^ :]*)";
+    /** Addresses: the same links (wlan0 is the car's own Wi-Fi: its connections are never a phone). */
+    static final String ADDR_IFACES = IFACES;
+    /** The whole list, loopback dropped. Never cut it short: the car has ~60 connections of its
+     *  own (QNX links) and IPv6 ones, CarPlay's included, come last (0.10.16-exp1 first try cut
+     *  at 60 lines and missed CarPlay on the owner's car). */
+    static final String PROBE = "echo '#ss'; ss -tn state established 2>&1 | grep -v '127\\.0\\.0\\.1';"
+            + " echo '#addr'; ip -o -4 addr show 2>&1;"
+            + " echo '#link'; ip link show 2>&1 | grep -E '" + IFACES + "' ; true";
+
+    /** Wireless Android Auto's port. */
+    static final String AA_PORT = ":5288";
+
+    /** What one PROBE said. */
+    static final class Look {
+        boolean ssWorks, linkUp;
+        int conns;
+        final java.util.List<String> nets = new java.util.ArrayList<>();
+        final java.util.List<String> links = new java.util.ArrayList<>();
+
+        /** A phone is connected: open connections when the car lists them, else a link up. */
+        boolean phone() {
+            return conns > 0 || (!ssWorks && linkUp);
+        }
+
+        @Override
+        public String toString() {
+            return "conns " + (ssWorks ? String.valueOf(conns) : "unreadable") + ", hotspot " + (nets.isEmpty() ? "none" : nets)
+                    + ", links up " + (links.isEmpty() ? "none" : links);
+        }
+    }
+
+    private static final java.util.regex.Pattern IFACE = java.util.regex.Pattern.compile("^\\d+:\\s+" + IFACES + "[:@\\s]");
+    private static final java.util.regex.Pattern ADDR = java.util.regex.Pattern.compile("^\\d+:\\s+" + ADDR_IFACES + "[:@\\s]");
+
+    static Look look(String out) {
+        Look l = new Look();
+        if (out == null) return l;
+        String part = "";
+        java.util.List<String> ss = new java.util.ArrayList<>();
+        for (String line : out.split("\n")) {
+            String t = line.trim();
+            if (t.startsWith("#")) {
+                part = t;
+                continue;
+            }
+            if (t.isEmpty()) continue;
+            if (part.equals("#ss")) {
+                if (t.startsWith("Recv-Q")) l.ssWorks = true;
+                else ss.add(" " + t);
+            } else if (part.equals("#addr")) {
+                java.util.regex.Matcher m = ADDR.matcher(t);
+                int i = t.indexOf(" inet ");
+                if (m.find() && i > 0) {
+                    String ip = t.substring(i + 6).trim();
+                    int slash = ip.indexOf('/');
+                    if (slash > 0) ip = ip.substring(0, slash);
+                    int dot = ip.lastIndexOf('.');
+                    if (dot > 0) l.nets.add(ip.substring(0, dot + 1));
+                }
+            } else if (part.equals("#link")) {
+                java.util.regex.Matcher m = IFACE.matcher(t);
+                if (m.find() && (t.contains(",UP") || t.contains("<UP") || t.contains("state UP"))) {
+                    l.linkUp = true;
+                    l.links.add(m.group(1));
+                }
+            }
+        }
+        for (String c : ss) {
+            boolean hit = c.contains("fe80::") || c.contains(AA_PORT + " ") || c.endsWith(AA_PORT);
+            // " 192.168.43.x" or, from Java apps like Android Auto, "[::ffff:192.168.43.x]"
+            for (String n : l.nets) hit |= c.contains(" " + n) || c.contains(":" + n);
+            if (hit) l.conns++;
+        }
+        return l;
+    }
 
     /** Switch on, then ask for a scan: Android 11 doesn't always look for the home network again
      *  on its own after being switched on from the shell (#54). */
@@ -123,7 +203,7 @@ final class KeepWifi {
 
     /** A phone is connected: CarPlay or Android Auto is what's on the screen, or one of the
      *  links a phone connection uses is up. */
-    static boolean phoneLinked(String resumedLine, String links) {
-        return AutoOpen.phoneOnScreen(resumedLine) || (links != null && !links.trim().isEmpty());
+    static boolean phoneLinked(String resumedLine, Look look) {
+        return AutoOpen.phoneOnScreen(resumedLine) || (look != null && look.phone());
     }
 }

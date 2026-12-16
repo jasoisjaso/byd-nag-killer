@@ -64,16 +64,60 @@ public final class KeepWifiTest {
         r.reset();
         check(r.decide(t + 1_000, false) == KeepWifi.POLL_MS, "car off clears what was owed");
 
-        check(KeepWifi.LINKS.contains("ss -tn state established") && !KeepWifi.LINKS.contains("ip neigh")
-                        && !KeepWifi.LINKS.contains("ip link"),
-                "phones are found from open connections (neighbours linger 30 min, ip link is refused on the car)");
+        check(!KeepWifi.PROBE.contains("ip neigh"), "never the neighbour table (keeps a phone 30 min)");
+        check(!KeepWifi.PROBE.contains("head"), "the connection list is never cut short (CarPlay's come last)");
 
-        check(KeepWifi.phoneLinked("mResumedActivity: ActivityRecord{1 u0 com.ts.carplay.app/.ui.display.view.CarPlayDisplayActivity t5}", ""),
-                "CarPlay on the screen counts as a phone connected");
-        check(KeepWifi.phoneLinked("mResumedActivity: ActivityRecord{1 u0 com.byd.launcher/.Home t1}",
-                "9: p2p-wlan0-0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500"), "so does a phone link that's up");
-        check(!KeepWifi.phoneLinked("mResumedActivity: ActivityRecord{1 u0 com.byd.launcher/.Home t1}", " \n"),
-                "no phone: Wi-Fi that's off is left off");
+        String home = "mResumedActivity: ActivityRecord{1 u0 com.byd.launcher/.Home t1}";
+        String header = "Recv-Q Send-Q Local Address:Port Peer Address:Port Process\n";
+        String addr = "#addr\n1: lo    inet 127.0.0.1/8 scope host lo\n"
+                + "14: wlan1    inet 192.168.43.1/24 brd 192.168.43.255 scope global wlan1\n";
+        String linkUp = "#link\n14: wlan1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP mode DEFAULT\n";
+
+        // The owner's car, CarPlay on (measured 16 Dec): 3 connections over fe80, ip link refused.
+        String carplay = "#ss\n" + header
+                + "0 0 [fe80::1c4f:12ff:fe00:1%wlan1]:7000 [fe80::b5:5c74:52d5:f97d%wlan1]:50122\n"
+                + "0 0 [fe80::1c4f:12ff:fe00:1%wlan1]:5001 [fe80::b5:5c74:52d5:f97d%wlan1]:50123\n"
+                + "0 0 127.0.0.1:5555 127.0.0.1:40211\n"
+                + addr + "#link\nCannot open netlink socket: Permission denied\n";
+        KeepWifi.Look l = KeepWifi.look(carplay);
+        check(l.ssWorks && l.conns == 2 && l.phone(), "CarPlay: 2 phone connections (our own debugging one doesn't count)");
+        check(!KeepWifi.look("#ss\n" + header + "0 0 127.0.0.1:5555 127.0.0.1:40211\n" + addr + linkUp).phone(),
+                "CarPlay ended: no phone, even with the hotspot still up");
+
+        // Android Auto: on the hotspot's IPv4, port 5288.
+        check(KeepWifi.look("#ss\n" + header + "0 0 192.168.43.1:41822 192.168.43.120:5288\n" + addr).phone(),
+                "Android Auto over the hotspot");
+        check(KeepWifi.look("#ss\n" + header + "0 0 10.0.0.1:5288 10.0.0.2:33000\n#addr\n#link\n").phone(),
+                "Android Auto on a network we don't know, found by its port");
+        check(KeepWifi.look("#ss\n" + header + "0 0 [::ffff:192.168.43.1]:40112 [::ffff:192.168.43.120]:39000\n" + addr).phone(),
+                "a Java app's connection, written [::ffff:192.168.43.x] (what 0.10.14 missed)");
+        // Real lines from the owner's car, no phone: QNX/vt3 links, the debugging link on wlan0.
+        String real = "#ss\n" + header + "Cannot open netlink socket: Permission denied\n"
+                + "0      0      192.168.118.1:51946              192.168.118.2:30040\n"
+                + "0      0       172.16.5.102:57226               172.16.5.101:28887\n"
+                + "0      0       [::ffff:172.20.10.4]:5555                [::ffff:172.20.10.2]:60769\n"
+                + "0      5         [::ffff:192.168.118.1]:25535                 [::ffff:192.168.118.2]:65529\n"
+                + "#addr\n4: vt3    inet 192.168.118.1/24 scope global vt3\\       valid_lft forever\n"
+                + "19: wlan0    inet 172.20.10.4/28 brd 172.20.10.15 scope global wlan0\\       valid_lft forever\n"
+                + "20: wlan1    inet 192.168.43.1/24 brd 192.168.43.255 scope global wlan1\\       valid_lft forever\n#link\n";
+        l = KeepWifi.look(real);
+        check(l.ssWorks && l.conns == 0 && !l.phone() && l.nets.size() == 1, "owner's car, no phone: nothing counted, hotspot wlan1 only");
+
+        // #54 regression: a car where ss can't be read. Back to 0.10.13's rule, the link being up.
+        String noSs = "#ss\n/system/bin/sh: ss: inaccessible or not found\n" + addr + linkUp;
+        l = KeepWifi.look(noSs);
+        check(!l.ssWorks && l.linkUp && l.phone(), "ss unreadable: a hotspot/p2p link up means a phone (as 0.10.13)");
+        check(KeepWifi.look("#ss\n\n#addr\n#link\n9: p2p-wlan0-0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500\n").phone(),
+                "ss gave nothing at all: Wi-Fi Direct link up counts");
+        check(!KeepWifi.look("#ss\n\n#addr\n#link\n14: wlan1: <BROADCAST,MULTICAST> mtu 1500 state DOWN\n").phone(),
+                "ss unreadable and the links down: no phone");
+        check(!KeepWifi.look("#ss\n\n#addr\n#link\n3: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500\n").phone(),
+                "wlan0 up is the car's own Wi-Fi, not a phone");
+        check(l.toString().contains("unreadable") && l.toString().contains("wlan1"), "the summary says what it saw");
+
+        check(KeepWifi.phoneLinked("mResumedActivity: ActivityRecord{1 u0 com.ts.carplay.app/.ui.display.view.CarPlayDisplayActivity t5}",
+                KeepWifi.look("")), "CarPlay on the screen counts as a phone connected");
+        check(!KeepWifi.phoneLinked(home, KeepWifi.look("#ss\n" + header + addr)), "no phone: Wi-Fi that's off is left off");
         check(!KeepWifi.phoneLinked(null, null), "no answers: left off");
 
         if (fails > 0) {
