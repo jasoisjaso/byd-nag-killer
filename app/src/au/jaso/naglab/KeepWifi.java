@@ -55,7 +55,10 @@ final class KeepWifi {
     static final String IFACES = "(wlan[1-9]|swlan[0-9]|ap[0-9]|softap[0-9]|p2p[^ :]*)";
     /** Addresses: the same links (wlan0 is the car's own Wi-Fi: its connections are never a phone). */
     static final String ADDR_IFACES = IFACES;
-    static final String PROBE = "echo '#ss'; ss -tn state established 2>&1 | head -60;"
+    /** The whole list, loopback dropped. Never cut it short: the car has ~60 connections of its
+     *  own (QNX links) and IPv6 ones, CarPlay's included, come last (0.10.16-exp1 first try cut
+     *  at 60 lines and missed CarPlay on the owner's car). */
+    static final String PROBE = "echo '#ss'; ss -tn state established 2>&1 | grep -v '127\\.0\\.0\\.1';"
             + " echo '#addr'; ip -o -4 addr show 2>&1;"
             + " echo '#link'; ip link show 2>&1 | grep -E '" + IFACES + "' ; true";
 

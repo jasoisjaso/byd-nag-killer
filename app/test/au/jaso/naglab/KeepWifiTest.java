@@ -65,6 +65,7 @@ public final class KeepWifiTest {
         check(r.decide(t + 1_000, false) == KeepWifi.POLL_MS, "car off clears what was owed");
 
         check(!KeepWifi.PROBE.contains("ip neigh"), "never the neighbour table (keeps a phone 30 min)");
+        check(!KeepWifi.PROBE.contains("head"), "the connection list is never cut short (CarPlay's come last)");
 
         String home = "mResumedActivity: ActivityRecord{1 u0 com.byd.launcher/.Home t1}";
         String header = "Recv-Q Send-Q Local Address:Port Peer Address:Port Process\n";
