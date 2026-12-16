@@ -632,6 +632,10 @@
     <string name="live_recent">"Ostatnie zużycie"</string>
     <string name="live_dash">"Pokaż na zegarach"</string>
     <string name="live_dash_on">"Na zegarach"</string>
+    <string name="live_dash_after1">"Pojawi się po pierwszym odcinku"</string>
+    <string name="live_dash_same">"Tak jak ostatnio"</string>
+    <string name="live_dash_under">"%1$s mniej niż ostatnio"</string>
+    <string name="live_dash_over">"%1$s więcej niż ostatnio"</string>
     <string name="live_tab_drive">"Ta jazda"</string>
     <string name="live_tab_modes">"Wg trybu"</string>
     <string name="live_rwd">"Napęd na tył"</string>

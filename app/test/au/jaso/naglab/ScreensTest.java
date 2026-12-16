@@ -1984,6 +1984,44 @@ public class ScreensTest {
         }
     }
 
+    /** Live on the dash (#53): the picture at the dash display's own size, with sample figures. */
+    @Test
+    public void liveDash() throws Exception {
+        dashPicture("live-dash", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("live-dash-regen", 2, 3, -28f, 0.6, 0.15, 0.04, 17.2f);
+        dashPicture("live-dash-start", 1, 2, 0f, 0, 0, 0, Float.NaN);
+    }
+
+    private void dashPicture(String name, int mode, int regen, float kw, double km, double out, double in, float per100)
+            throws Exception {
+        LiveDash.Data d = new LiveDash.Data();
+        d.ok = true;
+        d.power = kw;
+        d.mode = mode;
+        d.regen = regen;
+        d.real = 308;
+        d.per100 = per100;
+        d.km = km;
+        d.outKwh = out;
+        d.inKwh = in;
+        d.back = Live.backPct(out, in);
+        d.peakOut = Math.max(0, kw) + 60;
+        d.peakIn = 30;
+        LiveDash.Face f = new LiveDash.Face(app());
+        f.set(d);
+        f.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY));
+        f.layout(0, 0, 1920, 720);
+        Bitmap b = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888);
+        for (int i = 0; i < 40; i++) f.draw(new Canvas(b));   // let the eased power settle
+        f.draw(new Canvas(b));
+        File dir = new File(System.getProperty("screens.out", "build/screens"));
+        dir.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        }
+    }
+
     // ---- Drawing and checking
 
     private List<TextView> check(String name, int tab) throws Exception {

@@ -118,6 +118,7 @@ final class LiveDash {
         float power = Float.NaN, peakOut, peakIn;
         int mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE, soc = -1, real = -1, back = -1;
         float per100 = Float.NaN;
+        double km;
         double outKwh, inKwh;
     }
 
@@ -125,7 +126,7 @@ final class LiveDash {
     static final class Face extends View {
         private static final float CX = 960, CY = 170, R = 360, HALF = 75, STEP = 2.5f, GAP = 0.7f;
         private static final int BLOCKS = 30;
-        private static final int DIM = 0xFF24262B, DIM_NEG = 0xFF2E241C, RED = 0xFFFF3B30, BLACK = 0xFF000000;
+        private static final int DIM = 0xFF24262B, DIM_NEG = 0xFF2E241C, DIM_NEG_HIGH = 0xFF4A3220, RED = 0xFFFF3B30, BLACK = 0xFF000000;
         private final Paint arc = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint big = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -196,7 +197,7 @@ final class LiveDash {
                 // left: from 90 deg towards 165 deg
                 float ls = 90 + k * STEP + GAP / 2;
                 boolean lon = k < litL;
-                arc.setColor(lon ? MainActivity.ACCENT : DIM_NEG);
+                arc.setColor(lon ? MainActivity.ACCENT : v.regen == 3 ? DIM_NEG_HIGH : DIM_NEG);
                 arc.setAlpha(lon ? (k == litL - 1 ? 255 : 210) : 255);
                 c.drawArc(oval, ls, STEP - GAP, false, arc);
                 if (lon && k == litL - 1) {
@@ -238,63 +239,93 @@ final class LiveDash {
                 }
             }
 
-            // ---- the middle: mode and regen, then the power figure
-            String mk = Live.modeKey(v.mode), rk = Live.regenKey(v.regen);
+            // ---- the middle: the drive mode is the headline (BYD shows it as a small icon);
+            // kW sits small under it, since BYD's own power bar is right below. Regen level is on
+            // BYD's dash already: here it only deepens the regen side of the arc when High.
+            String mk = Live.modeKey(v.mode);
             String mode = mk == null ? "" : Words.t(mk).toUpperCase();
-            String regen = rk == null ? "" : (Words.t("live_regen") + " " + Words.t(rk)).toUpperCase();
-            boolean high = v.regen == 3;
             small.setTypeface(medium);
-            small.setTextSize(30);
-            small.setLetterSpacing(0.14f);
-            small.setTextAlign(Paint.Align.LEFT);
-            String dot = mode.isEmpty() || regen.isEmpty() ? "" : "   ·   ";
-            float wm = small.measureText(mode), wd = small.measureText(dot), wr = small.measureText(regen);
-            float x = CX - (wm + wd + wr) / 2;
-            float my = 300;
+            small.setTextSize(46);
+            small.setLetterSpacing(0.22f);
+            small.setTextAlign(Paint.Align.CENTER);
+            small.setColor(mc);
             if (sweepAt >= 0) {
                 float t = (SystemClock.uptimeMillis() - sweepAt) / 700f;
-                small.setAlpha(Math.round(255 * Math.min(1f, 0.3f + t)));
+                small.setAlpha(Math.round(255 * Math.min(1f, 0.25f + t)));
             }
-            small.setColor(mc);
-            c.drawText(mode, x, my, small);
-            small.setColor(MainActivity.SUB);
-            c.drawText(dot, x + wm, my, small);
-            small.setColor(high ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
-            c.drawText(regen, x + wm + wd, my, small);
+            c.drawText(mode, CX, 336, small);
             small.setAlpha(255);
+            small.setLetterSpacing(0);
 
             boolean rg = !Float.isNaN(v.power) && v.power < -0.5f;
             String num = !v.ok || Float.isNaN(v.power) ? "–" : String.valueOf(Math.round(Math.abs(shown)));
             big.setTypeface(light);
-            big.setTextSize(124);
+            big.setTextSize(76);
             big.setTextAlign(Paint.Align.CENTER);
             big.setColor(rg ? MainActivity.ACCENT_TEXT : MainActivity.TEXT);
-            c.drawText(num, CX, 440, big);
+            c.drawText(num, CX, 438, big);
             float nw = big.measureText(num);
-            small.setTextSize(32);
-            small.setLetterSpacing(0);
-            small.setColor(MainActivity.SUB);
             small.setTypeface(Typeface.DEFAULT);
-            c.drawText("kW", CX + nw / 2 + 12, 440, small);
-            label(c, Words.t(rg ? "live_regen" : "live_power"), CX, 486, Paint.Align.CENTER,
-                    rg ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
+            small.setTextSize(26);
+            small.setTextAlign(Paint.Align.LEFT);
+            small.setColor(rg ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
+            c.drawText("kW", CX + nw / 2 + 10, 438, small);
 
-            // ---- left: range at your driving, battery
+            // ---- left: range at your driving (headline), recent use
             float lx = 110;
             label(c, Words.t("live_your_range"), lx, 300, Paint.Align.LEFT, MainActivity.SUB);
             figure(c, v.real >= 0 ? "~" + v.real : "–", "km", lx, 392, 92, Paint.Align.LEFT, MainActivity.TEXT);
-            // battery is on BYD's own dash already (bottom); recent use instead
             label(c, Words.t("live_recent"), lx, 458, Paint.Align.LEFT, MainActivity.SUB);
-            figure(c, Live.consumptionOk(v.per100) ? String.format(java.util.Locale.US, "%.1f", v.per100) : "–",
-                    "kWh/100", lx, 524, 58, Paint.Align.LEFT, MainActivity.TEXT);
+            boolean recentOk = Live.consumptionOk(v.per100);
+            figure(c, recentOk ? one(v.per100) : "–", "kWh/100", lx, 524, 58, Paint.Align.LEFT, MainActivity.TEXT);
 
-            // ---- right: this drive
-            float rx = 1810, lab = 1400;
+            // ---- right: this drive, the same shape mirrored: its kWh/100 (headline), how it
+            // compares with recent use, then distance and how much regen won back
+            float rx = 1810;
             label(c, Words.t("live_tab_drive"), rx, 300, Paint.Align.RIGHT, MainActivity.SUB);
-            boolean some = v.outKwh >= 0.005 || v.inKwh >= 0.005;
-            row(c, Words.t("live_used"), some ? kwh(v.outKwh) : "–", "kWh", lab, rx, 380, mc);
-            row(c, Words.t("live_recovered"), some ? kwh(v.inKwh) : "–", "kWh", lab, rx, 452, MainActivity.ACCENT_TEXT);
-            row(c, Words.t("live_back"), v.back >= 0 ? String.valueOf(v.back) : "–", "%", lab, rx, 524, MainActivity.TEXT);
+            float mine = Live.per100(v.km, v.outKwh, v.inKwh);
+            figure(c, mine >= 0 ? one(mine) : "–", "kWh/100", rx, 392, 92, Paint.Align.RIGHT, mc);
+            String vs;
+            int vsColor = MainActivity.SUB;
+            if (mine < 0) {
+                vs = Words.t("live_dash_after1");
+            } else if (!recentOk) {
+                vs = "";
+            } else if (Math.abs(mine - v.per100) < 0.5f) {
+                vs = Words.t("live_dash_same");
+            } else if (mine < v.per100) {
+                vs = "▼ " + String.format(Words.t("live_dash_under"), one(v.per100 - mine));
+                vsColor = MainActivity.TEXT;
+            } else {
+                vs = "▲ " + String.format(Words.t("live_dash_over"), one(mine - v.per100));
+            }
+            small.setTypeface(Typeface.DEFAULT);
+            small.setTextSize(26);
+            small.setTextAlign(Paint.Align.RIGHT);
+            small.setColor(vsColor);
+            c.drawText(vs, rx, 440, small);
+            // distance · won back
+            String km = v.km < 10 ? String.format(java.util.Locale.US, "%.1f", v.km) : String.valueOf(Math.round(v.km));
+            String back = v.back >= 0 ? v.back + " %" : "–";
+            big.setTypeface(light);
+            big.setTextSize(58);
+            big.setTextAlign(Paint.Align.RIGHT);
+            small.setTextSize(24);
+            float x = rx;
+            String backLbl = " " + Words.t("live_back").toLowerCase();
+            small.setColor(MainActivity.SUB);
+            c.drawText(backLbl, x, 524, small);
+            x -= small.measureText(backLbl);
+            big.setColor(v.back >= 0 ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
+            c.drawText(back, x, 524, big);
+            x -= big.measureText(back) + 36;
+            small.setColor(MainActivity.SUB);
+            c.drawText(" km", x, 524, small);
+            x -= small.measureText(" km");
+            big.setColor(MainActivity.TEXT);
+            c.drawText(km, x, 524, big);
+            small.setTextAlign(Paint.Align.LEFT);
+            big.setTextAlign(Paint.Align.LEFT);
 
             c.restore();
             if (anim) postInvalidateOnAnimation();
@@ -335,6 +366,10 @@ final class LiveDash {
             small.setColor(MainActivity.SUB);
             c.drawText(label, lx, y - 4, small);
             figure(c, num, unit, rx, y, 52, Paint.Align.RIGHT, color);
+        }
+
+        private static String one(float v) {
+            return String.format(java.util.Locale.US, "%.1f", v);
         }
 
         private static String kwh(double v) {

@@ -855,6 +855,11 @@ public class NagService extends Service implements DmsClient.Listener {
     private static final long DASH_MS = 250, DASH_LOST_MS = 10_000, DASH_RETRY_MS = 10_000;
     private LiveDash dash;
     private float dashPer100 = Float.NaN;
+    /** Which map the dash is showing for navigation: 0 none (BYD's map, no route), 1 BYD's own
+     *  navigation, 2 CarPlay, 3 Android Auto (BYDAutoInstrumentDevice MAP_TYPE_*). Ours only
+     *  shows at 0: it steps aside for a route on BYD's map, and CarPlay/Android Auto cover it. */
+    private static volatile int dashFocus;
+    private static final String FOCUS_KEY = "moet_extension_navi_focus_map";
     private int dashTicks, dashMode = Integer.MIN_VALUE, dashRegen = Integer.MIN_VALUE, dashReal = -1;
     private long dashOkAt = -1, dashTriedAt = -DASH_RETRY_MS;
 
@@ -878,7 +883,7 @@ public class NagService extends Service implements DmsClient.Listener {
     static String dashState() {
         NagService s = self;
         if (s == null || s.dash == null) return "off";
-        return s.dash.showing() ? s.dash.how : "waiting";
+        return s.dash.showing() ? s.dash.how : "waiting, map " + dashFocus;
     }
 
     private final Runnable dashLoop = new Runnable() {
@@ -908,6 +913,11 @@ public class NagService extends Service implements DmsClient.Listener {
             } catch (Throwable t) {
                 Log.w(TAG, "dash read: " + t);
             }
+            if (dashTicks % 4 == 1) {
+                int f = android.provider.Settings.Global.getInt(getContentResolver(), FOCUS_KEY, 0);
+                if (f != dashFocus) Log.w(TAG, "dash: map focus " + dashFocus + " -> " + f);
+                dashFocus = f;
+            }
             if (d.ok) dashOkAt = now;
             d.mode = dashMode;
             d.regen = dashRegen;
@@ -920,9 +930,10 @@ public class NagService extends Service implements DmsClient.Listener {
                 d.inKwh = Live.drive.inKwh;
                 d.peakOut = Live.drive.peakOut;
                 d.peakIn = Live.drive.peakIn;
+                d.km = Live.drive.km;
             }
             d.back = Live.drive.backPct();
-            final boolean up = dashOkAt >= 0 && now - dashOkAt < DASH_LOST_MS;
+            final boolean up = dashOkAt >= 0 && now - dashOkAt < DASH_LOST_MS && dashFocus == 0;
             final boolean retry = now - dashTriedAt >= DASH_RETRY_MS;
             mainH.post(() -> {
                 if (!running) return;
@@ -934,7 +945,8 @@ public class NagService extends Service implements DmsClient.Listener {
                     }
                     dash.update(d);
                 } else if (dash.showing()) {
-                    Log.w(TAG, "dash: car quiet for 10 s, taking it down");
+                    Log.w(TAG, dashFocus != 0 ? "dash: navigation on the dash (" + dashFocus + "), stepping aside"
+                            : "dash: car quiet for 10 s, taking it down");
                     dash.hide();
                 }
             });

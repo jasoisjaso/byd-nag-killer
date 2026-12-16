@@ -442,6 +442,10 @@
     <string name="live_recent">"Letzter Verbrauch"</string>
     <string name="live_dash">"Im Kombiinstrument zeigen"</string>
     <string name="live_dash_on">"Im Kombiinstrument"</string>
+    <string name="live_dash_after1">"Erscheint nach der ersten Strecke"</string>
+    <string name="live_dash_same">"Wie zuletzt"</string>
+    <string name="live_dash_under">"%1$s unter zuletzt"</string>
+    <string name="live_dash_over">"%1$s über zuletzt"</string>
     <string name="live_tab_drive">"Diese Fahrt"</string>
     <string name="live_tab_modes">"Nach Modus"</string>
     <string name="live_rwd">"Heckantrieb"</string>
