@@ -637,42 +637,55 @@ public class NagService extends Service implements DmsClient.Listener {
      * and what this can't tell apart, are in KeepWifi. Never asks "Allow USB debugging?".
      */
     private void keepWifiCheck() {
-        if (!keepWifiOn(this) || wifiBusy || !wifiIsOff()) return;
-        long wait = keepWifi.next(SystemClock.elapsedRealtime());
-        if (wait == KeepWifi.GIVE_UP) {
-            if (!wifiGaveUpLogged) {
-                wifiGaveUpLogged = true;
-                Log.w(TAG, "keep-wifi: the car keeps switching Wi-Fi off (" + KeepWifi.MAX_IN_WINDOW
-                        + " times), leaving it off until the next start");
-            }
-            return;
-        }
-        if (wait > 0) {   // switched on a moment ago and off again: look once more, don't drop it
-            h.removeCallbacks(wifiCheck);
-            h.postDelayed(wifiCheck, wait);
+        if (!keepWifiOn(this) || wifiBusy) return;
+        if (!wifiIsOff()) {
+            keepWifi.wifiOn();
             return;
         }
         wifiBusy = true;
         final Context app = getApplicationContext();
         new Thread(() -> {
             AdbLocal adb = null;
+            long again = 0;
+            boolean logGaveUp = false;
             try {
                 // offerKey=false: never pop up "Allow USB debugging?" while driving
                 adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app), "naglab@sealion7",
                         3000, false, 10_000, null);
-                if (!KeepWifi.phoneLinked(adb.shell(AutoOpen.RESUMED), adb.shell(KeepWifi.LINKS))) {
+                boolean phone = KeepWifi.phoneLinked(adb.shell(AutoOpen.RESUMED), adb.shell(KeepWifi.LINKS));
+                long now = SystemClock.elapsedRealtime();
+                long d = keepWifi.decide(now, phone);
+                if (d == KeepWifi.GO || d == KeepWifi.RESTORE) {
+                    String out = adb.shell(KeepWifi.SWITCH_ON);
+                    if (d == KeepWifi.GO) keepWifi.switchedOn(now);
+                    Log.w(TAG, (d == KeepWifi.GO
+                            ? "keep-wifi: switched back on after CarPlay/AA turned it off"
+                            : "keep-wifi: CarPlay/AA ended, Wi-Fi switched back on")
+                            + (out == null || out.trim().isEmpty() ? "" : " -> " + out.trim().replace('\n', ' ')));
+                } else if (d == KeepWifi.IDLE) {
                     Log.w(TAG, "keep-wifi: Wi-Fi off without CarPlay/AA -> leaving off");
-                    return;
+                } else {
+                    again = d;
+                    logGaveUp = phone && keepWifi.gaveUp();
                 }
-                String out = adb.shell("cmd wifi set-wifi-enabled enabled 2>&1");
-                keepWifi.switchedOn(SystemClock.elapsedRealtime());
-                Log.w(TAG, "keep-wifi: switched back on after CarPlay/AA turned it off"
-                        + (out == null || out.trim().isEmpty() ? "" : " -> " + out.trim()));
             } catch (Throwable t) {
                 Log.w(TAG, "keep-wifi: local ADB failed: " + t.getMessage());
             } finally {
                 if (adb != null) adb.close();
-                h.post(() -> wifiBusy = false);
+                final long wait = again;
+                final boolean gave = logGaveUp;
+                h.post(() -> {
+                    wifiBusy = false;
+                    if (gave && !wifiGaveUpLogged) {
+                        wifiGaveUpLogged = true;
+                        Log.w(TAG, "keep-wifi: the car keeps switching Wi-Fi off (" + KeepWifi.MAX_IN_WINDOW
+                                + " times), leaving it off until CarPlay/AA ends");
+                    }
+                    if (wait > 0) {
+                        h.removeCallbacks(wifiCheck);
+                        h.postDelayed(wifiCheck, wait);
+                    }
+                });
             }
         }, "naglab-keep-wifi").start();
     }

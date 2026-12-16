@@ -7,6 +7,9 @@ import java.util.ArrayDeque;
  * car's Wi-Fi off; this switches it back on. The rules are here; the Wi-Fi state and the
  * debugging connection are NagService's.
  *
+ * When the phone goes (CarPlay/Android Auto ended), a Wi-Fi it left off is switched back on
+ * after SETTLE_MS, even if switching on during the session was given up (#54).
+ *
  * What it can't do: tell the owner switching Wi-Fi off by hand while a phone is connected from
  * the phone taking the radio. Both look the same, so both get switched back on. With no phone
  * connected a Wi-Fi that's off is left off.
@@ -23,11 +26,68 @@ final class KeepWifi {
     /** Answers from next(): go now, or stop for this drive. Anything above 0 is a wait in ms. */
     static final long GO = 0, GIVE_UP = -1;
 
-    /** Lists the network links a phone connection brings up (asked through the car's debugging). */
-    static final String LINKS = "ip link show | grep -E '(p2p-wlan|ap0|wlan1).*UP' || true";
+    /** Answers from decide(): Wi-Fi is off and no phone has been seen this time, leave it (IDLE);
+     *  the phone that took it has gone, switch it back on (RESTORE). */
+    static final long IDLE = -2, RESTORE = -3;
+    /** How often to look while Wi-Fi is off and a phone has it (or may be about to). */
+    static final long POLL_MS = 15_000L;
+    /** The phone has to be gone this long before Wi-Fi goes back on (a phone reconnecting, a
+     *  screen change). */
+    static final long SETTLE_MS = 10_000L;
+    /** Wi-Fi off with no phone in sight: keep looking this long for one before leaving it off
+     *  (the car can switch Wi-Fi off a moment before the phone link shows). */
+    static final long LOOK_MS = 2 * 60_000L;
+
+    /** Phones on the car's own hotspot or a direct link, still talking (asked through the car's
+     *  debugging). `ip link` is refused to the shell on the Sealion 7 (2609), `ip neigh` isn't;
+     *  a phone that has left goes STALE/FAILED within about half a minute. */
+    static final String LINKS = "ip neigh show 2>/dev/null | grep -E 'dev (wlan1|ap0|p2p[^ ]*) .*(REACHABLE|DELAY|PROBE)' || true";
+
+    /** Switch on, then ask for a scan: Android 11 doesn't always look for the home network again
+     *  on its own after being switched on from the shell (#54). */
+    static final String SWITCH_ON = "cmd wifi set-wifi-enabled enabled 2>&1; sleep 3; cmd wifi start-scan 2>&1";
 
     private final ArrayDeque<Long> sent = new ArrayDeque<>();
     private boolean gaveUp;
+    /** A phone was connected while Wi-Fi was off: put Wi-Fi back when it's gone (#54). */
+    private boolean taken;
+    private long goneSince, lookSince;
+
+    /**
+     * Wi-Fi is off and we've just asked whether a phone is connected. GO = switch on now (phone
+     * still there: the old #18 behaviour), RESTORE = the phone that had it has gone, switch on,
+     * IDLE = no phone, leave it off, anything above 0 = look again in this many ms.
+     */
+    synchronized long decide(long now, boolean phone) {
+        if (phone) {
+            taken = true;
+            goneSince = 0;
+            lookSince = 0;
+            long n = next(now);
+            return n == GIVE_UP ? POLL_MS : n;   // given up for the drive: still watch for the end
+        }
+        if (taken) {
+            if (goneSince == 0) goneSince = now;
+            long left = SETTLE_MS - (now - goneSince);
+            if (left > 0) return left;
+            taken = false;
+            goneSince = 0;
+            return RESTORE;
+        }
+        if (lookSince == 0) lookSince = now;
+        return now - lookSince < LOOK_MS ? POLL_MS : IDLE;
+    }
+
+    /** Wi-Fi was seen on: nothing is owed. */
+    synchronized void wifiOn() {
+        taken = false;
+        goneSince = 0;
+        lookSince = 0;
+    }
+
+    synchronized boolean gaveUp() {
+        return gaveUp;
+    }
 
     /** Wi-Fi is off: switch it on now (GO), ask again in this many ms, or leave it (GIVE_UP). */
     synchronized long next(long now) {
@@ -50,6 +110,9 @@ final class KeepWifi {
     synchronized void reset() {
         sent.clear();
         gaveUp = false;
+        taken = false;
+        goneSince = 0;
+        lookSince = 0;
     }
 
     /** A phone is connected: CarPlay or Android Auto is what's on the screen, or one of the

@@ -31,6 +31,42 @@ public final class KeepWifiTest {
         }
         check(ok, "an off every few minutes is switched back on each time");
 
+        // #54: the phone had Wi-Fi off; when it goes, Wi-Fi comes back after the settle time.
+        KeepWifi d = new KeepWifi();
+        check(d.decide(t, true) == KeepWifi.GO, "off with a phone: switch on (as before)");
+        d.switchedOn(t);
+        d.switchedOn(t + 20_000);
+        d.switchedOn(t + 40_000);
+        d.switchedOn(t + 60_000);
+        check(d.decide(t + 80_000, true) == KeepWifi.POLL_MS, "given up during the session: keep watching, don't switch on");
+        check(d.gaveUp(), "and it says it gave up");
+        check(d.decide(t + 95_000, false) == KeepWifi.SETTLE_MS, "phone gone: wait the settle time first");
+        check(d.decide(t + 100_000, true) == KeepWifi.POLL_MS, "phone back inside the settle time: still waiting");
+        check(d.decide(t + 115_000, false) == KeepWifi.SETTLE_MS, "gone again: the settle time starts again");
+        check(d.decide(t + 125_000, false) == KeepWifi.RESTORE, "gone for the settle time: switch Wi-Fi back on");
+        check(d.decide(t + 140_000, false) == KeepWifi.POLL_MS, "off again afterwards with no phone: just look, owe nothing");
+
+        KeepWifi m = new KeepWifi();
+        check(m.decide(t, false) == KeepWifi.POLL_MS, "off with no phone: look for one for a while");
+        check(m.decide(t + KeepWifi.LOOK_MS, false) == KeepWifi.IDLE, "no phone for two minutes: switched off by hand, leave it");
+        m.wifiOn();
+        check(m.decide(t + 10 * 60_000L, false) == KeepWifi.POLL_MS, "a later off starts the look again");
+
+        KeepWifi late = new KeepWifi();
+        check(late.decide(t, false) == KeepWifi.POLL_MS, "car switched Wi-Fi off just before the phone showed");
+        check(late.decide(t + 15_000, true) == KeepWifi.GO, "phone shows a moment later: switch on");
+        late.switchedOn(t + 15_000);
+        late.wifiOn();
+        check(late.decide(t + 60 * 60_000L, false) == KeepWifi.POLL_MS, "Wi-Fi was seen on since: nothing owed after");
+
+        KeepWifi r = new KeepWifi();
+        r.decide(t, true);
+        r.reset();
+        check(r.decide(t + 1_000, false) == KeepWifi.POLL_MS, "car off clears what was owed");
+
+        check(KeepWifi.LINKS.contains("ip neigh") && !KeepWifi.LINKS.contains("ip link"),
+                "phones are found from the hotspot's neighbours (ip link is refused on the car)");
+
         check(KeepWifi.phoneLinked("mResumedActivity: ActivityRecord{1 u0 com.ts.carplay.app/.ui.display.view.CarPlayDisplayActivity t5}", ""),
                 "CarPlay on the screen counts as a phone connected");
         check(KeepWifi.phoneLinked("mResumedActivity: ActivityRecord{1 u0 com.byd.launcher/.Home t1}",
