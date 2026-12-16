@@ -16,7 +16,7 @@ import android.view.animation.LinearInterpolator;
  */
 final class Mark extends View {
     static final int IDLE = 0, OK = 1, ALERT = 2, UNKNOWN = 3, BUSY = 4;
-    private static final int INK = 0xFF0F1013;   // glyph on a filled mark (= app background)
+    private static final int INK = BrandConfig.BG;   // glyph on a filled mark (= app background)
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);

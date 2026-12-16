@@ -1,339 +1,41 @@
-<img src="app/res/mipmap-xxxhdpi/ic_launcher.png" width="96" align="right" alt="">
+# BYD Pulse
 
-# Nag Killer
+A personal fork of [jasoisjaso/byd-nag-killer](https://github.com/jasoisjaso/byd-nag-killer) for DiLink 5 BYD vehicles (built and tested on an AU BYD Sealion 7, Android 11) that adds a **single-screen split-cockpit Home Launcher** and extra comfort/body controls on top of Nag Killer's core features.
 
-**Your BYD Sealion 7, set up the way you like it, every time you start it.**
+> **Credit:** All core ADAS/DMS silencing, driver profiles, start-up automations, Hot Day Start, trips, charging, battery health, and DiLink 5 `CarAdapterService` binder plumbing come from [@jasoisjaso's `byd-nag-killer`](https://github.com/jasoisjaso/byd-nag-killer). BYD Pulse uses its own package ID (`au.m1ckyb.bydpulse`) and watchdog (`bydpulse_watchdog.sh`) so it installs cleanly alongside `au.jaso.naglab` without clashing.
 
-Nag Killer runs on the car's own screen. It switches off the alerts you don't want, sets your
-seats, opens your apps, and keeps a log of your trips, charging and battery health. No root,
-nothing on the car's system is changed.
+![BYD Pulse Split-Cockpit Launcher](img/pulse-launcher.png)
 
-[![Latest release](https://img.shields.io/github/v/release/jasoisjaso/byd-nag-killer?label=download)](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/jasoisjaso/byd-nag-killer/total)](https://github.com/jasoisjaso/byd-nag-killer/releases)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
-[![Shout me a coffee](https://img.shields.io/badge/shout_me_a_coffee-tip-orange)](#shout-me-a-coffee)
+## Extra Features in BYD Pulse
 
-<a href="https://youtu.be/Y4R-WaEi63g"><img src="img/video.jpg" width="640" alt="Video: what Nag Killer does, in two minutes"></a>
+On top of everything in `byd-nag-killer` (`v0.10.15`):
 
-▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
+- **Split-Cockpit Home Launcher (`LauncherActivity`)**: Replaces BYD's stock home screen with a single-screen dashboard showing SOC %, BYD & real-world range, charging bar, A/C setpoints, sunshade %, 4× live TPMS pressures, 12V battery state, outside temperature, Drive Mode & Regen pills, and Driver switcher. Auto-restores as default Home after DiLink reboots.
+- **Comfort & Dynamic Seats**: One-tap **Warm up** / **Cool down** / **All off** scenes plus Driver & Passenger seat heating/ventilation and heated steering wheel controls.
+- **Dynamic Body Controls**: Live **Sunshade %** slider + quick **Sunshade**, **Windows** (vent/close), and **Tailgate** controls.
+- **Android Auto Now Playing**: Binds directly to `com.ts.androidauto.projectionservice/.AndroidAutoService` (`car.permission.ANDROIDAUTO_APP`) for live playback metadata & transport controls right on the home screen.
+- **Standalone "Who's Driving?" Dock Shortcut**: Bundled zero-permission trampoline APK (`au.m1ckyb.bydpulse.driver`, 1-tap install from **Pulse → System**) that stays pinned on BYD's stock dock across app updates and opens the "Who's driving?" overlay on demand — ideal if you stick with the stock launcher and don't want floating bubbles.
+- **Steering-Wheel Key Mapping**: Map a steering-wheel button (short or long press) to a BYD Pulse action (e.g., cycling Drive Mode).
+- **Local JSON Backup & Restore**: One-tap export/restore of all settings, driver profiles, launcher dock, and trip history to a single JSON file on external storage.
+- **ADB Rescue & Dealer Prep Uninstall**: Restores Wireless ADB after reboots and provides a clean one-tap local backup + helper removal + uninstall flow.
 
-**Got a Shark 6 or a Tang?** I'm looking for owners to help test it on theirs. [Here's how to help](https://github.com/jasoisjaso/byd-nag-killer/discussions/57).
+![Pulse Hub System Settings](img/pulse-hub-system.png)
 
-## Features
+## Building from Source
 
-**Nags off, every start.** BYD turns these back on each time you start the car. Nag Killer
-switches the ones you pick off again within seconds:
+Zero-Gradle shell build using Docker (`cirrusci/android-sdk:33`):
 
-* Driver monitoring (fatigue and distraction alerts), or only the distraction alerts
-* Lane assist
-* Speed limit chime
-* Child presence alarm
-* Emergency braking, cross traffic brake, emergency lane keeping\*
+```bash
+docker run --rm -v "$PWD:/project" -w /project/app cirrusci/android-sdk:33 bash -c '
+BT=$(ls -d /opt/android-sdk-linux/build-tools/* | sort -V | tail -1)
+ANDROID_JAR=$(ls /opt/android-sdk-linux/platforms/android-*/android.jar | sort -V | tail -1)
+export BT ANDROID_JAR
+./build.sh
+'
+```
 
-\*Safety systems. Never touched unless you switch them on, and the app asks you to confirm.
-
-**Quick button.** A floating button, over CarPlay too, that switches your chosen nags off in one
-tap.
-
-**Driver profiles.** Two drivers, each with their own nags, seat heat, seat position,
-drive mode, regen braking, steering feel, brake feel, apps and quick button. Tap your initial to switch, and the seat
-moves to your spot.
-
-**Seats.** Fan or heat on at every start, or Auto by the outside temperature. Passenger and rear
-seats can stay off until someone sits in them. Heated wheel, rear seat heat and roof sunshade
-too, where fitted.
-
-**Hot day start** (new). On a hot day the A/C goes on Max cooling for the first minute, and
-in Park the front windows drop a little to let the hot air out, then close.
-
-**Open at start.** Your apps open by themselves when the car comes on, two side by side if you
-like, or one playing in the background.
-
-**Trips, charging and battery health.** Every drive and charge with what it cost, savings
-against petrol, and a battery health figure from a proper full-charge test. Your data stays on
-the car.
-
-| | |
-|---|---|
-| ![Nags](img/main-screen.png) | ![Start-up: seats and apps](img/seats.png) |
-| ![Trips](img/trips.png) | ![Battery health](img/health.png) |
-| ![Driver profiles](img/drivers.png) | ![Charging](img/battery.png) |
-
-## Install
-
-You need a Mac or Windows computer on the same Wi-Fi as the car for a few minutes. The car
-won't install apps from a USB stick or its own browser.
-
-<a href="https://www.youtube.com/watch?v=ABNEyFDvFFk"><img src="img/install-video.jpg" width="480" alt="Video: how to install Nag Killer, step by step"></a>
-
-▶ [Watch the install, step by step](https://www.youtube.com/watch?v=ABNEyFDvFFk), or follow the steps below.
-
-**1. Turn on debugging in the car** (parked):
-
-1. Settings > System > Version.
-2. Tap the white words **"Factory reset"** 7 times, about two taps a second.
-   **Never tap the blue Reset button. It wipes the car.**
-3. Turn the screen to portrait, tap the first grey button, **"CONNECT USB TO ENABLE DEBUGGING
-   MODE"**, then turn the screen back.
-
-**2. Run the installer** from the [install](install) folder. It finds the car, downloads and
-installs the app, and sets it up.
-
-* **Mac:** download `install-mac.command`. In Terminal type `bash ` (with a space), drag the file
-  in and press Enter.
-* **Windows:** download `install-windows.bat` and `install-windows.ps1` into one folder and
-  double-click the `.bat`. If Windows warns you, click More info > Run anyway.
-
-When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. That's it.
-
-<details>
-<summary>Install by hand with adb instead</summary>
-
-1. Download `naglab.apk` from [the latest release](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
-   and Google's [platform-tools](https://developer.android.com/tools/releases/platform-tools).
-   Put the APK in the platform-tools folder.
-2. Find the car's IP under Settings > Wi-Fi > your network.
-3. In a terminal in that folder (`.\adb` on Windows, `./adb` on Mac):
-
-       adb connect 192.168.1.50:5555
-       adb install -r naglab.apk
-       adb shell cmd notification allow_listener au.jaso.naglab/au.jaso.naglab.NagListener
-       adb shell appops set au.jaso.naglab SYSTEM_ALERT_WINDOW allow
-
-4. Open Nag Killer in the car. If Background helper isn't running, tap Start, then Allow.
-
-</details>
-
-**Updating:** in the app, About > Check for update (debugging on). Settings are kept.
-
-**Taking it off** (before a service visit, say): turn debugging on and run `uninstall-mac.command`,
-or `uninstall-windows.bat` with `uninstall-windows.ps1`, from the [install](install) folder, the
-same way as the installer. It asks whether to keep your settings and trips on the car, so they're
-back when you install again, or to remove everything. Either way it first saves a copy of the app
-and your trip log on your computer. It's new: tried on plain Android 11 so far, not yet on a car,
-so post an issue if it trips up.
-
-## Using it
-
-The menu down the left has **Nags, Start-up, Trips, Charging and Health**. About, at the bottom,
-has the version, updates and the car report.
-
-* **Nags:** flip **Keep off** on a row. It goes off now and at every start. Flip it back and the
-  car goes back to how it was.
-* **Quick button:** top right of Nags. Show it, pick what one tap switches off. Hold and drag to
-  move it.
-* **Start-up:** seats, sunshade, Open at start and Keep Wi-Fi on. Open at start and Keep Wi-Fi
-  on need debugging left on in the car.
-* **Driver profiles:** tap the person button at the top of the menu, then Add driver. To set
-  each person's seat, sit it their way and tap **Save seat** on the driver card (in Park).
-  Drive mode, regen, steering feel and brake feel for both drivers are in **Edit drivers >
-  Driving feel**.
-* **Hot day start:** on Start-up. Pick the temperature it kicks in at (28°C to start with).
-* **Battery test:** on Health. Start it at 10% or less and charge to 100% on AC without driving.
-
-<details>
-<summary>More detail on each feature</summary>
-
-**Driver profiles.** Per driver: nags kept off, quick button set, driver's seat heat/fan and
-Auto temperatures, seat position (driver 1 = the car's Position 1, driver 2 = Position 2), Open
-at start and background app, sunshade, Keep Wi-Fi on, drive mode (Normal, Eco or Sport), regen
-braking, steering feel (Comfort or Sport) and brake feel (the car's Brake assist mode, Comfort or
-Sport). The last four are in Edit drivers > Driving feel, one table for both drivers, and are only
-ever set in Park. In Edit drivers > Follow the driver, three more things can follow the driver
-(each off by default): ambient lights (colour and brightness), HUD height and brightness (set when
-the car is standing still), and the cabin temperature (only set while the A/C is on). Switching
-ambient lights off is meant to put the car's own colour back, which hasn't been checked on a car
-yet. The same for everyone: passenger and rear
-seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
-once; the seat moves in Park, or at the next Park. At each start a strip says "Driving: Jaso"
-with a Change button. It's orange if that driver keeps a safety system off. Or switch on "Who's
-driving box at start" in the driver box: the driver tiles come up at each start instead, one tap
-to switch.
-
-**Seats.** Off, Fan low/high, Heat low/high or Auto per seat. Auto puts heat on below your "Heat
-below" temperature and the fan on above "Fan above". Set once per start; turn one off mid-drive
-and it stays off. "Only when someone's in it" keeps passenger and rear seats off while empty.
-"Move the driver's seat" moves to or saves the car's two seat positions.
-
-**Sunshade.** Off, Always, or When cool. Opens once about 10 seconds after start, to your "Open
-amount". It only ever opens the blind. Hidden on cars without one.
-
-**Hot day start.** Off, or on above your temperature (outside, as the car reads it). At the
-start: A/C on with Max cooling for one minute, then back to the temperature you had (or one you
-pick). If the car is in Park, the front windows open to 15, 25 or 50% for that minute and close
-again. Driving off inside the minute closes them, or keeps them open for the rest of the minute
-under 60 km/h if you pick that. They also close if the car turns off. Rear windows are never
-touched. A locked car (a remote pre-cool from the BYD app) is left alone.
-
-**Car colour.** Tap the car picture in the menu to pick your paint colour. It only changes Nag
-Killer's own picture.
-
-**Open at start.** One or two apps (side by side in the car's split screen), plus an optional
-background app. Music apps marked "Silent play" start without coming on screen. Leaves CarPlay
-and Android Auto alone.
-
-**Keep Wi-Fi on.** Wireless CarPlay and Android Auto switch the car's Wi-Fi off; this turns it
-back on. If the car turns it off four times in ten minutes it stops fighting, and when CarPlay or
-Android Auto ends it puts Wi-Fi back on about 10 seconds later and looks for your network.
-Tested with CarPlay; not yet confirmed with Android Auto.
-
-**Trips.** Copies the car's own trip counter, so figures match the dash. Stops under 10 minutes
-join into one trip. A second range figure, "~", is worked out from your own driving. A copy of
-the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
-
-**Charging.** Each charge with kWh and cost (enter your AC and DC prices). The car keeps no record
-of when charging started, so a charge row shows when the car was parked ("Parked 6:09 pm –
-8:12 am"). If the app was running while it charged, it shows the real times. AC costs include
-charging losses, 8% unless your battery test measured yours.
-Parked, it also says when the battery last got to 100% and how far you've driven since: the
-Blade battery wants a full charge now and then to keep its percentage right.
-
-**Health.** What a full battery holds now against new (82.56 kWh, or 91.3 kWh on the European
-Excellence AWD), against BYD's 70% warranty line. The battery report is a one-page summary you
-can open on your phone over Wi-Fi. It's the car's battery computer's figure, not an independent
-test.
-
-</details>
-
-## Privacy
-
-Everything stays on the car, with two exceptions:
-
-* **Update checks**, only when you tap Check for update or switch on the check at start.
-* **Battery test results** are shared so owners can compare batteries at similar distances. On
-  by default, shown clearly on the Health page, and off with one tap (your result is then
-  deleted).
-
-<details>
-<summary>Exactly what a shared battery result contains</summary>
-
-Sent: battery health and size, the percent the test started from, month of the test, charger kWh
-if you typed it, odometer rounded to 1,000 km, energy use since new, share of fast charges, the
-car's software version and command numbers, the app version, a random ID (so a retest replaces
-your result), and your country (worked out from the connection, the address isn't kept).
-
-Never sent: VIN, location, trips, charges, your name. The code is in
-[`Share.java`](app/src/au/jaso/naglab/Share.java).
-
-![What's shared](img/whats-shared.png)
-
-</details>
-
-## Compatibility
-
-| Car | Status |
-|---|---|
-| Sealion 7, Australia | Tested daily on the developer's car, now on BYD's V3.2.0 update |
-| Sealion 7, Europe | Confirmed by owners |
-| Shark 6 | Works, reported by an owner ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22)). Checking it feature by feature: [testers wanted](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) |
-| Tang | Some may run the same software as the Sealion 7. Please don't install yet; [send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
-| Other BYDs | Unknown. [Send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
-| DiLink 3 (older Atto 3, Dolphin, Seal, Seal U / Sealion 6) | Won't work |
-
-The app reads BYD's command numbers from the car itself, so firmware updates that move them are
-handled. On a car that isn't on the Sealion 7's software (checked when the app starts), it only
-reads and changes nothing; the car report says which. Got another BYD? Don't install it yet. Post a photo of your car's version screen (VIN
-covered) with the model, year and country in [this discussion](https://github.com/jasoisjaso/byd-nag-killer/discussions/57). Everyone who helps test gets
-their name here and in the release notes.
-
-## Related projects
-
-* [Driver Profiles](https://github.com/chrisfriday/build-your-profiles) by chrisfriday: a fork of Nag Killer that focuses on driver profiles (seat, mirrors, climate, phone and CarPlay per driver). Tested on an Australian Sealion 7 Premium.
-
-## Languages
-
-The app follows the car's language, or pick one in About > Language and units.
-
-Car set to miles? Switch on Distances in miles there. The car already gives its numbers in
-miles, so the app only changes km to mi.
-
-| Language | State |
-|---|---|
-| English | done |
-| Polski | new, fixes welcome |
-| Deutsch | new, fixes welcome |
-
-Spot a wrong or clumsy word? Open a
-[translation fix](https://github.com/jasoisjaso/byd-nag-killer/issues/new?template=translation.yml),
-no code needed. Want the app in your language? See [Translations](CONTRIBUTING.md#translations).
-
-## Troubleshooting
-
-<details>
-<summary>Common problems</summary>
-
-* **No debugging button after 7 taps:** turn the screen to portrait. If nothing happened, tap
-  again slowly and evenly.
-* **Installer or `adb connect` can't find the car:** the car turns debugging off after it's been
-  parked a while. Turn it on again. On Windows you can type the car's IP when asked. Still
-  stuck: `adb kill-server` and try again.
-* **Floating buttons don't show:** run the `appops` line from the manual install.
-* **App doesn't come back after the car's been off:** run the `allow_listener` line and open the
-  app once.
-* **Background helper won't start:** the app still works, it just comes back a little slower.
-  Make a car report and post it in an issue.
-* **A nag shows "Back on" or "Can't read":** tap Switch off now. If it keeps happening, post a
-  car report.
-* **Remove the app:** run the remover (see Taking it off, above). By hand: turn the Keep off
-  switches off, then `adb uninstall au.jaso.naglab`.
-
-</details>
-
-## Roadmap
-
-Being worked on: leave lock (locks itself once everyone's out).
-
-Next:
-
-* **Heated steering wheel per driver.** (Temperature, ambient light brightness and the HUD are
-  done.)
-* **Auto wipers that wait.** Keep the auto wipers from sweeping while you're getting in, on with
-  the first gear instead.
-* **Your lock settings per driver.** BYD's own lock options (auto lock while driving, unlock when
-  you turn the car off, close the windows after locking, fold the mirrors) set the way each driver
-  likes them. The car still does the locking; Nag Killer only sets its switches.
-* Rear cross traffic brake, and seatbelt chime off for a bag on the passenger seat.
-
-Looking into:
-
-* **Unlock as you walk up.** The car already knows when the key is near, because the courtesy
-  lights come on. If BYD's own approach unlock works on Australian cars, Nag Killer will let you
-  switch it on. If it needs the car recoded, it won't happen.
-
-Not doing: unlocking hidden features, coding the car, anything needing root, and locking or
-unlocking based on guesses about where the key is.
-
-Ideas and bugs: [open an issue](https://github.com/jasoisjaso/byd-nag-killer/issues). Questions,
-install help or showing off your setup: [Discussions](https://github.com/jasoisjaso/byd-nag-killer/discussions).
-To hear about new versions: Watch > Custom > Releases.
-
-## Credits
-
-Built by [@jasoisjaso](https://github.com/jasoisjaso), with a lot of features from
-[@m1ckyb](https://github.com/m1ckyb) (auto seats, rear and wheel heat, sunshade, Keep Wi-Fi on,
-background app, steering feel) and testing from owners in Australia and Europe.
-
-Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
-
-If Nag Killer saves you some grief, give it a star. That's how other owners find it.
-
-
-## Shout me a coffee
-
-Nag Killer is free and always will be. If it saves you some grief, a couple of dollars helps keep
-it going. Tap a link or scan a code with your phone:
-
-<a href="https://donate.stripe.com/cNi6oG77G9S62m02sq4AU01"><img src="img/tip-qr-card.png" width="160" alt="QR code: tip by card, Apple Pay or Google Pay"></a>&nbsp;&nbsp;&nbsp;<a href="https://paypal.me/jaso1990"><img src="img/tip-qr-paypal.png" width="160" alt="QR code: tip with PayPal"></a>
-
-- **[Card, Apple Pay or Google Pay](https://donate.stripe.com/cNi6oG77G9S62m02sq4AU01)**: no account or login needed
-- **[PayPal](https://paypal.me/jaso1990)**
-
-It's also in the app: Shout me a coffee, in the side menu and in About.
+Output APK: `app/build/bydpulse.apk` (bundles `driver-shortcut/build/bydpulse-driver.apk` automatically).
 
 ## Disclaimer
 
-Use at your own risk. Driver monitoring, child detection, emergency braking, cross traffic brake
-and emergency lane keeping are safety features. This app is for people who've decided they don't
-want them and are tired of the car ignoring that. You're still the driver.
-
-MIT licence. Not affiliated with BYD.
+Use at your own risk. BYD Pulse is a personal hobby project and is not affiliated with BYD. Always keep your attention on the road and verify active safety systems for yourself.

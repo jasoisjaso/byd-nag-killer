@@ -194,6 +194,20 @@ public class NagService extends Service implements DmsClient.Listener {
         });
     }
 
+    static void showDriverCard(Context c) {
+        Context app = c.getApplicationContext();
+        final NagService s = self;
+        if (s != null && s.drivers != null) {
+            s.mainH.post(() -> s.drivers.showCard());
+            return;
+        }
+        sync(app);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            NagService liveSvc = self;
+            if (liveSvc != null && liveSvc.drivers != null) liveSvc.drivers.showCard();
+        }, 600);
+    }
+
     /** Back to one driver. If driver 2 is driving, switch to driver 1 first, the same way a tap
      *  does, so driver 2's kept-off systems come back on and driver 1's choices take effect. */
     static void removeSecondDriver(Context c) {
@@ -420,6 +434,8 @@ public class NagService extends Service implements DmsClient.Listener {
                 || p.getBoolean(QuickButton.KEY_SHOW, false) || seatsPicked(c)
                 || sunshadePick(c) != Sunshade.OFF || hotOn(c)
                 || p.getInt(KEY_HOT_MASK, 0) != 0
+                || AdbRescue.isKeepWifiEnabled(c)
+                || SteeringKeys.isEnabled(c)
                 || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c);
     }
 
@@ -428,6 +444,10 @@ public class NagService extends Service implements DmsClient.Listener {
     // only while the Trips tab is on screen.
     static final String KEY_TRIPS = "trips";
     static final String TRIPS_FILE = "trips.tsv", TRIP_NOW_FILE = "trip-current.tsv";
+
+    /** Legacy migration hook kept as a no-op for PulseExtensions compatibility. */
+    static void ensureTripsImported(Context c) {
+    }
     private static final long LIVE_MS = 2_000, SAVE_GAP_MS = 30_000;
     /** Latest reading and the trip in progress, for the screen. */
     static volatile Trips.Reading live;
@@ -608,6 +628,9 @@ public class NagService extends Service implements DmsClient.Listener {
         public void run() {
             if (!tripsVisible) return;
             tripTick();
+            if (pulseVisible && adas.isReady()) {
+                pulseTelemetry = adas.readPulseTelemetry();
+            }
             h.postDelayed(this, LIVE_MS);
         }
     };
@@ -783,18 +806,19 @@ public class NagService extends Service implements DmsClient.Listener {
         if (justUpdated(this)) Log.w(TAG, "first run after an install: the car being on now is not a start");
         new java.io.File(getFilesDir(), OLD_TICKS_FILE).delete();
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Nag Killer",
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, BrandConfig.APP_NAME,
                 NotificationManager.IMPORTANCE_MIN));
         Intent open = new Intent(this, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, CHANNEL)
-                .setContentTitle("Nag Killer")
+                .setContentTitle(BrandConfig.APP_NAME)
                 .setContentText(Words.t("svc_running"))
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .build();
         startForeground(1, n);
+        LauncherStore.ensureDefaultHomeIfKept(this);
 
         thread = new HandlerThread("naglab");
         thread.start();
@@ -819,6 +843,9 @@ public class NagService extends Service implements DmsClient.Listener {
         drivers = new DriverOverlay(this, who -> switchDriver(this, who, "driver button"));
         syncOverlays();
 
+        ensureTripsImported(this);
+        if (AdbRescue.isEnabled(this)) AdbRescue.enableBoth(this, "service");
+        if (SteeringKeys.isEnabled(this)) SteeringKeys.start(this);
         running = true;
         self = this;
         fastUntil = SystemClock.elapsedRealtime() + FAST_WINDOW_MS;
@@ -1879,7 +1906,7 @@ public class NagService extends Service implements DmsClient.Listener {
         int bk = DriverKeys.parkWrite(brake, DriverKeys.BRAKE_WRITE, two, gear, speed);
         if (m == DriverKeys.WAIT || r == DriverKeys.WAIT || st == DriverKeys.WAIT || bk == DriverKeys.WAIT) return false;
         if (m != DriverKeys.NOTHING) {
-            adas.setDriveMode(m);
+            adas.setOperationMode(m);
             Log.w(TAG, "drive mode: " + DriverKeys.DRIVE_WORDS[mode] + " (" + why + ")");
             final int sent = m;
             h.postDelayed(() -> {
@@ -1937,7 +1964,6 @@ public class NagService extends Service implements DmsClient.Listener {
             Log.w(TAG, "brake feel: car reads " + now + (now == DriverKeys.brakeRead(sent) ? " (as sent)" : " after writing " + sent));
         }, BRAKE_READ_BACK_MS);
     }
-
     /** The regen half of applyDriveInPark, checked against Park again (it may run 2 s later). */
     private void regenNow(String why) {
         int pick = drivePick(this, KEY_REGEN);
@@ -2301,6 +2327,213 @@ public class NagService extends Service implements DmsClient.Listener {
         Log.w(TAG, "sunshade: open to " + targetPct + "% (" + why + ") reply " + r);
         busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
     }
+
+    // ---- BYD Pulse-exclusive: Quick Body Controls, Comfort Scenes, Live Telemetry ----
+    static volatile boolean pulseVisible;
+    static volatile PulseFeatures.Telemetry pulseTelemetry;
+    private static long lastTailgateMs;
+
+    static int pulseRegenPick(Context c) {
+        return drivePick(c, KEY_REGEN);
+    }
+
+    static void setPulseRegenPick(Context c, int pick) {
+        setDrivePick(c, KEY_REGEN, pick);
+        drivePicksSaved();
+        sync(c);
+    }
+
+    static int pulseDriveModePick(Context c) {
+        return drivePick(c, KEY_DRIVE_MODE);
+    }
+
+    static void setPulseDriveModePick(Context c, int pick) {
+        setDrivePick(c, KEY_DRIVE_MODE, pick);
+        drivePicksSaved();
+        sync(c);
+    }
+
+    static void pulseRefreshTelemetry(Context c) {
+        final NagService s = self;
+        if (s == null) {
+            sync(c);
+            return;
+        }
+        s.h.post(() -> {
+            if (!s.adas.isReady()) {
+                s.adas.connect();
+                return;
+            }
+            pulseTelemetry = s.adas.readPulseTelemetry();
+        });
+    }
+
+    static void pulseShade(Context c, final int action) {
+        final NagService s = self;
+        if (s == null) { sync(c); return; }
+        s.h.post(() -> {
+            if (!s.adas.isReady()) { s.adas.connect(); return; }
+            int r = s.adas.controlSunshadeAction(action);
+            Log.w(TAG, "pulse: sunshade action " + action + " reply " + r);
+            busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+        });
+    }
+
+    static void pulseShadePercent(Context c, final int pct) {
+        final int clamped = Math.max(0, Math.min(100, pct));
+        final NagService s = self;
+        if (s == null) { sync(c); return; }
+        s.h.post(() -> {
+            if (!s.adas.isReady()) { s.adas.connect(); return; }
+            int r;
+            if (clamped <= 0) r = s.adas.controlSunshadeAction(PulseFeatures.SHADE_CLOSE);
+            else if (clamped >= 100) r = s.adas.controlSunshadeAction(PulseFeatures.SHADE_OPEN);
+            else r = s.adas.openSunshade(clamped);
+            Log.w(TAG, "pulse: sunshade -> " + clamped + "% reply " + r);
+            busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+        });
+    }
+
+    static void pulseWindows(Context c, final int pct) {
+        final NagService s = self;
+        if (s == null) { sync(c); return; }
+        s.h.post(() -> {
+            if (!s.adas.isReady()) { s.adas.connect(); return; }
+            int r = s.adas.controlWindows(pct);
+            Log.w(TAG, "pulse: windows -> " + pct + "% reply " + r);
+            busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+        });
+    }
+
+    static void pulseTailgate(Context c, final int voiceCode) {
+        long now = SystemClock.elapsedRealtime();
+        if (voiceCode != PulseFeatures.TAILGATE_STOP && now - lastTailgateMs < 1200) return;
+        lastTailgateMs = now;
+        final NagService s = self;
+        if (s == null) { sync(c); return; }
+        s.h.post(() -> {
+            if (!s.adas.isReady()) { s.adas.connect(); return; }
+            int r = s.adas.controlTailgate(voiceCode);
+            Log.w(TAG, "pulse: tailgate code " + voiceCode + " reply " + r);
+            busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+        });
+    }
+
+    /** Direct one-shot seat fan/heat control from the Cockpit Launcher (does NOT alter saved startup prefs). */
+    static void pulseSetSeat(Context c, final boolean driver, final int choice) {
+        if (driver) seatDriver = choice; else seatPass = choice;
+        final NagService s = self;
+        if (s == null) { sync(c); return; }
+        s.h.post(() -> {
+            if (!s.adas.isReady()) { s.adas.connect(); return; }
+            if (choice == Seats.FAN_LOW) {
+                s.adas.setSeatHeat(driver, 0);
+                s.adas.setSeatFan(driver, 1);
+            } else if (choice == Seats.FAN_HIGH) {
+                s.adas.setSeatHeat(driver, 0);
+                s.adas.setSeatFan(driver, 2);
+            } else if (choice == Seats.HEAT_LOW) {
+                s.adas.setSeatFan(driver, 0);
+                s.adas.setSeatHeat(driver, 1);
+            } else if (choice == Seats.HEAT_HIGH) {
+                s.adas.setSeatFan(driver, 0);
+                s.adas.setSeatHeat(driver, 2);
+            } else {
+                s.adas.setSeatFan(driver, 0);
+                s.adas.setSeatHeat(driver, 0);
+            }
+            Log.w(TAG, "pulse: " + (driver ? "driver" : "pass") + " seat -> " + seatWord(choice));
+            busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+            s.h.postDelayed(() -> {
+                if (s.adas.isReady()) {
+                    seatDriver = s.adas.seatNow(true);
+                    seatPass = s.adas.seatNow(false);
+                }
+            }, 900);
+        });
+    }
+
+    /** Direct one-shot steering wheel heat control from the Cockpit Launcher (does NOT alter saved startup prefs). */
+    static void pulseSetWheel(Context c, final int level) {
+        wheelHeat = level;
+        final NagService s = self;
+        if (s == null) { sync(c); return; }
+        s.h.post(() -> {
+            if (!s.adas.isReady()) { s.adas.connect(); return; }
+            s.adas.setSteeringWheelHeat(level);
+            Log.w(TAG, "pulse: wheel heat -> " + level);
+            busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+        });
+    }
+
+    /** Direct one-shot Drive Mode switch (0=Normal, 1=Eco, 2=Sport, 3=Snow). */
+    static volatile float pulsePowerKw = Float.NaN;
+
+    /** Fast 1-binder-call live kW read for the Cockpit Launcher's Regen / Power meter. */
+    static void pulseRefreshPower(Context c) {
+        final NagService s = self;
+        if (s == null) return;
+        s.h.post(() -> {
+            if (!s.adas.isReady()) return;
+            float kw = s.adas.livePowerKw();
+            pulsePowerKw = kw;
+            if (pulseTelemetry != null) pulseTelemetry.livePowerKw = kw;
+        });
+    }
+
+    static void pulseSetDriveMode(Context c, final int mode) {
+        if (mode < 0 || mode > 3) return;
+        if (pulseTelemetry != null) pulseTelemetry.driveMode = mode;
+        final NagService s = self;
+        if (s == null) { sync(c); return; }
+        s.h.post(() -> {
+            if (!s.adas.isReady()) { s.adas.connect(); return; }
+            int r = s.adas.setDriveMode(mode);
+            Log.w(TAG, "pulse: drive mode -> " + PulseFeatures.driveModeLabel(mode) + " (" + mode + ") reply " + r);
+            busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+            s.h.postDelayed(() -> {
+                if (s.adas.isReady()) {
+                    pulseTelemetry = s.adas.readPulseTelemetry();
+                }
+            }, 900);
+        });
+    }
+
+    /** Cycle Drive Mode: Normal -> Eco -> Sport -> Snow -> Normal. Returns the requested mode. */
+    static int pulseCycleDriveMode(Context c) {
+        int cur = pulseTelemetry != null ? pulseTelemetry.driveMode : -1;
+        int next = PulseFeatures.nextDriveMode(cur);
+        pulseSetDriveMode(c, next);
+        return next;
+    }
+
+    static void pulseScene(Context c, final String scene) {
+        final NagService s = self;
+        if (s == null) { sync(c); return; }
+        s.h.post(() -> {
+            if (!s.adas.isReady()) { s.adas.connect(); return; }
+            if ("winter".equals(scene)) {
+                s.adas.setSeatHeat(true, 2);
+                s.adas.setSteeringWheelHeat(Seats.WHEEL_HIGH);
+                s.adas.controlSunshadeAction(PulseFeatures.SHADE_OPEN);
+                Log.w(TAG, "pulse: scene Winter Warmup applied");
+            } else if ("summer".equals(scene)) {
+                s.adas.setSeatFan(true, 2);
+                s.adas.controlSunshadeAction(PulseFeatures.SHADE_CLOSE);
+                s.adas.controlWindows(10);
+                Log.w(TAG, "pulse: scene Summer Cool applied");
+            } else if ("comfort_off".equals(scene)) {
+                s.adas.setSeatFan(true, 0);
+                s.adas.setSeatHeat(true, 0);
+                s.adas.setSeatFan(false, 0);
+                s.adas.setSeatHeat(false, 0);
+                s.adas.setSteeringWheelHeat(Seats.WHEEL_OFF);
+                Log.w(TAG, "pulse: scene All Comfort Off applied");
+            }
+            busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+        });
+    }
+
 
     // ---- Open at start (issue #8 tester build): one app, or two side by side, a few seconds
     // after the car comes on. Once per start, like the seats (in memory: BYD's force-stop at
@@ -2947,6 +3180,7 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         h.removeCallbacksAndMessages(null);
         mainH.removeCallbacksAndMessages(null);
+        SteeringKeys.stop();
         client.disconnect();
         adas.disconnect();
         thread.quitSafely();

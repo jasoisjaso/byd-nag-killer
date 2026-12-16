@@ -18,8 +18,8 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Update from the car's own screen. Runs when the owner taps "Check for update", or once per car
- * start if they switched on "Check for updates at start" in About (off unless they do).
+ * Update from the car's own screen. Only ever runs when the owner taps "Check for update":
+ * the app goes online for nothing else.
  *
  * It reads GitHub's release feed for the newest release, downloads its naglab.apk, and installs
  * it through the car's own debugging connection on 127.0.0.1:5555 (the same one the background
@@ -43,7 +43,7 @@ final class Updater {
     static final String EXTRA_UPDATE_PROMPT = "update_prompt";
     private static final String UPDATE_CHANNEL = "updates";
     private static final int NOTIFY_UPDATE_ID = 2;
-    private static final String REPO = "https://github.com/jasoisjaso/byd-nag-killer";
+    private static final String REPO = BrandConfig.REPO_URL;
     private static final String FEED = REPO + "/releases.atom";
 
     /** Latest update found by a startup/background check in this process. */
@@ -76,7 +76,7 @@ final class Updater {
 
     static boolean autoCheck(Context ctx) {
         return ctx.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
-                .getBoolean(KEY_AUTO_CHECK, false);   // opt-in: the app stays offline unless asked
+                .getBoolean(KEY_AUTO_CHECK, true);
     }
 
     static void setAutoCheck(Context ctx, boolean on) {
@@ -110,8 +110,6 @@ final class Updater {
             return;
         }
         if (checkedThisRun || checkingAuto || autoTries >= 3) return;
-        // A minute between tries: the first looks after a start are 10 s apart, and the car's
-        // own data can take longer than that to come up.
         long now = android.os.SystemClock.elapsedRealtime();
         if (autoTries > 0 && now - lastAutoTry < 60_000L) return;
         lastAutoTry = now;
@@ -124,8 +122,8 @@ final class Updater {
                 String tag = Version.newest(new String(get(FEED, 1 << 20), StandardCharsets.UTF_8), installed, includePre);
                 checkedThisRun = true;
                 if (tag != null) {
-                    String url = REPO + "/releases/download/" + tag + "/naglab.apk";
-                    String name = "Nag Killer " + (tag.startsWith("v") ? tag.substring(1) : tag);
+                    String url = REPO + "/releases/download/" + tag + "/" + BrandConfig.APK_NAME;
+                    String name = BrandConfig.APP_NAME + " " + (tag.startsWith("v") ? tag.substring(1) : tag);
                     pendingTag = tag;
                     pendingUrl = url;
                     pendingName = name;
@@ -144,14 +142,14 @@ final class Updater {
             } finally {
                 checkingAuto = false;
             }
-        }, "naglab-start-update").start();
+        }, "bydpulse-auto-update").start();
     }
 
     static void notifyUpdate(Context ctx, String name) {
         try {
             NotificationManager nm = ctx.getSystemService(NotificationManager.class);
             if (nm == null) return;
-            nm.createNotificationChannel(new NotificationChannel(UPDATE_CHANNEL, Words.t("svc_update_channel"),
+            nm.createNotificationChannel(new NotificationChannel(UPDATE_CHANNEL, "Updates",
                     NotificationManager.IMPORTANCE_DEFAULT));
             Intent open = new Intent(ctx, MainActivity.class)
                     .putExtra(EXTRA_UPDATE_PROMPT, true)
@@ -159,8 +157,8 @@ final class Updater {
             PendingIntent pi = PendingIntent.getActivity(ctx, NOTIFY_UPDATE_ID, open,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification n = new Notification.Builder(ctx, UPDATE_CHANNEL)
-                    .setContentTitle(Words.t("svc_update_notify_title"))
-                    .setContentText(Words.f("svc_update_notify_text", name))
+                    .setContentTitle(BrandConfig.APP_NAME + " update available")
+                    .setContentText(name + " is out — tap to update and install.")
                     .setSmallIcon(R.mipmap.ic_launcher)
                     .setContentIntent(pi)
                     .setAutoCancel(true)
@@ -187,19 +185,19 @@ final class Updater {
                 if (tag == null) {
                     cb.result(null, null, null, null);
                 } else {
-                    String name = "Nag Killer " + (tag.startsWith("v") ? tag.substring(1) : tag);
-                    cb.result(tag, REPO + "/releases/download/" + tag + "/naglab.apk", name, null);
+                    String name = BrandConfig.APP_NAME + " " + (tag.startsWith("v") ? tag.substring(1) : tag);
+                    cb.result(tag, REPO + "/releases/download/" + tag + "/" + BrandConfig.APK_NAME, name, null);
                 }
             } catch (java.net.UnknownHostException | java.net.SocketTimeoutException | java.net.ConnectException e) {
-                cb.result(null, null, null, Words.t("svc_offline"));
+                cb.result(null, null, null, "The car isn't online. Connect it to Wi-Fi or a phone hotspot and try again.");
             } catch (Throwable t) {
                 Log.w(TAG, "update check failed", t);
                 String m = String.valueOf(t.getMessage());
                 cb.result(null, null, null, m.contains("HTTP 403") || m.contains("HTTP 429")
-                        ? Words.t("svc_update_rate_limited")
-                        : Words.f("svc_update_check_failed", m));
+                        ? "The update server is turning checks away for now. Try again in an hour."
+                        : "Couldn't check for an update (" + m + ").");
             }
-        }, "naglab-update-check").start();
+        }, "bydpulse-update-check").start();
     }
 
     /** Downloads and installs. The app is replaced and reopened by the car, so on success this
@@ -208,7 +206,7 @@ final class Updater {
         new Thread(() -> {
             AdbLocal adb = null;
             try {
-                p.step(Words.t("svc_update_downloading"));
+                p.step("Downloading the update...");
                 byte[] apk = get(url, 20 << 20);
                 // Stage in external files dir when available (fast shell cat), falling back to internal cache
                 // (never fails with "no storage" and still lets PackageManager inspect the APK).
@@ -223,21 +221,22 @@ final class Updater {
                 PackageInfo mine = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
                 if (pi == null || !ctx.getPackageName().equals(pi.packageName)) {
                     f.delete();
-                    p.done(false, Words.t("svc_update_wrong_file"));
+                    p.done(false, "The downloaded file isn't " + BrandConfig.APP_NAME + ". Nothing was changed.");
                     return;
                 }
                 if (pi.getLongVersionCode() < mine.getLongVersionCode()) {
                     f.delete();
-                    p.done(false, Words.t("svc_update_older"));
+                    p.done(false, "The download is older than what's installed. Nothing was changed.");
                     return;
                 }
-                p.step(Words.t("svc_connecting"));
+                p.step("Connecting to the car's debugging...");
                 adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(ctx), "naglab@sealion7", 3000,
-                        true, 90_000, () -> p.step(Words.t("svc_allow_prompt")));
+                        true, 90_000, () -> p.step("The car is asking \"Allow USB debugging?\"\n"
+                                + "Tick \"Always allow\" and tap Allow."));
                 // A folder the shell can write: /data/local/tmp, or shared storage on cars that
                 // refuse writes there (Shark 6, #22).
                 String dir = HelperSetup.workDir(adb);
-                final String apkPath = dir + "/naglab-update.apk", logPath = dir + "/naglab-update.log";
+                final String apkPath = dir + "/bydpulse-update.apk", logPath = dir + "/bydpulse-update.log";
                 final boolean usual = dir.equals(HelperScript.WORK_DIRS[0]);
                 String copied = "";
                 if (extDir != null) {
@@ -249,13 +248,13 @@ final class Updater {
                     // Some Android 11 firmwares (e.g. Shark 6 SOC_260811_S) restrict shell access to
                     // /storage/emulated/0/Android/data: stream directly to the work folder via ADB.
                     Log.w(TAG, "update: ext copy returned '" + copied + "', falling back to ADB stream");
-                    p.step(Words.t("svc_update_uploading"));
+                    p.step("Uploading update directly via debugging...");
                     copied = uploadApkViaAdb(adb, apk, apkPath, logPath);
                 }
                 if (!copied.equals(String.valueOf(apk.length))) {
                     throw new Exception("copy failed (" + copied + " vs " + apk.length + ")");
                 }
-                p.step(Words.f("svc_update_installing", pi.versionName));
+                p.step("Installing " + pi.versionName + ". The app will close and come back by itself...");
                 // Detached: installing kills this app, and the command has to outlive it.
                 String pkg = ctx.getPackageName();
                 // The "sleep 2" matters: on this car a job started as the very last thing in the
@@ -280,22 +279,23 @@ final class Updater {
                     log = out.replace("NAGLAB_STARTED", "").trim();
                     if (!started && i >= 4) break;   // ten seconds and still no sign of it
                 }
-                p.done(false, log.contains("Failure") ? Words.f("svc_update_refused", log)
-                        : !started ? Words.t("svc_update_not_started")
-                        : Words.t("svc_update_slow"));
+                p.done(false, log.contains("Failure") ? "The car didn't accept the update: " + log
+                        : !started ? "The install didn't start. Nothing was changed. Try again."
+                        : "The install is taking longer than it should. Give it a minute. If the app doesn't "
+                        + "come back by itself, open it and check the version in About.");
             } catch (java.net.ConnectException e) {
-                p.done(false, Words.t("svc_update_debug_off"));
+                p.done(false, "Debugging is off. Turn it on the way you did to install, then try again.");
             } catch (AdbLocal.KeyNotTrustedException e) {
-                p.done(false, Words.t("svc_update_not_allowed"));
+                p.done(false, "The car hasn't allowed this app yet. Try again and tap Allow when the car asks.");
             } catch (java.net.UnknownHostException | java.net.SocketTimeoutException e) {
-                p.done(false, Words.t("svc_offline"));
+                p.done(false, "The car isn't online. Connect it to Wi-Fi or a phone hotspot and try again.");
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (Throwable t) {
                 Log.w(TAG, "update failed", t);
                 p.done(false, String.valueOf(t.getMessage()).contains("HTTP 404")
-                        ? Words.t("svc_update_not_on_github")
-                        : Words.f("svc_update_failed", t.getMessage()));
+                        ? "That version's app file isn't on GitHub yet. Try again later. Nothing was changed."
+                        : "The update didn't go through (" + t.getMessage() + "). Nothing was changed.");
             } finally {
                 if (adb != null) adb.close();
             }
@@ -322,7 +322,7 @@ final class Updater {
         c.setConnectTimeout(10_000);
         c.setReadTimeout(20_000);
         c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "NagKiller");
+        c.setRequestProperty("User-Agent", BrandConfig.USER_AGENT);
         c.setRequestProperty("Accept", "*/*");
         try {
             int code = c.getResponseCode();

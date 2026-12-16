@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="au.jaso.naglab"
-    android:versionCode="73"
-    android:versionName="0.10.15">
+    android:versionCode="117"
+    android:versionName="0.11.15">
 
     <!-- targetSdk 28: no Android 11 package-visibility filtering when binding BYD's service. -->
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="28" />
@@ -14,6 +14,8 @@
     <!-- local socket to the car's own adbd (127.0.0.1:5555) to start the shell watchdog -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- BYD ADB Rescue (DottoreTozzi/BYD-ADB-Unlock, MIT): restore adb_enabled after reboots -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <!-- protectionLevel normal on the Sealion 7; for the speed-chime / lane-assist work later. -->
     <uses-permission android:name="android.permission.BYDAUTO_SETTING_GET" />
     <uses-permission android:name="android.permission.BYDAUTO_SETTING_SET" />
@@ -21,9 +23,12 @@
     <uses-permission android:name="android.permission.BYDAUTO_ADAS_SET" />
     <uses-permission android:name="android.permission.BYDAUTO_BODY_GET" />
     <uses-permission android:name="android.permission.BYDAUTO_BODY_SET" />
+    <!-- protectionLevel normal on DiLink 5: live Android Auto song/artist/album art & controls -->
+    <uses-permission android:name="car.permission.ANDROIDAUTO_APP" />
+    <uses-permission android:name="car.permission.ANDROIDAUTO" />
 
     <application
-        android:label="Nag Killer"
+        android:label="BYD Pulse"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/NagTheme"
@@ -31,10 +36,36 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:screenOrientation="fullUser"
+            android:resizeableActivity="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Optional Custom Car Launcher (Kinex-inspired Split Cockpit Home Screen) -->
+        <activity
+            android:name=".DriverCardActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <activity
+            android:name=".LauncherActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:clearTaskOnLaunch="true"
+            android:stateNotNeeded="true"
+            android:excludeFromRecents="true"
+            android:screenOrientation="fullUser"
+            android:resizeableActivity="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

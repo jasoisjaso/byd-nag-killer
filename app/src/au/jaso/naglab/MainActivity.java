@@ -26,7 +26,6 @@ import android.widget.TextView;
 import android.text.TextUtils;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,21 +42,20 @@ import java.util.Map;
  */
 public class MainActivity extends Activity {
     // Palette: graphite + the icon's orange (#e2620e). Contrast against CARD in brackets.
-    static final int BG = 0xFF121315, CARD = 0xFF1E1F22, LINE = 0xFF2A2B2F, RAISED = 0xFF2E2F33;
-    static final int TEXT = 0xFFF4F5F7;       // body text (15.6:1)
-    static final int SUB = 0xFF9BA0A8;        // secondary text (6.5:1)
-    static final int DIM = 0xFF6B7078;        // UI only, never text: off track, outlines (3.4:1)
-    static final int ACCENT = 0xFFE2620E;     // icon orange: fills (4.9:1), dark text on it 5.4:1
-    static final int ACCENT_TEXT = 0xFFF2894A; // orange text on dark (6.9:1); also the pressed fill
-    static final int ACCENT_DEEP = 0xFF3A2414; // tint behind orange text (5.9:1 with ACCENT_TEXT)
-    static final int WARN = 0xFFF2B65A;       // needs attention (9.4:1), always with a word or "!"
+    // Palette: BYD Pulse Cyber-Obsidian Automotive (centralized in BrandConfig).
+    static final int BG = BrandConfig.BG, CARD = BrandConfig.CARD, LINE = BrandConfig.LINE, RAISED = BrandConfig.RAISED;
+    static final int TEXT = BrandConfig.TEXT;
+    static final int SUB = BrandConfig.SUB;
+    static final int DIM = BrandConfig.DIM;
+    static final int ACCENT = BrandConfig.ACCENT;
+    static final int ACCENT_TEXT = BrandConfig.ACCENT_TEXT;
+    static final int ACCENT_DEEP = BrandConfig.ACCENT_DEEP;
+    static final int WARN = BrandConfig.WARN;
 
     /** "Connecting" / "..." give up after this and say so (unsupported car, service missing). */
     private static final long CONNECT_TIMEOUT_MS = 20_000;
     private static final long FADE_MS = 150;
-    private static final String REPO = "github.com/jasoisjaso/byd-nag-killer";
-    static final String TIP_CARD_URL = "donate.stripe.com/cNi6oG77G9S62m02sq4AU01";
-    static final String TIP_PAYPAL_URL = "paypal.me/jaso1990";
+    private static final String REPO = BrandConfig.REPO_DISPLAY;
 
     final Handler ui = new Handler(Looper.getMainLooper());
     private TextView headline, subline, killBtn;
@@ -155,6 +153,11 @@ public class MainActivity extends Activity {
         content.addView(trips.view(), new FrameLayout.LayoutParams(-1, -1));
         content.addView(battery.view(), new FrameLayout.LayoutParams(-1, -1));
         content.addView(battery.healthView(), new FrameLayout.LayoutParams(-1, -1));
+        extraTabs = PulseExtensions.extraTabs(this);
+        initMenuModel();
+        for (PulseExtensions.Tab et : extraTabs) {
+            content.addView(et.view(), new FrameLayout.LayoutParams(-1, -1));
+        }
 
         LinearLayout outer = new LinearLayout(this);
         outer.setBackgroundColor(BG);
@@ -182,21 +185,54 @@ public class MainActivity extends Activity {
     // "am start --ei tab N" and the saved tab use, so Start-up (added later) is 4.
     static final String KEY_TAB = "tab";
     static final int TAB_NAGS = 0, TAB_TRIPS = 1, TAB_BATTERY = 2, TAB_HEALTH = 3, TAB_START = 4;
-    private static final int[] MENU = {TAB_NAGS, TAB_START, TAB_TRIPS, TAB_BATTERY, TAB_HEALTH};
-    /** The menu's names, looked up when drawn (the words follow the language picked). */
-    private static String menuName(int i) {
-        return new String[]{Words.t("main_tab_nags"), Words.t("main_tab_startup"), Words.t("main_tab_trips"),
-                Words.t("main_tab_charging"), Words.t("main_tab_health")}[i];
+    private static final int[] BASE_MENU = {TAB_NAGS, TAB_START, TAB_TRIPS, TAB_BATTERY, TAB_HEALTH};
+    private static final int[] BASE_MENU_GLYPHS = {Glyph.NAGS, Glyph.START, Glyph.TRIPS, Glyph.CHARGING, Glyph.HEALTH};
+    private List<PulseExtensions.Tab> extraTabs = java.util.Collections.emptyList();
+    private int[] menuIds;
+    private int[] menuGlyphs;
+    private LinearLayout[] entries;
+    private Glyph[] glyphs;
+    private TextView[] entryNames;
+
+    private void initMenuModel() {
+        int n = BASE_MENU.length + extraTabs.size();
+        menuIds = new int[n];
+        menuGlyphs = new int[n];
+        entries = new LinearLayout[n];
+        glyphs = new Glyph[n];
+        entryNames = new TextView[n];
+        for (int i = 0; i < BASE_MENU.length; i++) {
+            menuIds[i] = BASE_MENU[i];
+            menuGlyphs[i] = BASE_MENU_GLYPHS[i];
+        }
+        for (int i = 0; i < extraTabs.size(); i++) {
+            PulseExtensions.Tab et = extraTabs.get(i);
+            int idx = BASE_MENU.length + i;
+            menuIds[idx] = et.id();
+            menuGlyphs[idx] = et.glyph();
+        }
     }
-    private static final int[] MENU_GLYPHS = {Glyph.NAGS, Glyph.START, Glyph.TRIPS, Glyph.CHARGING, Glyph.HEALTH};
+
+    private PulseExtensions.Tab extraTabById(int id) {
+        for (PulseExtensions.Tab et : extraTabs) {
+            if (et.id() == id) return et;
+        }
+        return null;
+    }
+
+    /** The menu's names, looked up when drawn (the words follow the language picked). */
+    private String menuName(int i) {
+        if (i < BASE_MENU.length) {
+            return new String[]{Words.t("main_tab_nags"), Words.t("main_tab_startup"), Words.t("main_tab_trips"),
+                    Words.t("main_tab_charging"), Words.t("main_tab_health")}[i];
+        }
+        return extraTabs.get(i - BASE_MENU.length).label();
+    }
     private static final int MENU_W = 252;
     private BatteryScreen battery;
     private TripsScreen trips;
     private StartupScreen startup;
     private View nagsView, startView;
-    private final LinearLayout[] entries = new LinearLayout[MENU.length];
-    private final Glyph[] glyphs = new Glyph[MENU.length];
-    private final TextView[] entryNames = new TextView[MENU.length];
     private int tab = TAB_NAGS;
     /** The screen is upright (taller than wide). */
     boolean portrait;
@@ -664,7 +700,7 @@ public class MainActivity extends Activity {
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.hero);
         brand.addView(icon, new LinearLayout.LayoutParams(dp(32), dp(32)));
-        TextView name = text("Nag Killer", 19, TEXT, true);
+        TextView name = text(BrandConfig.APP_NAME, 19, TEXT, true);
         name.setPadding(dp(10), 0, 0, 0);
         brand.addView(name);
         brand.setContentDescription(Words.f("main_brand_spoken", version()));
@@ -678,18 +714,19 @@ public class MainActivity extends Activity {
         e.setGravity(stacked ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
         e.setOrientation(stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         if (!stacked) e.setPadding(dp(15), 0, dp(8), 0);
-        glyphs[i] = new Glyph(this, MENU_GLYPHS[i]);
+        glyphs[i] = new Glyph(this, menuGlyphs[i]);
         e.addView(glyphs[i], new LinearLayout.LayoutParams(dp(24), dp(24)));
-        entryNames[i] = text(menuName(i), stacked ? 14 : 20, SUB, false);
+        entryNames[i] = text(menuName(i), stacked ? 12 : 20, SUB, false);
         entryNames[i].setSingleLine(true);
+        entryNames[i].setEllipsize(android.text.TextUtils.TruncateAt.END);
         if (stacked) {
-            entryNames[i].setPadding(0, dp(5), 0, 0);
+            entryNames[i].setPadding(dp(2), dp(5), dp(2), 0);
             entryNames[i].setGravity(Gravity.CENTER);
         }
         else entryNames[i].setPadding(dp(13), 0, 0, 0);
         e.addView(entryNames[i]);
         e.setClickable(true);
-        e.setOnClickListener(v -> showTab(MENU[i]));
+        e.setOnClickListener(v -> showTab(menuIds[i]));
         entries[i] = e;
         return e;
     }
@@ -743,20 +780,14 @@ public class MainActivity extends Activity {
         bat.setOnClickListener(v -> showTab(TAB_BATTERY));
         m.addView(bat, new LinearLayout.LayoutParams(-1, -2));
 
-        for (int i = 0; i < MENU.length; i++) {
-            LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(-1, dp(54));
-            if (i == 0) ep.topMargin = dp(14);
+        for (int i = 0; i < menuIds.length; i++) {
+            LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(-1, dp(50));
+            if (i == 0) ep.topMargin = dp(10);
             m.addView(entry(i, false), ep);
         }
         m.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
         helperLine = helperLine();
         m.addView(helperLine, new LinearLayout.LayoutParams(-1, -2));
-        TextView tipLine = text(Words.t("tip_button"), 15, SUB, false);
-        tipLine.setGravity(Gravity.CENTER_VERTICAL);
-        tipLine.setPadding(dp(15), 0, 0, 0);
-        tipLine.setClickable(true);
-        tipLine.setOnClickListener(v -> tip());
-        m.addView(tipLine, new LinearLayout.LayoutParams(-1, dp(40)));
         TextView ab = text(Words.f("main_version_about", version()), 15, SUB, false);
         ab.setGravity(Gravity.CENTER_VERTICAL);
         ab.setPadding(dp(15), 0, 0, 0);
@@ -790,29 +821,34 @@ public class MainActivity extends Activity {
 
     private View buildBottomBar() {
         LinearLayout bar = new LinearLayout(this);
-        bar.setPadding(dp(12), dp(4), dp(12), dp(8));
-        for (int i = 0; i < MENU.length; i++) {
+        bar.setPadding(dp(6), dp(4), dp(6), dp(8));
+        for (int i = 0; i < menuIds.length; i++) {
             bar.addView(entry(i, true), new LinearLayout.LayoutParams(0, -1, 1f));
         }
         return bar;
     }
 
     private View tabView(int t) {
+        PulseExtensions.Tab et = extraTabById(t);
+        if (et != null) return et.view();
         return t == TAB_TRIPS ? trips.view() : t == TAB_BATTERY ? battery.view()
                 : t == TAB_HEALTH ? battery.healthView() : t == TAB_START ? startView : nagsView;
     }
 
     /** Trips, Charging and Health show live car figures: the service reads faster for them. */
     private boolean liveTab() {
+        PulseExtensions.Tab et = extraTabById(tab);
+        if (et != null && et.isLive()) return true;
         return tab == TAB_TRIPS || tab == TAB_BATTERY || tab == TAB_HEALTH;
     }
 
     private void showTab(int which) {
         int before = tab;
         tab = which == TAB_TRIPS || which == TAB_BATTERY || which == TAB_HEALTH || which == TAB_START
+                || extraTabById(which) != null
                 ? which : TAB_NAGS;
         getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putInt(KEY_TAB, tab).apply();
-        for (int t : MENU) tabView(t).setVisibility(t == tab ? View.VISIBLE : View.GONE);
+        for (int t : menuIds) tabView(t).setVisibility(t == tab ? View.VISIBLE : View.GONE);
         if (before != tab) {   // the new page settles in: a short rise and fade, never a hard cut
             View in = tabView(tab);
             in.animate().cancel();
@@ -822,16 +858,21 @@ public class MainActivity extends Activity {
                     .setInterpolator(new android.view.animation.DecelerateInterpolator(2f));
             battery.entered(tab);
             trips.entered(tab == TAB_TRIPS);
+            PulseExtensions.Tab et = extraTabById(tab);
+            if (et != null) et.onEnter();
         }
-        for (int i = 0; i < MENU.length; i++) {
-            boolean on = MENU[i] == tab;
-            entryNames[i].setTextColor(on ? TEXT : SUB);
+        for (int i = 0; i < menuIds.length; i++) {
+            boolean on = menuIds[i] == tab;
+            entryNames[i].setTextColor(on ? ACCENT : SUB);
             entryNames[i].setTypeface(Typeface.create(on ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
-            glyphs[i].setColor(on ? TEXT : SUB);
-            entries[i].setBackground(on ? round(CARD, dp(9)) : null);
+            glyphs[i].setColor(on ? ACCENT : SUB);
+            GradientDrawable pill = on ? round(ACCENT_DEEP, dp(9)) : null;
+            if (pill != null) pill.setStroke(dp(1), BrandConfig.ACCENT_PRIMARY);
+            entries[i].setBackground(pill);
             entries[i].setSelected(on);
             entries[i].setContentDescription(on ? Words.f("main_tab_selected", menuName(i)) : menuName(i));
         }
+        NagService.pulseVisible = (tab == PulseExtensions.TAB_PULSE);
         boolean was = NagService.tripsVisible;
         NagService.tripsVisible = liveTab() && resumed;
         if (was != NagService.tripsVisible) NagService.sync(this);
@@ -1142,10 +1183,10 @@ public class MainActivity extends Activity {
         sh.button(Words.t("btn_done"), true, this::render).show();
     }
 
-    /** Chosen = white with dark words, not chosen = the control tone. */
+    /** Chosen = electric cyan with obsidian text, not chosen = raised navy surface. */
     static void paintPick(TextView v, boolean on) {
         v.setTextColor(on ? BG : TEXT);
-        v.setBackground(round(on ? TEXT : RAISED, v.getResources().getDisplayMetrics().density * 8));
+        v.setBackground(round(on ? ACCENT : RAISED, v.getResources().getDisplayMetrics().density * 8));
         v.setSelected(on);
         v.setContentDescription(Words.f(on ? "main_picked_spoken" : "main_not_picked_spoken", v.getText()));
     }
@@ -1359,62 +1400,11 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
         rp.topMargin = dp(10);
         sh.body().addView(pair, rp);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
-        tl.topMargin = dp(4);
-        sh.body().addView(linkRow(Words.t("tip_button"), text(Words.t("tip_row_sub"), 15, SUB, false),
-                this::tip), tl);
 
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
                 .button(Words.t("main_car_report"), false, this::runReport).button(Words.t("main_check_update"), false, this::checkUpdate)
                 .button(Words.t("lang_button"), false, this::languages)
                 .button(Words.t("btn_close"), true, null).show();
-    }
-
-    /** Shout me a coffee: nobody pays on the car's screen, so two QR codes for the phone, side by
-     *  side. Stripe first (card, Apple Pay, Google Pay, no account), PayPal for those who'd rather.
-     *  Each has its link written under it. 140 dp codes so it all fits the landscape screen
-     *  without scrolling (ScreensTest.tipSheet). Nothing is sent from the car. */
-    private void tip() {
-        Sheet sh = new Sheet(this, Words.t("tip_button")).text(Words.t("tip_body"));
-        LinearLayout pair = new LinearLayout(this);
-        pair.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-        // two equal halves, so both fit the upright screen as well as the landscape one
-        pair.addView(tipCode(R.drawable.tip_qr_card, Words.t("tip_card"), TIP_CARD_URL, Words.t("tip_scan")),
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, -2, 1f);
-        second.leftMargin = dp(24);
-        pair.addView(tipCode(R.drawable.tip_qr_paypal, Words.t("tip_paypal"), TIP_PAYPAL_URL), second);
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, -2);
-        pl.topMargin = dp(8);
-        sh.body().addView(pair, pl);
-        sh.button(Words.t("btn_close"), true, null).show();
-    }
-
-    /** One tip QR code: what it's for above it, its link and any further lines under it. */
-    private View tipCode(int drawable, String what, String url, String... more) {
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView name = text(what, 19, TEXT, true);
-        name.setGravity(Gravity.CENTER);
-        col.addView(name, new LinearLayout.LayoutParams(-1, -2));
-        ImageView qr = new ImageView(this);
-        qr.setImageResource(drawable);
-        qr.setContentDescription(what + ": " + url);
-        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(dp(140), dp(140));
-        ql.topMargin = dp(6);
-        col.addView(qr, ql);
-        List<String> under = new ArrayList<>();
-        under.add(url);
-        under.addAll(Arrays.asList(more));
-        for (String s : under) {
-            TextView t = text(s, 15, SUB, false);   // DESIGN.md: row detail 15 sp secondary
-            t.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
-            tp.topMargin = dp(4);
-            col.addView(t, tp);
-        }
-        return col;
     }
 
     /** Language: the car's, or one the app has. The one in use is the white button. Also where
@@ -1575,7 +1565,9 @@ public class MainActivity extends Activity {
     LinearLayout card() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(round(CARD, dp(24)));
+        GradientDrawable bg = round(CARD, dp(24));
+        bg.setStroke(dp(1), LINE);
+        c.setBackground(bg);
         c.setClipToOutline(true);   // row press ripple stays inside the rounded corners
         return c;
     }
@@ -1599,6 +1591,10 @@ public class MainActivity extends Activity {
     }
 
     private void handle(Intent i) {
+        if (i != null && i.getBooleanExtra("open_drivers", false)) {
+            i.removeExtra("open_drivers");
+            driverSheet();
+        }
         if (i != null && i.hasExtra("tab")) {   // for screenshots: am start ... --ei tab 2
             showTab(i.getIntExtra("tab", TAB_NAGS));
             i.removeExtra("tab");   // a rebuilt activity (screen turned) keeps the tab it was on
@@ -1775,6 +1771,11 @@ public class MainActivity extends Activity {
         }
         if (tab == TAB_START) {
             startup.render();
+            return;
+        }
+        PulseExtensions.Tab et = extraTabById(tab);
+        if (et != null) {
+            et.onRender();
             return;
         }
         boolean connected = NagService.connected;

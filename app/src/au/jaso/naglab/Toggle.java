@@ -98,13 +98,13 @@ final class Toggle extends View {
     @Override
     protected void onDraw(Canvas cv) {
         float w = getWidth(), h = getHeight();
-        track.setColor(blend(MainActivity.RAISED, MainActivity.TEXT, pos));
+        track.setColor(blend(MainActivity.RAISED, MainActivity.ACCENT, pos));
         track.setAlpha(isEnabled() ? 255 : 110);
         r.set(0, 0, w, h);
         cv.drawRoundRect(r, h / 2f, h / 2f, track);
         float pad = h * 0.12f, kr = h / 2f - pad;
         float cx = pad + kr + (w - 2 * (pad + kr)) * pos;
-        knob.setColor(blend(0xFF8B8C8E, MainActivity.BG, pos));   // grey on the dark track 5.6:1
+        knob.setColor(blend(MainActivity.SUB, MainActivity.BG, pos));
         knob.setAlpha(isEnabled() ? 255 : 110);
         cv.drawCircle(cx, h / 2f, kr, knob);
     }

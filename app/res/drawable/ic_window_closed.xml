@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Car door window CLOSED (glass up + up arrow) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.5,13L9.5,5.5H18.5A1.5,1.5 0,0 1,20 7V18A1.5,1.5 0,0 1,18.5 19.5H6A1.5,1.5 0,0 1,4.5 18Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4.5,13.5H20M13.5,11.8V8.2M11.7,9.8L13.5,8L15.3,9.8" />
+</vector>

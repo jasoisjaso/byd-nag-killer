@@ -9,7 +9,10 @@ import android.util.Log;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
-        Log.w(DmsClient.TAG, "boot receiver: " + i.getAction());
+        String action = i == null ? "UNKNOWN" : String.valueOf(i.getAction());
+        Log.w(DmsClient.TAG, "boot receiver: " + action);
+        AdbRescue.onBoot(c, action);
+        LauncherStore.onBoot(c);
         if (NagService.shouldRun(c)) {
             c.startForegroundService(new Intent(c, NagService.class).putExtra("why", "boot receiver: " + i.getAction()));
         }

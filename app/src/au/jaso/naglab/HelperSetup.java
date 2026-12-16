@@ -94,8 +94,8 @@ final class HelperSetup {
                 throw e;
             }
             Log.w(TAG, "helper folder: " + dir);
-            final String NEW = dir + "/naglab_watchdog.sh.new";
-            String script = readAsset(ctx, "naglab_watchdog.sh");
+            final String NEW = dir + "/" + BrandConfig.WATCHDOG_ASSET + ".new";
+            String script = readAsset(ctx, BrandConfig.WATCHDOG_ASSET);
             byte[] bytes = script.getBytes(StandardCharsets.UTF_8);
             StringBuilder said = new StringBuilder();
             for (String cmd : HelperScript.upload(script, NEW)) {

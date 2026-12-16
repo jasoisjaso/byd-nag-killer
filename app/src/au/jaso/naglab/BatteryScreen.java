@@ -642,7 +642,7 @@ final class BatteryScreen {
     }
 
     /** The one green in the app: the dot beside a "Healthy" verdict. */
-    private static final int GREEN = 0xFF05D77C;
+    private static final int GREEN = BrandConfig.GREEN;
 
 
     private View chargeRow(Trips.Charge c, long now) {

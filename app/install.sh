@@ -46,18 +46,17 @@ if [ -n "$APK" ]; then
   echo "installing $APK (not building)"
 else
   ./build.sh >/dev/null
-  APK=build/naglab.apk
+  APK=build/bydpulse.apk
 fi
 # Already on the car? Then this is an update and the owner's choices are left as they are.
-# -u: also when it was taken off with its settings kept (install/uninstall-mac.command).
 # (grep without -q, and "|| true": under pipefail no match would stop the script)
-HAD=$("${A[@]}" shell pm list packages -u au.jaso.naglab 2>/dev/null | tr -d '\r' | grep -c '^package:au\.jaso\.naglab$' || true)
+HAD=$("${A[@]}" shell pm list packages au.jaso.naglab 2>/dev/null | tr -d '\r' | grep -c '^package:au\.jaso\.naglab$' || true)
 "${A[@]}" install -r "$APK" | tail -1
 # Notification access = the system revives the app after BYD's force-stop and after a
 # head-unit reboot, with no ADB (NagListener). Proven on the car 2026-10-24.
-"${A[@]}" shell cmd notification allow_listener au.jaso.naglab/au.jaso.naglab.NagListener
+"${A[@]}" shell cmd notification allow_listener au.m1ckyb.bydpulse/au.jaso.naglab.NagListener
 # Floating quick button = "display over other apps".
-"${A[@]}" shell appops set au.jaso.naglab SYSTEM_ALERT_WINDOW allow
+"${A[@]}" shell appops set au.m1ckyb.bydpulse SYSTEM_ALERT_WINDOW allow
 
 # Watchdog first (survives BYD's force-stop of third-party apps at ACC off), so the app screen
 # opened below already sees a heartbeat and does not try to start a second one itself.
@@ -67,18 +66,18 @@ HAD=$("${A[@]}" shell pm list packages -u au.jaso.naglab 2>/dev/null | tr -d '\r
 # (Shark 6 SOC_260811_S, #22). Same list as HelperScript.WORK_DIRS.
 # shellcheck disable=SC2016  # runs on the car
 WD=$("${A[@]}" shell 'for d in /data/local/tmp /sdcard/Download/.naglab; do mkdir -p "$d" 2>/dev/null; if ( : > "$d/.naglab_w" ) 2>/dev/null; then rm -f "$d/.naglab_w"; echo "$d"; exit 0; fi; done; echo /data/local/tmp' | tr -d '\r')
-"${A[@]}" push watchdog.sh "$WD/naglab_watchdog.sh" >/dev/null
+"${A[@]}" push watchdog.sh "$WD/bydpulse_watchdog.sh" >/dev/null
 # shellcheck disable=SC2016  # runs on the car; expansion is meant to happen there
-"${A[@]}" shell "D=$WD; "'S=$D/naglab_watchdog.sh; chmod 755 $S; rm -f $D/naglab_watchdog.disabled;
-  P=$(cat $D/naglab_watchdog.pid 2>/dev/null);
-  if [ -n "$P" ] && kill -0 "$P" 2>/dev/null && grep -q naglab_watchdog /proc/$P/cmdline 2>/dev/null; then
+"${A[@]}" shell "D=$WD; "'S=$D/bydpulse_watchdog.sh; chmod 755 $S; rm -f $D/bydpulse_watchdog.disabled;
+  P=$(cat $D/bydpulse_watchdog.pid 2>/dev/null);
+  if [ -n "$P" ] && kill -0 "$P" 2>/dev/null && grep -q bydpulse_watchdog /proc/$P/cmdline 2>/dev/null; then
     kill -- "-$P" 2>/dev/null || kill "$P" 2>/dev/null; fi;
-  rm -f $D/naglab_watchdog.pid;
+  rm -f $D/bydpulse_watchdog.pid;
   case "$D" in /data/local/tmp) setsid nohup sh "$S" >/dev/null 2>&1 </dev/null & ;;
   *) setsid nohup sh -c "$(cat "$S")" "$S" >/dev/null 2>&1 </dev/null & ;; esac'
 # (shared storage: run from memory, any app can write the file there; see HelperScript.START)
 sleep 2
-WPID=$("${A[@]}" shell cat "$WD/naglab_watchdog.pid" 2>/dev/null | tr -d '\r' || true)
+WPID=$("${A[@]}" shell cat "$WD/bydpulse_watchdog.pid" 2>/dev/null | tr -d '\r' || true)
 if [ -n "$WPID" ] && "${A[@]}" shell "kill -0 $WPID" 2>/dev/null; then
   echo "watchdog running (pid $WPID)"
 else
@@ -86,11 +85,11 @@ else
   exit 1
 fi
 
-# Open the Nag Killer screen, which starts the service. A first install also switches driver
+# Open the BYD Pulse screen, which starts the service. A first install also switches driver
 # monitoring to Keep off (what the app is for); an update doesn't touch that switch, so a choice
 # to leave it on isn't undone by every reinstall.
 if [ "$HAD" = 0 ]; then
-  "${A[@]}" shell am start -n au.jaso.naglab/.MainActivity --ez enable true >/dev/null
+  "${A[@]}" shell am start -n au.m1ckyb.bydpulse/au.jaso.naglab.MainActivity --ez enable true >/dev/null
 else
-  "${A[@]}" shell am start -n au.jaso.naglab/.MainActivity >/dev/null
+  "${A[@]}" shell am start -n au.m1ckyb.bydpulse/au.jaso.naglab.MainActivity >/dev/null
 fi

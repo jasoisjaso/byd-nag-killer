@@ -147,7 +147,7 @@ final class Share {
                     : Words.f("pure_share_car_model", r.model, build);
         }
         l.add(new String[]{Words.t("pure_share_car_label"), car});
-        l.add(new String[]{Words.t("pure_share_app"), "Nag Killer " + r.app});
+        l.add(new String[]{Words.t("pure_share_app"), BrandConfig.APP_NAME + " " + r.app});
         l.add(new String[]{Words.t("pure_share_country"), Words.t("pure_share_country_value")});
         return l;
     }

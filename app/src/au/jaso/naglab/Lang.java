@@ -75,6 +75,7 @@ final class Lang {
             public synchronized String get(String name) {
                 if (cache.containsKey(name)) return cache.get(name);
                 int id = res.getIdentifier(name, "string", pkg);
+                if (id == 0) id = res.getIdentifier(name, "string", "au.jaso.naglab");
                 String v = id == 0 ? null : res.getString(id);
                 cache.put(name, v);
                 return v;
@@ -100,6 +101,7 @@ final class Lang {
     static String name(Context c, String code) {
         Resources r = resources(c, code);
         int id = r.getIdentifier("lang_name", "string", c.getPackageName());
+        if (id == 0) id = r.getIdentifier("lang_name", "string", "au.jaso.naglab");
         String n = id == 0 ? code : r.getString(id);
         return draft(code) ? n + " (" + Words.t("lang_draft") + ")" : n;
     }

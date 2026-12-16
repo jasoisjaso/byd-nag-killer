@@ -21,9 +21,10 @@ final class HelperScript {
      * button. Idempotent; prints NAGLAB_GRANTS <listener-ok> <overlay-ok>.
      */
     static String grants(String pkg) {
-        String listener = pkg + "/" + pkg + ".NagListener";
+        String listener = pkg + "/au.jaso.naglab.NagListener";
         return "cmd notification allow_listener " + quote(listener) + " >/dev/null 2>&1; L=$?; "
                 + "appops set " + quote(pkg) + " SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1; O=$?; "
+                + "pm grant " + quote(pkg) + " android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1; "
                 + "echo NAGLAB_GRANTS $L $O";
     }
 
@@ -80,7 +81,33 @@ final class HelperScript {
      */
     static String detachedInstall(String install, String logPath, String apkPath, String pkg) {
         return "setsid nohup sh -c '" + install + " > " + logPath + " 2>&1; rm -f "
-                + apkPath + "; am start -n " + pkg + "/.MainActivity' >/dev/null 2>&1 </dev/null & sleep 2";
+                + apkPath + "; am start -n " + pkg + "/au.jaso.naglab.MainActivity' >/dev/null 2>&1 </dev/null & sleep 2";
+    }
+
+    /** Stops and deletes the BYD Pulse background watchdog across all WORK_DIRS and revokes
+     *  its notification listener so the system will not revive the app during uninstall. */
+    static String removeHelper(String pkg) {
+        String listener = pkg + "/au.jaso.naglab.NagListener";
+        StringBuilder s = new StringBuilder();
+        s.append("cmd notification disallow_listener ").append(quote(listener)).append(" >/dev/null 2>&1; ");
+        s.append("for d in");
+        for (String d : WORK_DIRS) s.append(' ').append(quote(d));
+        s.append("; do ")
+                .append("touch \"$d/bydpulse_watchdog.disabled\" 2>/dev/null; ")
+                .append("P=$(cat \"$d/bydpulse_watchdog.pid\" 2>/dev/null); ")
+                .append("if [ -n \"$P\" ]; then kill -- -\"$P\" \"$P\" 2>/dev/null; fi; ")
+                .append("rm -f \"$d/bydpulse_watchdog.sh\" \"$d/bydpulse_watchdog.sh.new\" ")
+                .append("\"$d/bydpulse_watchdog.pid\" \"$d/bydpulse_watchdog.log\" ")
+                .append("\"$d/bydpulse_watchdog.log.tmp\" \"$d/bydpulse_watchdog.disabled\" 2>/dev/null; ")
+                .append("done; ")
+                .append("pkill -f bydpulse_watchdog 2>/dev/null; ")
+                .append("echo PULSE_HELPER_REMOVED");
+        return s.toString();
+    }
+
+    /** Detached self-uninstall via pm uninstall (uses the same trailing sleep 2 as detachedInstall). */
+    static String detachedUninstall(String pkg) {
+        return "setsid nohup sh -c 'sleep 1; pm uninstall " + pkg + "' >/dev/null 2>&1 </dev/null & sleep 2";
     }
 
     static final int UPLOAD_STEP = 1800;   // raw bytes per command: 2400 base64 chars, well under adb's 4096
@@ -123,19 +150,20 @@ final class HelperScript {
      * /proc/<pid>/cmdline names the watchdog (skipped where /proc is absent: the Mac tests).
      */
     static String ensure(String dir, boolean force) {
-        return "D=" + quote(dir) + "; S=\"$D/naglab_watchdog.sh\"; N=\"$S.new\"; "
+        String w = BrandConfig.WATCHDOG_PREFIX;
+        return "D=" + quote(dir) + "; S=\"$D/" + w + ".sh\"; N=\"$S.new\"; "
                 + "alive() { [ -n \"$1\" ] && kill -0 \"$1\" 2>/dev/null && "
-                + "{ [ ! -d /proc ] || grep -q naglab_watchdog \"/proc/$1/cmdline\" 2>/dev/null; }; }; "
-                + (force ? "" : "if [ -f \"$D/naglab_watchdog.disabled\" ]; then "
+                + "{ [ ! -d /proc ] || grep -q " + w + " \"/proc/$1/cmdline\" 2>/dev/null; }; }; "
+                + (force ? "" : "if [ -f \"$D/" + w + ".disabled\" ]; then "
                         + "rm -f \"$N\"; echo NAGLAB_DISABLED; exit 0; fi; ")
-                + "P=$(cat \"$D/naglab_watchdog.pid\" 2>/dev/null); "
+                + "P=$(cat \"$D/" + w + ".pid\" 2>/dev/null); "
                 + "if alive \"$P\" && cmp -s \"$N\" \"$S\"; then "
                 + "rm -f \"$N\"; echo NAGLAB_ALREADY_RUNNING \"$P\"; exit 0; fi; "
                 + "if alive \"$P\"; then kill -- \"-$P\" 2>/dev/null || kill \"$P\" 2>/dev/null; fi; "
-                + "rm -f \"$D/naglab_watchdog.pid\" \"$D/naglab_watchdog.disabled\"; "
+                + "rm -f \"$D/" + w + ".pid\" \"$D/" + w + ".disabled\"; "
                 + "mv \"$N\" \"$S\" && chmod 755 \"$S\"; "
                 + START + " "
-                + "sleep 2; P=$(cat \"$D/naglab_watchdog.pid\" 2>/dev/null); "
+                + "sleep 2; P=$(cat \"$D/" + w + ".pid\" 2>/dev/null); "
                 + "if alive \"$P\"; then echo NAGLAB_STARTED \"$P\"; "
                 + "else echo NAGLAB_FAILED; fi";
     }

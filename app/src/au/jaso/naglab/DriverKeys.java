@@ -275,7 +275,6 @@ final class DriverKeys {
             default: return Words.t("pure_drive_dont_set");
         }
     }
-
     // ---- Words for the driver notice and the switch card
 
     /** The safety systems a set of kept-off nags includes, in screen order, as the car menu

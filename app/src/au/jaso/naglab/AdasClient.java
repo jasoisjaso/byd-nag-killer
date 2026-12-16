@@ -77,6 +77,7 @@ final class AdasClient {
     private static final String CABIN_DESC = "com.ts.lib.caradapter.cabin.ICabinService";
     private static final String SENSOR_DESC = "com.ts.lib.caradapter.sensor.ICarSensorService";
     private static final String HVAC_DESC = "com.ts.lib.caradapter.hvac.IHvacAdapterService";
+    private static final String DRIVE_MODE_DESC = "com.ts.lib.caradapter.drivemode.IDriveModeService";
     /** Built-in numbers from the owner's AU car. Only used when the car's own
      *  ts-framework.jar can't be read; normally every number is looked up by name on the car
      *  itself (see Codes), because BYD moves them between firmware builds (issue #2: EU cars
@@ -121,7 +122,7 @@ final class AdasClient {
     static final int OFF = 1, ON = 2;   // WRITE values for tone, speed-limit warning, FCTB, ELKA, AEB
 
     private final Context ctx;
-    private volatile IBinder assist, setting, body, general, cabin, sensor, hvac;
+    private volatile IBinder assist, setting, body, general, cabin, sensor, hvac, driveMode;
     private boolean bound;
     /** Bumped by disconnect(): an attach thread from an older binding must not publish. */
     private int generation;
@@ -146,6 +147,7 @@ final class AdasClient {
             cabin = null;
             sensor = null;
             hvac = null;
+            driveMode = null;
             disconnectedAt = android.os.SystemClock.elapsedRealtime();
         }
 
@@ -199,6 +201,7 @@ final class AdasClient {
         cabin = null;
         sensor = null;
         hvac = null;
+        driveMode = null;
         if (bound) {
             try {
                 ctx.unbindService(conn);
@@ -217,6 +220,8 @@ final class AdasClient {
         IBinder ca = sub(adapter, "cabin");
         IBinder se = sub(adapter, "sensor");
         IBinder hv = sub(adapter, "hvac");
+        IBinder dm = sub(adapter, "drive_mode");
+        if (dm == null) dm = sub(adapter, "drivemode");
         synchronized (this) {
             if (gen != generation) return;      // disconnect() ran meanwhile
             if (b != null) {
@@ -227,6 +232,7 @@ final class AdasClient {
                 cabin = ca;
                 sensor = se;
                 hvac = hv;
+                driveMode = dm;
             } else {
                 disconnect();                   // lookup failed: unbind so connect() retries
             }
@@ -276,15 +282,51 @@ final class AdasClient {
         }
     }
 
-    /** Set regen braking (DriverKeys.REGEN_WRITE: 2 Standard, 3 High) the way the car's own Settings does:
-     *  ISettingService.setEnergyFeedback. The car refuses it in some modes ("Unable to adjust in
-     *  current driving mode"), so the result is read back. Returns the value read after, or
-     *  Integer.MIN_VALUE if it can't be read. */
-    int setRegen(int value) {
-        int w = settingCall("setEnergyFeedback", value);
-        int now = settingCall("getEnergyFeedback", null);
-        Log.w(TAG, "regen: setEnergyFeedback(" + value + ") reply " + w + ", reads " + now);
-        return now;
+    /** Void-return AIDL call (e.g. IDriveModeService.setDriveModeCurrent(I)V). */
+    private static boolean callVoid(IBinder b, String desc, int code, String method, int arg) {
+        if (b == null || code <= 0) return false;
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            d.writeInterfaceToken(desc);
+            d.writeInt(arg);
+            if (!b.transact(code, d, r, 0)) return false;
+            r.readException();
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "adas callVoid " + method + "(" + code + ") failed: " + e);
+            return false;
+        } finally {
+            d.recycle();
+            r.recycle();
+        }
+    }
+
+    /** Convert 0x00RRGGBB to BYD DiLink 5 IAL colour index (1..127), calibrated on AU Sealion 7:
+     *  Purple=1, Blue=12, Green=58, Red=105, White=118, Cyan/IceBlue=127. */
+    static int rgbToIalColor(int argb) {
+        int r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
+        float[] hsv = new float[3];
+        android.graphics.Color.RGBToHSV(r, g, b, hsv);
+        float h = hsv[0], s = hsv[1];
+        if (s < 0.15f) return 118; // White
+        // Exact preset shortcuts for calibrated colours
+        if (h >= 180f && h <= 200f) return 127; // Cyan / Ice Blue
+        // Piecewise linear interpolation along BYD's reverse hue wheel:
+        // 275°(Purple)=1 -> 230°(Blue)=12 -> 120°(Green)=58 -> 0°(Red)=105 -> 330°(Pink)=113 -> 275°=1
+        float[] hues = {0f, 120f, 230f, 275f, 330f, 360f};
+        float[] idxs = {105f, 58f, 12f, 1f, 113f, 105f};
+        for (int i = 0; i < hues.length - 1; i++) {
+            if (h >= hues[i] && h <= hues[i + 1]) {
+                if (i == 3) {
+                    // Wrap between Purple (275° -> 1) and Pink (330° -> 113) via 115->1
+                    float t = (h - 275f) / (330f - 275f);
+                    return t < 0.5f ? 1 : 113;
+                }
+                float t = (h - hues[i]) / (hues[i + 1] - hues[i]);
+                return Math.max(1, Math.min(127, Math.round(idxs[i] + t * (idxs[i + 1] - idxs[i]))));
+            }
+        }
+        return 12;
     }
 
     /** Set steering assist feel (DriverKeys.STEER_WRITE: 2 Comfort, 3 Sport) via ISettingService.setSteerAssis,
@@ -377,43 +419,57 @@ final class AdasClient {
         }
     }
 
-    /** Drive mode (DriverKeys.DRIVE_WRITE: 1 Normal, 2 Eco, 3 Sport) on ICarBodyService
-     *  setOperationMode. The car has no "drive_mode" service; this is where it lives (car test
-     *  9 Dec 2026). The reply is always 0: read driveMode() back instead. */
-    void setDriveMode(int write) {
-        Codes c = Codes.get();
-        int w = call(body, BODY_DESC, c.code(c.body, "setOperationMode"), "setOperationMode", write);
-        Log.w(TAG, "drive mode: setOperationMode(" + write + ") reply " + w);
+    static volatile String lastAmbientLog = "none yet";
+
+    /** Set cabin ambient lighting colour via DiLink 5 ICarBodyService.setIalColor(area=0, color=ial, mode=1). */
+    boolean setAmbientColorIndex(int presetIdx) {
+        int ial = DriverKeys.ialForIndex(presetIdx);
+        String name = presetIdx >= 0 && presetIdx < DriverKeys.COLOUR_NAMES.length
+                ? DriverKeys.COLOUR_NAMES[presetIdx] : "?";
+        return setAmbientRawIal(ial, "preset=" + presetIdx + " (" + name + ")");
     }
 
-    /** getOperationMode: 0 Normal, 1 Eco, 2 Sport, 3 Snow (one less than the write). */
-    int driveMode() {
-        Codes c = Codes.get();
-        return call(body, BODY_DESC, c.code(c.body, "getOperationMode"), "getOperationMode", null);
+    /** Set cabin ambient lighting to any raw DiLink 5 IAL colour index (1..127). */
+    boolean setAmbientRawIal(int ial) {
+        return setAmbientRawIal(ial, "raw");
     }
 
-    /** Cabin ambient light colour from a driver colour (DriverKeys.IAL_COLOURS). */
-    void setAmbientColorIndex(int presetIdx) {
-        setAmbientRawIal(DriverKeys.ialForIndex(presetIdx));
-    }
-
-    /** ICarBodyService.setIalColor(area 0, colour 1-127, mode 1), as tested by @m1ckyb (PR #31). */
-    void setAmbientRawIal(int ial) {
+    /** Set cabin ambient lighting to any raw DiLink 5 IAL colour index (1..127). */
+    boolean setAmbientRawIal(int ial, String label) {
         int clamped = Math.max(1, Math.min(127, ial));
         Codes c = Codes.get();
-        int res = call3(body, BODY_DESC, c.code(c.body, "setIalColor"), "setIalColor", 0, clamped, 1);
-        // Read straight back and logged: the one way to learn on a car whether getIalColorFront
-        // answers on the scale setIalColor takes (putting the car's own colour back relies on it).
+        int code = c.code(c.body, "setIalColor");
+        int res = call3(body, BODY_DESC, code, "setIalColor", 0, clamped, 1);
         int now = call(body, BODY_DESC, c.code(c.body, "getIalColorFront"), "getIalColorFront", null);
-        Log.w(TAG, "ambient: setIalColor(0, " + clamped + ", 1) reply " + res + ", front reads " + now);
+        lastAmbientLog = String.format(java.util.Locale.US,
+                "%s -> ial=%d (code=%d) [0,%d,1]=%d, front=%d",
+                label == null ? "raw" : label, clamped, code, clamped, res, now);
+        Log.w(TAG, "pulse: setAmbientColor " + lastAmbientLog);
+        return res == 0;
     }
 
-    /** The front ambient colour the car shows now (getIalColorFront; read 29 in the 11 Nov
-     *  probe). Assumed to be the same 1-127 scale as setIalColor: NOT yet checked on a car. */
+    /** The front ambient colour the car shows now (getIalColorFront, 1..127), or 0 if unavailable. */
     int ambientColour() {
         Codes c = Codes.get();
         int v = call(body, BODY_DESC, c.code(c.body, "getIalColorFront"), "getIalColorFront", null);
         return v >= 1 && v <= 127 ? v : 0;
+    }
+
+    /** Set regen braking (DriverKeys.REGEN_WRITE: 2 Standard, 3 High) via ISettingService.setEnergyFeedback,
+     *  reading back getEnergyFeedback because the car refuses it in some modes. */
+    int setRegen(int value) {
+        int w = settingCall("setEnergyFeedback", value);
+        int now = settingCall("getEnergyFeedback", null);
+        Log.w(TAG, "regen: setEnergyFeedback(" + value + ") reply " + w + ", reads " + now);
+        return now;
+    }
+
+    /** Drive mode (DriverKeys.DRIVE_WRITE: 1 Normal, 2 Eco, 3 Sport, 4 Snow) on ICarBodyService.setOperationMode. */
+    int setOperationMode(int write) {
+        Codes c = Codes.get();
+        int w = call(body, BODY_DESC, c.code(c.body, "setOperationMode"), "setOperationMode", write);
+        Log.w(TAG, "drive mode: setOperationMode(" + write + ") reply " + w);
+        return w;
     }
 
     int lane() {
@@ -636,11 +692,14 @@ final class AdasClient {
                 "getWindowStateSunShade", null);
     }
 
-    /** Open the electric sunshade to a target percent (10..100). Fully open = body
-     *  setVoiceCtlSunshadePanelS(1), the car's own voice command (owner's AU car 2026-12-02, same
-     *  name and number on EU firmware). Part open = body setWindowOpenPercentPanel(pct) (@m1ckyb's
-     *  AU car, PR #16). A car without the part-open command gets nothing rather than a guess.
+    /** Open the electric sunshade to a target percent (10..100): body setWindowOpenPercentPanel(pct)
+     *  for partial positions, and setVoiceCtlSunshadePanelS(1) for full 100% open (seen on an AU
+     *  car 2026-12-02, EU firmware has the same name and number).
      *  Returns the binder int reply, or Integer.MIN_VALUE if the car doesn't have the command. */
+    int openSunshade() {
+        return openSunshade(Sunshade.DEFAULT_PERCENT);
+    }
+
     int openSunshade(int percent) {
         int pct = Sunshade.clampPercent(percent);
         Codes c = Codes.get();
@@ -869,12 +928,234 @@ final class AdasClient {
     }
 
     /** Is someone in a seat, as the car answers it (setting getPassengerStatePassenger 75 /
-     *  BackLeft 76 / BackRight 77: 1 empty, 2 someone there; seen changing on @m1ckyb's AU car,
-     *  PR #16). Only these three: the general-binder belt getters (160-164) and getPassengerStatus
-     *  (169) never move on the owner's car (1 with the driver buckled in, every snapshot). */
+     *  BackLeft 76 / BackRight 77: 1 empty, 2 someone there). */
     int seatTakenRaw(int seat) {
         String m = seat == Seats.SEAT_PASSENGER ? "getPassengerStatePassenger"
                 : seat == Seats.SEAT_REAR_LEFT ? "getPassengerStateBackLeft" : "getPassengerStateBackRight";
         return settingCall(m, null);
+    }
+
+    // ---- BYD Pulse-exclusive DiLink 5 controls & telemetry ----
+
+    /** Regenerative braking level via ISettingService.getEnergyFeedback:
+     *  DiLink 5 AU Sealion 7 returns 2 = Standard, 3 = High (normalized to REGEN_STANDARD=1, REGEN_HIGH=2). */
+    int energyFeedback() {
+        int sv = settingCall("getEnergyFeedback", null);
+        if (sv == 2) return PulseFeatures.REGEN_STANDARD;
+        if (sv == 3) return PulseFeatures.REGEN_HIGH;
+        return -1;
+    }
+
+    /** Set regenerative braking level via ISettingService.setEnergyFeedback (2 = Standard, 3 = High). */
+    int setEnergyFeedback(int level) {
+        int target = level == PulseFeatures.REGEN_HIGH ? 3 : 2;
+        int rs = settingCall("setEnergyFeedback", target);
+        Log.w(TAG, "pulse: setEnergyFeedback(" + target + " " + PulseFeatures.REGEN_WORDS[level == PulseFeatures.REGEN_HIGH ? 2 : 1] + ") setting=" + rs);
+        return rs;
+    }
+
+    /** Current Drive Mode via ICarBodyService.getOperationMode (0 = Normal, 1 = Eco, 2 = Sport, 3 = Snow). */
+    int driveMode() {
+        Codes c = Codes.get();
+        int op = call(body, BODY_DESC, c.code(c.body, "getOperationMode"), "getOperationMode", null);
+        if (op >= 0 && op <= 3) return op;
+        int dmSet = settingCall("getDriveMode", null);
+        return (dmSet >= 0 && dmSet <= 3) ? dmSet : -1;
+    }
+
+    /** Set Drive Mode via ICarBodyService.setOperationMode (write 1 = Normal, 2 = Eco, 3 = Sport, 4 = Snow). */
+    int setDriveMode(int mode) {
+        if (mode < 0 || mode > 3) return Integer.MIN_VALUE;
+        Codes c = Codes.get();
+        int opVal = mode + 1;
+        int rb = call(body, BODY_DESC, c.code(c.body, "setOperationMode"), "setOperationMode", opVal);
+        Log.w(TAG, "pulse: setOperationMode(" + opVal + " " + PulseFeatures.driveModeLabel(mode) + ") body=" + rb);
+        return rb;
+    }
+
+    /** Quick sunshade actions: SHADE_OPEN (1) / SHADE_CLOSE (2) / SHADE_HALF (3) / SHADE_STOP (4). */
+    int controlSunshadeAction(int action) {
+        Codes c = Codes.get();
+        int code = c.code(c.body, "setVoiceCtlSunshadePanelS");
+        if (code > 0) {
+            int r = call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", action);
+            if (r != Integer.MIN_VALUE) return r;
+        }
+        if (action == PulseFeatures.SHADE_HALF) {
+            int pCode = c.code(c.body, "setWindowOpenPercentPanel");
+            if (pCode > 0) return call(body, BODY_DESC, pCode, "setWindowOpenPercentPanel", 50);
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    /** Set all 4 windows to a percent (e.g. 10 = vent, 0 = close), staggered 120 ms to protect BCM. */
+    int controlWindows(int pct) {
+        Codes c = Codes.get();
+        String[] methods = {
+                "setWindowOpenPercentLeftFront", "setWindowOpenPercentRightFront",
+                "setWindowOpenPercentLeftRear", "setWindowOpenPercentRightRear"
+        };
+        int last = Integer.MIN_VALUE;
+        for (int i = 0; i < methods.length; i++) {
+            int code = c.code(c.body, methods[i]);
+            if (code > 0) {
+                last = call(body, BODY_DESC, code, methods[i], pct);
+                if (i < methods.length - 1) {
+                    try {
+                        Thread.sleep(120);
+                    } catch (InterruptedException ignored) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }
+        }
+        return last;
+    }
+
+    /** Tailgate control: TAILGATE_OPEN (1), TAILGATE_STOP (2), TAILGATE_CLOSE (3). */
+    int controlTailgate(int voiceCode) {
+        int r = settingCall("voiceCtlBackDoor", voiceCode);
+        if (r != Integer.MIN_VALUE) return r;
+        Codes c = Codes.get();
+        int bodyCode = voiceCode == PulseFeatures.TAILGATE_OPEN ? 1
+                : voiceCode == PulseFeatures.TAILGATE_CLOSE ? 2 : 0;
+        return call(body, BODY_DESC, c.code(c.body, "setElecBackDoorControlState"),
+                "setElecBackDoorControlState", bodyCode);
+    }
+
+    /** Live traction / regen power in kW (negative = regen, positive = usage, NaN = unavailable). */
+    float livePowerKw() {
+        Codes c = Codes.get();
+        int raw = call(body, BODY_DESC, c.code(c.body, "getEnginePower"), "getEnginePower", null);
+        return PulseFeatures.sanitizePowerKw(raw);
+    }
+
+    /** Read live Pulse telemetry (TPMS, sunshade %, regen, drive mode, temps, 12V level). */
+    PulseFeatures.Telemetry readPulseTelemetry() {
+        Codes c = Codes.get();
+        PulseFeatures.Telemetry t = new PulseFeatures.Telemetry();
+        // DiLink 5 ICarBodyService.getTyrePressureValueByType* returns float (F), not int!
+        t.fl = callFloat(body, BODY_DESC, c.code(c.body, "getTyrePressureValueByTypeLf"), "getTyrePressureValueByTypeLf");
+        t.fr = callFloat(body, BODY_DESC, c.code(c.body, "getTyrePressureValueByTypeRf"), "getTyrePressureValueByTypeRf");
+        t.rl = callFloat(body, BODY_DESC, c.code(c.body, "getTyrePressureValueByTypeLb"), "getTyrePressureValueByTypeLb");
+        t.rr = callFloat(body, BODY_DESC, c.code(c.body, "getTyrePressureValueByTypeRb"), "getTyrePressureValueByTypeRb");
+        t.sunshadePct = sunshadePercent();
+        t.regen = energyFeedback();
+        t.driveMode = driveMode();
+        t.battery12v = orMinus(call(body, BODY_DESC, c.code(c.body, "getBatteryVoltageLevel"), "getBatteryVoltageLevel", null));
+        t.undervoltage12v = orMinus(call(body, BODY_DESC, c.code(c.body, "getSystemUndervoltageStatus"), "getSystemUndervoltageStatus", null));
+        int lug = call(body, BODY_DESC, c.code(c.body, "getDoorStateLuggage"), "getDoorStateLuggage", null);
+        // DiLink 5 getDoorStateLuggage: 1 = closed, 2 = open (normalized to 0 = closed, 1 = open)
+        t.tailgateState = (lug == 2) ? 1 : (lug == 1) ? 0 : -1;
+        int win = call(body, BODY_DESC, c.code(c.body, "getWindowOpenPercentLeftFront"), "getWindowOpenPercentLeftFront", null);
+        t.windowOpenPct = (win >= 0 && win <= 100) ? win : -1;
+        t.outsideTemp = outsideTemp();
+        t.livePowerKw = livePowerKw();
+        int mt = call(hvac, HVAC_DESC, c.code(c.hvac, "getTempratureMain"), "getTempratureMain", null);
+        int dt = call(hvac, HVAC_DESC, c.code(c.hvac, "getTempratureDeputy"), "getTempratureDeputy", null);
+        t.mainTemp = mt >= 10 && mt <= 40 ? mt : -1;
+        t.deputyTemp = dt >= 10 && dt <= 40 ? dt : -1;
+        Log.w(TAG, "pulse: tele tyres=" + t.fl + "/" + t.fr + "/" + t.rl + "/" + t.rr
+                + " opMode=" + t.driveMode + " regen=" + t.regen
+                + " v12=" + t.battery12v + " underV=" + t.undervoltage12v
+                + " shade=" + t.sunshadePct + " tg=" + t.tailgateState + " win=" + t.windowOpenPct);
+        return t;
+    }
+
+    /** Strictly read-only cluster / theme / car colour diagnostic probe (zero writes). */
+    String diagClusterTheme() {
+        Codes c = Codes.get();
+        StringBuilder sb = new StringBuilder();
+        sb.append("Cluster / Theme / Colour Probe (read-only)\n");
+        appendDiag(sb, "ICabinService.isCustomColor",
+                call(cabin, CABIN_DESC, c.code(c.cabin, "isCustomColor"), "isCustomColor", null));
+        appendDiag(sb, "ICabinService.getCustomColorValue",
+                call(cabin, CABIN_DESC, c.code(c.cabin, "getCustomColorValue"), "getCustomColorValue", null));
+        appendDiag(sb, "ICabinService.getInstrumentTheme",
+                call(cabin, CABIN_DESC, c.code(c.cabin, "getInstrumentTheme"), "getInstrumentTheme", null));
+        appendDiag(sb, "ISettingService.getINSTheme",
+                settingCall("getINSTheme", null));
+        appendDiag(sb, "IDriveModeService.getDriveModeIcmTheme",
+                call(driveMode, DRIVE_MODE_DESC, c.code(c.driveMode, "getDriveModeIcmTheme"), "getDriveModeIcmTheme", null));
+        appendDiag(sb, "IDriveModeService.getDriveModeLampColor",
+                call(driveMode, DRIVE_MODE_DESC, c.code(c.driveMode, "getDriveModeLampColor"), "getDriveModeLampColor", null));
+        appendDiag(sb, "ICarAssistAdapterService.getShowCarModelType",
+                call("getShowCarModelType", null));
+        appendDiag(sb, "ICarBodyService.getThemeColorFeatureFlag",
+                call(body, BODY_DESC, c.code(c.body, "getThemeColorFeatureFlag"), "getThemeColorFeatureFlag", null));
+        appendDiag(sb, "ICarBodyService.getThemeColorSwitchState",
+                call(body, BODY_DESC, c.code(c.body, "getThemeColorSwitchState"), "getThemeColorSwitchState", null));
+        appendDiag(sb, "ICarBodyService.getThemeColorFeedBack",
+                call(body, BODY_DESC, c.code(c.body, "getThemeColorFeedBack"), "getThemeColorFeedBack", null));
+        sb.append("IAL / Interior Ambient Light (read-only)\n");
+        appendDiag(sb, "ICarBodyService.getAmbientState",
+                call(body, BODY_DESC, c.code(c.body, "getAmbientState"), "getAmbientState", null));
+        appendDiag(sb, "ICarBodyService.getAmbientColorsSupport",
+                call(body, BODY_DESC, c.code(c.body, "getAmbientColorsSupport"), "getAmbientColorsSupport", null));
+        appendDiag(sb, "ICarBodyService.getIalColorFront",
+                call(body, BODY_DESC, c.code(c.body, "getIalColorFront"), "getIalColorFront", null));
+        appendDiag(sb, "ICarBodyService.getIalColor(0)",
+                call(body, BODY_DESC, c.code(c.body, "getIalColor"), "getIalColor", 0));
+        appendDiag(sb, "ICarBodyService.getIalColor(1)",
+                call(body, BODY_DESC, c.code(c.body, "getIalColor"), "getIalColor", 1));
+        appendDiag(sb, "ICarBodyService.getIalColor(2)",
+                call(body, BODY_DESC, c.code(c.body, "getIalColor"), "getIalColor", 2));
+        appendDiagArr(sb, "ICarBodyService.getAmbientColors(0)",
+                callIntArray(body, BODY_DESC, c.code(c.body, "getAmbientColors"), "getAmbientColors", 0));
+        appendDiagArr(sb, "ICarBodyService.getAmbientColors(1)",
+                callIntArray(body, BODY_DESC, c.code(c.body, "getAmbientColors"), "getAmbientColors", 1));
+        appendDiag(sb, "ICabinService.getAtmosphereLightValue",
+                call(cabin, CABIN_DESC, c.code(c.cabin, "getAtmosphereLightValue"), "getAtmosphereLightValue", null));
+        appendDiag(sb, "ICabinService.getAtmosphereMode",
+                call(cabin, CABIN_DESC, c.code(c.cabin, "getAtmosphereMode"), "getAtmosphereMode", null));
+        sb.append("  lastSetAmbient = ").append(lastAmbientLog).append('\n');
+        return sb.toString().trim();
+    }
+
+    private static int[] callIntArray(IBinder b, String desc, int code, String method, int arg) {
+        if (b == null || code <= 0) return null;
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            d.writeInterfaceToken(desc);
+            d.writeInt(arg);
+            if (!b.transact(code, d, r, 0)) return null;
+            r.readException();
+            return r.createIntArray();
+        } catch (Exception e) {
+            Log.w(TAG, "adas int[] call " + method + "(" + code + ") failed: " + e);
+            return null;
+        } finally {
+            d.recycle();
+            r.recycle();
+        }
+    }
+
+    private static void appendDiagArr(StringBuilder sb, String label, int[] arr) {
+        sb.append("  ").append(label).append(" = ");
+        if (arr == null) {
+            sb.append("n/a\n");
+            return;
+        }
+        sb.append('[').append(arr.length).append("] ");
+        int lim = Math.min(arr.length, 10);
+        for (int i = 0; i < lim; i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(arr[i]);
+            if (arr[i] > 255) sb.append(String.format(java.util.Locale.US, "(0x%06X)", arr[i] & 0xFFFFFF));
+        }
+        if (arr.length > lim) sb.append(", ...");
+        sb.append('\n');
+    }
+
+    private static void appendDiag(StringBuilder sb, String label, int val) {
+        sb.append("  ").append(label).append(" = ");
+        if (val == Integer.MIN_VALUE) {
+            sb.append("n/a");
+        } else {
+            sb.append(val);
+            if (val > 255) sb.append(String.format(java.util.Locale.US, " (0x%08X)", val));
+        }
+        sb.append('\n');
     }
 }

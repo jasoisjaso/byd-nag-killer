@@ -15,21 +15,21 @@
 # Dies only when the head unit reboots. Then the system revives the app through its
 # notification listener (NagListener) and the app starts this again over local ADB with its
 # once-approved key; fallback: open Nag Killer with Wireless ADB on, or re-run app/install.sh.
-# Stop it for good: touch naglab_watchdog.disabled beside this script (usually /data/local/tmp,
+# Stop it for good: touch bydpulse_watchdog.disabled beside this script (usually /data/local/tmp,
 # /sdcard/Download/.naglab on cars where that folder is locked).
-PKG=au.jaso.naglab
+PKG=au.m1ckyb.bydpulse
 # Our own folder: /data/local/tmp, or shared storage where the car won't let the shell write
 # there (Shark 6 SOC_260811_S, #22). Started as "sh <path>", so $0 is the path.
-case "$0" in */naglab_watchdog.sh) DIR=${0%/*} ;; *) DIR=/data/local/tmp ;; esac
-LOG=$DIR/naglab_watchdog.log
-PIDFILE=$DIR/naglab_watchdog.pid
-OFF=$DIR/naglab_watchdog.disabled
+case "$0" in */bydpulse_watchdog.sh) DIR=${0%/*} ;; *) DIR=/data/local/tmp ;; esac
+LOG=$DIR/bydpulse_watchdog.log
+PIDFILE=$DIR/bydpulse_watchdog.pid
+OFF=$DIR/bydpulse_watchdog.disabled
 OD_MARKER=/data/local/tmp/overdrive_parked_shutdown   # Overdrive's own file, wherever we run
 
 # The pid file survives a head-unit reboot: only trust a pid that is really us.
 is_watchdog() {
   [ -n "$1" ] && [ "$1" != "$$" ] && kill -0 "$1" 2>/dev/null \
-    && grep -q naglab_watchdog "/proc/$1/cmdline" 2>/dev/null
+    && grep -q bydpulse_watchdog "/proc/$1/cmdline" 2>/dev/null
 }
 
 if is_watchdog "$(cat "$PIDFILE" 2>/dev/null)"; then
@@ -40,11 +40,11 @@ echo "[$(date)] watchdog started pid $$" >> "$LOG"
 
 # Heartbeat so the app can show "background helper running" (and knows when it must
 # start it again after a screen reboot). 0x20 = FLAG_INCLUDE_STOPPED_PACKAGES.
-ping_app() { am broadcast -n "$PKG/.HelperPing" -f 0x20 >/dev/null 2>&1; }
+ping_app() { am broadcast -n "$PKG/au.jaso.naglab.HelperPing" -f 0x20 >/dev/null 2>&1; }
 
 # Start (or poke) NagService; harmless if it is already running (re-opens its fast-poll
 # window, which is what we want right after a power-on).
-start_app() { am start-foreground-service -n "$PKG/.NagService" --es why watchdog >/dev/null 2>&1; }
+start_app() { am start-foreground-service -n "$PKG/au.jaso.naglab.NagService" --es why watchdog >/dev/null 2>&1; }
 
 wake_overdrive() {
   [ -f "$OD_MARKER" ] || return 0

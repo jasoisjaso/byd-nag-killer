@@ -35,7 +35,9 @@ final class Sheet {
 
         panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(MainActivity.round(0xFF232427, a.dp(18)));
+        android.graphics.drawable.GradientDrawable bg = MainActivity.round(BrandConfig.SHEET, a.dp(18));
+        bg.setStroke(a.dp(1), MainActivity.LINE);
+        panel.setBackground(bg);
         panel.setPadding(a.dp(36), a.dp(30), a.dp(36), a.dp(24));
         panel.setFocusableInTouchMode(true);   // so a number field doesn't grab focus on open
 
@@ -118,7 +120,7 @@ final class Sheet {
     Sheet button(String label, boolean primary, final Runnable r) {
         TextView b = a.text(label, 20, primary ? MainActivity.BG : MainActivity.TEXT, true);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(MainActivity.round(primary ? MainActivity.TEXT : MainActivity.RAISED, a.dp(10)));
+        b.setBackground(MainActivity.round(primary ? MainActivity.ACCENT : MainActivity.RAISED, a.dp(10)));
         b.setClickable(true);
         b.setOnClickListener(v -> {
             d.dismiss();

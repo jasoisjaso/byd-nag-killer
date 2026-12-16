@@ -85,7 +85,7 @@ final class BatteryViews {
             r.set(0, 0, bw, h);
             c.drawRoundRect(r, rad, rad, p);
             if (nub > 0) {
-                p.setColor(0xFF555A63);   // RAISED alone disappears into the card
+                p.setColor(MainActivity.RAISED);
                 r.set(bw + 2 * d, h * 0.3f, w, h * 0.7f);
                 c.drawRoundRect(r, 3 * d, 3 * d, p);
             }
@@ -101,7 +101,7 @@ final class BatteryViews {
             clip.addRoundRect(r, ir, ir, android.graphics.Path.Direction.CW);
             c.clipPath(clip);
             if (a > 0) {
-                p.setColor(quiet ? 0xFF6B7078 : MainActivity.TEXT);
+                p.setColor(quiet ? BrandConfig.ACCENT_PRIMARY : MainActivity.ACCENT);
                 c.drawRect(pad, pad, pad + iw * Math.min(a, to), pad + ih, p);
             }
             if (to > a) {

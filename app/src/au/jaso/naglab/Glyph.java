@@ -10,7 +10,7 @@ import android.view.View;
 /** The five menu icons, drawn as thin lines on a 24 x 24 grid. Plain Canvas: no picture files,
  *  and the colour follows the menu entry (white when it is the open tab, grey otherwise). */
 final class Glyph extends View {
-    static final int NAGS = 0, START = 1, TRIPS = 2, CHARGING = 3, HEALTH = 4;
+    static final int NAGS = 0, START = 1, TRIPS = 2, CHARGING = 3, HEALTH = 4, PULSE = 5;
 
     private final int kind;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -74,6 +74,14 @@ final class Glyph extends View {
                 path.lineTo(19, 10);
                 path.lineTo(12.8f, 10);
                 path.close();
+                break;
+            case PULSE:   // a pulse waveform (BYD Pulse tab)
+                path.moveTo(2, 12);
+                path.lineTo(6.5f, 12);
+                path.lineTo(9.5f, 4.5f);
+                path.lineTo(14.5f, 19.5f);
+                path.lineTo(17.5f, 12);
+                path.lineTo(22, 12);
                 break;
             default:   // a battery with a pulse in it
                 r.set(3, 7, 19, 17);

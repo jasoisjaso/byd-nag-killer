@@ -20,7 +20,7 @@ final class AutoOpener {
         void sleep(long ms) throws InterruptedException;
     }
 
-    static final String SELF = "au.jaso.naglab";
+    static final String SELF = BrandConfig.PACKAGE_ID;
     static final String GHOST_LEFT = SELF + "/" + SELF + ".GhostLeftActivity";
     static final String GHOST_RIGHT = SELF + "/" + SELF + ".GhostRightActivity";
 
