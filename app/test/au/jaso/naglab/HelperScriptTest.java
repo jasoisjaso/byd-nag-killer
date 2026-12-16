@@ -195,6 +195,15 @@ public class HelperScriptTest {
         Files.write(am.toPath(), ("#!/bin/sh\necho \"$@\" > " + sd + "/am-got\n").getBytes(StandardCharsets.UTF_8));
         am.setExecutable(true);
         Files.write(apkF.toPath(), apkBytes);
+        // Android's pm hands its own output over to the system to write to, and the system isn't
+        // allowed to write to shared storage: with the log there the install never starts. Seen on
+        // the Shark 6 (discussion #57, 16 Dec 2026) and the same on a stock Android 11 emulator:
+        // "cmd: Failure calling service package: Failed transaction (2147483646)". This pm fails
+        // that way whenever its output is a file, the way the car's does for a file in shared storage.
+        Files.write(pm.toPath(), ("#!/bin/sh\nif [ -f /dev/stdout ] || [ -f /dev/stderr ]; then\n"
+                + "  echo \"cmd: Failure calling service package: Failed transaction (2147483646)\" >&2\n  exit 2\nfi\n"
+                + "wc -c | tr -d ' ' > " + sd + "/pm-got\necho Success\n").getBytes(StandardCharsets.UTF_8));
+        new File(sd, "pm-got").delete();
         String line = HelperScript.detachedInstall(
                 HelperScript.installChecked(apkF.getAbsolutePath(), apkBytes.length, goodSha),
                 sd + "/naglab-update.log", apkF.getAbsolutePath(), "au.jaso.naglab");
@@ -203,8 +212,22 @@ public class HelperScriptTest {
         Thread.sleep(500);
         String log = new String(Files.readAllBytes(new File(sd, "naglab-update.log").toPath()), StandardCharsets.UTF_8).trim();
         String amGot = new String(Files.readAllBytes(new File(sd, "am-got").toPath()), StandardCharsets.UTF_8).trim();
-        check(log.equals("Success") && !apkF.exists() && amGot.equals("start -n au.jaso.naglab/.MainActivity"),
-                "detached install ran: log '" + log + "', apk removed, app reopened (" + amGot + ")");
+        File pmGot = new File(sd, "pm-got");
+        String installed = pmGot.exists() ? new String(Files.readAllBytes(pmGot.toPath()), StandardCharsets.UTF_8).trim() : "nothing";
+        check(log.equals("Success") && installed.equals(String.valueOf(apkBytes.length)),
+                "shared storage: pm's output never goes straight into the log file (log '" + log + "', pm got " + installed + " bytes)");
+        check(!apkF.exists() && amGot.equals("start -n au.jaso.naglab/.MainActivity"),
+                "detached install ran: apk removed, app reopened (" + amGot + ")");
+        // a changed file still ends as a Failure line in the log, and pm is never run
+        Files.write(apkF.toPath(), apkBytes);
+        pmGot.delete();
+        sh(HelperScript.detachedInstall(
+                HelperScript.installChecked(apkF.getAbsolutePath(), apkBytes.length, goodSha.replace(goodSha.charAt(0), goodSha.charAt(0) == 'a' ? 'b' : 'a')),
+                sd + "/naglab-update.log", apkF.getAbsolutePath(), "au.jaso.naglab"));
+        Thread.sleep(500);
+        log = new String(Files.readAllBytes(new File(sd, "naglab-update.log").toPath()), StandardCharsets.UTF_8).trim();
+        check(log.startsWith("Failure [the update file was changed") && !pmGot.exists(),
+                "shared storage, file changed: the log says Failure and pm isn't run (" + log + ")");
 
         // grants(): same component + app-op as install.sh, and it always reports (no cmd/appops on the Mac)
         String g = HelperScript.grants("au.jaso.naglab");

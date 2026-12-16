@@ -64,11 +64,16 @@ final class HelperScript {
 
     /** The in-app update's install line for an APK in shared storage (Updater): only if the file
      *  there still has the checked download's sha256, as any app can write that folder. A car
-     *  without sha256sum installs as before. No single quotes: it runs inside sh -c '...'. */
+     *  without sha256sum installs as before. No single quotes: it runs inside sh -c '...'.
+     *  pm gets pipes at both ends. It hands its input and output over to the system, which isn't
+     *  allowed to touch files in shared storage: with its output sent straight into the log file
+     *  there, the install never started (Shark 6, discussion #57: "cmd: Failure calling service
+     *  package: Failed transaction (2147483646)", the same on a stock Android 11 emulator). So
+     *  the shell's own cat writes the log. */
     static String installChecked(String apkPath, long size, String sha) {
         return "H=$(sha256sum " + apkPath + " 2>/dev/null | cut -c1-64); "
                 + "if [ -z \"$H\" ] || [ \"$H\" = " + sha + " ]; then cat " + apkPath + " | pm install -r -S " + size
-                + "; else echo \"Failure [the update file was changed before it could be installed]\"; fi";
+                + " 2>&1 | cat; else echo \"Failure [the update file was changed before it could be installed]\"; fi";
     }
 
     /**
