@@ -26,8 +26,13 @@ import android.widget.TextView;
  * "–", never a made-up number.
  */
 public class LiveActivity extends Activity {
-    private static final long TICK_MS = 500;
-    private static final int SLOW_EVERY = 4;   // drive mode and regen level: every 2 s
+    // Speed, gear and power four times a second; the slow figures (charging, tyres, recent use,
+    // drive mode, regen level) every 2 s. Each reading is a call into the car, so fewer = snappier.
+    private static final long TICK_MS = 250;
+    private static final int SLOW_EVERY = 8;
+    private float[] slowLive;
+    private float[] slowCharge;
+    private long lastTickMs;
     private static final int BG = MainActivity.BG, TEXT = MainActivity.TEXT, SUB = MainActivity.SUB;
     private static final String NONE = "–";
     private static final String[] GEARS = {"P", "R", "N", "D"};
@@ -86,18 +91,27 @@ public class LiveActivity extends Activity {
         if (adas != null && adas.isReady()) {
             try {
                 s.ok = true;
+                long t0 = SystemClock.elapsedRealtime();
                 s.speed = adas.speed();
                 s.gear = adas.gear();
-                float[] ch = adas.readCharge();
-                s.plug = (int) ch[0];
-                s.kw = ch[1];
-                s.rest = (int) ch[2];
-                s.state = (int) ch[3];
-                s.live = adas.readLive();
-                if (ticks++ % SLOW_EVERY == 0) {
+                boolean slow = ticks++ % SLOW_EVERY == 0 || slowLive == null
+                        || (slowCharge != null && Live.charging((int) slowCharge[0]) && ticks % 2 == 0);
+                if (slow) {
+                    slowCharge = adas.readCharge();
+                    slowLive = adas.readLive();
                     mode = adas.driveMode();
                     regen = adas.regenLevel();
+                } else {
+                    float[] l = slowLive.clone();
+                    l[0] = adas.power();
+                    slowLive = l;
                 }
+                s.plug = (int) slowCharge[0];
+                s.kw = slowCharge[1];
+                s.rest = (int) slowCharge[2];
+                s.state = (int) slowCharge[3];
+                s.live = slowLive;
+                lastTickMs = SystemClock.elapsedRealtime() - t0;
             } catch (Throwable t) {
                 s.ok = false;
             }
@@ -221,7 +235,7 @@ public class LiveActivity extends Activity {
         rawLine.setText((s.ok ? Words.t("live_test_note") : Words.t("live_no_car")) + "   ·   "
                 + Words.t("live_raw") + " power " + raw(v[0]) + ", motor " + raw(v[1]) + ", plug " + s.plug + "/" + s.state
                 + ", mode " + (s.mode == Integer.MIN_VALUE ? NONE : s.mode)
-                + ", regen " + (s.regen == Integer.MIN_VALUE ? NONE : s.regen));
+                + ", regen " + (s.regen == Integer.MIN_VALUE ? NONE : s.regen) + ", read " + lastTickMs + " ms");
     }
 
     private static int gearIndex(int g) {
