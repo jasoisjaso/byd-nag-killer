@@ -130,8 +130,12 @@ final class LiveDash {
         private final Paint arc = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint big = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private static final int TRACK = 0xFF2C2E33, INNER = 0xFF17181B;
         private final RectF oval = new RectF(CX - R, CY - R, CX + R, CY + R);
         private final RectF outer = new RectF(CX - R - 22, CY - R - 22, CX + R + 22, CY + R + 22);
+        private final RectF inner = new RectF(CX - R + 26, CY - R + 26, CX + R - 26, CY + R - 26);
         private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
         private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         private Data d = new Data();
@@ -142,6 +146,14 @@ final class LiveDash {
 
         Face(Context c) {
             super(c);
+            line.setStyle(Paint.Style.STROKE);
+            line.setStrokeCap(Paint.Cap.BUTT);
+            bar.setStyle(Paint.Style.STROKE);
+            bar.setStrokeWidth(14);
+            bar.setStrokeCap(Paint.Cap.BUTT);
+            halo.setStyle(Paint.Style.STROKE);
+            halo.setStrokeWidth(30);
+            halo.setMaskFilter(new android.graphics.BlurMaskFilter(16, android.graphics.BlurMaskFilter.Blur.NORMAL));
             arc.setStyle(Paint.Style.STROKE);
             arc.setStrokeWidth(26);
             arc.setStrokeCap(Paint.Cap.BUTT);
@@ -174,68 +186,94 @@ final class LiveDash {
             int mc = Live.modeKey(v.mode) == null ? MainActivity.TEXT : Live.modeColor(v.mode);
             boolean anim = false;
 
-            // ---- the arc: zero at the bottom, drive to the right, regen to the left
+            // ---- the power meter, drawn the way a modern European cluster does it: a hairline
+            // track, a smooth fill that gathers light towards its tip, a lit marker at the tip,
+            // fine graduations with small kW figures outside. Zero at the bottom; drive to the
+            // right in the mode colour, regen to the left in orange.
             float target = Float.isNaN(v.power) ? 0 : v.power;
             shown += (target - shown) * 0.35f;
             if (Math.abs(target - shown) > 0.3f) anim = true; else shown = target;
             float driveMax = Math.max(v.peakOut, shown) > 245 ? 400 : 250, regenMax = 100;
-            int litR = shown > 0.5f ? Math.min(BLOCKS, Math.round(shown / driveMax * BLOCKS + 0.49f)) : 0;
-            int litL = shown < -0.5f ? Math.min(BLOCKS, Math.round(-shown / regenMax * BLOCKS + 0.49f)) : 0;
-            int redFrom = Math.round(BLOCKS * 0.85f);
-            for (int k = 0; k < BLOCKS; k++) {
-                // right: from 90 deg (bottom) towards 15 deg
-                float start = 90 - (k + 1) * STEP + GAP / 2;
-                boolean on = k < litR;
-                arc.setColor(on ? (k >= redFrom ? RED : mc) : DIM);
-                arc.setAlpha(on ? (k == litR - 1 ? 255 : 200) : 255);
-                c.drawArc(oval, start, STEP - GAP, false, arc);
-                if (on && k == litR - 1) {
-                    glow.setColor(k >= redFrom ? RED : mc);
-                    glow.setAlpha(60);
-                    c.drawArc(oval, start, STEP - GAP, false, glow);
-                }
-                // left: from 90 deg towards 165 deg
-                float ls = 90 + k * STEP + GAP / 2;
-                boolean lon = k < litL;
-                arc.setColor(lon ? MainActivity.ACCENT : v.regen == 3 ? DIM_NEG_HIGH : DIM_NEG);
-                arc.setAlpha(lon ? (k == litL - 1 ? 255 : 210) : 255);
-                c.drawArc(oval, ls, STEP - GAP, false, arc);
-                if (lon && k == litL - 1) {
-                    glow.setColor(MainActivity.ACCENT);
-                    glow.setAlpha(70);
-                    c.drawArc(oval, ls, STEP - GAP, false, glow);
-                }
-            }
-            // zero mark and this drive's peaks, just outside the arc
-            fill.setColor(MainActivity.TEXT);
-            c.drawRect(CX - 2, CY + R + 16, CX + 2, CY + R + 34, fill);
-            arc.setStrokeWidth(6);
-            if (v.peakOut > 1) {
-                arc.setColor(MainActivity.TEXT);
-                arc.setAlpha(150);
-                float a = 90 - Math.min(1f, v.peakOut / driveMax) * BLOCKS * STEP;
-                c.drawArc(outer, a - 0.6f, 1.2f, false, arc);
-            }
-            if (v.peakIn > 1) {
-                arc.setColor(MainActivity.ACCENT);
-                arc.setAlpha(200);
-                float a = 90 + Math.min(1f, v.peakIn / regenMax) * BLOCKS * STEP;
-                c.drawArc(outer, a - 0.6f, 1.2f, false, arc);
-            }
-            arc.setStrokeWidth(26);
-            arc.setAlpha(255);
+            float redAt = driveMax * 0.85f;
 
-            // a mode or regen change: one bright sweep round the arc, left to right
+            // track: hairline, with a faint inner ring for depth
+            line.setStrokeWidth(3);
+            line.setColor(TRACK);
+            c.drawArc(oval, 90 - HALF, HALF * 2, false, line);
+            line.setStrokeWidth(2);
+            line.setColor(INNER);
+            c.drawArc(inner, 90 - HALF, HALF * 2, false, line);
+            // red zone on the track, the last part of the drive side
+            line.setStrokeWidth(3);
+            line.setColor(0x66FF3B30);
+            c.drawArc(oval, 90 - HALF, HALF * (1 - redAt / driveMax), false, line);
+
+            // graduations: every 25 kW, a longer one with its figure every 50
+            small.setTypeface(Typeface.DEFAULT);
+            small.setTextSize(19);
+            small.setLetterSpacing(0);
+            small.setTextAlign(Paint.Align.CENTER);
+            for (int kw = 0; kw <= (int) driveMax; kw += 25) {
+                boolean major = kw % 50 == 0 && (driveMax <= 250 || kw % 100 == 0);
+                float a = 90 - kw / driveMax * HALF;
+                tick(c, a, major, kw >= redAt ? RED : MainActivity.DIM);
+                if (major) figureAt(c, a, String.valueOf(kw), kw >= redAt ? 0xFFB0443C : MainActivity.SUB);
+            }
+            for (int kw = 25; kw <= (int) regenMax; kw += 25) {
+                boolean major = kw % 50 == 0;
+                float a = 90 + kw / regenMax * HALF;
+                tick(c, a, major, 0xFF6B4A33);
+                if (major) figureAt(c, a, String.valueOf(kw), 0xFFB0764E);
+            }
+
+            // the fill
+            float aOut = shown > 0 ? Math.min(1f, shown / driveMax) * HALF : 0;
+            float aIn = shown < 0 ? Math.min(1f, -shown / regenMax) * HALF : 0;
+            int driveCol = shown >= redAt ? RED : mc;
+            if (aOut > 0.2f) {
+                bar.setShader(new android.graphics.SweepGradient(CX, CY,
+                        new int[]{driveCol, alpha(driveCol, 40)}, new float[]{(90 - aOut) / 360f, 90 / 360f}));
+                c.drawArc(oval, 90 - aOut, aOut, false, bar);
+                bar.setShader(null);
+                tip(c, 90 - aOut, driveCol);
+            }
+            if (aIn > 0.2f) {
+                bar.setShader(new android.graphics.SweepGradient(CX, CY,
+                        new int[]{alpha(MainActivity.ACCENT, 40), MainActivity.ACCENT},
+                        new float[]{90 / 360f, (90 + aIn) / 360f}));
+                c.drawArc(oval, 90, aIn, false, bar);
+                bar.setShader(null);
+                tip(c, 90 + aIn, MainActivity.ACCENT);
+            }
+            // regen High: the regen side of the track carries a warm tint
+            if (v.regen == 3) {
+                line.setStrokeWidth(3);
+                line.setColor(0x80E2620E);
+                c.drawArc(oval, 90, HALF, false, line);
+            }
+
+            // zero: a short white notch across the track
+            radial(c, 90, R - 16, R + 16, 3, MainActivity.TEXT, 255);
+            // this drive's peaks: a small dot just outside the track
+            if (v.peakOut > 1) dot(c, 90 - Math.min(1f, v.peakOut / driveMax) * HALF, R + 14, 5,
+                    v.peakOut >= redAt ? RED : MainActivity.TEXT);
+            if (v.peakIn > 1) dot(c, 90 + Math.min(1f, v.peakIn / regenMax) * HALF, R + 14, 5, MainActivity.ACCENT);
+
+            // a mode or regen change: a soft light runs along the track once, left to right
             if (sweepAt >= 0) {
-                float t = (SystemClock.uptimeMillis() - sweepAt) / 700f;
+                float t = (SystemClock.uptimeMillis() - sweepAt) / 900f;
                 if (t >= 1) {
                     sweepAt = -1;
                 } else {
                     anim = true;
-                    float pos = 165 - t * 150;       // 165 deg (left end) to 15 deg (right end)
-                    glow.setColor(sweepColor);
-                    glow.setAlpha(Math.round(200 * (1 - t)));
-                    c.drawArc(oval, pos - 6, 12, false, glow);
+                    float e = 1 - (1 - t) * (1 - t);                // ease out
+                    float pos = 90 + HALF - e * HALF * 2;
+                    halo.setColor(sweepColor);
+                    halo.setAlpha(Math.round(170 * (1 - t)));
+                    c.drawArc(oval, pos - 5, 10, false, halo);
+                    line.setStrokeWidth(5);
+                    line.setColor(alpha(sweepColor, Math.round(255 * (1 - t))));
+                    c.drawArc(oval, pos - 3, 6, false, line);
                 }
             }
 
@@ -330,6 +368,52 @@ final class LiveDash {
             c.restore();
             if (anim) postInvalidateOnAnimation();
         }
+
+        private static int alpha(int color, int a) {
+            return (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24);
+        }
+
+        private static float px(float deg, float r) {
+            return CX + r * (float) Math.cos(Math.toRadians(deg));
+        }
+
+        private static float py(float deg, float r) {
+            return CY + r * (float) Math.sin(Math.toRadians(deg));
+        }
+
+        /** A line across the dial at an angle, from radius r0 to r1. */
+        private void radial(Canvas c, float deg, float r0, float r1, float w, int color, int a) {
+            line.setStrokeWidth(w);
+            line.setColor(alpha(color, a));
+            c.drawLine(px(deg, r0), py(deg, r0), px(deg, r1), py(deg, r1), line);
+        }
+
+        private void tick(Canvas c, float deg, boolean major, int color) {
+            radial(c, deg, R + 8, R + (major ? 24 : 16), major ? 2.5f : 1.5f, color, 255);
+        }
+
+        private void figureAt(Canvas c, float deg, String s, int color) {
+            small.setColor(color);
+            float r = R + 46;
+            c.drawText(s, px(deg, r), py(deg, r) + 7, small);
+        }
+
+        private void dot(Canvas c, float deg, float r, float size, int color) {
+            fill.setColor(color);
+            c.drawCircle(px(deg, r), py(deg, r), size, fill);
+        }
+
+        /** The lit marker at the tip of the fill: a soft glow and a bright bar across the track. */
+        private void tip(Canvas c, float deg, int color) {
+            fill.setColor(alpha(color, 110));
+            fill.setMaskFilter(glowBlur);
+            c.drawCircle(px(deg, R), py(deg, R), 22, fill);
+            fill.setMaskFilter(null);
+            radial(c, deg, R - 15, R + 15, 4, 0xFFFFFFFF, 255);
+        }
+
+        private final android.graphics.BlurMaskFilter glowBlur =
+                new android.graphics.BlurMaskFilter(14, android.graphics.BlurMaskFilter.Blur.NORMAL);
 
         private void label(Canvas c, String s, float x, float y, Paint.Align a, int color) {
             small.setTypeface(medium);
