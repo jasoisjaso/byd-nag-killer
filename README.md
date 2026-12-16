@@ -232,6 +232,10 @@ handled. Got another BYD? Don't install it yet. Post a photo of your car's versi
 covered) with the model, year and country in [this discussion](https://github.com/jasoisjaso/byd-nag-killer/discussions/57). Everyone who helps test gets
 their name here and in the release notes.
 
+## Related projects
+
+* [Driver Profiles](https://github.com/chrisfriday/build-your-profiles) by chrisfriday: a fork of Nag Killer that focuses on driver profiles (seat, mirrors, climate, phone and CarPlay per driver). Tested on an Australian Sealion 7 Premium.
+
 ## Languages
 
 The app follows the car's language, or pick one in About > Language and units.
