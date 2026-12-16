@@ -36,6 +36,9 @@ public class LiveActivity extends Activity {
     private BatteryViews.Bar battery;
     private View powerBox, batteryBox;
     private LiveViews.TyreCar car;
+    private LiveViews.Gauge gauge;
+    private float lastLoggedPower = Float.NaN;
+    private long lastLogAt;
     private boolean wasCharging;
 
     @Override
@@ -118,7 +121,7 @@ public class LiveActivity extends Activity {
         boolean charging = Live.charging(s.plug);
         if (charging != wasCharging) {   // plugged in or out: the page changes over, softly
             wasCharging = charging;
-            View m = bigNum.getRootView();
+            View m = gauge;
             m.setAlpha(0.4f);
             m.animate().alpha(1f).setDuration(260).start();
         }
@@ -137,6 +140,8 @@ public class LiveActivity extends Activity {
             bigUnit.setText(on ? "kW" : "%");
             bigLabel.setText(Words.t(s.state == 2 ? "live_charge_done" : on ? "live_charging" : "live_battery"));
             battery.set(-1, Math.max(0, s.soc), on);
+            gauge.setCharge(on ? one(s.kw) : NONE, "kW", s.soc, s.soc >= 0 ? s.soc + "%" : NONE,
+                    Words.t(s.state == 2 ? "live_charge_done" : on ? "live_charging" : "live_battery"));
             int add = on ? Live.kmPerHour(s.kw, per100) : -1;
             row(0, s.soc >= 0 ? String.valueOf(s.soc) : NONE, "%", Words.t("live_battery"));
             row(1, s.rest >= 0 ? (s.rest / 60) + ":" + String.format(java.util.Locale.US, "%02d", s.rest % 60) : NONE,
@@ -152,6 +157,10 @@ public class LiveActivity extends Activity {
             power.set(d);
             powerNum.setText(Float.isNaN(d) ? NONE : Math.round(Math.abs(d)) + " kW");
             powerLabel.setText(Words.t("live_power_test"));
+            gauge.setDrive(Float.isNaN(s.speed) ? NONE : String.valueOf(Math.round(s.speed)), Words.t("live_kmh"),
+                    d, Float.isNaN(d) ? NONE : (d < -0.5f ? "−" : "") + Math.round(Math.abs(d)) + " kW",
+                    Words.t("live_power_test"));
+            logPower(s.speed, v[0], v[1]);
             row(0, s.soc >= 0 ? String.valueOf(s.soc) : NONE, "%", Words.t("live_battery"));
             row(1, s.range >= 0 ? String.valueOf(s.range) : NONE, "km", Words.t("live_range"));
             row(2, s.real >= 0 ? "~" + s.real : NONE, "km", Words.t("live_real_range"));
@@ -162,6 +171,17 @@ public class LiveActivity extends Activity {
         // For testers (#53): what the car handed over, untouched.
         rawLine.setText((s.ok ? Words.t("live_test_note") : Words.t("live_no_car")) + "   ·   "
                 + Words.t("live_raw") + " power " + raw(v[0]) + ", motor " + raw(v[1]) + ", plug " + s.plug + "/" + s.state);
+    }
+
+    /** #53: the power reading's sign is a guess. A line in the log when it moves (at most every
+     *  2 s while the page is open) lines it up with speed on the next drive. */
+    private void logPower(float speed, float raw, float motor) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (Float.isNaN(raw) || now - lastLogAt < 2000) return;
+        if (!Float.isNaN(lastLoggedPower) && Math.abs(raw - lastLoggedPower) < 3) return;
+        lastLoggedPower = raw;
+        lastLogAt = now;
+        android.util.Log.w(DmsClient.TAG, "live: speed " + raw(speed) + " power raw " + raw(raw) + " motor " + raw(motor));
     }
 
     private void row(int i, String num, String unit, String label) {
@@ -228,7 +248,7 @@ public class LiveActivity extends Activity {
         LinearLayout drive = new LinearLayout(this);
         drive.setOrientation(LinearLayout.VERTICAL);
         drive.setGravity(Gravity.CENTER_VERTICAL);
-        drive.setPadding(dp(40), 0, dp(24), 0);
+        drive.setPadding(dp(24), dp(4), dp(24), dp(4));
         LinearLayout bigRow = new LinearLayout(this);
         bigRow.setGravity(Gravity.BOTTOM);
         bigNum = text(NONE, 168, TEXT);
@@ -239,10 +259,9 @@ public class LiveActivity extends Activity {
         bigUnit = text("", 26, SUB);
         bigUnit.setPadding(dp(14), 0, 0, dp(26));
         bigRow.addView(bigUnit);
-        drive.addView(bigRow);
         bigLabel = text("", 15, SUB);
-        bigLabel.setPadding(dp(4), 0, 0, 0);
-        drive.addView(bigLabel);
+        gauge = new LiveViews.Gauge(this);
+        drive.addView(gauge, new LinearLayout.LayoutParams(-1, -1));
 
         LinearLayout pw = new LinearLayout(this);
         pw.setOrientation(LinearLayout.VERTICAL);
@@ -257,7 +276,6 @@ public class LiveActivity extends Activity {
         pl.addView(powerNum);
         pw.addView(pl);
         powerBox = pw;
-        drive.addView(pw, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout bb = new LinearLayout(this);
         bb.setOrientation(LinearLayout.VERTICAL);
@@ -266,7 +284,6 @@ public class LiveActivity extends Activity {
         bb.addView(battery, new LinearLayout.LayoutParams(-1, dp(10)));
         batteryBox = bb;
         bb.setVisibility(View.GONE);
-        drive.addView(bb, new LinearLayout.LayoutParams(-1, -2));
         main.addView(drive, wide ? new LinearLayout.LayoutParams(0, -1, 1.25f) : new LinearLayout.LayoutParams(-1, 0, 1f));
 
         // The car and the figures
