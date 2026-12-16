@@ -16,19 +16,21 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Live (#53, test build): the car's live figures on one page, laid out like an instrument
- * cluster. Left, the power meter (real kW, regen in orange, this drive's peaks) with speed in
- * the middle. Right, this drive's energy (used, back from regen, how much of it came back), the
- * car from above with its tyre pressures, and battery and range. Top: drive mode, regen level,
- * gear. Plugged in, the meter becomes the battery and the figures turn to charging.
- * Read-only, twice a second while the page is open. A figure the car doesn't give (or gives as
- * a filler) shows "–", never a made-up number.
+ * Live (#53, test build), laid out like a premium virtual cockpit: two round instruments with
+ * the car between them. Left, speed, with the gear in it and the range under it. Right, power
+ * (regen orange back from zero, red near full), with the drive mode and regen level in it and
+ * the battery under it. Middle, the car from above with its tyre pressures, and this drive's
+ * energy or the by-mode totals. Plugged in, the left dial is the battery and the right one the
+ * charging power. Read-only, twice a second while the page is open; this drive's energy is
+ * counted by the service whether the page is open or not. A figure the car doesn't give shows
+ * "–", never a made-up number.
  */
 public class LiveActivity extends Activity {
     private static final long TICK_MS = 500;
     private static final int SLOW_EVERY = 4;   // drive mode and regen level: every 2 s
     private static final int BG = MainActivity.BG, TEXT = MainActivity.TEXT, SUB = MainActivity.SUB;
     private static final String NONE = "–";
+    private static final String[] GEARS = {"P", "R", "N", "D"};
 
     private HandlerThread worker;
     private Handler bg;
@@ -36,18 +38,14 @@ public class LiveActivity extends Activity {
     private volatile boolean running;
     private int ticks, mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE;
 
-    private TextView modeText, regenText, tabDrive, tabModes, tyreLabel, rawLine;
+    private LiveDial speedDial, powerDial;
+    private LiveViews.TyreCar car;
+    private TextView tabDrive, tabModes, tyreLabel, rawLine;
+    private final TextView[] aNum = new TextView[3], aUnit = new TextView[3], aLabel = new TextView[3];
     private View drivePanel;
     private LinearLayout modesPanel;
-    private boolean showModes;
+    private boolean showModes, wasCharging;
     private int seenMode = Integer.MIN_VALUE, seenRegen = Integer.MIN_VALUE, statsTick;
-    private final TextView[] gears = new TextView[4];
-    private final TextView[] aNum = new TextView[3], aUnit = new TextView[3], aLabel = new TextView[3];
-    private final TextView[] bNum = new TextView[4], bUnit = new TextView[4], bLabel = new TextView[4];
-    private final View[] bCell = new View[4];
-    private LiveViews.Gauge gauge;
-    private LiveViews.TyreCar car;
-    private boolean wasCharging;
     private float lastLoggedPower = Float.NaN;
     private long lastLogAt;
 
@@ -111,7 +109,6 @@ public class LiveActivity extends Activity {
             s.inKwh = Live.drive.inKwh;
             s.peakOut = Live.drive.peakOut;
             s.peakIn = Live.drive.peakIn;
-            s.km = Live.drive.km;
         }
         s.back = Live.drive.backPct();
         Trips.Reading r = NagService.live;
@@ -126,7 +123,7 @@ public class LiveActivity extends Activity {
     private static final class Snap {
         boolean ok;
         float speed = Float.NaN, kw = Float.NaN, peakOut, peakIn;
-        double outKwh, inKwh, km;
+        double outKwh, inKwh;
         int gear = -1, plug = -1, rest = -1, state = -1, soc = -1, range = -1, real = -1, back = -1;
         int mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE;
         float[] live;
@@ -145,64 +142,79 @@ public class LiveActivity extends Activity {
         boolean charging = Live.charging(s.plug);
         if (charging != wasCharging) {   // plugged in or out: the page changes over, softly
             wasCharging = charging;
-            gauge.setAlpha(0.4f);
-            gauge.animate().alpha(1f).setDuration(260).start();
+            for (View d : new View[]{speedDial, powerDial}) {
+                d.setAlpha(0.4f);
+                d.animate().alpha(1f).setDuration(260).start();
+            }
         }
-
         String mk = Live.modeKey(s.mode), rk = Live.regenKey(s.regen);
         int mc = mk == null ? TEXT : Live.modeColor(s.mode);
         boolean high = s.regen == 3;
-        modeText.setText(mk == null ? "" : Words.t(mk));
-        modeText.setTextColor(mc);
-        regenText.setText(rk == null ? "" : Words.t("live_regen") + " " + Words.t(rk));
-        regenText.setTextColor(high ? MainActivity.ACCENT : SUB);
-        regenText.setBackground(high ? outline(MainActivity.ACCENT) : null);
-        gauge.setTheme(mc, high);
+        String regenText = rk == null ? "" : Words.t("live_regen") + " " + Words.t(rk);
         // a change while the page is open: tell the driver it took
-        if (mk != null && seenMode != Integer.MIN_VALUE && s.mode != seenMode) gauge.flash(Words.t(mk), mc);
-        else if (rk != null && seenRegen != Integer.MIN_VALUE && s.regen != seenRegen)
-            gauge.flash(Words.t("live_regen") + " " + Words.t(rk), MainActivity.ACCENT);
+        if (mk != null && seenMode != Integer.MIN_VALUE && s.mode != seenMode) {
+            powerDial.flash(Words.t(mk), mc);
+            speedDial.flash("", mc);
+        } else if (rk != null && seenRegen != Integer.MIN_VALUE && s.regen != seenRegen) {
+            powerDial.flash(regenText, MainActivity.ACCENT);
+        }
         if (mk != null) seenMode = s.mode;
         if (rk != null) seenRegen = s.regen;
-        String gearNow = gear(s.gear);
-        for (TextView g : gears) {
-            boolean on = !charging && g.getText().toString().equals(gearNow);
-            g.setTextColor(on ? BG : SUB);
-            g.setBackground(on ? pill(TEXT) : null);
-        }
 
+        String range = s.range >= 0 ? s.range + " km" : NONE;
+        String real = s.real >= 0 ? Words.t("live_your_range") + "  ~" + s.real + " km" : "";
+        String recent = Live.consumptionOk(per100) ? Words.t("live_recent") + "  " + one(per100) + " kWh/100" : "";
         if (charging) {
             boolean on = s.state == 1 && !Float.isNaN(s.kw);
-            gauge.setCharge(on ? one(s.kw) : NONE, "kW", s.soc, s.soc >= 0 ? s.soc + " %" : NONE,
-                    Words.t(s.state == 2 ? "live_charge_done" : on ? "live_charging" : "live_battery"));
+            speedDial.scale(0, 100, 0, 2.5f, 25, Float.NaN);
+            speedDial.look(MainActivity.ACCENT, false);
+            speedDial.value(s.soc >= 0 ? s.soc : Float.NaN, Float.NaN, Float.NaN);
+            speedDial.centre(s.soc >= 0 ? String.valueOf(s.soc) : NONE, "%", Words.t("live_battery"), SUB);
+            speedDial.top(Words.t(s.state == 2 ? "live_charge_done" : "live_charging"), MainActivity.ACCENT, "", SUB, false);
+            speedDial.bottom(s.rest >= 0 ? (s.rest / 60) + ":" + String.format(java.util.Locale.US, "%02d", s.rest % 60) : NONE,
+                    TEXT, Words.t("live_to_full"));
+            float kwMax = on && s.kw > 22 ? 200 : 25;
+            powerDial.scale(0, kwMax, 0, kwMax / 40f, kwMax > 25 ? 50 : 5, Float.NaN);
+            powerDial.look(MainActivity.ACCENT, false);
+            powerDial.value(on ? s.kw : Float.NaN, Float.NaN, Float.NaN);
+            powerDial.centre(on ? one(s.kw) : NONE, "kW", Words.t("live_charging"), MainActivity.ACCENT_TEXT);
+            powerDial.top(mk == null ? "" : Words.t(mk), mc, "", SUB, false);
             int add = on ? Live.kmPerHour(s.kw, per100) : -1;
-            a(0, s.rest >= 0 ? (s.rest / 60) + ":" + String.format(java.util.Locale.US, "%02d", s.rest % 60) : NONE,
-                    "", Words.t("live_to_full"), TEXT);
-            a(1, add >= 0 ? "+" + add : NONE, "km", Words.t("live_per_hour"), MainActivity.ACCENT_TEXT);
-            a(2, s.real >= 0 ? "~" + s.real : NONE, "km", Words.t("live_your_range"), TEXT);
-            b(2, Live.consumptionOk(per100) ? one(per100) : NONE, "kWh/100", Words.t("live_recent"));
+            powerDial.bottom(add >= 0 ? "+" + add + " km" : NONE, MainActivity.ACCENT_TEXT, Words.t("live_per_hour"));
+            a(0, s.range >= 0 ? String.valueOf(s.range) : NONE, "km", Words.t("live_range"), TEXT);
+            a(1, s.real >= 0 ? "~" + s.real : NONE, "km", Words.t("live_your_range"), TEXT);
+            a(2, Live.consumptionOk(per100) ? one(per100) : NONE, "kWh/100", Words.t("live_recent"), TEXT);
         } else {
+            float sp = s.speed;
+            speedDial.scale(0, !Float.isNaN(sp) && sp > 190 ? 260 : 200, 0, 5, 20, Float.NaN);
+            speedDial.look(mc, false);
+            speedDial.value(sp, Float.NaN, Float.NaN);
+            speedDial.centre(Float.isNaN(sp) ? NONE : String.valueOf(Math.round(sp)), Words.t("live_kmh"), "", SUB);
+            speedDial.gears(GEARS, gearIndex(s.gear));
+            speedDial.bottom(range, TEXT, real);
+
             float d = Live.drive(v[0]);
-            gauge.setDrive(Float.isNaN(s.speed) ? NONE : String.valueOf(Math.round(s.speed)), s.speed, Words.t("live_kmh"),
-                    d, s.peakOut, s.peakIn, Float.isNaN(d) ? NONE : Math.round(Math.abs(d)) + " kW",
-                    Words.t(!Float.isNaN(d) && d < -0.5f ? "live_regen" : "live_power"));
-            logPower(s.speed, v[0], v[1]);
+            float driveMax = Math.max(s.peakOut, Float.isNaN(d) ? 0 : d) > 245 ? 400 : 250;
+            powerDial.scale(-100, driveMax, 0, 10, 50, driveMax * 0.85f);
+            powerDial.look(mc, high);
+            powerDial.value(d, s.peakOut > 1 ? s.peakOut : Float.NaN, s.peakIn > 1 ? -s.peakIn : Float.NaN);
+            boolean rg = !Float.isNaN(d) && d < -0.5f;
+            powerDial.centre(Float.isNaN(d) ? NONE : String.valueOf(Math.round(Math.abs(d))), "kW",
+                    Words.t(rg ? "live_regen" : "live_power"), rg ? MainActivity.ACCENT_TEXT : SUB);
+            powerDial.top(mk == null ? "" : Words.t(mk), mc, regenText, high ? MainActivity.ACCENT : SUB, high);
+            powerDial.bottom(s.soc >= 0 ? s.soc + " %" : NONE, TEXT, recent);
+            logPower(sp, v[0], v[1]);
+
             boolean some = s.outKwh >= 0.005 || s.inKwh >= 0.005;
             a(0, some ? kwh(s.outKwh) : NONE, "kWh", Words.t("live_used"), mc);
             a(1, some ? kwh(s.inKwh) : NONE, "kWh", Words.t("live_recovered"), MainActivity.ACCENT_TEXT);
             a(2, s.back >= 0 ? String.valueOf(s.back) : NONE, "%", Words.t("live_back"), TEXT);
-            b(2, s.real >= 0 ? "~" + s.real : NONE, "km", Words.t("live_your_range"));
-            b(3, Live.consumptionOk(per100) ? one(per100) : NONE, "kWh/100", Words.t("live_recent"));
         }
-        b(0, s.soc >= 0 ? String.valueOf(s.soc) : NONE, "%", Words.t("live_battery"));
-        b(1, s.range >= 0 ? String.valueOf(s.range) : NONE, "km", Words.t("live_range"));
-        bCell[3].setVisibility(charging ? View.INVISIBLE : View.VISIBLE);
 
         boolean awd = Live.awd(v[1], s.peakOut);
         car.set(new String[]{Live.tyreText(v[3]), Live.tyreText(v[4]), Live.tyreText(v[5]), Live.tyreText(v[6])},
                 new String[4]);
         car.setDrive(charging ? Float.NaN : Live.drive(v[0]), awd, mc);
-        // Tyre temperature: the car sends one wheel at a time without saying which, so it's left off.
         tyreLabel.setText(Words.t(awd ? "live_awd" : "live_rwd") + "  ·  " + Words.t("live_tyres"));
         if (showModes && statsTick++ % 4 == 0) fillModes();
         // For testers (#53): what the car handed over, untouched.
@@ -212,14 +224,24 @@ public class LiveActivity extends Activity {
                 + ", regen " + (s.regen == Integer.MIN_VALUE ? NONE : s.regen));
     }
 
+    private static int gearIndex(int g) {
+        switch (g) {
+            case 1: return 0;
+            case 2: return 1;
+            case 3: return 2;
+            case 4: return 3;
+            default: return -1;
+        }
+    }
+
     /** By mode: each drive mode and regen level the car has been driven in, side by side. */
     private void fillModes() {
         modesPanel.removeAllViews();
         java.util.List<double[]> rows = Live.stats.list();
         LinearLayout head = new LinearLayout(this);
-        head.addView(text("", 14, SUB), new LinearLayout.LayoutParams(0, -2, 1.6f));
+        head.addView(text("", 14, SUB), new LinearLayout.LayoutParams(0, -2, 1.7f));
         for (String k : new String[]{"live_m_use", "live_back", "live_m_km"}) {
-            TextView t = text(Words.t(k), 14, SUB);
+            TextView t = text(Words.t(k), 13, SUB);
             t.setGravity(Gravity.END);
             head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         }
@@ -227,42 +249,38 @@ public class LiveActivity extends Activity {
         int shown = 0;
         for (double[] r : rows) {
             int m = (int) r[0], g = (int) r[1];
-            if (Live.modeKey(m) == null || Live.regenKey(g) == null || r[2] < 0.1) continue;
+            if (Live.modeKey(m) == null || Live.regenKey(g) == null) continue;
+            if (r[2] < 0.05 && r[3] + r[4] < 0.005) continue;
             if (shown++ >= 6) break;
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, dp(14), 0, 0);
+            row.setPadding(0, dp(10), 0, 0);
             LinearLayout name = new LinearLayout(this);
             name.setGravity(Gravity.CENTER_VERTICAL);
             View dot = new View(this);
             dot.setBackground(pill(Live.modeColor(m)));
-            name.addView(dot, new LinearLayout.LayoutParams(dp(10), dp(10)));
-            TextView n = text(Words.t(Live.modeKey(m)) + "  ·  " + Words.t("live_regen") + " " + Words.t(Live.regenKey(g)), 18, TEXT);
+            name.addView(dot, new LinearLayout.LayoutParams(dp(9), dp(9)));
+            TextView n = text(Words.t(Live.modeKey(m)) + " · " + Words.t(Live.regenKey(g)), 16, TEXT);
             n.setSingleLine(true);
             n.setEllipsize(TextUtils.TruncateAt.END);
-            n.setPadding(dp(12), 0, 0, 0);
+            n.setPadding(dp(10), 0, 0, 0);
             name.addView(n);
-            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1.6f));
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1.7f));
             float p100 = Live.per100(r[2], r[3], r[4]);
             int back = Live.backPct(r[3], r[4]);
-            String[] f = {p100 >= 0 ? one(p100) : NONE, back >= 0 ? back + " %" : NONE, String.valueOf(Math.round(r[2]))};
+            String km = r[2] < 10 ? String.format(java.util.Locale.US, "%.1f", r[2]) : String.valueOf(Math.round(r[2]));
+            String[] f = {p100 >= 0 ? one(p100) : NONE, back >= 0 ? back + " %" : NONE, km};
             for (int i = 0; i < 3; i++) {
-                TextView t = text(f[i], 24, i == 1 ? MainActivity.ACCENT_TEXT : TEXT);
+                TextView t = text(f[i], 20, i == 1 ? MainActivity.ACCENT_TEXT : TEXT);
                 t.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
                 t.setGravity(Gravity.END);
                 row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
             }
             modesPanel.addView(row);
         }
-        if (shown == 0) {
-            TextView e = text(Words.t("live_modes_empty"), 16, SUB);
-            e.setPadding(0, dp(18), 0, 0);
-            modesPanel.addView(e);
-        } else {
-            TextView e = text(Words.t("live_modes_note"), 13, SUB);
-            e.setPadding(0, dp(18), 0, 0);
-            modesPanel.addView(e);
-        }
+        TextView e = text(Words.t(shown == 0 ? "live_modes_empty" : "live_modes_note"), 13, SUB);
+        e.setPadding(0, dp(12), 0, 0);
+        modesPanel.addView(e);
     }
 
     private void setTab(boolean modes) {
@@ -297,12 +315,6 @@ public class LiveActivity extends Activity {
         aLabel[i].setText(label);
     }
 
-    private void b(int i, String num, String unit, String label) {
-        bNum[i].setText(num);
-        bUnit[i].setText(unit);
-        bLabel[i].setText(label);
-    }
-
     private static String one(float v) {
         return String.format(java.util.Locale.US, "%.1f", v);
     }
@@ -315,26 +327,16 @@ public class LiveActivity extends Activity {
         return Float.isNaN(v) ? NONE : String.valueOf(Math.round(v));
     }
 
-    private static String gear(int g) {
-        switch (g) {
-            case 1: return "P";
-            case 2: return "R";
-            case 3: return "N";
-            case 4: return "D";
-            default: return "";
-        }
-    }
-
-    // ---- Building. Landscape: the meter on the left, the figures on the right. Upright: stacked.
+    // ---- Building. Landscape: speed | car and figures | power. Upright: the dials side by side
+    // on top, the car and figures under them.
 
     private View build() {
         boolean wide = getResources().getConfiguration().screenWidthDp > getResources().getConfiguration().screenHeightDp;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        root.setPadding(dp(16), dp(8), dp(32), dp(12));
+        root.setPadding(dp(16), dp(6), dp(24), dp(10));
 
-        // top: back, title; drive mode, regen level, gear
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = text("‹", 34, TEXT);
@@ -347,72 +349,61 @@ public class LiveActivity extends Activity {
         TextView title = text(Words.t("live_title"), 20, TEXT);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        modeText = text("", 18, TEXT);
-        modeText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        modeText.setAllCaps(true);
-        modeText.setLetterSpacing(0.12f);
-        top.addView(modeText);
-        regenText = text("", 16, SUB);
-        regenText.setPadding(dp(14), dp(5), dp(14), dp(5));
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
-        rp.leftMargin = dp(18);
-        rp.rightMargin = dp(28);
-        top.addView(regenText, rp);
-        LinearLayout strip = new LinearLayout(this);
-        String[] g = {"P", "R", "N", "D"};
-        for (int i = 0; i < 4; i++) {
-            gears[i] = text(g[i], 20, SUB);
-            gears[i].setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            gears[i].setGravity(Gravity.CENTER);
-            strip.addView(gears[i], new LinearLayout.LayoutParams(dp(40), dp(40)));
-        }
-        top.addView(strip);
         root.addView(top);
 
-        LinearLayout main = new LinearLayout(this);
-        main.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        gauge = new LiveViews.Gauge(this);
-        main.addView(gauge, wide ? new LinearLayout.LayoutParams(0, -1, 1.1f) : new LinearLayout.LayoutParams(-1, 0, 1f));
+        speedDial = new LiveDial(this);
+        powerDial = new LiveDial(this);
 
-        LinearLayout side = new LinearLayout(this);
-        side.setOrientation(LinearLayout.VERTICAL);
-        side.setPadding(dp(wide ? 40 : 8), dp(8), 0, 0);
+        // the middle: car, then this drive / by mode
+        LinearLayout centre = new LinearLayout(this);
+        centre.setOrientation(LinearLayout.VERTICAL);
+        centre.setPadding(dp(12), 0, dp(12), 0);
+        car = new LiveViews.TyreCar(this);
+        centre.addView(car, new LinearLayout.LayoutParams(-1, 0, 1f));
+        tyreLabel = text("", 13, SUB);
+        tyreLabel.setGravity(Gravity.CENTER_HORIZONTAL);
+        tyreLabel.setSingleLine(true);
+        tyreLabel.setEllipsize(TextUtils.TruncateAt.END);
+        centre.addView(tyreLabel, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout tabs = new LinearLayout(this);
+        tabs.setGravity(Gravity.CENTER_HORIZONTAL);
+        tabs.setPadding(0, dp(10), 0, 0);
         tabDrive = tab(Words.t("live_tab_drive"));
         tabDrive.setOnClickListener(x -> setTab(false));
         tabs.addView(tabDrive);
         tabModes = tab(Words.t("live_tab_modes"));
         tabModes.setOnClickListener(x -> setTab(true));
         tabs.addView(tabModes);
-        side.addView(tabs);
-
-        LinearLayout dp_ = new LinearLayout(this);
-        dp_.setOrientation(LinearLayout.VERTICAL);
-        dp_.addView(figures(aNum, aUnit, aLabel, null, 3, 36), new LinearLayout.LayoutParams(-1, -2));
-        car = new LiveViews.TyreCar(this);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 0, 1f);
-        cp.topMargin = dp(12);
-        dp_.addView(car, cp);
-        tyreLabel = text("", 14, SUB);
-        tyreLabel.setGravity(Gravity.CENTER_HORIZONTAL);
-        tyreLabel.setSingleLine(true);
-        tyreLabel.setEllipsize(TextUtils.TruncateAt.END);
-        dp_.addView(tyreLabel, new LinearLayout.LayoutParams(-1, -2));
-        drivePanel = dp_;
-        side.addView(dp_, new LinearLayout.LayoutParams(-1, 0, 1f));
+        centre.addView(tabs, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout lower = new LinearLayout(this);
+        lower.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout figs = figures(aNum, aUnit, aLabel, 3, 30);
+        drivePanel = figs;
+        lower.addView(figs, new LinearLayout.LayoutParams(-1, -2));
         modesPanel = new LinearLayout(this);
         modesPanel.setOrientation(LinearLayout.VERTICAL);
-        modesPanel.setPadding(0, dp(12), 0, 0);
+        modesPanel.setPadding(0, dp(4), 0, 0);
         modesPanel.setVisibility(View.GONE);
-        side.addView(modesPanel, new LinearLayout.LayoutParams(-1, 0, 1f));
-        LinearLayout lower = figures(bNum, bUnit, bLabel, bCell, 4, 26);
-        lower.setPadding(0, dp(20), 0, 0);
-        side.addView(lower, new LinearLayout.LayoutParams(-1, -2));
-        main.addView(side, wide ? new LinearLayout.LayoutParams(0, -1, 1f) : new LinearLayout.LayoutParams(-1, 0, 1.1f));
-        root.addView(main, new LinearLayout.LayoutParams(-1, 0, 1f));
+        lower.addView(modesPanel, new LinearLayout.LayoutParams(-1, -2));
+        centre.addView(lower, new LinearLayout.LayoutParams(-1, dp(wide ? 210 : 230)));
+
+        if (wide) {
+            LinearLayout main = new LinearLayout(this);
+            main.setGravity(Gravity.CENTER_VERTICAL);
+            main.addView(speedDial, new LinearLayout.LayoutParams(0, -1, 1f));
+            main.addView(centre, new LinearLayout.LayoutParams(0, -1, 0.95f));
+            main.addView(powerDial, new LinearLayout.LayoutParams(0, -1, 1f));
+            root.addView(main, new LinearLayout.LayoutParams(-1, 0, 1f));
+        } else {
+            LinearLayout dials = new LinearLayout(this);
+            dials.addView(speedDial, new LinearLayout.LayoutParams(0, -1, 1f));
+            dials.addView(powerDial, new LinearLayout.LayoutParams(0, -1, 1f));
+            root.addView(dials, new LinearLayout.LayoutParams(-1, 0, 1f));
+            root.addView(centre, new LinearLayout.LayoutParams(-1, 0, 1f));
+        }
 
         rawLine = text("", 12, SUB);
-        rawLine.setPadding(dp(16), dp(10), 0, 0);
+        rawLine.setPadding(dp(16), dp(6), 0, 0);
         rawLine.setSingleLine(true);
         rawLine.setEllipsize(TextUtils.TruncateAt.END);
         rawLine.setAlpha(0.7f);
@@ -422,13 +413,13 @@ public class LiveActivity extends Activity {
     }
 
     /** A row of figures: number and unit on one line, the label under it. No boxes. */
-    private LinearLayout figures(TextView[] num, TextView[] unit, TextView[] label, View[] cells, int n, float sp) {
+    private LinearLayout figures(TextView[] num, TextView[] unit, TextView[] label, int n, float sp) {
         LinearLayout row = new LinearLayout(this);
-        row.setPadding(0, dp(10), 0, 0);
+        row.setPadding(0, dp(12), 0, 0);
         for (int i = 0; i < n; i++) {
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.VERTICAL);
-            if (cells != null) cells[i] = cell;
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
             LinearLayout nr = new LinearLayout(this);
             nr.setGravity(Gravity.BOTTOM);
             num[i] = text(NONE, sp, TEXT);
@@ -436,38 +427,33 @@ public class LiveActivity extends Activity {
             num[i].setSingleLine(true);
             num[i].setIncludeFontPadding(false);
             nr.addView(num[i]);
-            unit[i] = text("", 14, SUB);
+            unit[i] = text("", 13, SUB);
             unit[i].setSingleLine(true);
-            unit[i].setPadding(dp(5), 0, 0, dp(2));
+            unit[i].setPadding(dp(4), 0, 0, dp(2));
             nr.addView(unit[i]);
             cell.addView(nr);
-            label[i] = text("", 14, SUB);
+            label[i] = text("", 13, SUB);
             label[i].setSingleLine(true);
             label[i].setEllipsize(TextUtils.TruncateAt.END);
-            label[i].setPadding(0, dp(4), dp(8), 0);
-            cell.addView(label[i]);
+            label[i].setGravity(Gravity.CENTER_HORIZONTAL);
+            label[i].setPadding(dp(4), dp(4), dp(4), 0);
+            cell.addView(label[i], new LinearLayout.LayoutParams(-1, -2));
             row.addView(cell, new LinearLayout.LayoutParams(0, -2, 1f));
         }
         return row;
     }
 
-    private android.graphics.drawable.Drawable pill(int color) {
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(color);
-        g.setCornerRadius(dp(10));
-        return g;
-    }
-
     private TextView tab(String s) {
-        TextView t = text(s, 16, SUB);
+        TextView t = text(s, 14, SUB);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setAllCaps(true);
         t.setLetterSpacing(0.08f);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(4), dp(10), dp(4), dp(10));
+        t.setPadding(dp(4), dp(8), dp(4), dp(8));
         t.setClickable(true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(48));
-        lp.rightMargin = dp(28);
+        lp.leftMargin = dp(14);
+        lp.rightMargin = dp(14);
         t.setLayoutParams(lp);
         return t;
     }
@@ -483,11 +469,10 @@ public class LiveActivity extends Activity {
         return l;
     }
 
-    private android.graphics.drawable.Drawable outline(int color) {
+    private android.graphics.drawable.Drawable pill(int color) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor((color & 0x00FFFFFF) | 0x22000000);
-        g.setStroke(dp(1.5f), color);
-        g.setCornerRadius(dp(16));
+        g.setColor(color);
+        g.setCornerRadius(dp(10));
         return g;
     }
 

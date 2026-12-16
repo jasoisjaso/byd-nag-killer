@@ -850,7 +850,7 @@ public class NagService extends Service implements DmsClient.Listener {
     // ---- Live (#53): this drive's energy and the by-mode totals. Once a second while the car is
     // in D or R or moving (one call: getEnginePower); every 10 s otherwise (gear and speed).
     static final String KEY_LIVE_STATS = "live_stats";
-    private static final long ENERGY_DRIVING_MS = 1_000, ENERGY_PARKED_MS = 10_000, ENERGY_SAVE_MS = 60_000;
+    private static final long ENERGY_DRIVING_MS = 1_000, ENERGY_PARKED_MS = 10_000, ENERGY_SAVE_MS = 15_000;
     private int energyMode = Integer.MIN_VALUE, energyRegen = Integer.MIN_VALUE, energyTicks;
     private long energySavedAt;
 
