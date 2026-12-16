@@ -64,8 +64,9 @@ public final class KeepWifiTest {
         r.reset();
         check(r.decide(t + 1_000, false) == KeepWifi.POLL_MS, "car off clears what was owed");
 
-        check(KeepWifi.LINKS.contains("ip neigh") && !KeepWifi.LINKS.contains("ip link"),
-                "phones are found from the hotspot's neighbours (ip link is refused on the car)");
+        check(KeepWifi.LINKS.contains("ss -tn state established") && !KeepWifi.LINKS.contains("ip neigh")
+                        && !KeepWifi.LINKS.contains("ip link"),
+                "phones are found from open connections (neighbours linger 30 min, ip link is refused on the car)");
 
         check(KeepWifi.phoneLinked("mResumedActivity: ActivityRecord{1 u0 com.ts.carplay.app/.ui.display.view.CarPlayDisplayActivity t5}", ""),
                 "CarPlay on the screen counts as a phone connected");

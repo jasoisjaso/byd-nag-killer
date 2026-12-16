@@ -667,6 +667,9 @@ public class NagService extends Service implements DmsClient.Listener {
                 } else {
                     again = d;
                     logGaveUp = phone && keepWifi.gaveUp();
+                    if (!phone && d == KeepWifi.SETTLE_MS) {
+                        Log.w(TAG, "keep-wifi: CarPlay/AA gone, Wi-Fi back on in " + (d / 1000) + " s");
+                    }
                 }
             } catch (Throwable t) {
                 Log.w(TAG, "keep-wifi: local ADB failed: " + t.getMessage());

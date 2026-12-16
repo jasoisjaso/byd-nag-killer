@@ -38,10 +38,16 @@ final class KeepWifi {
      *  (the car can switch Wi-Fi off a moment before the phone link shows). */
     static final long LOOK_MS = 2 * 60_000L;
 
-    /** Phones on the car's own hotspot or a direct link, still talking (asked through the car's
-     *  debugging). `ip link` is refused to the shell on the Sealion 7 (2609), `ip neigh` isn't;
-     *  a phone that has left goes STALE/FAILED within about half a minute. */
-    static final String LINKS = "ip neigh show 2>/dev/null | grep -E 'dev (wlan1|ap0|p2p[^ ]*) .*(REACHABLE|DELAY|PROBE)' || true";
+    /** Open connections between the car and a phone on the car's own hotspot or a direct link
+     *  (asked through the car's debugging). Measured on the owner's car (16 Dec): wireless
+     *  CarPlay holds 3 (ports 7000/5001/6031 over the hotspot's fe80:: link) and they close
+     *  within 3 s of CarPlay ending. The hotspot's neighbour table is no good for this: it keeps
+     *  a phone REACHABLE for up to 30 min (base_reachable_time 1800000), and `ip link` is
+     *  refused to the shell on this car. */
+    static final String LINKS = "for p in $(ip -o -4 addr show 2>/dev/null | grep -E ' (wlan1|ap0|p2p[^ ]*) '"
+            + " | sed -n 's/.* inet \\([0-9]*\\.[0-9]*\\.[0-9]*\\)\\.[0-9]*\\/.*/\\1/p');"
+            + " do ss -tn state established 2>/dev/null | grep -F \" $p.\"; done;"
+            + " ss -tn state established 2>/dev/null | grep -F 'fe80::' || true";
 
     /** Switch on, then ask for a scan: Android 11 doesn't always look for the home network again
      *  on its own after being switched on from the shell (#54). */
