@@ -1992,6 +1992,43 @@ public class ScreensTest {
         dashPicture("live-dash-start", 1, 2, 0f, 0, 0, 0, Float.NaN);
     }
 
+    /** The Live page's power dial, drawn alone at a typical size. */
+    @Test
+    public void liveDial() throws Exception {
+        LiveDial p = new LiveDial(app());
+        p.scale(-100, 250, 0, 10, 50, 212.5f);
+        p.look(0xFFFF453A, true);
+        p.value(96f, 140f, -30f);
+        p.centre("96", "kW", "Power", MainActivity.SUB);
+        p.top("SPORT", 0xFFFF453A, "Regen High", MainActivity.ACCENT, true);
+        p.bottom("72 %", MainActivity.TEXT, "Recent use  18.5 kWh/100");
+        LiveDial s = new LiveDial(app());
+        s.scale(0, 200, 0, 5, 20, Float.NaN);
+        s.look(MainActivity.TEXT, false);
+        s.value(64f, Float.NaN, Float.NaN);
+        s.centre("64", "km/h", "", MainActivity.SUB);
+        s.gears(new String[]{"P", "R", "N", "D"}, 3);
+        s.bottom("395 km", MainActivity.TEXT, "At your driving  ~308 km");
+        int w = 560;
+        Bitmap b = Bitmap.createBitmap(w * 2, w, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawColor(MainActivity.BG);
+        for (LiveDial d : new LiveDial[]{s, p}) {
+            d.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY));
+            d.layout(0, 0, w, w);
+            for (int i = 0; i < 60; i++) d.draw(new Canvas(Bitmap.createBitmap(w, w, Bitmap.Config.ARGB_8888)));
+        }
+        s.draw(c);
+        c.translate(w, 0);
+        p.draw(c);
+        File dir = new File(System.getProperty("screens.out", "build/screens"));
+        dir.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(dir, "live-dials.png"))) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        }
+    }
+
     private void dashPicture(String name, int mode, int regen, float kw, double km, double out, double in, float per100)
             throws Exception {
         LiveDash.Data d = new LiveDash.Data();

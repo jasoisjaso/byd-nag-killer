@@ -163,67 +163,98 @@ final class LiveDial extends View {
         if (anim || ft >= 0) postInvalidateOnAnimation();
         float sweepP = ft >= 0 && ft < SWEEP_MS ? (float) ft / SWEEP_MS : -1f;
 
-        // ---- the blocks
-        int segs = Math.max(8, Math.round((max - min) / step));
-        float segSweep = SWEEP / segs, gap = Math.min(1.5f, segSweep * 0.28f);
-        float sw = rad * 0.085f, sr = rad - sw / 2f;
+        // ---- the ring, drawn like the dash's power meter: a hairline track, a smooth fill that
+        // gathers light towards a lit tip, fine graduations, figures inside the ring
+        float sw = Math.max(dp(5), rad * 0.05f), sr = rad - dp(14);
         box.set(cx - sr, cy - sr, cx + sr, cy + sr);
-        seg.setStrokeWidth(sw);
         boolean has = !Float.isNaN(target) && Math.abs(shown - zero) >= step * 0.1f;
         float za = angle(zero), va = has ? angle(shown) : za;
-        float lo = Math.min(za, va), hi = Math.max(za, va);
         boolean neg = has && shown < zero;
-        for (int k = 0; k < segs; k++) {
-            float a0 = START + k * segSweep, a1 = a0 + segSweep, am = (a0 + a1) / 2f;
-            float v = min + (max - min) * (am - START) / SWEEP;
-            boolean negSide = v < zero;
-            boolean on = has && am > lo && am < hi + segSweep * 0.5f && (neg ? a1 > va : a0 < va);
-            int col;
-            if (on) {
-                int base = negSide ? MainActivity.ACCENT : !Float.isNaN(redFrom) && v >= redFrom ? RED : color;
-                float behind = Math.abs(va - am) / segSweep;       // blocks between this one and the newest
-                col = scaleColor(base, Math.max(0.55f, 1f - behind * 0.05f));
-            } else {
-                col = negSide ? (negStrong ? DIM_NEG_STRONG : DIM_NEG) : DIM;
-            }
-            if (sweepP >= 0) {
-                float f = (am - START) / SWEEP;
-                if (f <= sweepP && f >= sweepP - 0.16f) col = flashColor;
-            }
-            seg.setColor(col);
-            cv.drawArc(box, a0 + gap / 2, segSweep - gap, false, seg);
+        // track
+        seg.setShader(null);
+        seg.setStrokeWidth(dp(1.5f));
+        seg.setColor(TRACK);
+        cv.drawArc(box, START, SWEEP, false, seg);
+        if (min < zero) {
+            seg.setColor(negStrong ? 0x80E2620E : 0x40E2620E);
+            cv.drawArc(box, START, za - START, false, seg);
+        }
+        if (!Float.isNaN(redFrom) && redFrom < max) {
+            seg.setColor(0x66FF3B30);
+            cv.drawArc(box, angle(redFrom), START + SWEEP - angle(redFrom), false, seg);
+        }
+        float ir = sr - sw - dp(4);
+        box.set(cx - ir, cy - ir, cx + ir, cy + ir);
+        seg.setStrokeWidth(dp(1));
+        seg.setColor(INNER);
+        cv.drawArc(box, START, SWEEP, false, seg);
+        box.set(cx - sr, cy - sr, cx + sr, cy + sr);
+        // graduations just outside the track: a short one every half figure, a longer one at each figure
+        float tickEvery = labelEvery / 2f;
+        for (float v = (float) (Math.ceil(min / tickEvery) * tickEvery); v <= max + 0.01f; v += tickEvery) {
+            boolean major = Math.abs(v / labelEvery - Math.round(v / labelEvery)) < 0.01f;
+            int tc = v < zero ? 0xFF6B4A33 : !Float.isNaN(redFrom) && v >= redFrom ? RED : MainActivity.DIM;
+            mark.setColor(tc);
+            mark.setStrokeWidth(major ? dp(1.8f) : dp(1.1f));
+            radial(cv, cx, cy, sr + dp(4), sr + (major ? dp(11) : dp(7)), angle(v));
+        }
+        // the fill
+        if (has) {
+            int fc = neg ? MainActivity.ACCENT : !Float.isNaN(redFrom) && shown >= redFrom ? RED : color;
+            float lo = Math.min(za, va), hi = Math.max(za, va);
+            int[] cols = neg ? new int[]{fc, alpha(fc, 45)} : new int[]{alpha(fc, 45), fc};
+            android.graphics.SweepGradient g = new android.graphics.SweepGradient(cx, cy, cols,
+                    new float[]{(lo - START) / 360f, (hi - START) / 360f});
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setRotate(START, cx, cy);
+            g.setLocalMatrix(m);
+            seg.setShader(g);
+            seg.setStrokeWidth(sw);
+            cv.drawArc(box, lo, hi - lo, false, seg);
+            seg.setShader(null);
+            // the lit tip: a soft glow and a bright bar across the track
+            double r = Math.toRadians(va);
+            float tx = cx + (float) Math.cos(r) * sr, ty = cy + (float) Math.sin(r) * sr, gr = sw * 2.4f;
+            glow.setShader(new android.graphics.RadialGradient(tx, ty, gr,
+                    alpha(fc, 140), alpha(fc, 0), android.graphics.Shader.TileMode.CLAMP));
+            cv.drawCircle(tx, ty, gr, glow);
+            glow.setShader(null);
+            mark.setColor(0xFFFFFFFF);
+            mark.setStrokeWidth(dp(2.5f));
+            radial(cv, cx, cy, sr - sw * 0.9f, sr + sw * 0.9f, va);
+        }
+        // a change: a soft light runs round the track once
+        if (sweepP >= 0) {
+            float e = 1 - (1 - sweepP) * (1 - sweepP);
+            float pos = START + e * SWEEP;
+            double r = Math.toRadians(pos);
+            float tx = cx + (float) Math.cos(r) * sr, ty = cy + (float) Math.sin(r) * sr, gr = sw * 3f;
+            glow.setShader(new android.graphics.RadialGradient(tx, ty, gr,
+                    alpha(flashColor, Math.round(200 * (1 - sweepP))), alpha(flashColor, 0), android.graphics.Shader.TileMode.CLAMP));
+            cv.drawCircle(tx, ty, gr, glow);
+            glow.setShader(null);
         }
         // figures inside the ring
         label.setTextSize(Math.max(dp(12), rad * 0.062f));
         Paint.FontMetrics lf = label.getFontMetrics();
-        float lr = rad - sw - rad * 0.085f;
+        float lr = ir - rad * 0.09f;
         for (float v = (float) (Math.ceil(min / labelEvery) * labelEvery); v <= max + 0.01f; v += labelEvery) {
             double r = Math.toRadians(angle(v));
-            boolean lit = has && angle(v) >= lo - 0.5f && angle(v) <= hi + 0.5f;
-            label.setColor(lit ? MainActivity.TEXT : v < zero ? 0xFF6B4A2E : MainActivity.SUB);
+            boolean lit = has && (neg ? v <= zero && v >= shown : v >= zero && v <= shown);
+            label.setColor(lit ? MainActivity.TEXT : v < zero ? 0xFF8A6040 : !Float.isNaN(redFrom) && v >= redFrom ? 0xFFB0443C : MainActivity.SUB);
             String t = String.valueOf(Math.round(labelAbs ? Math.abs(v) : v));
             cv.drawText(t, cx + (float) Math.cos(r) * lr, cy + (float) Math.sin(r) * lr - (lf.ascent + lf.descent) / 2f, label);
         }
-        // zero mark when the scale goes below it, and the held peaks just outside
-        mark.setStrokeWidth(dp(3));
+        // zero mark when the scale goes below it, and this drive's peaks as dots just outside
         if (min < zero) {
             mark.setColor(MainActivity.TEXT);
-            radial(cv, cx, cy, rad - sw - dp(2), rad + dp(3), za);
+            mark.setStrokeWidth(dp(2.5f));
+            radial(cv, cx, cy, sr - sw, sr + dp(11), za);
         }
-        mark.setColor(MainActivity.SUB);
-        if (!Float.isNaN(peakHi) && peakHi > zero + step) radial(cv, cx, cy, rad + dp(4), rad + dp(12), angle(peakHi));
-        mark.setColor(0xFF8A5A30);
-        if (!Float.isNaN(peakLo) && peakLo < zero - step) radial(cv, cx, cy, rad + dp(4), rad + dp(12), angle(peakLo));
-        // the leading edge glows
-        if (has) {
-            int gc = neg ? MainActivity.ACCENT : color;
-            double r = Math.toRadians(va);
-            float tx = cx + (float) Math.cos(r) * sr, ty = cy + (float) Math.sin(r) * sr, gr = rad * 0.16f;
-            glow.setShader(new android.graphics.RadialGradient(tx, ty, gr,
-                    (gc & 0x00FFFFFF) | 0x77000000, gc & 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
-            cv.drawCircle(tx, ty, gr, glow);
-            glow.setShader(null);
-        }
+        pill.setStyle(Paint.Style.FILL);
+        if (!Float.isNaN(peakHi) && peakHi > zero + step) dotAt(cv, cx, cy, sr + dp(16), angle(peakHi),
+                !Float.isNaN(redFrom) && peakHi >= redFrom ? RED : MainActivity.TEXT);
+        if (!Float.isNaN(peakLo) && peakLo < zero - step) dotAt(cv, cx, cy, sr + dp(16), angle(peakLo), MainActivity.ACCENT);
 
         // ---- a change: the new name over the middle
         float al = 0f;
@@ -304,6 +335,19 @@ final class LiveDial extends View {
         small.setAlpha(255);
         cv.drawText(bottom2, cx, by + rad * 0.12f, small);
         big.setAlpha(255);
+    }
+
+    private static final int TRACK = 0xFF2C2E33, INNER = 0xFF17181B;
+
+    private static int alpha(int color, int a) {
+        return (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24);
+    }
+
+    private void dotAt(Canvas cv, float cx, float cy, float r, float a, int color) {
+        double t = Math.toRadians(a);
+        pill.setColor(color);
+        pill.setAlpha(255);
+        cv.drawCircle(cx + (float) Math.cos(t) * r, cy + (float) Math.sin(t) * r, dp(3.5f), pill);
     }
 
     private void radial(Canvas cv, float cx, float cy, float r0, float r1, float a) {

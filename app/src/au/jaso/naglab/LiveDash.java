@@ -309,20 +309,13 @@ final class LiveDash {
             small.setColor(rg ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
             c.drawText("kW", CX + nw / 2 + 10, 438, small);
 
-            // ---- left: range at your driving (headline), recent use
-            float lx = 110;
-            label(c, Words.t("live_your_range"), lx, 300, Paint.Align.LEFT, MainActivity.SUB);
-            figure(c, v.real >= 0 ? "~" + v.real : "–", "km", lx, 392, 92, Paint.Align.LEFT, MainActivity.TEXT);
-            label(c, Words.t("live_recent"), lx, 458, Paint.Align.LEFT, MainActivity.SUB);
+            // ---- left: this drive: its kWh/100 (headline), how it compares with recent use, then
+            // distance and how much regen won back
+            float lx = 110, rx = 1810;
             boolean recentOk = Live.consumptionOk(v.per100);
-            figure(c, recentOk ? one(v.per100) : "–", "kWh/100", lx, 524, 58, Paint.Align.LEFT, MainActivity.TEXT);
-
-            // ---- right: this drive, the same shape mirrored: its kWh/100 (headline), how it
-            // compares with recent use, then distance and how much regen won back
-            float rx = 1810;
-            label(c, Words.t("live_tab_drive"), rx, 300, Paint.Align.RIGHT, MainActivity.SUB);
+            label(c, Words.t("live_tab_drive"), lx, 300, Paint.Align.LEFT, MainActivity.SUB);
             float mine = Live.per100(v.km, v.outKwh, v.inKwh);
-            figure(c, mine >= 0 ? one(mine) : "–", "kWh/100", rx, 392, 92, Paint.Align.RIGHT, mc);
+            figure(c, mine >= 0 ? one(mine) : "–", "kWh/100", lx, 392, 92, Paint.Align.LEFT, mc);
             String vs;
             int vsColor = MainActivity.SUB;
             if (mine < 0) {
@@ -339,31 +332,34 @@ final class LiveDash {
             }
             small.setTypeface(Typeface.DEFAULT);
             small.setTextSize(26);
-            small.setTextAlign(Paint.Align.RIGHT);
+            small.setLetterSpacing(0);
+            small.setTextAlign(Paint.Align.LEFT);
             small.setColor(vsColor);
-            c.drawText(vs, rx, 440, small);
+            c.drawText(vs, lx, 440, small);
             // distance · won back
             String km = v.km < 10 ? String.format(java.util.Locale.US, "%.1f", v.km) : String.valueOf(Math.round(v.km));
             String back = v.back >= 0 ? v.back + " %" : "–";
             big.setTypeface(light);
             big.setTextSize(58);
-            big.setTextAlign(Paint.Align.RIGHT);
+            big.setTextAlign(Paint.Align.LEFT);
             small.setTextSize(24);
-            float x = rx;
-            String backLbl = " " + Words.t("live_back").toLowerCase();
-            small.setColor(MainActivity.SUB);
-            c.drawText(backLbl, x, 524, small);
-            x -= small.measureText(backLbl);
-            big.setColor(v.back >= 0 ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
-            c.drawText(back, x, 524, big);
-            x -= big.measureText(back) + 36;
-            small.setColor(MainActivity.SUB);
-            c.drawText(" km", x, 524, small);
-            x -= small.measureText(" km");
+            float x = lx;
             big.setColor(MainActivity.TEXT);
             c.drawText(km, x, 524, big);
-            small.setTextAlign(Paint.Align.LEFT);
-            big.setTextAlign(Paint.Align.LEFT);
+            x += big.measureText(km);
+            small.setColor(MainActivity.SUB);
+            c.drawText(" km", x, 524, small);
+            x += small.measureText(" km") + 36;
+            big.setColor(v.back >= 0 ? MainActivity.ACCENT_TEXT : MainActivity.SUB);
+            c.drawText(back, x, 524, big);
+            x += big.measureText(back);
+            c.drawText(" " + Words.t("live_back").toLowerCase(), x, 524, small);
+
+            // ---- right: range at your driving (headline), recent use
+            label(c, Words.t("live_your_range"), rx, 300, Paint.Align.RIGHT, MainActivity.SUB);
+            figure(c, v.real >= 0 ? "~" + v.real : "–", "km", rx, 392, 92, Paint.Align.RIGHT, MainActivity.TEXT);
+            label(c, Words.t("live_recent"), rx, 458, Paint.Align.RIGHT, MainActivity.SUB);
+            figure(c, recentOk ? one(v.per100) : "–", "kWh/100", rx, 524, 58, Paint.Align.RIGHT, MainActivity.TEXT);
 
             c.restore();
             if (anim) postInvalidateOnAnimation();
