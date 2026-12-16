@@ -15,7 +15,6 @@ On top of everything in `byd-nag-killer` (`v0.10.15`):
 - **Dynamic Body Controls**: Live **Sunshade %** slider + quick **Sunshade**, **Windows** (vent/close), and **Tailgate** controls.
 - **Android Auto Now Playing**: Binds directly to `com.ts.androidauto.projectionservice/.AndroidAutoService` (`car.permission.ANDROIDAUTO_APP`) for live playback metadata & transport controls right on the home screen.
 - **Standalone "Who's Driving?" Dock Shortcut**: Bundled zero-permission trampoline APK (`au.m1ckyb.bydpulse.driver`, 1-tap install from **Pulse → System**) that stays pinned on BYD's stock dock across app updates and opens the "Who's driving?" overlay on demand — ideal if you stick with the stock launcher and don't want floating bubbles.
-- **Steering-Wheel Key Mapping**: Map a steering-wheel button (short or long press) to a BYD Pulse action (e.g., cycling Drive Mode).
 - **Local JSON Backup & Restore**: One-tap export/restore of all settings, driver profiles, launcher dock, and trip history to a single JSON file on external storage.
 - **ADB Rescue & Dealer Prep Uninstall**: Restores Wireless ADB after reboots and provides a clean one-tap local backup + helper removal + uninstall flow.
 
