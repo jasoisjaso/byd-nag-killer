@@ -44,7 +44,11 @@ final class CarReport {
 
     private static final Pattern PROP_KEEP = Pattern.compile(
             "^(ro\\.build\\.|ro\\.product\\.|ro\\.board\\.|ro\\.hardware|ro\\.vendor\\.build\\.)"
-                    + "|version|region|country|market|area|sw|hw|carconfig|car_type|cartype");
+                    + "|version|region|country|market|area|sw|hw|carconfig|car_type|cartype"
+                    // which model the car says it is (ro.vehicle.type, persist.sys.AutoType and the
+                    // head unit's variant, 208 on the owner's Sealion 7): CarModel goes by the
+                    // software version's first number, so far on one Shark 6's word
+                    + "|vehicle\\.type|autotype|hut\\.variant");
     private static final Pattern PROP_DROP = Pattern.compile(
             "serial|vin|imei|iccid|imsi|mac|addr|bt\\.name|ssid|phone|token|key|password|user");
 
@@ -78,6 +82,13 @@ final class CarReport {
         top.append("model    ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
                 .append(" / ").append(Build.PRODUCT).append(" / ").append(Build.DEVICE).append('\n');
         top.append("build    ").append(Build.DISPLAY).append('\n');
+        // Android says the same thing on every BYD the app runs on, so which car this is taken
+        // for goes by BYD's own software version: say both. The battery is what that model was
+        // sold with, not the size the app works with: on a car sold with two, that one is only
+        // settled once the Charging or Health page has been opened.
+        String fw = CarModel.firmware();
+        top.append("car      taken for a ").append(Trips.CAR.name).append(" (battery new: ").append(Trips.CAR.sizes())
+                .append(" kWh), BYD software ").append(fw.isEmpty() ? "not given" : fw).append('\n');
         top.append("android  ").append(Build.VERSION.RELEASE).append(" (API ")
                 .append(Build.VERSION.SDK_INT).append("), patch ")
                 .append(Build.VERSION.SECURITY_PATCH).append('\n');
@@ -154,6 +165,21 @@ final class CarReport {
             int[] bt = adas.batteryTempRaw();
             top.append(String.format(Locale.US, "  %-40s %s / %s / %s / %s%n", "battery temp: charge/limit/control/hvac",
                     bt[0], bt[1], bt[2], bt[3]));
+            // issue #53: which wheels drive. 3 on the owner's rear-drive car; what an all-wheel-drive
+            // car answers is not known yet, and its Live page goes by it
+            int dc = adas.driveConfig();
+            String dw = Live.driveWord(dc);
+            top.append(String.format(Locale.US, "  %-40s %s%s%n", "drive configuration (getDriveConfig)",
+                    ans(dc), dw.isEmpty() ? "" : " (" + dw + ")"));
+            // discussion #57, a plug-in hybrid: the Shark 6 gave something far over its battery's
+            // size for the kWh in it, and what it gives for its fuel is not known yet
+            float[] bk = adas.batteryKwhRaw();
+            top.append(String.format(Locale.US, "  %-40s %s / %s%n", "battery kWh: getEvRemaining/getRemaining",
+                    Float.isNaN(bk[0]) ? "no answer" : String.valueOf(bk[0]),
+                    Float.isNaN(bk[1]) ? "no answer" : String.valueOf(bk[1])));
+            int[] fu = adas.fuelRaw();
+            top.append(String.format(Locale.US, "  %-40s %s / %s / %s%n", "fuel: range km/percent/with battery km",
+                    ans(fu[0]), ans(fu[1]), ans(fu[2])));
             // issue #36: what a car set to miles answers here is not known yet (owner's car is km)
             top.append(String.format(Locale.US, "  %-40s %s (app set to %s)%n", "distance units: odo/range/trip/use/speed",
                     adas.readUnits(), Units.word()));
@@ -266,6 +292,11 @@ final class CarReport {
         }
         for (String line : summary.split("\n")) Log.w(DmsClient.TAG, "report: " + line);
         return new String[]{summary, where};
+    }
+
+    /** A raw reading, or "no answer" when the car has no such command or didn't reply. */
+    private static String ans(int v) {
+        return v == Integer.MIN_VALUE ? "no answer" : String.valueOf(v);
     }
 
     private static String version(Context c, String pkg) {
