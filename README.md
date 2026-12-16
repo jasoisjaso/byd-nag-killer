@@ -17,6 +17,8 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
+**Got a Shark 6 or a Tang?** I'm looking for owners to help test it on theirs. [Here's how to help](https://github.com/jasoisjaso/byd-nag-killer/discussions/57).
+
 ## Features
 
 **Nags off, every start.** BYD turns these back on each time you start the car. Nag Killer
@@ -220,13 +222,15 @@ Never sent: VIN, location, trips, charges, your name. The code is in
 |---|---|
 | Sealion 7, Australia | Tested daily on the developer's car, now on BYD's V3.2.0 update |
 | Sealion 7, Europe | Confirmed by owners |
-| Shark 6 | Works, reported by an owner; background helper confirmed on 0.10.3. Updating from inside the app still to be confirmed ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22)) |
-| Other DiLink 5 cars | Might work; please report |
-| DiLink 3 (Atto 3, Dolphin, older Seal) | Won't work |
+| Shark 6 | Works, reported by an owner ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22)). Checking it feature by feature: [testers wanted](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) |
+| Tang | Some may run the same software as the Sealion 7. Please don't install yet; [send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
+| Other BYDs | Unknown. [Send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
+| DiLink 3 (older Atto 3, Dolphin, Seal, Seal U / Sealion 6) | Won't work |
 
 The app reads BYD's command numbers from the car itself, so firmware updates that move them are
-handled. Trying another car? Install it, open About > Car report (it only reads) and post it in
-an [issue](https://github.com/jasoisjaso/byd-nag-killer/issues).
+handled. Got another BYD? Don't install it yet. Post a photo of your car's version screen (VIN
+covered) with the model, year and country in [this discussion](https://github.com/jasoisjaso/byd-nag-killer/discussions/57). Everyone who helps test gets
+their name here and in the release notes.
 
 ## Languages
 
