@@ -139,10 +139,11 @@ Auto temperatures, seat position (driver 1 = the car's Position 1, driver 2 = Po
 at start and background app, sunshade, Keep Wi-Fi on, drive mode (Normal, Eco or Sport), regen
 braking, steering feel (Comfort or Sport) and brake feel (the car's Brake assist mode, Comfort or
 Sport). The last four are in Edit drivers > Driving feel, one table for both drivers, and are only
-ever set in Park. Ambient lights can follow the driver's
-colour (off by default; switching it off is meant to put the car's own colour back, which hasn't
-been checked on a car yet). HUD height and brightness can follow the driver too (Edit drivers,
-off by default); they're set when the car is standing still. The same for everyone: passenger and rear
+ever set in Park. In Edit drivers > Follow the driver, three more things can follow the driver
+(each off by default): ambient lights (colour and brightness), HUD height and brightness (set when
+the car is standing still), and the cabin temperature (only set while the A/C is on). Switching
+ambient lights off is meant to put the car's own colour back, which hasn't been checked on a car
+yet. The same for everyone: passenger and rear
 seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
 once; the seat moves in Park, or at the next Park. At each start a strip says "Driving: Jaso"
 with a Change button. It's orange if that driver keeps a safety system off. Or switch on "Who's
@@ -172,7 +173,9 @@ background app. Music apps marked "Silent play" start without coming on screen. 
 and Android Auto alone.
 
 **Keep Wi-Fi on.** Wireless CarPlay and Android Auto switch the car's Wi-Fi off; this turns it
-back on. It gives up for the drive if the car turns it off four times in ten minutes.
+back on. If the car turns it off four times in ten minutes it stops fighting, and when CarPlay or
+Android Auto ends it puts Wi-Fi back on about 10 seconds later and looks for your network.
+Tested with CarPlay; not yet confirmed with Android Auto.
 
 **Trips.** Copies the car's own trip counter, so figures match the dash. Stops under 10 minutes
 join into one trip. A second range figure, "~", is worked out from your own driving. A copy of
@@ -228,7 +231,8 @@ Never sent: VIN, location, trips, charges, your name. The code is in
 | DiLink 3 (older Atto 3, Dolphin, Seal, Seal U / Sealion 6) | Won't work |
 
 The app reads BYD's command numbers from the car itself, so firmware updates that move them are
-handled. Got another BYD? Don't install it yet. Post a photo of your car's version screen (VIN
+handled. On a car that isn't on the Sealion 7's software (checked when the app starts), it only
+reads and changes nothing; the car report says which. Got another BYD? Don't install it yet. Post a photo of your car's version screen (VIN
 covered) with the model, year and country in [this discussion](https://github.com/jasoisjaso/byd-nag-killer/discussions/57). Everyone who helps test gets
 their name here and in the release notes.
 
@@ -281,8 +285,8 @@ Being worked on: leave lock (locks itself once everyone's out).
 
 Next:
 
-* **More in driver profiles.** Climate temperature, ambient light brightness and heated
-  steering wheel, saved per driver and set when you switch. (HUD height and brightness are done.)
+* **Heated steering wheel per driver.** (Temperature, ambient light brightness and the HUD are
+  done.)
 * **Auto wipers that wait.** Keep the auto wipers from sweeping while you're getting in, on with
   the first gear instead.
 * **Your lock settings per driver.** BYD's own lock options (auto lock while driving, unlock when
