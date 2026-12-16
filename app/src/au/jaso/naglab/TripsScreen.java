@@ -300,7 +300,10 @@ final class TripsScreen {
 
         LinearLayout l = new LinearLayout(a);
         l.setOrientation(LinearLayout.VERTICAL);
-        String when = Trips.day(t.start, now, cal) + "  " + Trips.clock(t.start, cal);
+        String startClock = Trips.clock(t.start, cal);
+        String endClock = (!current && t.end > t.start) ? Trips.clock(t.end, cal) : "";
+        String when = Trips.day(t.start, now, cal) + "  " + startClock
+                + (!endClock.isEmpty() && !endClock.equals(startClock) ? " → " + endClock : "");
         TextView whenView = a.text(current ? when + "  ·  " + Words.t("trips_now") : when, 22, MainActivity.TEXT, true);
         if (t.driver > 0 && Drivers.two(a)) {
             // Who drove: a small badge in their colour after the time.
@@ -338,7 +341,18 @@ final class TripsScreen {
         kmT.setGravity(Gravity.END);
         rr.addView(kmT, new LinearLayout.LayoutParams(-1, -2));
         float e = t.efficiency();
-        TextView es = a.text(Float.isNaN(e) ? " " : Trips.one(e) + " " + Words.t("unit_kwh_100km"), 18, MainActivity.SUB, false);
+        boolean hasKwh = !Float.isNaN(t.kwh) && t.kwh > 0;
+        String rightSub;
+        if (hasKwh && !Float.isNaN(e)) {
+            rightSub = Trips.one(t.kwh) + " kWh  ·  " + Trips.one(e) + " " + Words.t("unit_kwh_100km");
+        } else if (hasKwh) {
+            rightSub = Trips.one(t.kwh) + " kWh";
+        } else if (!Float.isNaN(e)) {
+            rightSub = Trips.one(e) + " " + Words.t("unit_kwh_100km");
+        } else {
+            rightSub = " ";
+        }
+        TextView es = a.text(rightSub, 18, MainActivity.SUB, false);
         es.setGravity(Gravity.END);
         rr.addView(es);
         r.addView(rr);
