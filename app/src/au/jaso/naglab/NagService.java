@@ -856,8 +856,9 @@ public class NagService extends Service implements DmsClient.Listener {
     private LiveDash dash;
     private float dashPer100 = Float.NaN;
     /** Which map the dash is showing for navigation: 0 none (BYD's map, no route), 1 BYD's own
-     *  navigation, 2 CarPlay, 3 Android Auto (BYDAutoInstrumentDevice MAP_TYPE_*). Ours only
-     *  shows at 0: it steps aside for a route on BYD's map, and CarPlay/Android Auto cover it. */
+     *  navigation, 2 CarPlay, 3 Android Auto (BYDAutoInstrumentDevice MAP_TYPE_*). 1 stays set
+     *  after a BYD route has ended (17 Dec), so it can't tell us a route is running: ours shows
+     *  at 0 and 1 (covering BYD's map, route or not) and steps aside for CarPlay/Android Auto. */
     private static volatile int dashFocus;
     private static final String FOCUS_KEY = "moet_extension_navi_focus_map";
     private int dashTicks, dashMode = Integer.MIN_VALUE, dashRegen = Integer.MIN_VALUE, dashReal = -1;
@@ -933,7 +934,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 d.km = Live.drive.km;
             }
             d.back = Live.drive.backPct();
-            final boolean up = dashOkAt >= 0 && now - dashOkAt < DASH_LOST_MS && dashFocus == 0;
+            final boolean up = dashOkAt >= 0 && now - dashOkAt < DASH_LOST_MS && dashFocus <= 1;
             final boolean retry = now - dashTriedAt >= DASH_RETRY_MS;
             mainH.post(() -> {
                 if (!running) return;
