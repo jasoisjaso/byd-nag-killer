@@ -36,6 +36,28 @@ final class LiveViews {
         private String centre = "–", unit = "", foot = "", footLabel = "";
         private boolean footRegen;
         private float target = Float.NaN, shown = 0f, peakOut = 0f, peakIn = 0f, driveMax = 250f;
+        private int driveColor = MainActivity.TEXT;
+        private boolean regenHigh;
+        private String flash;
+        private int flashColor;
+        private long flashAt;
+        static final long FLASH_MS = 1_800, SWEEP_MS = 900;
+
+        /** The drive mode's colour for the lit drive run; High regen makes the regen side stronger. */
+        void setTheme(int color, boolean high) {
+            if (color == driveColor && high == regenHigh) return;
+            driveColor = color;
+            regenHigh = high;
+            invalidate();
+        }
+
+        /** A mode or regen change: the ring sweeps once in the new colour and the name shows. */
+        void flash(String text, int color) {
+            flash = text;
+            flashColor = color;
+            flashAt = android.os.SystemClock.uptimeMillis();
+            invalidate();
+        }
 
         Gauge(Context c) {
             super(c);
@@ -103,7 +125,15 @@ final class LiveViews {
             float zeroA = charge ? START : angle(0);
             float nowA = any ? angle(shown) : zeroA;
             float lo = Math.min(zeroA, nowA), hi = Math.max(zeroA, nowA);
-            int hot = charge || (any && shown < 0) ? MainActivity.ACCENT : MainActivity.TEXT;
+            int hot = charge || (any && shown < 0) ? MainActivity.ACCENT : driveColor;
+            long ft = flash == null ? -1 : android.os.SystemClock.uptimeMillis() - flashAt;
+            if (ft > FLASH_MS) {
+                flash = null;
+                ft = -1;
+            }
+            if (ft >= 0) postInvalidateOnAnimation();
+            float sweepP = ft >= 0 && ft < SWEEP_MS ? (float) ft / SWEEP_MS : -1f;
+            float aLo = angle(charge ? 0 : -REGEN_MAX), aHi = angle(charge ? 100 : driveMax);
 
             float len = rad * 0.055f, lenMajor = rad * 0.11f;
             label.setTextSize(Math.max(dp(c, 13), rad * 0.062f));
@@ -119,9 +149,14 @@ final class LiveViews {
                 float a = angle(v);
                 boolean regen = !charge && v < 0;
                 boolean lit = any && a >= lo - 0.01f && a <= hi + 0.01f && hi - lo > 0.3f;
-                float l = major ? lenMajor : len;
+                float l = (major ? lenMajor : len) * (regen && regenHigh ? 1.3f : 1f);
                 tick.setStrokeWidth(dp(c, major ? 2.6f : 1.6f));
-                tick.setColor(lit ? hot : regen ? (major ? REGEN_DIM : 0xFF3D3128) : (major ? DIM_MAJOR : DIM));
+                int rd = regenHigh ? (major ? 0xFF9A6234 : 0xFF6A4528) : (major ? REGEN_DIM : 0xFF3D3128);
+                tick.setColor(lit ? hot : regen ? rd : (major ? DIM_MAJOR : DIM));
+                if (sweepP >= 0) {   // the change sweep: a short run of light travels round once
+                    float f = (a - aLo) / (aHi - aLo);
+                    if (f <= sweepP && f >= sweepP - 0.18f) tick.setColor(flashColor);
+                }
                 double r = Math.toRadians(a);
                 float co = (float) Math.cos(r), si = (float) Math.sin(r);
                 cv.drawLine(cx + co * (rad - l), cy + si * (rad - l), cx + co * rad, cy + si * rad, tick);
@@ -159,6 +194,23 @@ final class LiveViews {
                 glow.setShader(null);
             }
 
+            // a change: the new mode's name over the middle, fading in and out
+            if (ft >= 0) {
+                float al = ft < 200 ? ft / 200f : ft > FLASH_MS - 500 ? (FLASH_MS - ft) / 500f : 1f;
+                mid.setColor(flashColor);
+                mid.setAlpha(Math.round(255 * al));
+                mid.setTextSize(rad * 0.16f);
+                mid.setLetterSpacing(0.15f);
+                cv.drawText(flash.toUpperCase(java.util.Locale.ROOT), cx, cy + rad * 0.05f, mid);
+                mid.setLetterSpacing(0f);
+                mid.setAlpha(255);
+                big.setAlpha(Math.round(255 * (1f - al)));
+                small.setAlpha(Math.round(255 * (1f - al)));
+            } else {
+                big.setAlpha(255);
+                small.setAlpha(255);
+            }
+
             // centre figure
             big.setTextSize(rad * 0.50f);
             Paint.FontMetrics fm = big.getFontMetrics();
@@ -170,7 +222,7 @@ final class LiveViews {
             // the gap at the bottom
             float fy = cy + rad * 0.74f;
             mid.setTextSize(Math.max(dp(c, 20), rad * 0.115f));
-            mid.setColor(footRegen ? MainActivity.ACCENT : MainActivity.TEXT);
+            mid.setColor(footRegen ? MainActivity.ACCENT : driveColor);
             cv.drawText(foot, cx, fy, mid);
             small.setTextSize(Math.max(dp(c, 13), rad * 0.062f));
             cv.drawText(footLabel, cx, fy + rad * 0.12f, small);
@@ -185,30 +237,55 @@ final class LiveViews {
         }
     }
 
-    /** The car from above with each tyre's pressure beside its wheel. */
+    /**
+     * The car from above, the way a premium cluster draws it: a smooth body with a glass roof,
+     * the driven axle lit by what the motor is doing (drive colour out, orange back), and each
+     * tyre's pressure beside its wheel with its temperature under it when the car gave one.
+     */
     static final class TyreCar extends View {
         private final Paint body = new Paint(Paint.ANTI_ALIAS_FLAG), glass = new Paint(Paint.ANTI_ALIAS_FLAG),
-                wheel = new Paint(Paint.ANTI_ALIAS_FLAG), num = new Paint(Paint.ANTI_ALIAS_FLAG);
+                wheel = new Paint(Paint.ANTI_ALIAS_FLAG), num = new Paint(Paint.ANTI_ALIAS_FLAG),
+                sub = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG),
+                edge = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
-        private final String[] p = {"–", "–", "–", "–"};
+        private final android.graphics.Path path = new android.graphics.Path();
+        private final String[] p = {"–", "–", "–", "–"}, t = {null, null, null, null};
+        private float kw = Float.NaN;
+        private boolean awd;
+        private int driveColor = MainActivity.TEXT;
 
         TyreCar(Context c) {
             super(c);
-            body.setColor(MainActivity.CARD);
-            glass.setColor(MainActivity.RAISED);
-            wheel.setColor(MainActivity.SUB);
+            float fs = c.getResources().getConfiguration().fontScale;
+            glass.setColor(0xFF0E0F11);
+            wheel.setColor(0xFF2A2C31);
+            edge.setStyle(Paint.Style.STROKE);
+            edge.setStrokeWidth(dp(c, 1.2f));
+            edge.setColor(0xFF3A3D44);
             num.setColor(MainActivity.TEXT);
-            num.setTextSize(dp(c, 24) * c.getResources().getConfiguration().fontScale);
+            num.setTextSize(dp(c, 26) * fs);
             num.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+            sub.setColor(MainActivity.SUB);
+            sub.setTextSize(dp(c, 14) * fs);
         }
 
-        /** Lf Rf Lb Rb as shown text. */
-        void set(String lf, String rf, String lb, String rb) {
-            if (lf.equals(p[0]) && rf.equals(p[1]) && lb.equals(p[2]) && rb.equals(p[3])) return;
-            p[0] = lf;
-            p[1] = rf;
-            p[2] = lb;
-            p[3] = rb;
+        /** Lf Rf Lb Rb pressures as shown text; temperatures as text or null (not known). */
+        void set(String[] pressure, String[] temp) {
+            boolean same = true;
+            for (int i = 0; i < 4; i++) {
+                same &= pressure[i].equals(p[i]) && java.util.Objects.equals(temp[i], t[i]);
+                p[i] = pressure[i];
+                t[i] = temp[i];
+            }
+            if (!same) invalidate();
+        }
+
+        void setDrive(float kwNow, boolean allWheel, int color) {
+            boolean moved = Float.isNaN(kw) != Float.isNaN(kwNow) || Math.abs(kwNow - kw) >= 1f;
+            if (!moved && awd == allWheel && color == driveColor) return;
+            kw = kwNow;
+            awd = allWheel;
+            driveColor = color;
             invalidate();
         }
 
@@ -216,36 +293,80 @@ final class LiveViews {
         protected void onDraw(Canvas cv) {
             Context c = getContext();
             float w = getWidth(), h = getHeight();
-            float cw = Math.min(w * 0.34f, h * 0.46f), ch = Math.min(h, cw * 2.15f);
-            float cx = w / 2f, top = (h - ch) / 2f;
-            float wl = cw * 0.16f, wh = ch * 0.17f;
-            // wheels first, tucked under the body edge
-            float[] wy = {top + ch * 0.13f, top + ch * 0.70f};
-            for (float y : wy) {
-                r.set(cx - cw / 2 - wl * 0.35f, y, cx - cw / 2 + wl * 0.65f, y + wh);
-                cv.drawRoundRect(r, wl / 3, wl / 3, wheel);
-                r.set(cx + cw / 2 - wl * 0.65f, y, cx + cw / 2 + wl * 0.35f, y + wh);
-                cv.drawRoundRect(r, wl / 3, wl / 3, wheel);
-            }
-            r.set(cx - cw / 2, top, cx + cw / 2, top + ch);
-            cv.drawRoundRect(r, cw * 0.42f, cw * 0.30f, body);
-            // windscreen, roof glass, rear window
-            float in = cw * 0.14f;
-            r.set(cx - cw / 2 + in, top + ch * 0.25f, cx + cw / 2 - in, top + ch * 0.38f);
-            cv.drawRoundRect(r, in, in, glass);
-            r.set(cx - cw / 2 + in * 1.2f, top + ch * 0.42f, cx + cw / 2 - in * 1.2f, top + ch * 0.70f);
-            cv.drawRoundRect(r, in * 0.6f, in * 0.6f, glass);
-            r.set(cx - cw / 2 + in, top + ch * 0.74f, cx + cw / 2 - in, top + ch * 0.82f);
-            cv.drawRoundRect(r, in, in, glass);
+            float ch = Math.min(h - dp(c, 8), w * 0.62f), cw = ch * 0.44f;
+            float cx = w / 2f, top = (h - ch) / 2f, l = cx - cw / 2, rt = cx + cw / 2;
+            float wl = cw * 0.15f, wh = ch * 0.155f;
+            float[] wy = {top + ch * 0.15f, top + ch * 0.69f};
 
-            float gap = dp(c, 18);
+            // the motors: a soft light on the driven axle(s)
+            if (!Float.isNaN(kw) && Math.abs(kw) >= 2f) {
+                int col = kw < 0 ? MainActivity.ACCENT : driveColor;
+                float k = Math.min(1f, Math.abs(kw) / 150f);
+                int a = Math.round(40 + 120 * k);
+                for (int axle = awd ? 0 : 1; axle < 2; axle++) {
+                    float gy = wy[axle] + wh / 2f, gr = cw * (0.75f + 0.35f * k);
+                    glow.setShader(new android.graphics.RadialGradient(cx, gy, gr,
+                            (col & 0x00FFFFFF) | (a << 24), col & 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+                    cv.drawCircle(cx, gy, gr, glow);
+                }
+                glow.setShader(null);
+            }
+
+            // wheels, tucked under the body
+            for (int axle = 0; axle < 2; axle++) {
+                boolean driven = axle == 1 || awd;
+                boolean lit = driven && !Float.isNaN(kw) && Math.abs(kw) >= 2f;
+                wheel.setColor(lit ? (kw < 0 ? 0xFF7A4A24 : 0xFF55585F) : 0xFF2A2C31);
+                float y = wy[axle];
+                r.set(l - wl * 0.45f, y, l + wl * 0.55f, y + wh);
+                cv.drawRoundRect(r, wl * 0.35f, wl * 0.35f, wheel);
+                r.set(rt - wl * 0.55f, y, rt + wl * 0.45f, y + wh);
+                cv.drawRoundRect(r, wl * 0.35f, wl * 0.35f, wheel);
+            }
+
+            // body: a rounded nose, the waist pulled in a little between the arches, a fuller tail
+            path.reset();
+            float nose = top, tail = top + ch;
+            path.moveTo(cx, nose);
+            path.cubicTo(rt - cw * 0.08f, nose, rt, nose + ch * 0.05f, rt, nose + ch * 0.14f);
+            path.cubicTo(rt + cw * 0.015f, top + ch * 0.35f, rt - cw * 0.02f, top + ch * 0.55f, rt, top + ch * 0.68f);
+            path.cubicTo(rt, tail - ch * 0.08f, rt - cw * 0.06f, tail, cx, tail);
+            path.cubicTo(l + cw * 0.06f, tail, l, tail - ch * 0.08f, l, top + ch * 0.68f);
+            path.cubicTo(l + cw * 0.02f, top + ch * 0.55f, l - cw * 0.015f, top + ch * 0.35f, l, nose + ch * 0.14f);
+            path.cubicTo(l, nose + ch * 0.05f, l + cw * 0.08f, nose, cx, nose);
+            path.close();
+            body.setShader(new android.graphics.LinearGradient(l, 0, rt, 0,
+                    new int[]{0xFF25272B, 0xFF33363C, 0xFF25272B}, null, android.graphics.Shader.TileMode.CLAMP));
+            cv.drawPath(path, body);
+            cv.drawPath(path, edge);
+            // mirrors
+            r.set(l - cw * 0.10f, top + ch * 0.27f, l + cw * 0.02f, top + ch * 0.31f);
+            cv.drawRoundRect(r, cw * 0.03f, cw * 0.03f, wheel);
+            r.set(rt - cw * 0.02f, top + ch * 0.27f, rt + cw * 0.10f, top + ch * 0.31f);
+            cv.drawRoundRect(r, cw * 0.03f, cw * 0.03f, wheel);
+            // windscreen into a glass roof, and the rear window
+            float in = cw * 0.13f;
+            path.reset();
+            path.moveTo(l + in * 1.3f, top + ch * 0.30f);
+            path.quadTo(cx, top + ch * 0.24f, rt - in * 1.3f, top + ch * 0.30f);
+            path.lineTo(rt - in, top + ch * 0.70f);
+            path.quadTo(cx, top + ch * 0.73f, l + in, top + ch * 0.70f);
+            path.close();
+            cv.drawPath(path, glass);
+            r.set(l + in * 1.2f, top + ch * 0.79f, rt - in * 1.2f, top + ch * 0.86f);
+            cv.drawRoundRect(r, in * 0.6f, in * 0.6f, glass);
+
+            // pressures beside the wheels, temperatures under them
+            float gap = dp(c, 22);
             Paint.FontMetrics fm = num.getFontMetrics();
-            float mid = (fm.ascent + fm.descent) / 2f;
             for (int i = 0; i < 4; i++) {
                 boolean left = i % 2 == 0;
-                float y = wy[i / 2] + wh / 2f - mid;
+                float x = left ? l - wl * 0.45f - gap : rt + wl * 0.45f + gap;
+                float y = wy[i / 2] + wh / 2f - (fm.ascent + fm.descent) / 2f - (t[i] != null ? dp(c, 9) : 0);
                 num.setTextAlign(left ? Paint.Align.RIGHT : Paint.Align.LEFT);
-                cv.drawText(p[i], left ? cx - cw / 2 - wl * 0.35f - gap : cx + cw / 2 + wl * 0.35f + gap, y, num);
+                sub.setTextAlign(num.getTextAlign());
+                cv.drawText(p[i], x, y, num);
+                if (t[i] != null) cv.drawText(t[i], x, y + dp(c, 22), sub);
             }
         }
     }

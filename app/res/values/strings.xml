@@ -593,6 +593,15 @@
     <string name="live_back">"Won back"</string>
     <string name="live_your_range">"At your driving"</string>
     <string name="live_recent">"Recent use"</string>
+    <string name="live_tab_drive">"This drive"</string>
+    <string name="live_tab_modes">"By mode"</string>
+    <string name="live_rwd">"Rear-wheel drive"</string>
+    <string name="live_awd">"All-wheel drive"</string>
+    <string name="live_tyre_latest">"last tyre read %1$d °C"</string>
+    <string name="live_m_use">"kWh/100"</string>
+    <string name="live_m_km">"km"</string>
+    <string name="live_modes_empty">"Drive a little in each mode and regen level, and they'll line up here."</string>
+    <string name="live_modes_note">"Motor energy only, from every drive since this version went on."</string>
     <string name="live_raw">"From the car:"</string>
     <string name="tip_button">"Shout me a coffee"</string>
     <string name="tip_body">"Nag Killer is free and always will be. If it saves you some grief, a couple of dollars helps keep it going. Scan a code with your phone."</string>

@@ -843,7 +843,48 @@ public class NagService extends Service implements DmsClient.Listener {
         fastUntil = SystemClock.elapsedRealtime() + FAST_WINDOW_MS;
         Log.w(TAG, "service created");
         h.post(this::checkBootReceiver);
+        Live.stats.load(getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_LIVE_STATS, null));
+        h.postDelayed(energyLoop, 5_000);
     }
+
+    // ---- Live (#53): this drive's energy and the by-mode totals. Once a second while the car is
+    // in D or R or moving (one call: getEnginePower); every 10 s otherwise (gear and speed).
+    static final String KEY_LIVE_STATS = "live_stats";
+    private static final long ENERGY_DRIVING_MS = 1_000, ENERGY_PARKED_MS = 10_000, ENERGY_SAVE_MS = 60_000;
+    private int energyMode = Integer.MIN_VALUE, energyRegen = Integer.MIN_VALUE, energyTicks;
+    private long energySavedAt;
+
+    private final Runnable energyLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            long next = ENERGY_PARKED_MS, now = SystemClock.elapsedRealtime();
+            try {
+                if (adas.isReady()) {
+                    float speed = adas.speed();
+                    int gear = adas.gear();
+                    boolean driving = gear == 2 || gear == 4 || (!Float.isNaN(speed) && speed >= 1);
+                    if (driving) {
+                        if (energyTicks++ % 5 == 0) {
+                            energyMode = adas.driveMode();
+                            energyRegen = adas.regenLevel();
+                        }
+                        Live.drive.add(Live.drive(adas.power()), speed, energyMode, energyRegen, now);
+                        next = ENERGY_DRIVING_MS;
+                    } else {
+                        Live.drive.add(0f, 0f, energyMode, energyRegen, now);
+                    }
+                }
+                if (Live.stats.changed && now - energySavedAt >= ENERGY_SAVE_MS) {
+                    energySavedAt = now;
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_LIVE_STATS, Live.stats.save()).apply();
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "live energy: " + t);
+            }
+            h.postDelayed(this, next);
+        }
+    };
 
     /**
      * "Start at boot": the car's Disable Autostart list switches off an app's boot receiver
@@ -2961,6 +3002,9 @@ public class NagService extends Service implements DmsClient.Listener {
 
     @Override
     public void onDestroy() {
+        if (Live.stats.changed) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_LIVE_STATS, Live.stats.save()).apply();
+        }
         running = false;
         self = null;
         connected = false;

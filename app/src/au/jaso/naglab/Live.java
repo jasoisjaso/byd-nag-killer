@@ -39,45 +39,142 @@ final class Live {
     }
 
     /**
-     * Energy in and out of the motors, added up from the power reading twice a second while the
-     * Live page is open. A gap over 5 s (page closed) is skipped, not guessed; after 30 min
-     * without a reading it starts again, as a new drive.
+     * This drive's motor energy, added up by the service once a second while the car is in gear
+     * or moving (NagService.energyLoop). A gap over 5 s is skipped, not guessed. A drive ends
+     * after 10 minutes parked: the next move starts a new one. Each step also goes into the
+     * by-mode totals (stats).
      */
     static final class Energy {
-        static final long GAP_MS = 5_000, NEW_DRIVE_MS = 30 * 60_000L;
-        double outKwh, inKwh;
+        static final long GAP_MS = 5_000, NEW_DRIVE_MS = 10 * 60_000L;
+        double outKwh, inKwh, km;
         float peakOut, peakIn;
-        long last = -1;
+        long last = -1, lastMove = -1;
+        final Stats stats;
 
-        synchronized void add(float kw, long now) {
+        Energy(Stats stats) {
+            this.stats = stats;
+        }
+
+        /** kw: drive +, regen -. mode/regen as the car reads them (Integer.MIN_VALUE = unknown). */
+        synchronized void add(float kw, float speed, int mode, int regen, long now) {
             if (Float.isNaN(kw)) return;
-            if (last >= 0 && now - last > NEW_DRIVE_MS) reset();
+            boolean moving = !Float.isNaN(speed) && speed >= 1;
+            if (moving && lastMove >= 0 && now - lastMove > NEW_DRIVE_MS) reset();
             if (last >= 0 && now > last && now - last <= GAP_MS) {
-                double e = kw * (now - last) / 3_600_000.0;
-                if (e > 0) outKwh += e;
-                else inKwh -= e;
+                long dt = now - last;
+                double e = kw * dt / 3_600_000.0;
+                double d = moving ? speed * dt / 3_600_000.0 : 0;
+                double o = e > 0 ? e : 0, in = e < 0 ? -e : 0;
+                outKwh += o;
+                inKwh += in;
+                km += d;
+                if (stats != null) stats.add(mode, regen, d, o, in);
             }
             last = now;
+            if (moving) lastMove = now;
             if (kw > peakOut) peakOut = kw;
             if (-kw > peakIn) peakIn = -kw;
         }
 
         synchronized void reset() {
-            outKwh = inKwh = 0;
+            outKwh = inKwh = km = 0;
             peakOut = peakIn = 0;
             last = -1;
         }
 
         /** How much of what went out came back through regen, in %. -1 until there's enough. */
         synchronized int backPct() {
-            if (outKwh < 0.02) return -1;
-            return (int) Math.round(inKwh / outKwh * 100);
+            return Live.backPct(outKwh, inKwh);
         }
     }
 
-    /** The one running count: kept while the app runs, so closing and reopening the page
-     *  in the same drive carries on. */
-    static final Energy drive = new Energy();
+    static int backPct(double out, double in) {
+        if (out < 0.02) return -1;
+        return (int) Math.round(in / out * 100);
+    }
+
+    /** Motor kWh per 100 km (out less what regen gave back). -1 under 1 km. */
+    static float per100(double km, double out, double in) {
+        if (km < 1) return -1;
+        return (float) ((out - in) / km * 100);
+    }
+
+    /** Totals per drive mode and regen level, kept across drives (saved by the service), so
+     *  Normal, Eco and Sport, Standard and High regen can be set side by side. */
+    static final class Stats {
+        /** key = mode * 10 + regen; {km, out kWh, in kWh} */
+        final java.util.TreeMap<Integer, double[]> rows = new java.util.TreeMap<>();
+        boolean changed;
+
+        static int key(int mode, int regen) {
+            return mode * 10 + regen;
+        }
+
+        synchronized void add(int mode, int regen, double km, double out, double in) {
+            if (modeKey(mode) == null || regenKey(regen) == null) return;
+            double[] r = rows.get(key(mode, regen));
+            if (r == null) rows.put(key(mode, regen), r = new double[3]);
+            r[0] += km;
+            r[1] += out;
+            r[2] += in;
+            changed = true;
+        }
+
+        synchronized String save() {
+            StringBuilder b = new StringBuilder();
+            for (java.util.Map.Entry<Integer, double[]> e : rows.entrySet()) {
+                double[] r = e.getValue();
+                b.append(e.getKey()).append(':').append(r[0]).append(':').append(r[1]).append(':').append(r[2]).append(';');
+            }
+            changed = false;
+            return b.toString();
+        }
+
+        synchronized void load(String s) {
+            rows.clear();
+            if (s == null) return;
+            for (String part : s.split(";")) {
+                String[] f = part.split(":");
+                if (f.length != 4) continue;
+                try {
+                    rows.put(Integer.parseInt(f[0]), new double[]{Double.parseDouble(f[1]),
+                            Double.parseDouble(f[2]), Double.parseDouble(f[3])});
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+
+        /** A copy, for the screen: {mode, regen, km, out, in} per row, most driven first. */
+        synchronized java.util.List<double[]> list() {
+            java.util.List<double[]> out = new java.util.ArrayList<>();
+            for (java.util.Map.Entry<Integer, double[]> e : rows.entrySet()) {
+                double[] r = e.getValue();
+                out.add(new double[]{e.getKey() / 10, e.getKey() % 10, r[0], r[1], r[2]});
+            }
+            out.sort((a, b) -> Double.compare(b[2], a[2]));
+            return out;
+        }
+    }
+
+    static final Stats stats = new Stats();
+    /** The one running count, fed by the service. */
+    static final Energy drive = new Energy(stats);
+
+    /** All-wheel drive shows itself two ways: a front-motor speed (the owner's RWD gives 8191,
+     *  none) or more power than one rear motor has (the RWD's is 230 kW). Until then, RWD. */
+    static boolean awd(float motorRaw, float peakOut) {
+        return rpmOk(motorRaw) && motorRaw > 0 || peakOut > 240;
+    }
+
+    /** Colour of each drive mode: Normal white, Eco a cool green, Sport red, Snow ice blue. */
+    static int modeColor(int mode) {
+        switch (mode) {
+            case 1: return 0xFF5ED6A9;
+            case 2: return 0xFFFF4D3D;
+            case 3: return 0xFF7CC8FF;
+            default: return 0xFFF2F2F2;
+        }
+    }
 
     /** Motor speed: 8191 (all ones) = none, seen on the owner's RWD. */
     static boolean rpmOk(float raw) {

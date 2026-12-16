@@ -386,6 +386,13 @@ final class AdasClient {
         Log.w(TAG, "drive mode: setOperationMode(" + write + ") reply " + w);
     }
 
+    /** getEnginePower alone (one call), drive +, regen -. NaN when not given. */
+    float power() {
+        Codes c = Codes.get();
+        int p = call(body, BODY_DESC, c.code(c.body, "getEnginePower"), "getEnginePower", null);
+        return p == Integer.MIN_VALUE ? Float.NaN : p;
+    }
+
     /** Regen braking level as the car's Settings shows it: getEnergyFeedback, 2 Standard, 3 High. */
     int regenLevel() {
         return settingCall("getEnergyFeedback", null);

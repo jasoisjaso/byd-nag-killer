@@ -630,6 +630,15 @@
     <string name="live_back">"Odzyskano"</string>
     <string name="live_your_range">"Przy twojej jeździe"</string>
     <string name="live_recent">"Ostatnie zużycie"</string>
+    <string name="live_tab_drive">"Ta jazda"</string>
+    <string name="live_tab_modes">"Wg trybu"</string>
+    <string name="live_rwd">"Napęd na tył"</string>
+    <string name="live_awd">"Napęd na cztery koła"</string>
+    <string name="live_tyre_latest">"ostatnia opona %1$d °C"</string>
+    <string name="live_m_use">"kWh/100"</string>
+    <string name="live_m_km">"km"</string>
+    <string name="live_modes_empty">"Pojeździj trochę w każdym trybie i poziomie odzysku, a pojawią się tutaj."</string>
+    <string name="live_modes_note">"Tylko energia silnika, ze wszystkich jazd od tej wersji."</string>
     <string name="live_raw">"Z auta:"</string>
     <string name="tip_button">"Postaw mi kawę"</string>
     <!-- first go: needs checking -->
