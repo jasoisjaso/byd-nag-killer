@@ -40,8 +40,16 @@ final class BatteryScreen {
     private boolean packWarn;
     static final String KEY_PACK = "pack_choice";   // 0 = work it out, 1 = 82.56, 2 = 91.3
 
-    /** Sets Trips.PACK_KWH from the owner's pick, or from the battery test when left to the app. */
+    /** Sets Trips.PACK_KWH from the owner's pick, or from the battery test when left to the app.
+     *  A car sold with one battery (the Shark 6) has nothing to pick or work out. */
     private void applyPack() {
+        if (Trips.CAR.onePack()) {
+            Trips.PACK_KWH = Trips.CAR.pack();
+            Trips.PACK_NOTE = "";
+            packText = "";
+            packWarn = false;
+            return;
+        }
         Trips.TestRun done = NagService.testRun(a);
         float full = done.state == Trips.TestRun.DONE ? done.fullKwh : Float.NaN;
         int pick = prefs(a).getInt(KEY_PACK, 0);

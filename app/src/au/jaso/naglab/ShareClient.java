@@ -108,26 +108,12 @@ final class ShareClient {
         return r;
     }
 
-    private static String firmware;
-
-    /** BYD's own software version (51.1.4.2604130.1 on the owner's car, 29 Nov 2026), which is
-     *  what tells one car's software from another's. Android's build name is the same on all of
-     *  them (RQ3A.211001.001 test-keys), so it is only the fallback. */
+    /** BYD's own software version (CarModel.firmware), which is what tells one car's software
+     *  from another's. Android's build name is the same on all of them (RQ3A.211001.001
+     *  test-keys), so it is only the fallback. */
     private static String firmware() {
-        if (firmware != null) return firmware;
-        String v = null;
-        try {
-            Process p = new ProcessBuilder("getprop", "ro.product.version.soc.name").redirectErrorStream(true).start();
-            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
-                v = r.readLine();
-            }
-            p.destroy();
-        } catch (Exception e) {
-            v = null;
-        }
-        v = v == null ? "" : v.trim();
-        firmware = v.matches("[\\w.-]{3,40}") ? v : Build.DISPLAY;
-        return firmware;
+        String v = CarModel.firmware();
+        return v.isEmpty() ? Build.DISPLAY : v;
     }
 
     /** The Health page has the "this is shared" line on screen for this result: from now the

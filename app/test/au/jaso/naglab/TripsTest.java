@@ -848,6 +848,7 @@ public class TripsTest {
                 && "".equals(Trips.rangeText(-1, -1)), "range text");
 
         chargeTimes();
+        shark();
 
         if (fails > 0) {
             System.out.println(fails + " FAILED");
@@ -944,5 +945,82 @@ public class TripsTest {
         long m = at(2026, 11, 1, 0, 0);
         for (int i = 0; i < 50; i++) { many.look(m, true); m += 10 * 60_000; }
         check(many.log.size() == Trips.SEEN_KEEP, "keeps the last " + Trips.SEEN_KEEP);
+    }
+
+    /** A drive as an older build stored it, with the same figure in both battery kWh columns. */
+    static Trips.Trip stored(long start, int min, float km, float kwh, float odoStart, int socStart, int socEnd, float bat) {
+        Trips.Trip t = trip(start, start + min * 60_000L, km, min, kwh, odoStart, odoStart + km, socStart, socEnd);
+        t.batStart = t.batEnd = bat;
+        return t;
+    }
+
+    /** The Shark 6 (discussion #57, 16 Dec 2026): a plug-in hybrid with a 29.58 kWh battery. */
+    static void shark() throws Exception {
+        // Its car doesn't give the kWh in the battery. The range line read "~501 km real" at 55%,
+        // which takes a reading of about 130 kWh, over four times what the battery holds: 131.07
+        // is 65535 x 0.002, BYD's all-ones "no data".
+        final float filler = 131.07f;
+        check(Float.isNaN(Trips.Reading.bat(filler)), "battery kWh 131.07 = no data");
+        check(Trips.Reading.bat(81.0f) == 81.0f && Trips.Reading.bat(89.8f) == 89.8f,
+                "a full Sealion 7 battery, either size, is still a reading");
+
+        // What 0.10.13 stored on that car: the filler in the battery columns of every drive.
+        File f = new File(Files.createTempDirectory("tripsshark").toFile(), "trips.tsv");
+        Trips.append(f, stored(at(2026, 12, 14, 17, 0), 70, 60.0f, 15.4f, 5000f, 82, 30, filler));
+        Trips.append(f, stored(at(2026, 12, 15, 8, 0), 50, 43.0f, 11.2f, 5060f, 100, 57, filler));
+        Trips.append(f, stored(at(2026, 12, 16, 15, 0), 55, 48.9f, 12.5f, 5103f, 99, 56, filler));
+        long now = at(2026, 12, 16, 16, 30);
+        // The engine charged the battery on one drive and held it level on the next.
+        File hf = new File(Files.createTempDirectory("tripshybrid").toFile(), "trips.tsv");
+        Trips.append(hf, stored(at(2026, 12, 16, 9, 0), 70, 80.0f, 3.1f, 6000f, 25, 60, Float.NaN));
+        Trips.append(hf, stored(at(2026, 12, 17, 9, 0), 30, 30.0f, 3.0f, 6080f, 60, 60, Float.NaN));
+        Trips.append(hf, stored(at(2026, 12, 18, 9, 0), 25, 20.0f, 2.4f, 6110f, 58, 50, Float.NaN));
+
+        // Taken for a Sealion 7, as up to 0.10.16-exp3: the figures in the owner's photos.
+        List<Trips.Charge> was = Trips.charges(Trips.load(f), null);
+        check(was.size() == 2 && Math.abs(was.get(0).kwh() - 57.8f) < 0.05 && Math.abs(was.get(1).kwh() - 34.7f) < 0.05,
+                "taken for a Sealion 7: 30% -> 100% about 57.8 kWh, 57% -> 99% about 34.7 kWh (what the Shark showed)");
+        List<Trips.Trip> fixedUp = Trips.load(hf);
+        check(fixedUp.get(0).socEnd == 21 && fixedUp.get(1).socEnd == 58 && Trips.charges(fixedUp, null).size() == 1,
+                "taken for a Sealion 7: a battery that rose or stood still on a drive is put right (control)");
+
+        Trips.setCar(CarModel.SHARK_6);
+        try {
+            check(Trips.CAR == CarModel.SHARK_6 && Trips.PACK_KWH == 29.58f, "Shark 6: the battery is 29.58 kWh");
+            List<Trips.Trip> done = Trips.load(f);
+            List<Trips.Charge> ch = Trips.charges(done, null);
+            check(ch.size() == 2 && !ch.get(0).measured() && !ch.get(1).measured(),
+                    "Shark 6: no battery kWh from the car, so a charge is worked out from the %");
+            check(Math.abs(ch.get(0).kwh() - 20.7f) < 0.05 && Math.abs(ch.get(1).kwh() - 12.4f) < 0.05,
+                    "Shark 6: 30% -> 100% about 20.7 kWh, 57% -> 99% about 12.4 kWh (got " + ch.get(0).kwh() + ", " + ch.get(1).kwh() + ")");
+            float[] mo = Trips.months(ch, now, CAL, 6);
+            check(Math.abs(mo[5] - 33.1f) < 0.05, "Shark 6: this month 33.1 kWh, not 92.5 (got " + mo[5] + ")");
+
+            // Range at your own driving: no battery kWh to work it out from, so no figure.
+            Trips.Reading live = new Trips.Reading();
+            live.soc = 55;
+            live.range = 37;
+            live.bat = Trips.Reading.bat(filler);
+            check(Trips.realRangeKm(done, live) == -1, "Shark 6: no real-range figure instead of ~501 km (got " + Trips.realRangeKm(done, live) + ")");
+            check(Float.isNaN(Trips.Reading.bat(40f)) && Trips.Reading.bat(16.3f) == 16.3f,
+                    "Shark 6: more than its battery can hold is no reading");
+
+            // A plug-in hybrid's engine can charge the battery on the move, or hold it level: those
+            // drives stay as the car gave them, and no charge is made up after them.
+            List<Trips.Trip> hy = Trips.load(hf);
+            check(hy.size() == 3 && hy.get(0).socEnd == 60 && hy.get(1).socEnd == 60 && Trips.charges(hy, null).isEmpty(),
+                    "Shark 6: 25% -> 60% and 60% -> 60% drives kept as stored, no charge listed");
+
+            String rep = Trips.report(done, null, null, Float.NaN, null, 5152f, Float.NaN, Float.NaN, "0.10.16-exp4", now, CAL);
+            check(rep.contains("BYD Shark 6") && !rep.contains("Sealion") && rep.contains("29.6 kWh")
+                    && !rep.contains("82.56") && !rep.contains("91.3") && rep.contains("about 33.1 kWh into the battery"),
+                    "Shark 6: the battery report names the car and its one battery size");
+        } finally {
+            Trips.setCar(CarModel.SEALION_7);
+        }
+        check(Trips.CAR == CarModel.SEALION_7 && Trips.PACK_KWH == Trips.PACK_STD, "back on the Sealion 7: 82.56 kWh");
+        String repS = Trips.report(Trips.load(f), null, null, Float.NaN, null, 5152f, Float.NaN, Float.NaN, "0.10.16-exp4", now, CAL);
+        check(repS.contains("BYD Sealion 7") && repS.contains("82.56 kWh battery") && repS.contains("91.3 kWh battery"),
+                "Sealion 7: the battery report still names it and both battery sizes");
     }
 }

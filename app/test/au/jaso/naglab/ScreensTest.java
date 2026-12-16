@@ -311,6 +311,37 @@ public class ScreensTest {
         if (!shows(shown, "Parked 5:10 pm – 8:20 am")) fail("charging-parked: the charge time isn't marked as parked");
     }
 
+    /** A Shark 6 (discussion #57): a plug-in hybrid with a 29.58 kWh battery, whose car doesn't
+     *  give the kWh in it. Its charges are worked out from its own battery on every page (they
+     *  came out at the Sealion 7's 82.56: "about 34.7 kWh" for 57% to 99%), and no real range is
+     *  made up from a reading the car never gave ("~501 km real" beside 37 km). */
+    @Test
+    public void sharkCharges() throws Exception {
+        Trips.setCar(CarModel.SHARK_6);
+        try {
+            List<Trips.Trip> l = new ArrayList<>();
+            l.add(trip(2, 17, 0, 70, 60.0f, 15.4f, 82, 30, 5000f));
+            l.add(trip(1, 8, 0, 50, 43.0f, 11.2f, 100, 57, 5060f));   // charged 30 -> 100 overnight
+            l.add(trip(0, 8, 0, 55, 48.9f, 12.5f, 99, 56, 5103f));    // charged 57 -> 99
+            for (Trips.Trip t : l) t.batStart = t.batEnd = 131.07f;    // as 0.10.13 stored it: the car's "no data"
+            store(l);
+            NagService.live = car(false, 0f, 0, 0f, 55, 37, 5152f, Float.NaN);
+            NagService.live.bat = Trips.Reading.bat(131.07f);
+            for (int tab : new int[]{MainActivity.TAB_BATTERY, MainActivity.TAB_TRIPS}) {
+                String name = tab == MainActivity.TAB_BATTERY ? "shark-charging" : "shark-trips";
+                List<TextView> shown = check(name, tab);
+                if (!shows(shown, "about 12.4 kWh")) fail(name + ": 57% to 99% isn't about 12.4 kWh");
+                if (shows(shown, "34.7") || shows(shown, "57.8")) fail(name + ": a charge worked out from the Sealion 7's battery");
+                if (shows(shown, "km real")) fail(name + ": a real range without the battery's kWh");
+            }
+            // Health isn't built for the Shark yet (no battery kWh from the car, so the battery
+            // test can't start): only that the page draws.
+            check("shark-health", MainActivity.TAB_HEALTH);
+        } finally {
+            Trips.setCar(CarModel.SEALION_7);
+        }
+    }
+
     /** Parked, a full charge five days ago: the line under the figures says when and how far. */
     @Test
     public void chargingSinceFull() throws Exception {

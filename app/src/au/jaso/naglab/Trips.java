@@ -26,6 +26,9 @@ final class Trips {
 
     /** Ignore "trips" shorter than this (car switched on and off in the driveway). */
     static final float MIN_KM = 0.1f;
+    /** How far over its size new a battery's kWh figure can be and still be believed: the same
+     *  margin the battery test allows before it says the numbers don't add up. */
+    static final float BAT_OVER = 1.3f;
     static final int GEAR_P = 1;
 
     /** One reading of the car. NaN / -1 = the car didn't give a usable value. */
@@ -63,8 +66,12 @@ final class Trips {
             return v >= 0 && v < 500 ? v : Float.NaN;
         }
 
+        /** kWh in the battery. A battery can't hold much more than the biggest one the car was
+         *  sold with did new, so anything well over that isn't a reading. The Shark 6 gives none:
+         *  its range line read "~501 km real" at 55% (discussion #57), which takes a figure of
+         *  about 130 kWh in a 29.58 kWh battery (131.07 = 65535 x 0.002, all ones). */
         static float bat(float v) {
-            return v > 0 && v < 200 ? v : Float.NaN;
+            return v > 0 && v < CAR.biggestPack() * BAT_OVER ? v : Float.NaN;
         }
 
         static float odo(float v) {
@@ -227,10 +234,12 @@ final class Trips {
                 t.socStart = Integer.parseInt(f[7]);
                 t.socEnd = Integer.parseInt(f[8]);
                 if (f.length >= 13) {   // 0.8.6. (11 columns = an early test build that stored the wrong reading)
-                    t.batStart = Float.parseFloat(f[9]);
-                    t.batEnd = Float.parseFloat(f[10]);
-                    t.gridStart = Float.parseFloat(f[11]);
-                    t.gridEnd = Float.parseFloat(f[12]);
+                    // Through the same check as a fresh reading: 0.10.16-exp3 and earlier stored
+                    // the Shark 6's "no data" figure here as if it were kWh (see Reading.bat).
+                    t.batStart = Reading.bat(Float.parseFloat(f[9]));
+                    t.batEnd = Reading.bat(Float.parseFloat(f[10]));
+                    t.gridStart = Reading.bat(Float.parseFloat(f[11]));
+                    t.gridEnd = Reading.bat(Float.parseFloat(f[12]));
                     if (f.length >= 14) t.rise = Long.parseLong(f[13]);
                     if (f.length >= 15) t.driver = Integer.parseInt(f[14]);
                 }
@@ -412,8 +421,10 @@ final class Trips {
      *  after it (issue #39: "22% → 71%" over 8.5 km). A drive that used energy can't end with
      *  more battery than it began with, so such a row ends where its own kWh put it, and the
      *  charge shows between it and the next drive again. Charged with the car on before driving
-     *  off is not this: the trip then starts from the charged battery (see Trip.rise). */
+     *  off is not this: the trip then starts from the charged battery (see Trip.rise).
+     *  Not on a plug-in hybrid: its engine can charge the battery on a drive, so a rise is real. */
     static void unrise(List<Trip> chrono) {
+        if (CAR.hybrid) return;
         for (Trip t : chrono) {
             if (t.socStart < 0 || t.socEnd < t.socStart + MIN_CHARGE_PCT || Float.isNaN(t.kwh) || t.kwh < 0.5f) continue;
             t.socEnd = Math.max(0, Math.round(t.socStart - t.kwh / PACK_KWH * 100f));
@@ -431,8 +442,10 @@ final class Trips {
      *  be right are touched: the battery fell by less than half of what the drive itself says
      *  it used. Where the next drive began is the best figure there is for where such a drive
      *  ended, as long as it is lower and no further down than the drive's own kWh explain (a
-     *  charge, or days of drives the app missed, in between: left as stored). Oldest first. */
+     *  charge, or days of drives the app missed, in between: left as stored). Oldest first.
+     *  Not on a plug-in hybrid: its engine can hold the battery level for a whole drive. */
     static void unstick(List<Trip> chrono) {
+        if (CAR.hybrid) return;
         for (int i = 0; i + 1 < chrono.size(); i++) {
             Trip t = chrono.get(i), next = chrono.get(i + 1);
             if (t.socStart < 0 || t.socEnd < 0 || next.socStart < 0 || Float.isNaN(t.kwh)) continue;
@@ -533,16 +546,28 @@ final class Trips {
     // ---- Charging. The app is not running while the car charges (the car is off), so a charge
     // is what the battery % says: higher at the start of a trip than at the end of the one before.
 
-    /** What this car's battery held new. Not final: the Sealion 7 comes with two packs (most
-     *  cars 82.56 kWh; the European Excellence AWD 91.3 kWh) and the car doesn't say which, so
-     *  it is worked out from readings or picked by the owner (see guessPack). */
-    static float PACK_KWH = 82.56f;
-    static final float PACK_STD = 82.56f, PACK_BIG = 91.3f;
+    /** The car the app is running on, asked of the car the first time anything here is used
+     *  (CarModel.now). Tests change it with setCar. */
+    static CarModel CAR = CarModel.now();
+    /** What this car's battery held new. Not final on a car sold with more than one: the
+     *  Sealion 7 comes with two packs (most cars 82.56 kWh; the European Excellence AWD
+     *  91.3 kWh) and the car doesn't say which, so it is worked out from readings or picked by
+     *  the owner (see guessPack). */
+    static float PACK_KWH = CAR.pack();
+    static final float PACK_STD = CarModel.SEALION_STD, PACK_BIG = CarModel.SEALION_BIG;
     /** The standard car tops out at 150 kW on a fast charger, the big-battery one at 230. */
     static final float BIG_PACK_KW = 165f;
     static final String KEY_SEEN_BIG = "seen_big_pack_charge";
     /** How PACK_KWH was settled, in words, for the report: a buyer has to be able to check it. */
     static String PACK_NOTE = "";
+
+    /** For the tests: the app as it is on another car, starting from the battery most of that
+     *  model have. On a car, CAR is settled once, above. */
+    static void setCar(CarModel car) {
+        CAR = car;
+        PACK_KWH = car.pack();
+        PACK_NOTE = "";
+    }
 
     /** Which pack the readings point to: PACK_BIG, PACK_STD, or NaN when they can't tell.
      *  full = what a full battery holds now by the car's own readings; odo in km.
@@ -941,7 +966,7 @@ final class Trips {
                 // Charged with the car off, so no plug was seen, but no AC charger is this quick.
                 fail("It charged faster than an AC charger can (" + one(kwhIn()) + " kWh in "
                         + duration(Math.round(hours * 60f)) + "). The test needs an AC charger.");
-            } else if (fullKwh < PACK_KWH * 0.6f || fullKwh > PACK_KWH * 1.3f) {
+            } else if (fullKwh < PACK_KWH * 0.6f || fullKwh > PACK_KWH * BAT_OVER) {
                 fail("The car's numbers for this charge don't add up (" + one(fullKwh) + " kWh). Try again.");
             } else {
                 state = DONE;
@@ -1103,7 +1128,7 @@ final class Trips {
                 .append(".big{font-size:40px;font-weight:600;line-height:1.1}.row{display:flex;align-items:center;gap:24px}table{border-collapse:collapse;width:100%}")
                 .append("td,th{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid #ddd;font-size:14px}")
                 .append(".box{border:1px solid #999;padding:12px 14px;margin-top:28px;font-size:14px}</style></head><body>");
-        h.append("<h1>Battery report</h1><div class=\"sub\">BYD Sealion 7");
+        h.append("<h1>Battery report</h1><div class=\"sub\">BYD ").append(CAR.name);
         if (vin != null) h.append(" &middot; VIN ").append(vin);
         h.append("<br>").append(dateLong(now, cal));
         if (!Float.isNaN(odo)) h.append(" &middot; ").append(String.format(Locale.US, "%,.0f", odo)).append(' ').append(Units.word());
@@ -1134,12 +1159,16 @@ final class Trips {
                     .append(TEST_FROM_PCT).append("% or less to 100% on an AC charger, with no driving in between; ")
                     .append("the app works out what a full battery holds from that charge.</p>");
         }
-        h.append("<p><b>Battery size used for the percentages: ").append(one(PACK_KWH)).append(" kWh.</b> ")
-                .append(PACK_NOTE).append(" The Sealion 7 was sold with an 82.56 kWh battery (all Australian and NZ cars; "
-                + "Comfort and Design in the UK and Europe) and a 91.3 kWh battery (Excellence AWD in the UK and Europe). "
-                + "If the wrong size is used the percentages are wrong: measured against the smaller one, a worn larger "
-                + "battery looks healthier than it is. Check the size against the car's trim, and go by the kWh figures, "
-                + "which don't depend on it.</p>");
+        h.append("<p><b>Battery size used for the percentages: ").append(one(PACK_KWH)).append(" kWh.</b> ");
+        if (CAR.onePack()) {
+            h.append("The ").append(CAR.name).append(" was sold with this one battery size.</p>");
+        } else {
+            h.append(PACK_NOTE).append(" The Sealion 7 was sold with an 82.56 kWh battery (all Australian and NZ cars; "
+                    + "Comfort and Design in the UK and Europe) and a 91.3 kWh battery (Excellence AWD in the UK and Europe). "
+                    + "If the wrong size is used the percentages are wrong: measured against the smaller one, a worn larger "
+                    + "battery looks healthier than it is. Check the size against the car's trim, and go by the kWh figures, "
+                    + "which don't depend on it.</p>");
+        }
         h.append("<p class=\"sub\">BYD Australia battery warranty: 8 years or 160,000 km, at least ")
                 .append((int) WARRANTY_PCT).append("% capacity.");
         h.append("</p>");
