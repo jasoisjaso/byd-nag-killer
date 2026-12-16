@@ -757,6 +757,7 @@ public class ScreensTest {
         open(p + "driver-sheet", MainActivity.TAB_NAGS, "driverSheet");
         open(p + "edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
         open(p + "driving-feel-sheet", MainActivity.TAB_NAGS, "drivingFeelSheet");
+        open(p + "follow-sheet", MainActivity.TAB_NAGS, "followSheet");
         open(p + "drivers-seat-memory", MainActivity.TAB_START, "memoryDialog");
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
         if (!problems.isEmpty()) fail(String.join("\n", problems));
@@ -1163,6 +1164,7 @@ public class ScreensTest {
         if (!shows(shown, "Charakter jazdy")) fail("pl-edit-drivers-sheet: the Driving feel row is missing");
         shown = sheet("pl-driving-feel-sheet", MainActivity.TAB_NAGS, "drivingFeelSheet");
         if (!shows(shown, "Tryb jazdy") || !shows(shown, "Rekuperacja")) fail("pl-driving-feel-sheet: Drive mode or Regen missing");
+        if (!shows(shown = sheet("pl-follow-sheet", MainActivity.TAB_NAGS, "followSheet"), "Zapisz")) fail("pl-follow-sheet: Save missing");
     }
 
     @Test
@@ -1526,6 +1528,7 @@ public class ScreensTest {
         List<TextView> shown = sheet("de-edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
         if (!shows(shown, "Jess entfernen") || !shows(shown, "Speichern")) fail("de-edit-drivers-sheet: buttons missing");
         if (!shows(shown, "Fahrgefühl")) fail("de-edit-drivers-sheet: the Driving feel row is missing");
+        if (!shows(sheet("de-follow-sheet", MainActivity.TAB_NAGS, "followSheet"), "Speichern")) fail("de-follow-sheet: Save missing");
         shown = sheet("de-driving-feel-sheet", MainActivity.TAB_NAGS, "drivingFeelSheet");
         if (!shows(shown, "Fahrmodus") || !shows(shown, "Rekuperation")) fail("de-driving-feel-sheet: Drive mode or Regen missing");
     }

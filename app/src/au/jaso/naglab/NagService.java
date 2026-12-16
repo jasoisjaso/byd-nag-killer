@@ -160,6 +160,7 @@ public class NagService extends Service implements DmsClient.Listener {
                     Log.w(TAG, "ambient: the car's own colour reads " + before);
                     Drivers.setAmbientBefore(app, before);
                 }
+                Drivers.saveAmbientBright(app, Drivers.current(app), s.adas.ambientBrightness());
                 s.adas.setAmbientColorIndex(presetIdx);
             } else {
                 int before = Drivers.ambientBefore(app);
@@ -209,7 +210,17 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (saved) now = seatToPosition(n, "driver switch");
                 pendingDrive = !applyDriveInPark("driver " + n);
                 if (Drivers.ambientSync(this)) {
+                    // Brightness is remembered like the HUD: as it is now = the last driver's.
+                    Drivers.saveAmbientBright(this, 3 - n, adas.ambientBrightness());
                     adas.setAmbientColorIndex(Drivers.colourIndex(this, n));
+                    int b = Drivers.ambientBright(this, n);
+                    if (b > 0) adas.setAmbientBrightness(b);
+                }
+                if (Drivers.tempSync(this)) {
+                    // During Hot day start's Max minute the set temperature is Max's, not the
+                    // driver's: keep the one Hot day start will put back instead.
+                    if (!pendingTemp) Drivers.saveTemp(this, 3 - n, coolAt != 0 ? coolBefore : adas.setTempMain());
+                    pendingTemp = !applyTemp("driver " + n);
                 }
                 if (Drivers.hudSync(this)) {
                     // The HUD as it is now is the last driver's, unless their own never got
@@ -220,6 +231,7 @@ public class NagService extends Service implements DmsClient.Listener {
             } else {
                 pendingDrive = true;
                 pendingHud = Drivers.hudSync(this);
+                pendingTemp = Drivers.tempSync(this);
             }
             pendingSeat = now || !saved ? 0 : n;
             final boolean moved = now;
@@ -1138,6 +1150,7 @@ public class NagService extends Service implements DmsClient.Listener {
         if (pendingSeat > 0 && seatToPosition(pendingSeat, "in Park now")) pendingSeat = 0;
         if (pendingDrive && applyDriveInPark("in Park now")) pendingDrive = false;
         if (pendingHud && applyHud("standing still now")) pendingHud = false;
+        if (pendingTemp && applyTemp("A/C on now")) pendingTemp = false;
         openTick(adas.powerRaw());
         tripTick();
     }
@@ -1750,6 +1763,37 @@ public class NagService extends Service implements DmsClient.Listener {
         Log.w(TAG, "hud: driver " + Drivers.current(this) + "'s (" + why + ")");
         adas.setHud(want[0], want[1]);
         return true;
+    }
+
+    /** A driver switch's temperature, waiting for the A/C to be on (and Hot day start's Max
+     *  minute to end). Handler thread. */
+    private boolean pendingTemp;
+
+    /** The current driver's set temperature. False = not now (A/C off, Hot day start busy). */
+    private boolean applyTemp(String why) {
+        if (!Drivers.tempSync(this) || !Drivers.two(this)) return true;
+        int want = Drivers.temp(this, Drivers.current(this));
+        if (want == 0) return true;   // never kept: the temperature stays as it is
+        if (!adas.isReady() || !DriverKeys.tempNow(adas.acStateRaw(), coolAt != 0)) return false;
+        if (adas.setTempMain() == want) return true;
+        Log.w(TAG, "temp: driver " + Drivers.current(this) + "'s " + want + " C (" + why + ")");
+        adas.setTempDriver(want);
+        return true;
+    }
+
+    /** The temperature starts or stops following the driver (Edit drivers > Save). On: the
+     *  temperature set now is the current driver's. Off: left as it is. */
+    static void tempFollow(Context c, final boolean on) {
+        final Context app = c.getApplicationContext();
+        Drivers.setTempSync(app, on);
+        final NagService s = self;
+        if (!on || s == null || s.h == null) return;
+        s.h.post(() -> {
+            if (s.adas == null || !s.adas.isReady()) return;
+            int now = s.adas.setTempMain();
+            Drivers.saveTemp(app, Drivers.current(app), now);
+            Log.w(TAG, "temp: following the driver, driver " + Drivers.current(app) + " keeps " + now);
+        });
     }
 
     /** The HUD starts or stops following the driver (Edit drivers > Save). On: what the HUD

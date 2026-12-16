@@ -145,6 +145,11 @@ final class CarReport {
             top.append(String.format(Locale.US, "  %-40s %s / %s / %s / %s (lock %s)%n", "windows LF/RF/LR/RR percent",
                     adas.windowPercent(0), adas.windowPercent(1), adas.windowPercent(2), adas.windowPercent(3),
                     adas.lockRaw()));
+            // follow the driver: driver set temp (C) and front ambient brightness (1-6), and what each driver keeps
+            top.append(String.format(Locale.US, "  %-40s %s C / %s (kept: %s/%s C, %s/%s; follow temp %s)%n",
+                    "driver temp / ambient brightness", adas.setTempMain(), adas.ambientBrightness(),
+                    Drivers.temp(c, 1), Drivers.temp(c, 2), Drivers.ambientBright(c, 1), Drivers.ambientBright(c, 2),
+                    Drivers.tempSync(c) ? "on" : "off"));
             // issue #47: which of these fill in while the battery heats or on a fast charger
             int[] bt = adas.batteryTempRaw();
             top.append(String.format(Locale.US, "  %-40s %s / %s / %s / %s%n", "battery temp: charge/limit/control/hvac",

@@ -322,6 +322,31 @@ final class AdasClient {
                 + brightness + " (reply " + wb + ", reads " + now[1] + ")");
     }
 
+    /** Front ambient light brightness, getIalBrightnessFront (read 6 on the AU car, BYD's slider
+     *  goes 1-6). Outside 1-6 = no reading. */
+    int ambientBrightness() {
+        Codes c = Codes.get();
+        return call(body, BODY_DESC, c.code(c.body, "getIalBrightnessFront"), "getIalBrightnessFront", null);
+    }
+
+    /** setIalBrightness(area 0, 1-6, 1): the same shape as setIalColor(0, colour, 1), which works
+     *  on the car (the adapter ignores the area and passes the last number on as the area mode).
+     *  NOT yet sent on a car: read back and logged. */
+    void setAmbientBrightness(int b) {
+        if (!DriverKeys.ambientBrightOk(b)) return;
+        Codes c = Codes.get();
+        int res = call3(body, BODY_DESC, c.code(c.body, "setIalBrightness"), "setIalBrightness", 0, b, 1);
+        Log.w(TAG, "ambient: setIalBrightness(0, " + b + ", 1) reply " + res + ", front reads " + ambientBrightness());
+    }
+
+    /** Driver's set temperature, C: hvac setAcTemperatureMain (driver side only; BYD's climate
+     *  app sends whole degrees). NOT yet sent on a car: read back and logged. */
+    void setTempDriver(int t) {
+        if (!DriverKeys.tempOk(t)) return;
+        int res = hvacCall("setAcTemperatureMain", t);
+        Log.w(TAG, "temp: setAcTemperatureMain(" + t + ") reply " + res + ", reads " + setTempMain());
+    }
+
     /** Current brake feel from ISettingService.getBrakePedalMode(): 0 Comfort, 1 Sport. */
     int brakeFeel() {
         return settingCall("getBrakePedalMode", null);

@@ -483,21 +483,12 @@ public class MainActivity extends Activity {
         flp.topMargin = dp(10);
         sh.body().addView(linkRow(Words.t("main_driving_feel"), text(Words.t("main_driving_feel_sub"), 15, SUB, false),
                 this::drivingFeelSheet), flp);
+        // Ambient lights, HUD and temperature that follow the driver: their own box, three
+        // switches side by side in here split words upright and pushed Save below the fold.
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
-        alp.topMargin = dp(14);
-        // Kept until Save like everything else in this sheet. Switching it off puts the car's
-        // own colour back.
-        final boolean[] follow = {Drivers.ambientSync(this)};
-        // The two "follow the driver" switches side by side, so both fit without scrolling.
-        LinearLayout follows = new LinearLayout(this);
-        follows.setGravity(Gravity.TOP);
-        follows.addView(aboutSwitch(Words.t("main_ambient"), Words.t("main_ambient_sub"), follow[0],
-                on -> follow[0] = on), new LinearLayout.LayoutParams(0, -2, 1f));
-        final boolean[] hud = {Drivers.hudSync(this)};
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1f);
-        hp.leftMargin = dp(28);
-        follows.addView(aboutSwitch(Words.t("main_hud"), Words.t("main_hud_sub"), hud[0], on -> hud[0] = on), hp);
-        sh.body().addView(follows, alp);
+        alp.topMargin = dp(4);
+        sh.body().addView(linkRow(Words.t("main_follow"), text(Words.t("main_follow_sub"), 15, SUB, false),
+                this::followSheet), alp);
         // A colour tapped but not saved was only a preview: put the saved one back.
         final boolean[] saved = {false};
         sh.onDismiss(() -> {
@@ -518,9 +509,7 @@ public class MainActivity extends Activity {
             Drivers.rename(this, 1, ((android.widget.EditText) one[0]).getText().toString(), ((int[]) one[1])[0]);
             Drivers.rename(this, 2, ((android.widget.EditText) two[0]).getText().toString(), ((int[]) two[1])[0]);
             int colour = Drivers.colourIndex(this, Drivers.current(this));
-            if (hud[0] != Drivers.hudSync(this)) NagService.hudFollow(this, hud[0]);
-            if (follow[0] != Drivers.ambientSync(this)) NagService.ambientFollow(this, follow[0], colour);
-            else if (follow[0]) NagService.applyAmbientColor(this, colour);
+            if (Drivers.ambientSync(this)) NagService.applyAmbientColor(this, colour);
             ui.postDelayed(this::recreate, 150);
         }).show();
     }
@@ -574,6 +563,31 @@ public class MainActivity extends Activity {
      * the car is told once, in Park (NagService.applyDriveInPark), if the driver at the wheel's
      * own changed.
      */
+    /** Ambient lights, HUD and temperature follow the driver: one switch each, kept until Save.
+     *  Switching the lights off puts the car's own colour back. */
+    void followSheet() {
+        final Sheet sh = new Sheet(this, Words.t("main_follow"));
+        final boolean[] follow = {Drivers.ambientSync(this)}, hud = {Drivers.hudSync(this)},
+                temp = {Drivers.tempSync(this)};
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        sh.body().addView(aboutSwitch(Words.t("main_ambient"), Words.t("main_ambient_sub"), follow[0],
+                on -> follow[0] = on), lp);
+        LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(-1, -2);
+        lp2.topMargin = dp(14);
+        sh.body().addView(aboutSwitch(Words.t("main_hud"), Words.t("main_hud_sub"), hud[0], on -> hud[0] = on), lp2);
+        LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(-1, -2);
+        lp3.topMargin = dp(14);
+        sh.body().addView(aboutSwitch(Words.t("main_temp"), Words.t("main_temp_sub"), temp[0], on -> temp[0] = on), lp3);
+        sh.button(Words.t("btn_cancel"), false, null);
+        sh.button(Words.t("btn_save"), true, () -> {
+            int colour = Drivers.colourIndex(this, Drivers.current(this));
+            if (hud[0] != Drivers.hudSync(this)) NagService.hudFollow(this, hud[0]);
+            if (temp[0] != Drivers.tempSync(this)) NagService.tempFollow(this, temp[0]);
+            if (follow[0] != Drivers.ambientSync(this)) NagService.ambientFollow(this, follow[0], colour);
+        });
+        sh.show();
+    }
+
     void drivingFeelSheet() {
         final Sheet sh = new Sheet(this, Words.t("main_driving_feel"));
         sh.note(Words.t("main_drive_pick_note"));

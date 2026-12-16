@@ -322,10 +322,14 @@
     <string name="main_brake_feel">"Bremsgefühl"</string>
     <string name="main_driving_feel">"Fahrgefühl"</string>
     <string name="main_driving_feel_sub">"Fahrmodus, Rekuperation, Lenkung, Bremse"</string>
+    <string name="main_follow">"Folgt dem Fahrer"</string>
+    <string name="main_follow_sub">"Ambientelicht, HUD, Temperatur"</string>
     <string name="main_ambient">"Ambientelicht in Fahrerfarbe"</string>
-    <string name="main_ambient_sub">"Das Innenlicht wechselt zur Farbe dessen, der fährt."</string>
+    <string name="main_ambient_sub">"Farbe und Helligkeit folgen dem, der fährt."</string>
     <string name="main_hud">"HUD je Fahrer"</string>
-    <string name="main_hud_sub">"Höhe und Helligkeit kommen beim Fahrerwechsel zurück. Eingestellt wird wie gewohnt im Auto."</string>
+    <string name="main_temp">"Temperatur je Fahrer"</string>
+    <string name="main_temp_sub">"Deine Temperatur kommt beim Wechsel zurück."</string>
+    <string name="main_hud_sub">"Höhe und Helligkeit kommen beim Wechsel zurück."</string>
     <string name="main_remove_driver">"%1$s entfernen"</string>
     <string name="main_remove_driver_title">"%1$s entfernen?"</string>
     <string name="main_remove_driver_body">"Die Einstellungen von %1$s werden gelöscht. Die Fahrten bleiben im Fahrtenbuch."</string>

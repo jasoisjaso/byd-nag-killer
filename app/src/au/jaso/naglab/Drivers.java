@@ -25,7 +25,8 @@ final class Drivers {
             KEY_BUTTON = "driver_button", KEY_SEAT_SAVED = "driver_seat_saved_",
             KEY_AMBIENT_SYNC = "driver_ambient_sync", KEY_AMBIENT_BEFORE = "driver_ambient_before",
             KEY_HUD_SYNC = "driver_hud_sync", KEY_HUD_HEIGHT = "driver_hud_height_",
-            KEY_HUD_BRIGHT = "driver_hud_bright_";
+            KEY_HUD_BRIGHT = "driver_hud_bright_", KEY_TEMP_SYNC = "driver_temp_sync",
+            KEY_TEMP = "driver_temp_", KEY_AMBIENT_BRIGHT = "driver_ambient_bright_";
     static final String STORE = "naglab_driver_";
 
     private static SharedPreferences prefs(Context c) {
@@ -132,6 +133,36 @@ final class Drivers {
     static void saveHud(Context c, int n, int[] v) {
         if (v == null || !DriverKeys.hudOk(v[0], v[1])) return;
         prefs(c).edit().putInt(KEY_HUD_HEIGHT + n, v[0]).putInt(KEY_HUD_BRIGHT + n, v[1]).apply();
+    }
+
+    /** The driver's set temperature follows the driver. One switch for the car, off by default. */
+    static boolean tempSync(Context c) {
+        return prefs(c).getBoolean(KEY_TEMP_SYNC, false);
+    }
+
+    static void setTempSync(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_TEMP_SYNC, on).apply();
+    }
+
+    /** Driver n's temperature as it was when they last drove (C), or 0 = not kept. */
+    static int temp(Context c, int n) {
+        int t = prefs(c).getInt(KEY_TEMP + n, 0);
+        return DriverKeys.tempOk(t) ? t : 0;
+    }
+
+    static void saveTemp(Context c, int n, int t) {
+        if (DriverKeys.tempOk(t)) prefs(c).edit().putInt(KEY_TEMP + n, t).apply();
+    }
+
+    /** Driver n's ambient light brightness (1-6) when they last drove, or 0. Goes with the
+     *  ambient colour switch. */
+    static int ambientBright(Context c, int n) {
+        int b = prefs(c).getInt(KEY_AMBIENT_BRIGHT + n, 0);
+        return DriverKeys.ambientBrightOk(b) ? b : 0;
+    }
+
+    static void saveAmbientBright(Context c, int n, int b) {
+        if (DriverKeys.ambientBrightOk(b)) prefs(c).edit().putInt(KEY_AMBIENT_BRIGHT + n, b).apply();
     }
 
     /** The colour the car had before the lights first followed a driver (raw 1-127), or 0. */
