@@ -17,6 +17,10 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
+**New: Live on the dash (test build).** Your own live stats on the driver's display, where BYD's
+map goes: a power meter under the speed, this drive's usage, and the range you'll actually get
+the way you drive. ▶ [Watch it on the car](https://youtu.be/D5rr6Uig6mQ) · [How to turn it on](#live-on-the-dash-test)
+
 **Got a Shark 6 or a Tang?** I'm looking for owners to help test it on theirs. [Here's how to help](https://github.com/jasoisjaso/byd-nag-killer/discussions/57).
 
 ## Features
@@ -130,6 +134,43 @@ has the version, updates and the car report.
   Driving feel**.
 * **Hot day start:** on Start-up. Pick the temperature it kicks in at (28°C to start with).
 * **Battery test:** on Health. Start it at 10% or less and charge to 100% on AC without driving.
+
+### Live on the dash (test)
+
+In 0.10.16-exp3 and later test builds. Nothing is written to the car: it only reads, and draws
+its own picture where BYD's map sits on the driver's display.
+
+![Live on the dash](https://img.youtube.com/vi/D5rr6Uig6mQ/hqdefault.jpg)
+
+1. **Get the test build:** About > turn on **Include pre-releases** > **Check for update**
+   (debugging on in the car, as for any update).
+2. **Put the map on the dash:** in the car's settings, under the instrument (dash) settings, set
+   the navigation display on the dash to **Full**. If it's set to off, there's no map area for
+   Nag Killer to use.
+3. **Show the map view on the dash:** press the button on the **right of the steering wheel**
+   that switches what the dash shows, until BYD's map is on it.
+4. **Turn it on:** open **Live** (the small round dial at the top of the menu) and tap **Show on
+   dash**. It changes to **On dash**, and the map area turns into the Live dash within a second.
+
+What it shows: a power meter right under BYD's speed (drive to the right in your drive mode's
+colour, regen to the left in orange, this drive's peaks marked) with your drive mode in the
+middle. On the left, this drive: its kWh/100 km, how that compares with your recent use, the
+distance and how much regen won back. On the right, the range you'll actually get the way you've
+been driving, and your recent use.
+
+* **Back to BYD's normal dash:** press the same right steering wheel button. Your stats come
+  back when you switch to the map view again. To switch it off for good, tap **On dash** on the
+  Live page.
+* It stays on until you turn it off, including after the car restarts. It comes down by itself
+  when the car goes to sleep.
+* **CarPlay and Android Auto:** while they're connected but not navigating, the Live dash stays.
+  Once they start navigating, their map takes over the dash. With CarPlay it doesn't hand
+  back when the route ends (a BYD bug); it comes back when CarPlay disconnects or you start a
+  route on BYD's own map.
+* **BYD's own navigation:** the Live dash covers BYD's map, turn-by-turn included. Tap **On
+  dash** to switch it off while you follow a route.
+* Tested on an Australian Sealion 7 RWD. If it looks wrong on yours, a photo of the dash in
+  [#53](https://github.com/jasoisjaso/byd-nag-killer/issues/53) helps.
 
 <details>
 <summary>More detail on each feature</summary>
