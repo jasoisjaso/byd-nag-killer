@@ -386,6 +386,11 @@ final class AdasClient {
         Log.w(TAG, "drive mode: setOperationMode(" + write + ") reply " + w);
     }
 
+    /** Regen braking level as the car's Settings shows it: getEnergyFeedback, 2 Standard, 3 High. */
+    int regenLevel() {
+        return settingCall("getEnergyFeedback", null);
+    }
+
     /** getOperationMode: 0 Normal, 1 Eco, 2 Sport, 3 Snow (one less than the write). */
     int driveMode() {
         Codes c = Codes.get();

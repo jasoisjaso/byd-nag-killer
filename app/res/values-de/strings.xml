@@ -415,7 +415,7 @@
     <!-- #53: the Live page (test build). -->
     <string name="live_open">"Live ›"</string>
     <string name="live_title">"Live"</string>
-    <string name="live_test_note">"Testversion: Leistung so, wie das Auto sie liefert, noch nicht geprüft"</string>
+    <string name="live_test_note">"Testversion"</string>
     <string name="live_no_car">"Warte auf das Auto"</string>
     <string name="live_speed">"Geschwindigkeit"</string>
     <string name="live_kmh">"km/h"</string>
@@ -431,6 +431,15 @@
     <string name="live_gear">"Gang"</string>
     <string name="live_tyres">"Reifen, wie im Kombiinstrument"</string>
     <string name="live_tyres_temp">"Reifen, wie im Kombiinstrument · %1$d °C"</string>
+    <string name="live_drive_snow">"Schnee"</string>
+    <string name="live_regen">"Rekuperation"</string>
+    <string name="live_power">"Leistung"</string>
+    <string name="live_session">"Seit Live geöffnet"</string>
+    <string name="live_used">"Verbraucht"</string>
+    <string name="live_recovered">"Rekuperiert"</string>
+    <string name="live_back">"Zurückgewonnen"</string>
+    <string name="live_your_range">"Bei deiner Fahrweise"</string>
+    <string name="live_recent">"Letzter Verbrauch"</string>
     <string name="live_raw">"Vom Auto:"</string>
     <string name="tip_button">"Spendier mir einen Kaffee"</string>
     <string name="tip_body">"Nag Killer ist kostenlos und bleibt es. Wenn es dir Ärger erspart, hilft ein kleiner Betrag, es am Laufen zu halten. Scanne einen Code mit dem Handy."</string>

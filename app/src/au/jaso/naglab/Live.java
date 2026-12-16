@@ -15,12 +15,69 @@ final class Live {
         return !Float.isNaN(raw) && raw > -500 && raw < 800;
     }
 
-    /** Power with drive positive and regen negative. The owner's drive read mostly negative
-     *  while moving (cruising takes power), so the car's sign is taken as drive = negative.
-     *  A guess until a tester lines it up with the dash: the raw figure stays on the page. */
+    /** Power with drive positive and regen negative, which is how the car gives it: on the
+     *  owner's lap (16 Dec, 23:04) it read +82 to +138 while speeding up and -11 to -32 while
+     *  slowing down. */
     static float drive(float raw) {
-        return powerOk(raw) ? -raw : Float.NaN;
+        return powerOk(raw) ? raw : Float.NaN;
     }
+
+    /** Drive mode as getOperationMode reads it: 0 Normal, 1 Eco, 2 Sport, 3 Snow. Null = unknown. */
+    static String modeKey(int m) {
+        switch (m) {
+            case 0: return "pure_drive_normal";
+            case 1: return "pure_drive_eco";
+            case 2: return "pure_drive_sport";
+            case 3: return "live_drive_snow";
+            default: return null;
+        }
+    }
+
+    /** Regen level as getEnergyFeedback reads it: 2 Standard, 3 High. Null = unknown. */
+    static String regenKey(int r) {
+        return r == 2 ? "pure_regen_standard" : r == 3 ? "pure_regen_high" : null;
+    }
+
+    /**
+     * Energy in and out of the motors, added up from the power reading twice a second while the
+     * Live page is open. A gap over 5 s (page closed) is skipped, not guessed; after 30 min
+     * without a reading it starts again, as a new drive.
+     */
+    static final class Energy {
+        static final long GAP_MS = 5_000, NEW_DRIVE_MS = 30 * 60_000L;
+        double outKwh, inKwh;
+        float peakOut, peakIn;
+        long last = -1;
+
+        synchronized void add(float kw, long now) {
+            if (Float.isNaN(kw)) return;
+            if (last >= 0 && now - last > NEW_DRIVE_MS) reset();
+            if (last >= 0 && now > last && now - last <= GAP_MS) {
+                double e = kw * (now - last) / 3_600_000.0;
+                if (e > 0) outKwh += e;
+                else inKwh -= e;
+            }
+            last = now;
+            if (kw > peakOut) peakOut = kw;
+            if (-kw > peakIn) peakIn = -kw;
+        }
+
+        synchronized void reset() {
+            outKwh = inKwh = 0;
+            peakOut = peakIn = 0;
+            last = -1;
+        }
+
+        /** How much of what went out came back through regen, in %. -1 until there's enough. */
+        synchronized int backPct() {
+            if (outKwh < 0.02) return -1;
+            return (int) Math.round(inKwh / outKwh * 100);
+        }
+    }
+
+    /** The one running count: kept while the app runs, so closing and reopening the page
+     *  in the same drive carries on. */
+    static final Energy drive = new Energy();
 
     /** Motor speed: 8191 (all ones) = none, seen on the owner's RWD. */
     static boolean rpmOk(float raw) {

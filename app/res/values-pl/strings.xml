@@ -605,7 +605,7 @@
     <!-- #53: the Live page (test build). -->
     <string name="live_open">"Na żywo ›"</string>
     <string name="live_title">"Na żywo"</string>
-    <string name="live_test_note">"Wersja testowa: moc pokazana tak, jak podaje ją auto, jeszcze niesprawdzona"</string>
+    <string name="live_test_note">"Wersja testowa"</string>
     <string name="live_no_car">"Czekam na auto"</string>
     <string name="live_speed">"Prędkość"</string>
     <string name="live_kmh">"km/h"</string>
@@ -621,6 +621,15 @@
     <string name="live_gear">"Bieg"</string>
     <string name="live_tyres">"Opony, jak na zegarach"</string>
     <string name="live_tyres_temp">"Opony, jak na zegarach · %1$d °C"</string>
+    <string name="live_drive_snow">"Śnieg"</string>
+    <string name="live_regen">"Odzysk"</string>
+    <string name="live_power">"Moc"</string>
+    <string name="live_session">"Od otwarcia ekranu"</string>
+    <string name="live_used">"Zużyte"</string>
+    <string name="live_recovered">"Z odzysku"</string>
+    <string name="live_back">"Odzyskano"</string>
+    <string name="live_your_range">"Przy twojej jeździe"</string>
+    <string name="live_recent">"Ostatnie zużycie"</string>
     <string name="live_raw">"Z auta:"</string>
     <string name="tip_button">"Postaw mi kawę"</string>
     <!-- first go: needs checking -->

@@ -18,76 +18,27 @@ final class LiveViews {
     }
 
     /**
-     * Power, centre zero. Regen (energy going in) fills orange to the left, drive fills white to
-     * the right. The left third is for regen, the right two thirds for drive, the way the
-     * figures actually spread. NaN = no reading: track only.
-     */
-    static final class PowerBar extends View {
-        static final float REGEN_MAX = 100f, DRIVE_MAX = 250f;
-        private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF r = new RectF();
-        private float kw = Float.NaN, shown = 0f;
-
-        PowerBar(Context c) {
-            super(c);
-            track.setColor(MainActivity.CARD);
-        }
-
-        /** Drive positive, regen negative. */
-        void set(float v) {
-            kw = v;
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(Canvas cv) {
-            float w = getWidth(), h = getHeight(), rad = h / 2f;
-            float zero = w / 3f;
-            r.set(0, 0, w, h);
-            cv.drawRoundRect(r, rad, rad, track);
-            if (!Float.isNaN(kw)) {
-                // ease toward the reading so the bar moves like a needle, not in jumps
-                shown += (kw - shown) * 0.35f;
-                if (Math.abs(kw - shown) > 0.2f) postInvalidateOnAnimation();
-                else shown = kw;
-                if (shown < 0) {
-                    float x = zero * Math.min(1f, -shown / REGEN_MAX);
-                    fill.setColor(MainActivity.ACCENT);
-                    r.set(zero - x, 0, zero, h);
-                } else {
-                    float x = (w - zero) * Math.min(1f, shown / DRIVE_MAX);
-                    fill.setColor(MainActivity.TEXT);
-                    r.set(zero, 0, zero + x, h);
-                }
-                if (r.width() > 0.5f) cv.drawRoundRect(r, rad, rad, fill);
-            }
-            fill.setColor(MainActivity.SUB);
-            float t = dp(getContext(), 2);
-            cv.drawRect(zero - t / 2, -t, zero + t / 2, h + t, fill);   // the zero mark
-        }
-    }
-
-    /**
-     * The main instrument: one round dial. A ring of fine ticks that light up with power, zero a
-     * third of the way round; drive lights white clockwise, regen lights orange back the other
-     * way. Speed sits in the middle, the power figure in the gap at the bottom. Plugged in, the
-     * ring is the battery filling orange and the middle is the charging kW.
+     * The power meter, drawn the way a cluster engineer would: one 270 degree scale in real kW.
+     * Regen takes the first quarter (orange, energy going in), drive the rest (white). Fine ticks
+     * every 5 kW, a longer one with its figure every 50. The lit run grows from zero to the
+     * reading; thin marks just outside the ring hold this drive's peaks. Speed in the middle,
+     * power in the gap at the bottom. Plugged in: the scale is the battery, 0 to 100 %.
      */
     static final class Gauge extends View {
-        static final int TICKS = 73;               // 270 degrees, a tick every 3.75
-        static final float START = 135f, SWEEP = 270f;
-        static final int ZERO = 24;                // regen 0..24, drive 24..72
+        static final float START = 135f, SWEEP = 270f, REGEN_SWEEP = 67.5f;
+        static final float REGEN_MAX = 100f;
         private final Paint tick = new Paint(Paint.ANTI_ALIAS_FLAG), big = new Paint(Paint.ANTI_ALIAS_FLAG),
                 small = new Paint(Paint.ANTI_ALIAS_FLAG), mid = new Paint(Paint.ANTI_ALIAS_FLAG),
-                disc = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+                label = new Paint(Paint.ANTI_ALIAS_FLAG), glow = new Paint(Paint.ANTI_ALIAS_FLAG),
+                peak = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private static final int DIM = 0xFF3A3C42, DIM_MAJOR = 0xFF5A5D64, REGEN_DIM = 0xFF6B4A2E;
         private boolean charge;
         private String centre = "–", unit = "", foot = "", footLabel = "";
-        /** Drive: power kW (drive +, regen -). Charge: battery percent. NaN = nothing lit. */
-        private float target = Float.NaN, shown = 0f;
+        private boolean footRegen;
+        private float target = Float.NaN, shown = 0f, peakOut = 0f, peakIn = 0f, driveMax = 250f;
 
         Gauge(Context c) {
             super(c);
-            float fs = c.getResources().getConfiguration().fontScale;
             tick.setStrokeCap(Paint.Cap.ROUND);
             big.setColor(MainActivity.TEXT);
             big.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
@@ -95,22 +46,27 @@ final class LiveViews {
             big.setLetterSpacing(-0.02f);
             small.setColor(MainActivity.SUB);
             small.setTextAlign(Paint.Align.CENTER);
-            small.setTextSize(dp(c, 18) * fs);
-            mid.setColor(MainActivity.TEXT);
             mid.setTextAlign(Paint.Align.CENTER);
             mid.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            mid.setTextSize(dp(c, 24) * fs);
-            disc.setColor(0xFF17181B);
+            label.setTextAlign(Paint.Align.CENTER);
+            label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            peak.setStrokeCap(Paint.Cap.ROUND);
             glow.setStyle(Paint.Style.FILL);
         }
 
-        void setDrive(String speed, String unitText, float kw, String kwText, String label) {
+        /** kw: drive positive, regen negative. Peaks in kW, both positive. */
+        void setDrive(String speed, String unitText, float kw, float peakOutKw, float peakInKw,
+                      String kwText, String label) {
             charge = false;
             centre = speed;
             unit = unitText;
             foot = kwText;
             footLabel = label;
+            footRegen = !Float.isNaN(kw) && kw < -0.5f;
             target = kw;
+            peakOut = peakOutKw;
+            peakIn = peakInKw;
+            driveMax = Math.max(peakOutKw, Float.isNaN(kw) ? 0 : kw) > 245f ? 400f : 250f;
             invalidate();
         }
 
@@ -120,75 +76,112 @@ final class LiveViews {
             unit = unitText;
             foot = footText;
             footLabel = label;
+            footRegen = true;
             target = soc < 0 ? Float.NaN : soc;
             invalidate();
         }
 
-        /** How many ticks are lit, from where, and in which colour. */
-        private int[] lit(float v) {
-            if (Float.isNaN(v)) return new int[]{0, -1, 0};
-            if (charge) return new int[]{0, Math.round((TICKS - 1) * Math.max(0, Math.min(100, v)) / 100f), 1};
-            if (v >= 0) {
-                int n = Math.round((TICKS - 1 - ZERO) * Math.min(1f, v / PowerBar.DRIVE_MAX));
-                return new int[]{ZERO, ZERO + n, 0};
-            }
-            int n = Math.round(ZERO * Math.min(1f, -v / PowerBar.REGEN_MAX));
-            return new int[]{ZERO - n, ZERO, 1};
+        /** Where a value sits on the scale, in degrees. */
+        float angle(float v) {
+            if (charge) return START + SWEEP * Math.max(0, Math.min(100, v)) / 100f;
+            if (v < 0) return START + REGEN_SWEEP * (1f - Math.min(1f, -v / REGEN_MAX));
+            return START + REGEN_SWEEP + (SWEEP - REGEN_SWEEP) * Math.min(1f, v / driveMax);
         }
 
         @Override
         protected void onDraw(Canvas cv) {
             Context c = getContext();
             float w = getWidth(), h = getHeight();
-            float cx = w / 2f, cy = h / 2f + dp(c, 6);
-            float rad = Math.min(w, h) / 2f - dp(c, 6);
+            float cx = w / 2f, cy = h / 2f + dp(c, 10);
+            float rad = Math.min(w, h) / 2f - dp(c, 14);
             if (!Float.isNaN(target)) {   // ease like a needle, not in jumps
-                shown += (target - shown) * 0.25f;
+                shown += (target - shown) * 0.22f;
                 if (Math.abs(target - shown) > 0.3f) postInvalidateOnAnimation();
                 else shown = target;
             }
-            int[] on = lit(Float.isNaN(target) ? Float.NaN : shown);
-            int hot = on[2] == 1 ? MainActivity.ACCENT : MainActivity.TEXT;
+            boolean any = !Float.isNaN(target);
+            float zeroA = charge ? START : angle(0);
+            float nowA = any ? angle(shown) : zeroA;
+            float lo = Math.min(zeroA, nowA), hi = Math.max(zeroA, nowA);
+            int hot = charge || (any && shown < 0) ? MainActivity.ACCENT : MainActivity.TEXT;
 
-            // the face: a slightly lifted disc, tone not border
-            cv.drawCircle(cx, cy, rad * 0.80f, disc);
-
-            float outer = rad, len = rad * 0.075f, lenMajor = rad * 0.13f;
-            for (int i = 0; i < TICKS; i++) {
-                double a = Math.toRadians(START + SWEEP * i / (TICKS - 1));
-                boolean major = (i - ZERO) % 8 == 0;
-                boolean isOn = i >= on[0] && i <= on[1] && on[1] >= 0 && !(i == on[0] && on[0] == on[1] && !charge);
-                float l = major || i == ZERO && !charge ? lenMajor : len;
-                tick.setStrokeWidth(dp(c, major ? 3f : 2f));
-                tick.setColor(isOn ? hot : (major ? 0xFF4A4C52 : MainActivity.RAISED));
-                float co = (float) Math.cos(a), si = (float) Math.sin(a);
-                cv.drawLine(cx + co * (outer - l), cy + si * (outer - l), cx + co * outer, cy + si * outer, tick);
+            float len = rad * 0.055f, lenMajor = rad * 0.11f;
+            label.setTextSize(Math.max(dp(c, 13), rad * 0.062f));
+            Paint.FontMetrics lf = label.getFontMetrics();
+            // the scale: one tick per step, every tenth one long and numbered
+            float step = charge ? 2.5f : 5f;
+            int majorEvery = charge ? 10 : 10;
+            float from = charge ? 0 : -REGEN_MAX, to = charge ? 100 : driveMax;
+            int n = Math.round((to - from) / step);
+            for (int k = 0; k <= n; k++) {
+                float v = from + k * step;
+                boolean major = Math.round((v - (charge ? 0 : 0)) / step) % majorEvery == 0;
+                float a = angle(v);
+                boolean regen = !charge && v < 0;
+                boolean lit = any && a >= lo - 0.01f && a <= hi + 0.01f && hi - lo > 0.3f;
+                float l = major ? lenMajor : len;
+                tick.setStrokeWidth(dp(c, major ? 2.6f : 1.6f));
+                tick.setColor(lit ? hot : regen ? (major ? REGEN_DIM : 0xFF3D3128) : (major ? DIM_MAJOR : DIM));
+                double r = Math.toRadians(a);
+                float co = (float) Math.cos(r), si = (float) Math.sin(r);
+                cv.drawLine(cx + co * (rad - l), cy + si * (rad - l), cx + co * rad, cy + si * rad, tick);
+                if (major) {
+                    float lr = rad - lenMajor - rad * 0.09f;
+                    label.setColor(regen ? REGEN_DIM : charge ? DIM_MAJOR : MainActivity.SUB);
+                    if (lit) label.setColor(regen || charge ? MainActivity.ACCENT : MainActivity.TEXT);
+                    String t = String.valueOf(Math.round(Math.abs(v)));
+                    cv.drawText(t, cx + co * lr, cy + si * lr - (lf.ascent + lf.descent) / 2f, label);
+                }
             }
-            // the tip of the lit run gets a soft light, so the eye finds it at a glance
-            if (on[1] >= 0 && on[1] != on[0]) {
-                int tipI = on[2] == 1 && !charge ? on[0] : on[1];
-                double a = Math.toRadians(START + SWEEP * tipI / (TICKS - 1));
-                float tx = cx + (float) Math.cos(a) * (outer - lenMajor / 2), ty = cy + (float) Math.sin(a) * (outer - lenMajor / 2);
-                glow.setShader(new android.graphics.RadialGradient(tx, ty, rad * 0.16f,
-                        (hot & 0x00FFFFFF) | 0x55000000, hot & 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
-                cv.drawCircle(tx, ty, rad * 0.16f, glow);
+            // zero: the line between taking and giving back
+            if (!charge) {
+                double r = Math.toRadians(zeroA);
+                float co = (float) Math.cos(r), si = (float) Math.sin(r);
+                tick.setStrokeWidth(dp(c, 3.2f));
+                tick.setColor(MainActivity.TEXT);
+                cv.drawLine(cx + co * (rad - lenMajor * 1.25f), cy + si * (rad - lenMajor * 1.25f),
+                        cx + co * (rad + dp(c, 4)), cy + si * (rad + dp(c, 4)), tick);
+            }
+            // this drive's peaks: a short mark just outside the ring
+            if (!charge) {
+                peak.setStrokeWidth(dp(c, 3f));
+                if (peakOut > 1f) mark(cv, cx, cy, rad, angle(peakOut), MainActivity.SUB);
+                if (peakIn > 1f) mark(cv, cx, cy, rad, angle(-peakIn), REGEN_DIM | 0xFF000000);
+            }
+            // a soft light at the tip of the lit run, so the eye finds it at a glance
+            if (any && hi - lo > 0.5f) {
+                double r = Math.toRadians(nowA);
+                float tx = cx + (float) Math.cos(r) * (rad - lenMajor / 2), ty = cy + (float) Math.sin(r) * (rad - lenMajor / 2);
+                float gr = rad * 0.14f;
+                glow.setShader(new android.graphics.RadialGradient(tx, ty, gr,
+                        (hot & 0x00FFFFFF) | 0x66000000, hot & 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+                cv.drawCircle(tx, ty, gr, glow);
                 glow.setShader(null);
             }
 
             // centre figure
-            big.setTextSize(rad * 0.62f);
+            big.setTextSize(rad * 0.50f);
             Paint.FontMetrics fm = big.getFontMetrics();
-            float base = cy - (fm.ascent + fm.descent) / 2f - rad * 0.06f;
+            float base = cy - (fm.ascent + fm.descent) / 2f - rad * 0.08f;
             cv.drawText(centre, cx, base, big);
-            small.setTextSize(Math.max(dp(c, 16), rad * 0.085f));
-            cv.drawText(unit, cx, base + rad * 0.17f, small);
+            small.setTextSize(Math.max(dp(c, 15), rad * 0.075f));
+            cv.drawText(unit, cx, base + rad * 0.16f, small);
 
-            // the gap at the bottom: power (driving) or battery (charging)
-            float fy = cy + rad * 0.78f;
-            mid.setTextSize(Math.max(dp(c, 20), rad * 0.11f));
+            // the gap at the bottom
+            float fy = cy + rad * 0.74f;
+            mid.setTextSize(Math.max(dp(c, 20), rad * 0.115f));
+            mid.setColor(footRegen ? MainActivity.ACCENT : MainActivity.TEXT);
             cv.drawText(foot, cx, fy, mid);
-            small.setTextSize(Math.max(dp(c, 14), rad * 0.07f));
+            small.setTextSize(Math.max(dp(c, 13), rad * 0.062f));
             cv.drawText(footLabel, cx, fy + rad * 0.12f, small);
+        }
+
+        private void mark(Canvas cv, float cx, float cy, float rad, float a, int color) {
+            double r = Math.toRadians(a);
+            float co = (float) Math.cos(r), si = (float) Math.sin(r);
+            float g = dp(getContext(), 6), l = dp(getContext(), 10);
+            peak.setColor(color);
+            cv.drawLine(cx + co * (rad + g), cy + si * (rad + g), cx + co * (rad + g + l), cy + si * (rad + g + l), peak);
         }
     }
 
