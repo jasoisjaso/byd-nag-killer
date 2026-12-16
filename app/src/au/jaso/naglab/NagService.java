@@ -632,6 +632,18 @@ public class NagService extends Service implements DmsClient.Listener {
     /** On the handler thread: a look is under way / giving up has been logged for this drive. */
     private boolean wifiBusy, wifiGaveUpLogged;
     private final Runnable wifiCheck = this::keepWifiCheck;
+    /** The last few Keep Wi-Fi lines, for the car report (#54: owners can't read the log). */
+    static final java.util.ArrayDeque<String> wifiNotes = new java.util.ArrayDeque<>();
+    private volatile String wifiLastSeen = "";
+
+    static void wifiNote(String line) {
+        Log.w(TAG, line);
+        String stamp = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date());
+        synchronized (wifiNotes) {
+            wifiNotes.addLast(stamp + " " + line.replace("keep-wifi: ", ""));
+            while (wifiNotes.size() > 12) wifiNotes.pollFirst();
+        }
+    }
 
     static boolean keepWifiOn(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_KEEP_WIFI, false);
@@ -675,27 +687,34 @@ public class NagService extends Service implements DmsClient.Listener {
                 // offerKey=false: never pop up "Allow USB debugging?" while driving
                 adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app), "naglab@sealion7",
                         3000, false, 10_000, null);
-                boolean phone = KeepWifi.phoneLinked(adb.shell(AutoOpen.RESUMED), adb.shell(KeepWifi.LINKS));
+                String resumed = adb.shell(AutoOpen.RESUMED);
+                KeepWifi.Look look = KeepWifi.look(adb.shell(KeepWifi.PROBE));
+                boolean phone = KeepWifi.phoneLinked(resumed, look);
                 long now = SystemClock.elapsedRealtime();
                 long d = keepWifi.decide(now, phone);
+                String seen = (AutoOpen.phoneOnScreen(resumed) ? "phone on screen, " : "") + look;
+                if (!seen.equals(wifiLastSeen)) {   // changes only: small log buffer
+                    wifiLastSeen = seen;
+                    wifiNote("keep-wifi: Wi-Fi off, " + seen + " -> " + (phone ? "phone connected" : "no phone"));
+                }
                 if (d == KeepWifi.GO || d == KeepWifi.RESTORE) {
                     String out = adb.shell(KeepWifi.SWITCH_ON);
                     if (d == KeepWifi.GO) keepWifi.switchedOn(now);
-                    Log.w(TAG, (d == KeepWifi.GO
+                    wifiNote((d == KeepWifi.GO
                             ? "keep-wifi: switched back on after CarPlay/AA turned it off"
                             : "keep-wifi: CarPlay/AA ended, Wi-Fi switched back on")
                             + (out == null || out.trim().isEmpty() ? "" : " -> " + out.trim().replace('\n', ' ')));
                 } else if (d == KeepWifi.IDLE) {
-                    Log.w(TAG, "keep-wifi: Wi-Fi off without CarPlay/AA -> leaving off");
+                    wifiNote("keep-wifi: Wi-Fi off without CarPlay/AA -> leaving off");
                 } else {
                     again = d;
                     logGaveUp = phone && keepWifi.gaveUp();
                     if (!phone && d == KeepWifi.SETTLE_MS) {
-                        Log.w(TAG, "keep-wifi: CarPlay/AA gone, Wi-Fi back on in " + (d / 1000) + " s");
+                        wifiNote("keep-wifi: CarPlay/AA gone, Wi-Fi back on in " + (d / 1000) + " s");
                     }
                 }
             } catch (Throwable t) {
-                Log.w(TAG, "keep-wifi: local ADB failed: " + t.getMessage());
+                wifiNote("keep-wifi: local ADB failed: " + t.getMessage());
             } finally {
                 if (adb != null) adb.close();
                 final long wait = again;
@@ -704,7 +723,7 @@ public class NagService extends Service implements DmsClient.Listener {
                     wifiBusy = false;
                     if (gave && !wifiGaveUpLogged) {
                         wifiGaveUpLogged = true;
-                        Log.w(TAG, "keep-wifi: the car keeps switching Wi-Fi off (" + KeepWifi.MAX_IN_WINDOW
+                        wifiNote("keep-wifi: the car keeps switching Wi-Fi off (" + KeepWifi.MAX_IN_WINDOW
                                 + " times), leaving it off until CarPlay/AA ends");
                     }
                     if (wait > 0) {
