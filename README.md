@@ -239,7 +239,7 @@ their name here and in the release notes.
 ## Related projects
 
 * [Driver Profiles](https://github.com/chrisfriday/build-your-profiles) by chrisfriday: a fork of Nag Killer that focuses on driver profiles (seat, mirrors, climate, phone and CarPlay per driver). Tested on an Australian Sealion 7 Premium.
-* [BYD Pulse](https://git.m1ckyb.com/michael/BYDPulse) by m1ckyb: a fork of Nag Killer with its own home screen (battery, range, tyre pressures, seats, sunshade and Android Auto now playing on one page). Tested on an Australian Sealion 7.
+* [BYD Pulse](https://github.com/m1ckyb/BYDPulse) by m1ckyb: a fork of Nag Killer with its own home screen (battery, range, tyre pressures, seats, sunshade and Android Auto now playing on one page). Tested on an Australian Sealion 7.
 
 ## Languages
 
