@@ -228,6 +228,23 @@ final class DmsClient {
         return ok;
     }
 
+    /** Write master / fatigue / attention (#55). Master first when it stays on (so the
+     *  sub-switches are accepted), last when everything goes off. */
+    boolean set(int master, int fatigue, int attention) {
+        boolean ok;
+        if (master == 1) {
+            ok = call(SET_SWITCH, 1);
+            ok &= call(SET_FATIGUE, fatigue);
+            ok &= call(SET_ATTENTION, attention);
+        } else {
+            ok = call(SET_FATIGUE, fatigue);
+            ok &= call(SET_ATTENTION, attention);
+            ok &= call(SET_SWITCH, master);
+        }
+        Log.w(TAG, "set(" + master + "/" + fatigue + "/" + attention + ") ok=" + ok);
+        return ok;
+    }
+
     private boolean call(int code, Integer arg) {
         IBinder b = dms;
         if (b == null) return false;

@@ -63,6 +63,7 @@ public class ScreensTest {
         NagService.tripsVersion++;
         NagService.outsideTemp = Float.NaN;
         NagService.fixCount = 0;
+        NagService.dmsMode = DmsMode.ALL;
         // prices set, so the petrol line shows at its full length
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
                 .putInt(BatteryScreen.KEY_PRICE, 31).putInt(BatteryScreen.KEY_PRICE_DC, 65)
@@ -72,7 +73,7 @@ public class ScreensTest {
                 .remove(NagService.KEY_SUNSHADE).remove(NagService.KEY_SUNSHADE_BELOW).remove(Updater.KEY_PRERELEASE)
                 .remove(Share.KEY_ON).remove(Share.KEY_SENT).remove(Share.KEY_REPLY).remove(Share.KEY_DUE)
                 .remove(Share.KEY_DUE_FOR).remove(Share.KEY_FORGET).remove(BatteryScreen.KEY_PACK)
-                .remove(Drivers.KEY_COUNT).remove(Drivers.KEY_CURRENT).remove(Drivers.KEY_BUTTON)
+                .remove(Drivers.KEY_COUNT).remove(Drivers.KEY_CURRENT).remove(Drivers.KEY_BUTTON).remove(DmsMode.KEY)
                 .remove(Drivers.KEY_NAME + 1).remove(Drivers.KEY_NAME + 2)
                 .remove(Drivers.KEY_COLOUR + 1).remove(Drivers.KEY_COLOUR + 2)
                 // the helper counts as running: the screen must not go looking for the car's adb
@@ -402,6 +403,46 @@ public class ScreensTest {
         }
     }
 
+    /** #55: driver monitoring kept off as distraction only. The car reads 1 / 1 / 0 = done. */
+    private void distractionOnlyScene() {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(DmsMode.KEY, DmsMode.DISTRACTION).commit();
+        NagService.dmsMode = DmsMode.DISTRACTION;
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        NagService.dms = 1;
+        NagService.fatigue = 1;
+        NagService.attention = 0;
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+    }
+
+    @Test
+    public void nagsDistractionOnly() throws Exception {
+        distractionOnlyScene();
+        List<TextView> shown = check("nags-dms-distraction", MainActivity.TAB_NAGS);
+        if (!shows(shown, "All set")) fail("nags-dms-distraction: 1/1/0 should count as done");
+        if (!shows(shown, "Off: distraction only")) fail("nags-dms-distraction: the row doesn't say what it switches off");
+    }
+
+    @Test
+    public void dmsSheet() throws Exception {
+        List<TextView> shown = sheet("dms-sheet", MainActivity.TAB_NAGS, "dmsModeSheet");
+        if (!shows(shown, "Everything") || !shows(shown, "Distraction only")) fail("dms-sheet: a choice is missing");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishNagsDistractionOnly() throws Exception {
+        distractionOnlyScene();
+        check("pl-nags-dms-distraction", MainActivity.TAB_NAGS);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w720dp-h1164dp-port-hdpi")
+    public void germanNagsDistractionOnlyUpright() throws Exception {
+        distractionOnlyScene();
+        check("de-upright-nags-dms-distraction", MainActivity.TAB_NAGS);
+    }
+
     /** First run: nothing kept off, the car not answering yet. */
     @Test
     public void nagsNothingKept() throws Exception {
@@ -726,6 +767,7 @@ public class ScreensTest {
     private void everySheet(String p) throws Exception {
         open(p + "about-sheet", MainActivity.TAB_NAGS, "about");
         open(p + "tip-sheet", MainActivity.TAB_NAGS, "tip");
+        open(p + "dms-sheet", MainActivity.TAB_NAGS, "dmsModeSheet");
         open(p + "language-sheet", MainActivity.TAB_NAGS, "languages");
         open(p + "driver-sheet-one", MainActivity.TAB_NAGS, "driverSheet");
         open(p + "add-driver-sheet", MainActivity.TAB_NAGS, "addDriverSheet");

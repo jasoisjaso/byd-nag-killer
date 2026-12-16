@@ -74,6 +74,29 @@ public class NagService extends Service implements DmsClient.Listener {
     static volatile boolean running;
     static volatile boolean connected;
     static volatile int dms = -1, fatigue = -1, attention = -1;
+    /** What Keep off switches off for driver monitoring (#55): DmsMode.ALL or DISTRACTION. */
+    static volatile int dmsMode = DmsMode.ALL;
+
+    static void loadDmsMode(Context c) {
+        dmsMode = DmsMode.clean(c.getSharedPreferences(PREFS, MODE_PRIVATE).getInt(DmsMode.KEY, DmsMode.ALL));
+    }
+
+    /** From the Nags page. Applies at once when driver monitoring is kept off. */
+    static void setDmsMode(Context c, int mode) {
+        Context app = c.getApplicationContext();
+        app.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(DmsMode.KEY, DmsMode.clean(mode)).apply();
+        int was = dmsMode;
+        loadDmsMode(app);
+        Log.w(TAG, "driver monitoring: keep off " + (dmsMode == DmsMode.DISTRACTION ? "distraction only" : "everything"));
+        final NagService s = self;
+        if (s != null && was != dmsMode && killed(app, NAG_DMS)) s.h.post(() -> s.act(NAG_DMS, true));
+    }
+
+    /** Switch driver monitoring off the way the owner picked. */
+    private boolean killDms() {
+        int[] t = DmsMode.target(dmsMode);
+        return client.set(t[0], t[1], t[2]);
+    }
     static volatile long lastFixWall;
     static volatile int fixCount;
     static volatile long lastSummaryWall;
@@ -756,6 +779,7 @@ public class NagService extends Service implements DmsClient.Listener {
         super.onCreate();
         installCrashHook(this);
         Lang.apply(this);
+        loadDmsMode(this);
         if (justUpdated(this)) Log.w(TAG, "first run after an install: the car being on now is not a start");
         new java.io.File(getFilesDir(), OLD_TICKS_FILE).delete();
         NotificationManager nm = getSystemService(NotificationManager.class);
@@ -1030,8 +1054,7 @@ public class NagService extends Service implements DmsClient.Listener {
     static int state(String nag) {
         switch (nag) {
             case NAG_DMS:
-                if (dms < 0) return -1;
-                return dms == 1 || fatigue == 1 || attention == 1 ? 1 : 0;
+                return DmsMode.state(dmsMode, dms, fatigue, attention);
             case NAG_LANE:
                 return lane == Integer.MIN_VALUE ? -1 : (lane == 0 ? 0 : 1);
             case NAG_CHIME:
@@ -2645,7 +2668,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (now - lastEnforce < MIN_ENFORCE_GAP_MS) return;
                 lastEnforce = now;
                 Log.w(TAG, "turning driver monitoring OFF (" + why + ")");
-                if (client.setAll(0)) {
+                if (killDms()) {
                     fixCount++;
                     lastFixWall = System.currentTimeMillis();
                 }
@@ -2821,7 +2844,7 @@ public class NagService extends Service implements DmsClient.Listener {
         if (NAG_DMS.equals(n)) {
             if (!kill) {
                 restore(n);
-            } else if (client.isReady() && client.setAll(0)) {
+            } else if (client.isReady() && killDms()) {
                 lastEnforce = SystemClock.elapsedRealtime();
                 if (state(n) == 1) {
                     fixCount++;
@@ -2879,7 +2902,8 @@ public class NagService extends Service implements DmsClient.Listener {
             @Override
             public void run() {
                 if (pendingDms >= 0) {
-                    Log.w(TAG, "late DMS write " + pendingDms + ": " + client.setAll(pendingDms));
+                    Log.w(TAG, "late DMS write " + pendingDms + ": "
+                            + (pendingDms == 0 ? killDms() : client.setAll(pendingDms)));
                     pendingDms = -1;
                 }
                 client.query();
@@ -2907,7 +2931,7 @@ public class NagService extends Service implements DmsClient.Listener {
         else return;
         if (value != old) Log.w(TAG, "state " + which + "=" + value);   // changes only: small log buffer
         h.post(this::badge);   // binder thread -> h, where lastBadge lives
-        if (value == 1) enforce(which + "=1");
+        if (value == 1 && DmsMode.unwanted(dmsMode, which)) enforce(which + "=1");
     }
 
     @Override

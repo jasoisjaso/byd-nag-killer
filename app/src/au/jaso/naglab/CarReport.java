@@ -163,6 +163,9 @@ final class CarReport {
                 .append(NagService.dms).append('/').append(NagService.fatigue).append('/')
                 .append(NagService.attention).append(NagService.connected ? "" : "  (not connected)")
                 .append('\n');
+        top.append("  DMS keep off switches off                ")
+                .append(NagService.dmsMode == DmsMode.DISTRACTION ? "distraction only (1/1/0)" : "everything (0/0/0)")
+                .append('\n');
 
         top.append("\nApp state:\n");
         StringBuilder kept = new StringBuilder();

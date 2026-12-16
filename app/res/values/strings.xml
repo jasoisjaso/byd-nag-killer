@@ -490,6 +490,13 @@
     <string name="main_lane_warning">"Warning"</string>
     <string name="main_lane_prevent">"Prevent"</string>
     <string name="main_lane_both">"Both"</string>
+    <!-- #55: what Keep off switches off for driver monitoring. -->
+    <string name="main_dms_sub">"%1$s Off: %2$s ›"</string>
+    <string name="main_dms_all">"all"</string>
+    <string name="main_dms_distraction">"distraction only"</string>
+    <string name="main_dms_body">"What Keep off switches off. Distraction only leaves the tiredness warning on, and the dash shows no monitoring-off light."</string>
+    <string name="main_dms_all_btn">"Everything"</string>
+    <string name="main_dms_distraction_btn">"Distraction only"</string>
     <!-- Child presence detection modes, as the car names them. -->
     <string name="main_cpd_delay">"Delay"</string>
     <string name="main_cpd_standard">"Standard"</string>

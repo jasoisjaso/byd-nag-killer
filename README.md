@@ -24,7 +24,7 @@ nothing on the car's system is changed.
 **Nags off, every start.** BYD turns these back on each time you start the car. Nag Killer
 switches the ones you pick off again within seconds:
 
-* Driver monitoring (fatigue and distraction alerts)
+* Driver monitoring (fatigue and distraction alerts), or only the distraction alerts
 * Lane assist
 * Speed limit chime
 * Child presence alarm

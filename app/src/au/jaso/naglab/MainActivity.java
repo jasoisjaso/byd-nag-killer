@@ -134,6 +134,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         NagService.installCrashHook(this);
         Lang.apply(this);   // the words, in the car's language or the one picked in About
+        NagService.loadDmsMode(this);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
@@ -856,7 +857,29 @@ public class MainActivity extends Activity {
     private static final String[] EVERYDAY = Nag.rows(false), SAFETY = Nag.rows(true);
 
     private static String nagSub(String nag) {
+        if (NagService.NAG_DMS.equals(nag)) {
+            return Words.f("main_dms_sub", Nag.get(nag).sub(), NagService.dmsMode == DmsMode.DISTRACTION
+                    ? Words.t("main_dms_distraction") : Words.t("main_dms_all"));
+        }
         return Nag.get(nag).sub();
+    }
+
+    /** #55: switch off all of driver monitoring, or only its distraction alerts. */
+    private void dmsModeSheet() {
+        int now = NagService.dmsMode;
+        new Sheet(this, NagService.label(NagService.NAG_DMS))
+                .text(Words.t("main_dms_body"))
+                .button(Words.t("main_dms_all_btn"), now == DmsMode.ALL, () -> {
+                    NagService.setDmsMode(this, DmsMode.ALL);
+                    subs.get(NagService.NAG_DMS).setText(nagSub(NagService.NAG_DMS));
+                    render();
+                })
+                .button(Words.t("main_dms_distraction_btn"), now == DmsMode.DISTRACTION, () -> {
+                    NagService.setDmsMode(this, DmsMode.DISTRACTION);
+                    subs.get(NagService.NAG_DMS).setText(nagSub(NagService.NAG_DMS));
+                    render();
+                })
+                .show();
     }
 
     private View buildNags() {
@@ -1015,6 +1038,12 @@ public class MainActivity extends Activity {
         toggles.put(nag, t);
         states.put(nag, st);
         subs.put(nag, s);
+        if (NagService.NAG_DMS.equals(nag)) {
+            // #55: the line under the name says what Keep off switches off; tap it to change
+            s.setPadding(0, dp(10), dp(24), dp(10));
+            s.setBackground(ripple());
+            s.setOnClickListener(v -> dmsModeSheet());
+        }
         if (NagService.isSafety(nag)) {
             t.setOnChange(on -> {
                 if (on) {

@@ -352,6 +352,13 @@
     <string name="main_lane_warning">"Warnung"</string>
     <string name="main_lane_prevent">"Eingriff"</string>
     <string name="main_lane_both">"Beides"</string>
+    <!-- #55: what Keep off switches off for driver monitoring. -->
+    <string name="main_dms_sub">"%1$s Aus: %2$s ›"</string>
+    <string name="main_dms_all">"alles"</string>
+    <string name="main_dms_distraction">"nur Ablenkung"</string>
+    <string name="main_dms_body">"Was „Immer aus“ ausschaltet. Nur Ablenkung lässt die Müdigkeitswarnung an, und im Kombiinstrument leuchtet keine Überwachung-aus-Leuchte."</string>
+    <string name="main_dms_all_btn">"Alles"</string>
+    <string name="main_dms_distraction_btn">"Nur Ablenkung"</string>
     <string name="main_cpd_delay">"Verzögert"</string>
     <string name="main_cpd_standard">"Standard"</string>
     <string name="main_connecting">"Verbinde"</string>
