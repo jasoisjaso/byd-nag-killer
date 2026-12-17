@@ -42,6 +42,7 @@ nk_words_en() {
   W_many='More than one device answered:'
   W_type_addr='Type the car'\''s address (Settings > Wi-Fi > your network on the car):'
   W_not_found='Didn'\''t find the car. Check debugging is on and the car is on the same Wi-Fi as this computer.'
+  W_where_ip='Where to find it: on the car, Settings > Wi-Fi, tap the network it'\''s connected to. Its IP address shows there (looks like 192.168.1.50).'
   W_again_or_addr='Press Enter to look again, or type the car'\''s address (e.g. 192.168.1.50):'
   W_no_answer='Nothing is answering at %s. Is debugging on in the car, and is it on this Wi-Fi?'
   W_allow='The car'\''s screen will ask "Allow USB debugging?". Tick "Always allow" and tap Allow.'
@@ -92,6 +93,7 @@ nk_words_de() {
   W_many='Mehr als ein Gerät hat geantwortet:'
   W_type_addr='Tippe die Adresse des Autos ein (im Auto: Einstellungen > WLAN > dein Netz):'
   W_not_found='Auto nicht gefunden. Prüfe, ob Debugging an ist und das Auto im selben WLAN ist wie dieser Computer.'
+  W_where_ip='So findest du sie: im Auto Einstellungen > WLAN, auf das verbundene Netz tippen. Dort steht die IP-Adresse (sieht aus wie 192.168.1.50).'
   W_again_or_addr='Enter drücken, um noch einmal zu suchen, oder die Adresse des Autos eintippen (z. B. 192.168.1.50):'
   W_no_answer='Unter %s antwortet nichts. Ist Debugging im Auto an, und ist es in diesem WLAN?'
   W_allow='Der Bildschirm des Autos fragt "USB-Debugging zulassen?". Haken bei "Immer zulassen" setzen und Zulassen tippen.'
@@ -142,6 +144,7 @@ nk_words_pl() {
   W_many='Odpowiedziało więcej niż jedno urządzenie:'
   W_type_addr='Wpisz adres samochodu (w samochodzie: Ustawienia > Wi-Fi > Twoja sieć):'
   W_not_found='Nie znaleziono samochodu. Sprawdź, czy debugowanie jest włączone i samochód jest w tej samej sieci Wi-Fi co komputer.'
+  W_where_ip='Gdzie go znaleźć: w samochodzie Ustawienia > Wi-Fi, stuknij połączoną sieć. Tam jest adres IP (wygląda jak 192.168.1.50).'
   W_again_or_addr='Naciśnij Enter, aby szukać ponownie, albo wpisz adres samochodu (np. 192.168.1.50):'
   W_no_answer='Pod adresem %s nic nie odpowiada. Czy debugowanie w samochodzie jest włączone i czy jest w tej sieci Wi-Fi?'
   W_allow='Ekran samochodu zapyta "Zezwolić na debugowanie USB?". Zaznacz "Zawsze zezwalaj" i stuknij Zezwól.'
@@ -192,6 +195,7 @@ nk_words_fr() {
   W_many='Plus d'\''un appareil a répondu :'
   W_type_addr='Tapez l'\''adresse de la voiture (dans la voiture : Paramètres > Wi-Fi > votre réseau) :'
   W_not_found='Voiture introuvable. Vérifiez que le débogage est activé et que la voiture est sur le même Wi-Fi que cet ordinateur.'
+  W_where_ip='Où la trouver : dans la voiture, Paramètres > Wi-Fi, touchez le réseau connecté. L'\''adresse IP s'\''affiche (du type 192.168.1.50).'
   W_again_or_addr='Appuyez sur Entrée pour chercher à nouveau, ou tapez l'\''adresse de la voiture (ex. 192.168.1.50) :'
   W_no_answer='Rien ne répond à l'\''adresse %s. Le débogage est-il activé dans la voiture, et est-elle sur ce Wi-Fi ?'
   W_allow='L'\''écran de la voiture va demander "Autoriser le débogage USB ?" (Allow USB debugging?). Cochez "Toujours autoriser" (Always allow) et touchez Autoriser.'
@@ -242,6 +246,7 @@ nk_words_es() {
   W_many='Ha respondido más de un dispositivo:'
   W_type_addr='Escribe la dirección del coche (en el coche: Ajustes > Wi-Fi > tu red):'
   W_not_found='No se encontró el coche. Comprueba que la depuración está activada y que el coche está en el mismo Wi-Fi que este ordenador.'
+  W_where_ip='Dónde encontrarla: en el coche, Ajustes > Wi-Fi, toca la red a la que está conectado. Ahí aparece la dirección IP (algo como 192.168.1.50).'
   W_again_or_addr='Pulsa Intro para buscar otra vez, o escribe la dirección del coche (p. ej. 192.168.1.50):'
   W_no_answer='Nada responde en %s. ¿Está activada la depuración en el coche y está en este Wi-Fi?'
   W_allow='La pantalla del coche preguntará "¿Permitir depuración por USB?" (Allow USB debugging?). Marca "Permitir siempre" (Always allow) y toca Permitir.'
@@ -292,6 +297,7 @@ nk_words_ms() {
   W_many='Lebih daripada satu peranti menjawab:'
   W_type_addr='Taip alamat kereta (dalam kereta: Tetapan > Wi-Fi > rangkaian anda):'
   W_not_found='Kereta tidak dijumpai. Pastikan penyahpepijatan hidup dan kereta dalam Wi-Fi yang sama dengan komputer ini.'
+  W_where_ip='Di mana mencarinya: dalam kereta, Tetapan > Wi-Fi, ketik rangkaian yang disambungkan. Alamat IP ditunjukkan di situ (seperti 192.168.1.50).'
   W_again_or_addr='Tekan Enter untuk cari semula, atau taip alamat kereta (cth. 192.168.1.50):'
   W_no_answer='Tiada jawapan di %s. Adakah penyahpepijatan hidup dalam kereta, dan adakah ia dalam Wi-Fi ini?'
   W_allow='Skrin kereta akan bertanya "Benarkan penyahpepijatan USB?" (Allow USB debugging?). Tandakan "Sentiasa benarkan" (Always allow) dan ketik Benarkan.'
@@ -342,6 +348,7 @@ nk_words_th() {
   W_many='มีอุปกรณ์ตอบกลับมากกว่าหนึ่งเครื่อง:'
   W_type_addr='พิมพ์ที่อยู่ของรถ (ในรถ: ตั้งค่า > Wi-Fi > เครือข่ายของคุณ):'
   W_not_found='ไม่พบรถ ตรวจสอบว่าเปิดการแก้ไขข้อบกพร่องแล้ว และรถใช้ Wi-Fi เดียวกับคอมพิวเตอร์นี้'
+  W_where_ip='หาได้ที่: ในรถ ตั้งค่า > Wi-Fi แตะเครือข่ายที่เชื่อมต่ออยู่ จะเห็นที่อยู่ IP (หน้าตาแบบ 192.168.1.50)'
   W_again_or_addr='กด Enter เพื่อหาอีกครั้ง หรือพิมพ์ที่อยู่ของรถ (เช่น 192.168.1.50):'
   W_no_answer='ไม่มีอะไรตอบที่ %s เปิดการแก้ไขข้อบกพร่องในรถแล้วหรือยัง และรถใช้ Wi-Fi นี้หรือไม่'
   W_allow='หน้าจอรถจะถามว่า "อนุญาตการแก้ไขข้อบกพร่อง USB หรือไม่" (Allow USB debugging?) ติ๊ก "อนุญาตเสมอ" (Always allow) แล้วแตะ อนุญาต'
@@ -379,7 +386,7 @@ nk_lang() {
     l="$(defaults read -g AppleLanguages 2>/dev/null | tr -d ' "(),\n' | cut -c1-2)"
   fi
   [ -n "$l" ] || l="${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
-  l="$(printf '%s' "$l" | cut -c1-2 | tr 'A-Z' 'a-z')"
+  l="$(printf '%s' "$l" | cut -c1-2 | tr '[:upper:]' '[:lower:]')"
   case "$l" in de|pl|fr|es|ms|th) printf '%s' "$l" ;; *) printf en ;; esac
 }
 NK_LANG="$(nk_lang)"
@@ -499,9 +506,11 @@ while [ -z "$IP" ]; do
     t many; echo
     # shellcheck disable=SC2086  # one address per line
     printf '  %s\n' $FOUND
+    t where_ip; echo
     IP="$(ask "$(t type_addr)")"
   else
     t not_found; echo
+    t where_ip; echo
     IP="$(ask "$(t again_or_addr)")"
   fi
 done

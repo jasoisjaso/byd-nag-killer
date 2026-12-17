@@ -45,6 +45,7 @@ $NkWords = @{
     'many' = 'More than one device answered:'
     'type_addr' = 'Type the car''s address (Settings > Wi-Fi > your network on the car):'
     'not_found' = 'Didn''t find the car. Check debugging is on and the car is on the same Wi-Fi as this computer.'
+    'where_ip' = 'Where to find it: on the car, Settings > Wi-Fi, tap the network it''s connected to. Its IP address shows there (looks like 192.168.1.50).'
     'again_or_addr' = 'Press Enter to look again, or type the car''s address (e.g. 192.168.1.50):'
     'no_answer' = 'Nothing is answering at {0}. Is debugging on in the car, and is it on this Wi-Fi?'
     'allow' = 'The car''s screen will ask "Allow USB debugging?". Tick "Always allow" and tap Allow.'
@@ -94,6 +95,7 @@ $NkWords = @{
     'many' = 'Mehr als ein Ger\u00e4t hat geantwortet:'
     'type_addr' = 'Tippe die Adresse des Autos ein (im Auto: Einstellungen > WLAN > dein Netz):'
     'not_found' = 'Auto nicht gefunden. Pr\u00fcfe, ob Debugging an ist und das Auto im selben WLAN ist wie dieser Computer.'
+    'where_ip' = 'So findest du sie: im Auto Einstellungen > WLAN, auf das verbundene Netz tippen. Dort steht die IP-Adresse (sieht aus wie 192.168.1.50).'
     'again_or_addr' = 'Enter dr\u00fccken, um noch einmal zu suchen, oder die Adresse des Autos eintippen (z. B. 192.168.1.50):'
     'no_answer' = 'Unter {0} antwortet nichts. Ist Debugging im Auto an, und ist es in diesem WLAN?'
     'allow' = 'Der Bildschirm des Autos fragt "USB-Debugging zulassen?". Haken bei "Immer zulassen" setzen und Zulassen tippen.'
@@ -143,6 +145,7 @@ $NkWords = @{
     'many' = 'Odpowiedzia\u0142o wi\u0119cej ni\u017c jedno urz\u0105dzenie:'
     'type_addr' = 'Wpisz adres samochodu (w samochodzie: Ustawienia > Wi-Fi > Twoja sie\u0107):'
     'not_found' = 'Nie znaleziono samochodu. Sprawd\u017a, czy debugowanie jest w\u0142\u0105czone i samoch\u00f3d jest w tej samej sieci Wi-Fi co komputer.'
+    'where_ip' = 'Gdzie go znale\u017a\u0107: w samochodzie Ustawienia > Wi-Fi, stuknij po\u0142\u0105czon\u0105 sie\u0107. Tam jest adres IP (wygl\u0105da jak 192.168.1.50).'
     'again_or_addr' = 'Naci\u015bnij Enter, aby szuka\u0107 ponownie, albo wpisz adres samochodu (np. 192.168.1.50):'
     'no_answer' = 'Pod adresem {0} nic nie odpowiada. Czy debugowanie w samochodzie jest w\u0142\u0105czone i czy jest w tej sieci Wi-Fi?'
     'allow' = 'Ekran samochodu zapyta "Zezwoli\u0107 na debugowanie USB?". Zaznacz "Zawsze zezwalaj" i stuknij Zezw\u00f3l.'
@@ -192,6 +195,7 @@ $NkWords = @{
     'many' = 'Plus d''un appareil a r\u00e9pondu :'
     'type_addr' = 'Tapez l''adresse de la voiture (dans la voiture : Param\u00e8tres > Wi-Fi > votre r\u00e9seau) :'
     'not_found' = 'Voiture introuvable. V\u00e9rifiez que le d\u00e9bogage est activ\u00e9 et que la voiture est sur le m\u00eame Wi-Fi que cet ordinateur.'
+    'where_ip' = 'O\u00f9 la trouver : dans la voiture, Param\u00e8tres > Wi-Fi, touchez le r\u00e9seau connect\u00e9. L''adresse IP s''affiche (du type 192.168.1.50).'
     'again_or_addr' = 'Appuyez sur Entr\u00e9e pour chercher \u00e0 nouveau, ou tapez l''adresse de la voiture (ex. 192.168.1.50) :'
     'no_answer' = 'Rien ne r\u00e9pond \u00e0 l''adresse {0}. Le d\u00e9bogage est-il activ\u00e9 dans la voiture, et est-elle sur ce Wi-Fi ?'
     'allow' = 'L''\u00e9cran de la voiture va demander "Autoriser le d\u00e9bogage USB ?" (Allow USB debugging?). Cochez "Toujours autoriser" (Always allow) et touchez Autoriser.'
@@ -241,6 +245,7 @@ $NkWords = @{
     'many' = 'Ha respondido m\u00e1s de un dispositivo:'
     'type_addr' = 'Escribe la direcci\u00f3n del coche (en el coche: Ajustes > Wi-Fi > tu red):'
     'not_found' = 'No se encontr\u00f3 el coche. Comprueba que la depuraci\u00f3n est\u00e1 activada y que el coche est\u00e1 en el mismo Wi-Fi que este ordenador.'
+    'where_ip' = 'D\u00f3nde encontrarla: en el coche, Ajustes > Wi-Fi, toca la red a la que est\u00e1 conectado. Ah\u00ed aparece la direcci\u00f3n IP (algo como 192.168.1.50).'
     'again_or_addr' = 'Pulsa Intro para buscar otra vez, o escribe la direcci\u00f3n del coche (p. ej. 192.168.1.50):'
     'no_answer' = 'Nada responde en {0}. \u00bfEst\u00e1 activada la depuraci\u00f3n en el coche y est\u00e1 en este Wi-Fi?'
     'allow' = 'La pantalla del coche preguntar\u00e1 "\u00bfPermitir depuraci\u00f3n por USB?" (Allow USB debugging?). Marca "Permitir siempre" (Always allow) y toca Permitir.'
@@ -290,6 +295,7 @@ $NkWords = @{
     'many' = 'Lebih daripada satu peranti menjawab:'
     'type_addr' = 'Taip alamat kereta (dalam kereta: Tetapan > Wi-Fi > rangkaian anda):'
     'not_found' = 'Kereta tidak dijumpai. Pastikan penyahpepijatan hidup dan kereta dalam Wi-Fi yang sama dengan komputer ini.'
+    'where_ip' = 'Di mana mencarinya: dalam kereta, Tetapan > Wi-Fi, ketik rangkaian yang disambungkan. Alamat IP ditunjukkan di situ (seperti 192.168.1.50).'
     'again_or_addr' = 'Tekan Enter untuk cari semula, atau taip alamat kereta (cth. 192.168.1.50):'
     'no_answer' = 'Tiada jawapan di {0}. Adakah penyahpepijatan hidup dalam kereta, dan adakah ia dalam Wi-Fi ini?'
     'allow' = 'Skrin kereta akan bertanya "Benarkan penyahpepijatan USB?" (Allow USB debugging?). Tandakan "Sentiasa benarkan" (Always allow) dan ketik Benarkan.'
@@ -339,6 +345,7 @@ $NkWords = @{
     'many' = '\u0e21\u0e35\u0e2d\u0e38\u0e1b\u0e01\u0e23\u0e13\u0e4c\u0e15\u0e2d\u0e1a\u0e01\u0e25\u0e31\u0e1a\u0e21\u0e32\u0e01\u0e01\u0e27\u0e48\u0e32\u0e2b\u0e19\u0e36\u0e48\u0e07\u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07:'
     'type_addr' = '\u0e1e\u0e34\u0e21\u0e1e\u0e4c\u0e17\u0e35\u0e48\u0e2d\u0e22\u0e39\u0e48\u0e02\u0e2d\u0e07\u0e23\u0e16 (\u0e43\u0e19\u0e23\u0e16: \u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32 > Wi-Fi > \u0e40\u0e04\u0e23\u0e37\u0e2d\u0e02\u0e48\u0e32\u0e22\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13):'
     'not_found' = '\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e23\u0e16 \u0e15\u0e23\u0e27\u0e08\u0e2a\u0e2d\u0e1a\u0e27\u0e48\u0e32\u0e40\u0e1b\u0e34\u0e14\u0e01\u0e32\u0e23\u0e41\u0e01\u0e49\u0e44\u0e02\u0e02\u0e49\u0e2d\u0e1a\u0e01\u0e1e\u0e23\u0e48\u0e2d\u0e07\u0e41\u0e25\u0e49\u0e27 \u0e41\u0e25\u0e30\u0e23\u0e16\u0e43\u0e0a\u0e49 Wi-Fi \u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e1a\u0e04\u0e2d\u0e21\u0e1e\u0e34\u0e27\u0e40\u0e15\u0e2d\u0e23\u0e4c\u0e19\u0e35\u0e49'
+    'where_ip' = '\u0e2b\u0e32\u0e44\u0e14\u0e49\u0e17\u0e35\u0e48: \u0e43\u0e19\u0e23\u0e16 \u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32 > Wi-Fi \u0e41\u0e15\u0e30\u0e40\u0e04\u0e23\u0e37\u0e2d\u0e02\u0e48\u0e32\u0e22\u0e17\u0e35\u0e48\u0e40\u0e0a\u0e37\u0e48\u0e2d\u0e21\u0e15\u0e48\u0e2d\u0e2d\u0e22\u0e39\u0e48 \u0e08\u0e30\u0e40\u0e2b\u0e47\u0e19\u0e17\u0e35\u0e48\u0e2d\u0e22\u0e39\u0e48 IP (\u0e2b\u0e19\u0e49\u0e32\u0e15\u0e32\u0e41\u0e1a\u0e1a 192.168.1.50)'
     'again_or_addr' = '\u0e01\u0e14 Enter \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e2b\u0e32\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07 \u0e2b\u0e23\u0e37\u0e2d\u0e1e\u0e34\u0e21\u0e1e\u0e4c\u0e17\u0e35\u0e48\u0e2d\u0e22\u0e39\u0e48\u0e02\u0e2d\u0e07\u0e23\u0e16 (\u0e40\u0e0a\u0e48\u0e19 192.168.1.50):'
     'no_answer' = '\u0e44\u0e21\u0e48\u0e21\u0e35\u0e2d\u0e30\u0e44\u0e23\u0e15\u0e2d\u0e1a\u0e17\u0e35\u0e48 {0} \u0e40\u0e1b\u0e34\u0e14\u0e01\u0e32\u0e23\u0e41\u0e01\u0e49\u0e44\u0e02\u0e02\u0e49\u0e2d\u0e1a\u0e01\u0e1e\u0e23\u0e48\u0e2d\u0e07\u0e43\u0e19\u0e23\u0e16\u0e41\u0e25\u0e49\u0e27\u0e2b\u0e23\u0e37\u0e2d\u0e22\u0e31\u0e07 \u0e41\u0e25\u0e30\u0e23\u0e16\u0e43\u0e0a\u0e49 Wi-Fi \u0e19\u0e35\u0e49\u0e2b\u0e23\u0e37\u0e2d\u0e44\u0e21\u0e48'
     'allow' = '\u0e2b\u0e19\u0e49\u0e32\u0e08\u0e2d\u0e23\u0e16\u0e08\u0e30\u0e16\u0e32\u0e21\u0e27\u0e48\u0e32 "\u0e2d\u0e19\u0e38\u0e0d\u0e32\u0e15\u0e01\u0e32\u0e23\u0e41\u0e01\u0e49\u0e44\u0e02\u0e02\u0e49\u0e2d\u0e1a\u0e01\u0e1e\u0e23\u0e48\u0e2d\u0e07 USB \u0e2b\u0e23\u0e37\u0e2d\u0e44\u0e21\u0e48" (Allow USB debugging?) \u0e15\u0e34\u0e4a\u0e01 "\u0e2d\u0e19\u0e38\u0e0d\u0e32\u0e15\u0e40\u0e2a\u0e21\u0e2d" (Always allow) \u0e41\u0e25\u0e49\u0e27\u0e41\u0e15\u0e30 \u0e2d\u0e19\u0e38\u0e0d\u0e32\u0e15'
@@ -503,7 +510,8 @@ function Find-Cars {
     }
     # Nothing yet: try every device this computer has talked to recently (any subnet), slower.
     if ($found.Count -eq 0) {
-        $seen = arp -a | ForEach-Object { if ($_ -match '^\s+(\d+\.\d+\.\d+\.\d+)\s+[0-9a-f-]{17}\s+dynamic') { $Matches[1] } }
+        $seen = @()
+        if (Get-Command arp -ErrorAction SilentlyContinue) { $seen = arp -a | ForEach-Object { if ($_ -match '^\s+(\d+\.\d+\.\d+\.\d+)\s+[0-9a-f-]{17}\s+dynamic') { $Matches[1] } } }
         foreach ($ip in $seen) { if (Test-Port $ip) { $found += $ip } }
     }
     return $found | Sort-Object -Unique
@@ -517,9 +525,11 @@ while (-not $Ip) {
     elseif ($found.Count -gt 1) {
         Write-Host (T many)
         $found | ForEach-Object { Write-Host "  $_" }
+        Write-Host (T where_ip)
         $Ip = Read-Host (T type_addr).TrimEnd(":", " ")
     } else {
         Write-Host (T not_found)
+        Write-Host (T where_ip)
         $Ip = Read-Host (T again_or_addr).TrimEnd(":", " ")
     }
 }
