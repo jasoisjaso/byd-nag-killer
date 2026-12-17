@@ -215,6 +215,8 @@ final class CarReport {
         top.append(String.format(Locale.US, "  %-40s %s / %s%s%n", "dash: map shown / navigation display",
                 ans(android.provider.Settings.Global.getInt(c.getContentResolver(), NagService.FOCUS_KEY, Integer.MIN_VALUE)),
                 ans(nav), navWord.isEmpty() ? "" : " (" + navWord + ")"));
+        // #53: on two EU cars the picture only shows once BYD's navigation has been opened.
+        top.append(String.format(Locale.US, "  %-40s %s%n", "dash: BYD navigation app", NagService.bydNavState(c)));
         synchronized (NagService.wifiNotes) {
             if (!NagService.wifiNotes.isEmpty()) {
                 top.append("  Keep Wi-Fi on, last looks:\n");

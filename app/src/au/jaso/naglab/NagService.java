@@ -1072,6 +1072,37 @@ public class NagService extends Service implements DmsClient.Listener {
     /** This start's ask is waiting for Park (navAtStart); dropped in carOff. */
     private boolean navPending;
 
+    static int navNowOf(Context c) {
+        return android.provider.Settings.Global.getInt(c.getContentResolver(), Live.NAV_MODE_KEY, Integer.MIN_VALUE);
+    }
+
+    /** BYD's own navigation app (its map is what the dash shows by default). */
+    static final String BYD_NAV = "com.neusoft.na.navigation";
+
+    /** Is BYD's navigation running right now: "running", "not running", "not installed", or why
+     *  it can't tell. Through the app's own adb connection (Android doesn't show an app other
+     *  apps' processes). Only reads. Not on the main thread: up to a few seconds. */
+    static String bydNavState(Context c) {
+        AdbLocal a = null;
+        try {
+            a = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(c.getApplicationContext()), "naglab@sealion7", 2000,
+                    false, 0, () -> { });
+            String path = a.shell("pm path " + BYD_NAV + " 2>/dev/null").trim();
+            if (!path.startsWith("package:")) return "not installed";
+            String pid = a.shell("pidof " + BYD_NAV + " 2>/dev/null").trim();
+            return pid.matches("[0-9]+( [0-9]+)*") ? "running" : "not running";
+        } catch (Throwable t) {
+            return "can't tell (" + t.getClass().getSimpleName() + ")";
+        } finally {
+            if (a != null) {
+                try {
+                    a.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
     private int navNow() {
         return android.provider.Settings.Global.getInt(getContentResolver(), Live.NAV_MODE_KEY, Integer.MIN_VALUE);
     }
@@ -2075,6 +2106,12 @@ public class NagService extends Service implements DmsClient.Listener {
         dashDone = true;
         if (!dashWanted(this)) return;
         navPending = !navAtStart();
+        // #53: on two EU cars the picture only shows once BYD's navigation has been opened.
+        // Whether it was running a little into each start goes in the event log (car report).
+        final Context app = getApplicationContext();
+        h.postDelayed(() -> new Thread(() -> event(app, "dash at start: BYD navigation " + bydNavState(app)
+                + ", map shown " + android.provider.Settings.Global.getInt(app.getContentResolver(), FOCUS_KEY, Integer.MIN_VALUE)
+                + ", navigation display " + navNowOf(app)), "naglab-navcheck").start(), 8_000);
         for (int look = 0; look < Live.DASH_AFRESH_MS.length; look++) {
             final int l = look;
             mainH.postDelayed(() -> dashAfresh(l), Live.DASH_AFRESH_MS[look]);
