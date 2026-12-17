@@ -762,7 +762,8 @@ public class NagService extends Service implements DmsClient.Listener {
                     // The same re-arming the poll does when it finds the car off (it used to
                     // be a shorter list here, and each new once-per-start thing had to be
                     // remembered in both places).
-                    if (power != Integer.MIN_VALUE && power != AdasClient.POWER_ON_RAW) carOff(power);
+                    // Confirmed off only (PowerGate); the poll keeps looking after this one.
+                    if (powerGate.off(power, AdasClient.POWER_ON_RAW, adas.speed(), SystemClock.elapsedRealtime())) carOff(power);
                 });
                 return;
             }
@@ -1787,6 +1788,8 @@ public class NagService extends Service implements DmsClient.Listener {
      * who's driving, the sunshade, drive mode and regen, the update check, then the seats.
      * A new thing that happens once per start gets its step here and its re-arming in carOff.
      */
+    private final PowerGate powerGate = new PowerGate();
+
     private void startTick() {
         seatDriver = adas.seatNow(true);
         seatPass = adas.seatNow(false);
@@ -1795,9 +1798,17 @@ public class NagService extends Service implements DmsClient.Listener {
         int power = adas.powerRaw();
         if (power == Integer.MIN_VALUE) return;
         if (power != AdasClient.POWER_ON_RAW) {
-            carOff(power);
+            // Only a confirmed off re-arms this start's things (PowerGate): one odd read
+            // mid-drive used to make the next good read look like a fresh start.
+            boolean was = powerGate.waiting();
+            if (powerGate.off(power, AdasClient.POWER_ON_RAW, adas.speed(), SystemClock.elapsedRealtime())) {
+                carOff(power);
+            } else if (!was) {
+                Log.w(TAG, "power reads " + power + ": waiting " + PowerGate.OFF_MS / 1000 + " s before treating the car as off");
+            }
             return;
         }
+        powerGate.off(power, AdasClient.POWER_ON_RAW, Float.NaN, SystemClock.elapsedRealtime());
         driverNoticeAtStart();
         readExtras();
         if (anyAuto || uiOpen || (hotOn(this) && !hotDone)) {
@@ -2604,6 +2615,7 @@ public class NagService extends Service implements DmsClient.Listener {
     private void openTick(int power) {
         if (power == Integer.MIN_VALUE) return;
         if (power != AdasClient.POWER_ON_RAW) {
+            if (!powerGate.off(power, AdasClient.POWER_ON_RAW, Float.NaN, SystemClock.elapsedRealtime())) return;
             if (openDone) Log.w(TAG, "open at start: car not on (" + power + "), armed");
             openDone = false;
             openSeenOn = 0;
