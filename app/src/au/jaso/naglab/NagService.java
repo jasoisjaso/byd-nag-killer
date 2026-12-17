@@ -887,6 +887,10 @@ public class NagService extends Service implements DmsClient.Listener {
         Log.w(TAG, "dash: " + (on ? "wanted" : "not wanted"));
         NagService s = self;
         if (s != null) {
+            // The owner's own tap puts the picture up at once. The wait between tries is for a
+            // window the car refused; on 17 Dec 2026 it also held back a tap that came within
+            // ten seconds of the last time the picture went up, by up to 7 s.
+            if (on) s.dashTriedAt = SystemClock.elapsedRealtime() - DASH_RETRY_MS;
             s.h.removeCallbacks(s.dashLoop);
             s.h.post(s.dashLoop);
         } else if (on) {
