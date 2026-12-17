@@ -12,7 +12,7 @@ check() { if eval "$1"; then :; else echo "FAIL watchdog: $2"; fails=$((fails + 
 setup() {
   T=$(mktemp -d "${TMPDIR:-/tmp}/nk-wd.XXXXXX")
   mkdir -p "$T/bin" "$T/state"
-  cp "$WD" "$T/naglab_watchdog.sh"
+  cp "$WD" "$T/bydpulse_watchdog.sh"
   cat > "$T/bin/pidof" <<EOF
 #!/bin/sh
 [ -f "$T/state/running" ]
@@ -29,7 +29,7 @@ if [ -f "$T/state/fail_left" ]; then
   n=\$(cat "$T/state/fail_left")
   if [ "\$n" -gt 0 ]; then echo \$((n - 1)) > "$T/state/fail_left"; exit 1; fi
 fi
-echo "package:/data/app/au.jaso.naglab/base.apk"
+echo "package:/data/app/au.m1ckyb.bydpulse/base.apk"
 EOF
   printf '#!/bin/sh\nexec sleep 3600\n' > "$T/bin/logcat"
   chmod +x "$T/bin/"*
@@ -38,7 +38,7 @@ EOF
 # Starts the watchdog in its own session (it ends with kill 0 on its process group).
 run_wd() {
   PATH="$T/bin:$PATH" NAGLAB_WD_STEP=0.05 NAGLAB_WD_QUICK="${QUICK_ENV:-60}" perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' \
-    sh "$T/naglab_watchdog.sh" > /dev/null 2>&1 &
+    sh "$T/bydpulse_watchdog.sh" > /dev/null 2>&1 &
   WDPID=$!
   disown "$WDPID"
 }
@@ -56,7 +56,7 @@ starts() {
 }
 
 stop_wd() {
-  touch "$T/naglab_watchdog.disabled"
+  touch "$T/bydpulse_watchdog.disabled"
   for _ in $(seq 1 50); do kill -0 "$WDPID" 2>/dev/null || break; sleep 0.1; done
   kill -9 -- "-$WDPID" 2>/dev/null
 }
@@ -64,10 +64,10 @@ stop_wd() {
 # 1. App never stays up: five starts that each die at once, then it waits.
 setup
 run_wd
-wait_for 'grep -q "crash loop" "$T/naglab_watchdog.log" 2>/dev/null' 60
+wait_for 'grep -q "crash loop" "$T/bydpulse_watchdog.log" 2>/dev/null' 60
 sleep 3   # it is now waiting: no sixth start may follow
 check '[ "$(starts)" -eq 5 ]' "crash loop: expected 5 starts, got $(starts)"
-check 'grep -q "crash loop" "$T/naglab_watchdog.log"' "crash loop: logged"
+check 'grep -q "crash loop" "$T/bydpulse_watchdog.log"' "crash loop: logged"
 check 'grep -q -- "--es why watchdog" "$T/state/am.log"' "start says who started it"
 check 'kill -0 $WDPID 2>/dev/null' "crash loop: still running (waiting, not gone)"
 stop_wd
@@ -80,7 +80,7 @@ setup
 QUICK_ENV=1 run_wd
 wait_for '[ "$(starts)" -ge 7 ]' 60
 check '[ "$(starts)" -ge 7 ]' "slow deaths: kept starting it (got $(starts))"
-check '! grep -q "crash loop" "$T/naglab_watchdog.log"' "slow deaths: no crash loop"
+check '! grep -q "crash loop" "$T/bydpulse_watchdog.log"' "slow deaths: no crash loop"
 stop_wd
 rm -rf "$T"
 
@@ -91,8 +91,8 @@ run_wd
 for _ in $(seq 1 100); do kill -0 "$WDPID" 2>/dev/null || break; sleep 0.1; done
 check '! kill -0 $WDPID 2>/dev/null' "uninstalled: exited"
 check '[ "$(starts)" -eq 0 ]' "uninstalled: started nothing"
-check 'grep -q "not installed any more" "$T/naglab_watchdog.log"' "uninstalled: logged"
-check '[ ! -f "$T/naglab_watchdog.pid" ]' "uninstalled: pid file removed"
+check 'grep -q "not installed any more" "$T/bydpulse_watchdog.log"' "uninstalled: logged"
+check '[ ! -f "$T/bydpulse_watchdog.pid" ]' "uninstalled: pid file removed"
 kill -9 -- "-$WDPID" 2>/dev/null
 rm -rf "$T"
 

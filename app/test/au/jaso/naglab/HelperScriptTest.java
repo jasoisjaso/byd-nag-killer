@@ -57,15 +57,15 @@ public class HelperScriptTest {
         check(new String(Files.readAllBytes(new File(d, "up2").toPath()), StandardCharsets.UTF_8)
                 .equals(nasty.toString()), "upload of quote/meta-char soup byte-exact");
         int max = 0;
-        for (String c : HelperScript.upload(nasty.toString(), "/data/local/tmp/naglab_watchdog.sh.new")) {
+        for (String c : HelperScript.upload(nasty.toString(), "/data/local/tmp/bydpulse_watchdog.sh.new")) {
             max = Math.max(max, ("shell:" + c).getBytes(StandardCharsets.UTF_8).length + 1);
         }
         check(max <= 4096, "largest OPEN payload " + max + " bytes <= adb's 4096 (worst-case content)");
 
         // 3. ensure(): fake watchdog writes its pid and sleeps
-        String fakeV1 = "#!/bin/sh\necho $$ > " + d + "/naglab_watchdog.pid\nsleep 60 # v1\n";
+        String fakeV1 = "#!/bin/sh\necho $$ > " + d + "/bydpulse_watchdog.pid\nsleep 60 # v1\n";
         String fakeV2 = fakeV1.replace("v1", "v2");
-        String n = d + "/naglab_watchdog.sh.new";
+        String n = d + "/bydpulse_watchdog.sh.new";
 
         upload(fakeV1, n);
         String r1 = sh(HelperScript.ensure(d, true)).trim();
@@ -87,22 +87,22 @@ public class HelperScriptTest {
 
         // owner's stop marker: the automatic path must leave it alone, the button overrides it
         sh("kill " + pid3);
-        Files.write(new File(d, "naglab_watchdog.disabled").toPath(), new byte[0]);
+        Files.write(new File(d, "bydpulse_watchdog.disabled").toPath(), new byte[0]);
         upload(fakeV2, n);
         String r4 = sh(HelperScript.ensure(d, false)).trim();
-        check(r4.equals("NAGLAB_DISABLED") && new File(d, "naglab_watchdog.disabled").exists()
+        check(r4.equals("NAGLAB_DISABLED") && new File(d, "bydpulse_watchdog.disabled").exists()
                 && !new File(n).exists(), "disabled marker, automatic -> NAGLAB_DISABLED, marker kept (" + r4 + ")");
         upload(fakeV2, n);
         String r5 = sh(HelperScript.ensure(d, true)).trim();
-        check(r5.startsWith("NAGLAB_STARTED") && !new File(d, "naglab_watchdog.disabled").exists(),
+        check(r5.startsWith("NAGLAB_STARTED") && !new File(d, "bydpulse_watchdog.disabled").exists(),
                 "disabled marker, button -> marker cleared, started (" + r5 + ")");
         sh("kill " + r5.replaceAll("\\D+", ""));
 
         // a path with a space must survive the quoting
         File spaced = new File(dir, "with space");
         spaced.mkdirs();
-        String fakeSpaced = "#!/bin/sh\necho $$ > '" + spaced.getAbsolutePath() + "/naglab_watchdog.pid'\nsleep 60\n";
-        upload(fakeSpaced, spaced.getAbsolutePath() + "/naglab_watchdog.sh.new");
+        String fakeSpaced = "#!/bin/sh\necho $$ > '" + spaced.getAbsolutePath() + "/bydpulse_watchdog.pid'\nsleep 60\n";
+        upload(fakeSpaced, spaced.getAbsolutePath() + "/bydpulse_watchdog.sh.new");
         String r6 = sh(HelperScript.ensure(spaced.getAbsolutePath(), true)).trim();
         check(r6.startsWith("NAGLAB_STARTED"), "dir with a space -> " + r6);
         sh("kill " + r6.replaceAll("\\D+", ""));
@@ -131,22 +131,22 @@ public class HelperScriptTest {
         shared.mkdirs();
         String sd = shared.getAbsolutePath();
         String pwned = sd + "/PWNED";
-        String head = "#!/bin/sh\necho $$ > " + sd + "/naglab_watchdog.pid\necho \"$0\" > " + sd + "/zero\nsleep 1\n";
+        String head = "#!/bin/sh\necho $$ > " + sd + "/bydpulse_watchdog.pid\necho \"$0\" > " + sd + "/zero\nsleep 1\n";
         String safe = ": " + "x".repeat(("touch " + pwned).length() - 2) + "\nsleep 30\n";
         String evil = "touch " + pwned + "\nsleep 30\n";
-        upload(head + safe, sd + "/naglab_watchdog.sh.new");
+        upload(head + safe, sd + "/bydpulse_watchdog.sh.new");
         String r7 = sh(HelperScript.ensure(sd, true)).trim();
         check(r7.startsWith("NAGLAB_STARTED"), "shared-storage start -> " + r7);
-        Files.write(new File(sd, "naglab_watchdog.sh").toPath(), (head + evil).getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(sd, "bydpulse_watchdog.sh").toPath(), (head + evil).getBytes(StandardCharsets.UTF_8));
         Thread.sleep(1800);
         check(!new File(pwned).exists(), "shared storage: a script changed after the start never runs");
         String zero = new String(Files.readAllBytes(new File(sd, "zero").toPath()), StandardCharsets.UTF_8).trim();
-        check(zero.equals(sd + "/naglab_watchdog.sh"), "shared storage: $0 is still the script's path (" + zero + ")");
+        check(zero.equals(sd + "/bydpulse_watchdog.sh"), "shared storage: $0 is still the script's path (" + zero + ")");
         sh("kill " + r7.replaceAll("\\D+", ""));
         // control: run straight from the file, the same change DOES run (so the check above means something)
-        Files.write(new File(sd, "ctl.sh").toPath(), (head.replace("naglab_watchdog.pid", "ctl.pid") + safe).getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(sd, "ctl.sh").toPath(), (head.replace("bydpulse_watchdog.pid", "ctl.pid") + safe).getBytes(StandardCharsets.UTF_8));
         sh("sh " + sd + "/ctl.sh >/dev/null 2>&1 & sleep 0.3");
-        Files.write(new File(sd, "ctl.sh").toPath(), (head.replace("naglab_watchdog.pid", "ctl.pid") + evil).getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(sd, "ctl.sh").toPath(), (head.replace("bydpulse_watchdog.pid", "ctl.pid") + evil).getBytes(StandardCharsets.UTF_8));
         Thread.sleep(1800);
         System.out.println("INFO control (sh runs the file): changed script " + (new File(pwned).exists() ? "ran" : "did not run"));
         sh("kill $(cat " + sd + "/ctl.pid) 2>/dev/null; rm -f " + pwned);

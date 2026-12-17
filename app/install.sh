@@ -50,7 +50,7 @@ else
 fi
 # Already on the car? Then this is an update and the owner's choices are left as they are.
 # (grep without -q, and "|| true": under pipefail no match would stop the script)
-HAD=$("${A[@]}" shell pm list packages au.jaso.naglab 2>/dev/null | tr -d '\r' | grep -c '^package:au\.jaso\.naglab$' || true)
+HAD=$("${A[@]}" shell pm list packages -u au.m1ckyb.bydpulse 2>/dev/null | tr -d '\r' | grep -c '^package:au\.m1ckyb\.bydpulse$' || true)
 "${A[@]}" install -r "$APK" | tail -1
 # Notification access = the system revives the app after BYD's force-stop and after a
 # head-unit reboot, with no ADB (NagListener). Proven on the car 2026-10-24.

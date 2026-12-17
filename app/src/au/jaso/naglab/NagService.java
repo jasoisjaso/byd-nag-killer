@@ -16,6 +16,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -2394,14 +2395,70 @@ public class NagService extends Service implements DmsClient.Listener {
         });
     }
 
+    /** When the car last answered a windows command from the launcher: read back, or held back
+     *  because the car wasn't in Park. From then on the launcher shows the car's reading again. */
+    static volatile long pulseWindowsAnsweredAt;
+    /** When a tailgate Open or Close was last held back because the car wasn't in Park. */
+    static volatile long pulseTailgateHeldAt;
+
+    // How long after a write the car is read again. Windows and drive mode settle fast; a
+    // tailgate reads open until it has latched shut.
+    private static final long MODE_READ_BACK_MS = 900L, WINDOWS_READ_BACK_MS = 2_500L,
+            TAILGATE_READ_BACK_MS = 9_000L;
+
+    /**
+     * Windows, tailgate and drive mode from the launcher or a steering-wheel key only go to the
+     * car in Park and standing still, like everything else here that moves hardware or changes
+     * how the car drives (Seats.mayMove). A gear that can't be read counts as not in Park.
+     * Held back: nothing is sent, the driver is told why (the name of a line in strings.xml),
+     * and the car is read again so the screen shows what it really has. Handler thread.
+     */
+    private boolean pulseInPark(String what, final String sayName) {
+        int gear = adas.gear();
+        float speed = adas.speed();
+        if (Seats.mayMove(gear, speed)) return true;
+        Log.w(TAG, "pulse: " + what + " not sent, only in Park (gear " + gear + ", speed " + speed + ")");
+        pulseTelemetry = adas.readPulseTelemetry();
+        new Handler(Looper.getMainLooper()).post(() ->
+                Toast.makeText(getApplicationContext(), Words.t(sayName), Toast.LENGTH_SHORT).show());
+        return false;
+    }
+
+    /** What a read-back makes of the car's reading: PulseFeatures.TOOK, NOT_TAKEN or UNREAD. */
+    private interface Took {
+        int of(PulseFeatures.Telemetry t);
+    }
+
+    /** Reads the car again a moment after a write (its reply doesn't say whether it took the
+     *  change), puts the reading on the screen and logs how it compares with what was asked. */
+    private void pulseReadBack(long afterMs, final String what, final Took took, final Runnable then) {
+        h.postDelayed(() -> {
+            if (!adas.isReady()) return;
+            PulseFeatures.Telemetry t = adas.readPulseTelemetry();
+            pulseTelemetry = t;
+            int r = took.of(t);
+            Log.w(TAG, "pulse: " + what + (r == PulseFeatures.TOOK ? ": the car reads it done"
+                    : r == PulseFeatures.NOT_TAKEN ? ": the car does NOT read it done"
+                    : ": no reading to check it against"));
+            if (then != null) then.run();
+        }, afterMs);
+    }
+
     static void pulseWindows(Context c, final int pct) {
         final NagService s = self;
         if (s == null) { sync(c); return; }
         s.h.post(() -> {
             if (!s.adas.isReady()) { s.adas.connect(); return; }
+            final String what = "windows -> " + pct + "%";
+            if (!s.pulseInPark(what, "pulse_park_windows")) {
+                pulseWindowsAnsweredAt = SystemClock.elapsedRealtime();
+                return;
+            }
             int r = s.adas.controlWindows(pct);
-            Log.w(TAG, "pulse: windows -> " + pct + "% reply " + r);
+            Log.w(TAG, "pulse: " + what + " reply " + r);
             busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+            s.pulseReadBack(WINDOWS_READ_BACK_MS, what, t -> PulseFeatures.windowsTook(pct, t.windowOpenPct),
+                    () -> pulseWindowsAnsweredAt = SystemClock.elapsedRealtime());
         });
     }
 
@@ -2413,9 +2470,15 @@ public class NagService extends Service implements DmsClient.Listener {
         if (s == null) { sync(c); return; }
         s.h.post(() -> {
             if (!s.adas.isReady()) { s.adas.connect(); return; }
+            final String what = "tailgate code " + voiceCode;
+            if (PulseFeatures.parkOnlyTailgate(voiceCode) && !s.pulseInPark(what, "pulse_park_tailgate")) {
+                pulseTailgateHeldAt = SystemClock.elapsedRealtime();
+                return;
+            }
             int r = s.adas.controlTailgate(voiceCode);
-            Log.w(TAG, "pulse: tailgate code " + voiceCode + " reply " + r);
+            Log.w(TAG, "pulse: " + what + " reply " + r);
             busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
+            s.pulseReadBack(TAILGATE_READ_BACK_MS, what, t -> PulseFeatures.tailgateTook(voiceCode, t.tailgateState), null);
         });
     }
 
@@ -2488,14 +2551,12 @@ public class NagService extends Service implements DmsClient.Listener {
         if (s == null) { sync(c); return; }
         s.h.post(() -> {
             if (!s.adas.isReady()) { s.adas.connect(); return; }
+            final String what = "drive mode -> " + PulseFeatures.driveModeLabel(mode) + " (" + mode + ")";
+            if (!s.pulseInPark(what, "pulse_park_mode")) return;
             int r = s.adas.setDriveMode(mode);
-            Log.w(TAG, "pulse: drive mode -> " + PulseFeatures.driveModeLabel(mode) + " (" + mode + ") reply " + r);
+            Log.w(TAG, "pulse: " + what + " reply " + r);
             busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + 4000);
-            s.h.postDelayed(() -> {
-                if (s.adas.isReady()) {
-                    pulseTelemetry = s.adas.readPulseTelemetry();
-                }
-            }, 900);
+            s.pulseReadBack(MODE_READ_BACK_MS, what, t -> PulseFeatures.driveModeTook(mode, t.driveMode), null);
         });
     }
 
@@ -2520,7 +2581,11 @@ public class NagService extends Service implements DmsClient.Listener {
             } else if ("summer".equals(scene)) {
                 s.adas.setSeatFan(true, 2);
                 s.adas.controlSunshadeAction(PulseFeatures.SHADE_CLOSE);
-                s.adas.controlWindows(10);
+                if (s.pulseInPark("scene Summer Cool windows -> 10%", "pulse_park_windows")) {
+                    s.adas.controlWindows(10);
+                    s.pulseReadBack(WINDOWS_READ_BACK_MS, "scene Summer Cool windows -> 10%",
+                            t -> PulseFeatures.windowsTook(10, t.windowOpenPct), null);
+                }
                 Log.w(TAG, "pulse: scene Summer Cool applied");
             } else if ("comfort_off".equals(scene)) {
                 s.adas.setSeatFan(true, 0);

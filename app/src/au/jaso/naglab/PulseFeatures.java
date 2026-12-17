@@ -22,6 +22,35 @@ final class PulseFeatures {
     /** Sunshade quick actions. */
     static final int SHADE_OPEN = 1, SHADE_CLOSE = 2, SHADE_HALF = 3, SHADE_STOP = 4;
 
+    /** Tailgate Open and Close only go to the car in Park. Stop always goes: a moving tailgate
+     *  has to be stoppable in any gear. */
+    static boolean parkOnlyTailgate(int code) {
+        return code != TAILGATE_STOP;
+    }
+
+    /** What the car reads after a write, against what was asked. The car's reply to a write
+     *  doesn't say whether it took it, so the reading is the only answer there is. */
+    static final int UNREAD = -1, NOT_TAKEN = 0, TOOK = 1;
+
+    /** Windows: asked for closed (0) or open (anything above), against the percent read back. */
+    static int windowsTook(int askedPct, int readPct) {
+        if (readPct < 0) return UNREAD;
+        return (askedPct > 0) == (readPct > 0) ? TOOK : NOT_TAKEN;
+    }
+
+    /** Tailgate: Open or Close against the state read back (1 open, 0 closed, -1 unknown).
+     *  Stop has no state to check. */
+    static int tailgateTook(int code, int readState) {
+        if (code == TAILGATE_STOP || readState < 0) return UNREAD;
+        return (code == TAILGATE_OPEN) == (readState == 1) ? TOOK : NOT_TAKEN;
+    }
+
+    /** Drive mode (0 Normal .. 3 Snow) against the mode read back. */
+    static int driveModeTook(int asked, int read) {
+        if (read < 0) return UNREAD;
+        return asked == read ? TOOK : NOT_TAKEN;
+    }
+
     static boolean validRegen(int pick) {
         return pick >= REGEN_OFF && pick <= REGEN_HIGH;
     }

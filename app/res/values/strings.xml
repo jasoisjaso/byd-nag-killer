@@ -1052,6 +1052,11 @@
     <!-- The car has no internet. -->
     <string name="svc_offline">"The car isn't online. Connect it to Wi-Fi or a phone hotspot and try again."</string>
 
+    <!-- A launcher button or steering-wheel key was pressed while the car wasn't in Park. Nothing was sent. -->
+    <string name="pulse_park_windows">"Windows only move in Park"</string>
+    <string name="pulse_park_tailgate">"The tailgate only moves in Park"</string>
+    <string name="pulse_park_mode">"Drive mode only changes in Park"</string>
+
     <!-- ===== Background helper box (Start button) ===== -->
     <string name="svc_helper_installing">"Connected. Installing the background helper..."</string>
     <string name="svc_helper_already">"Background helper was already running."</string>

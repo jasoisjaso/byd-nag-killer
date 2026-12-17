@@ -26,6 +26,28 @@ public final class PulseFeaturesTest {
         eq(PulseFeatures.nextDriveMode(3), 0);
         eq(PulseFeatures.nextDriveMode(-1), 0);
 
+        // Park only: Open and Close wait for Park, Stop never does
+        eq(PulseFeatures.parkOnlyTailgate(PulseFeatures.TAILGATE_OPEN), true);
+        eq(PulseFeatures.parkOnlyTailgate(PulseFeatures.TAILGATE_CLOSE), true);
+        eq(PulseFeatures.parkOnlyTailgate(PulseFeatures.TAILGATE_STOP), false);
+
+        // Read back: what the car reads after a write, against what was asked
+        eq(PulseFeatures.windowsTook(10, 10), PulseFeatures.TOOK);
+        eq(PulseFeatures.windowsTook(10, 8), PulseFeatures.TOOK);       // open is open
+        eq(PulseFeatures.windowsTook(10, 0), PulseFeatures.NOT_TAKEN);  // asked to vent, still shut
+        eq(PulseFeatures.windowsTook(0, 0), PulseFeatures.TOOK);
+        eq(PulseFeatures.windowsTook(0, 10), PulseFeatures.NOT_TAKEN);  // asked to close, still open
+        eq(PulseFeatures.windowsTook(0, -1), PulseFeatures.UNREAD);     // no reading is not a "closed"
+        eq(PulseFeatures.tailgateTook(PulseFeatures.TAILGATE_OPEN, 1), PulseFeatures.TOOK);
+        eq(PulseFeatures.tailgateTook(PulseFeatures.TAILGATE_OPEN, 0), PulseFeatures.NOT_TAKEN);
+        eq(PulseFeatures.tailgateTook(PulseFeatures.TAILGATE_CLOSE, 0), PulseFeatures.TOOK);
+        eq(PulseFeatures.tailgateTook(PulseFeatures.TAILGATE_CLOSE, 1), PulseFeatures.NOT_TAKEN);
+        eq(PulseFeatures.tailgateTook(PulseFeatures.TAILGATE_CLOSE, -1), PulseFeatures.UNREAD);
+        eq(PulseFeatures.tailgateTook(PulseFeatures.TAILGATE_STOP, 1), PulseFeatures.UNREAD);
+        eq(PulseFeatures.driveModeTook(2, 2), PulseFeatures.TOOK);
+        eq(PulseFeatures.driveModeTook(2, 0), PulseFeatures.NOT_TAKEN);
+        eq(PulseFeatures.driveModeTook(0, -1), PulseFeatures.UNREAD);
+
         eq(PulseFeatures.tyreText(423f), "42.3 PSI");
         eq(PulseFeatures.tyreText(435f), "43.5 PSI");
         eq(PulseFeatures.tyreText(250f), "36 PSI");
