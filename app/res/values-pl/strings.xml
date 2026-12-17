@@ -665,6 +665,10 @@
     <string name="tip_paypal">"PayPal"</string>
     <!-- first go: needs checking -->
     <string name="tip_row_sub">"Drobna kwota pomoże utrzymać Nag Killera przy życiu"</string>
+    <string name="tip_hide">"Już postawione? Ukryj"</string>
+    <string name="tip_unhide">"Pokaż znowu w menu"</string>
+    <string name="tip_thanks">"Dzięki za kawę"</string>
+    <string name="tip_thanks_sub">"Tutaj możesz postawić kolejną"</string>
 
     <!-- ===== Updates ===== -->
     <!-- first go: needs checking -->

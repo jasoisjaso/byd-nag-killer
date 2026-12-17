@@ -68,7 +68,14 @@ public class MainActivity extends Activity {
     private final Map<String, TextView> states = new HashMap<>(), subs = new HashMap<>();
     /** The nags kept off that the car has switched back on (what "Switch off now" acts on). */
     private final List<String> backOn = new ArrayList<>();
-    private TextView quickSub, helperLine;
+    private TextView quickSub, helperLine, tipLine;
+    /** Shout me a coffee, taken off the menu by the owner ("Already shouted? Hide this", #64).
+     *  On trust: nothing is checked and nothing is sent. About keeps a quiet thank-you row. */
+    static final String KEY_TIP_HIDDEN = "tip_hidden";
+
+    static boolean tipHidden(android.content.Context c) {
+        return c.getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getBoolean(KEY_TIP_HIDDEN, false);
+    }
     private TextView menuPct, menuRange, menuReal;
     private BatteryViews.Bar menuBar;
     private String helperMsg;
@@ -776,11 +783,12 @@ public class MainActivity extends Activity {
         m.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
         helperLine = helperLine();
         m.addView(helperLine, new LinearLayout.LayoutParams(-1, -2));
-        TextView tipLine = text(Words.t("tip_button"), 15, SUB, false);
+        tipLine = text(Words.t("tip_button"), 15, SUB, false);
         tipLine.setGravity(Gravity.CENTER_VERTICAL);
         tipLine.setPadding(dp(15), 0, 0, 0);
         tipLine.setClickable(true);
         tipLine.setOnClickListener(v -> tip());
+        tipLine.setVisibility(tipHidden(this) ? View.GONE : View.VISIBLE);
         m.addView(tipLine, new LinearLayout.LayoutParams(-1, dp(40)));
         TextView ab = text(Words.f("main_version_about", version()), 15, SUB, false);
         ab.setGravity(Gravity.CENTER_VERTICAL);
@@ -1386,8 +1394,9 @@ public class MainActivity extends Activity {
         sh.body().addView(pair, rp);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
         tl.topMargin = dp(4);
-        sh.body().addView(linkRow(Words.t("tip_button"), text(Words.t("tip_row_sub"), 15, SUB, false),
-                this::tip), tl);
+        boolean thanked = tipHidden(this);
+        sh.body().addView(linkRow(Words.t(thanked ? "tip_thanks" : "tip_button"),
+                text(Words.t(thanked ? "tip_thanks_sub" : "tip_row_sub"), 15, SUB, false), this::tip), tl);
 
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
                 .button(Words.t("main_car_report"), false, this::runReport).button(Words.t("main_check_update"), false, this::checkUpdate)
@@ -1412,7 +1421,16 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, -2);
         pl.topMargin = dp(8);
         sh.body().addView(pair, pl);
-        sh.button(Words.t("btn_close"), true, null).show();
+        boolean hidden = tipHidden(this);
+        sh.button(Words.t(hidden ? "tip_unhide" : "tip_hide"), false, () -> setTipHidden(!hidden))
+                .button(Words.t("btn_close"), true, null).show();
+    }
+
+    /** Hide or bring back the menu's Shout me a coffee line, at once. */
+    void setTipHidden(boolean hide) {
+        getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putBoolean(KEY_TIP_HIDDEN, hide).apply();
+        if (tipLine != null) tipLine.setVisibility(hide ? View.GONE : View.VISIBLE);
+        android.util.Log.w(DmsClient.TAG, "tip line " + (hide ? "hidden" : "shown"));
     }
 
     /** One tip QR code: what it's for above it, its link and any further lines under it. */

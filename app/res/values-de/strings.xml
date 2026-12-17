@@ -470,6 +470,10 @@
     <string name="tip_card">"Karte, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
     <string name="tip_row_sub">"Ein kleiner Betrag hilft, Nag Killer am Laufen zu halten"</string>
+    <string name="tip_hide">"Schon spendiert? Ausblenden"</string>
+    <string name="tip_unhide">"Wieder im Menü zeigen"</string>
+    <string name="tip_thanks">"Danke für den Kaffee"</string>
+    <string name="tip_thanks_sub">"Hier kannst du noch einen spendieren"</string>
 
     <!-- ===== Updates ===== -->
     <string name="main_update_available">"Update verfügbar"</string>

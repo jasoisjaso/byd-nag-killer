@@ -513,6 +513,30 @@ public class ScreensTest {
         }
     }
 
+    /** #64: "Already shouted? Hide this" takes the menu line away at once and About says thanks;
+     *  the box can bring it back. */
+    @Test
+    public void tipHide() throws Exception {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        List<TextView> all = new ArrayList<>();
+        collect(a.getWindow().getDecorView(), all);
+        TextView line = null;
+        for (TextView t : all) if (Words.t("tip_button").contentEquals(t.getText())) line = t;
+        if (line == null || line.getVisibility() != View.VISIBLE) fail("tip-hide: no menu line to start with");
+        List<TextView> box = sheet("tip-sheet-hide", MainActivity.TAB_NAGS, "tip");
+        if (!shows(box, Words.t("tip_hide"))) fail("tip-hide: no Hide button in the box");
+        a.setTipHidden(true);
+        if (line.getVisibility() != View.GONE) fail("tip-hide: the menu line is still there");
+        if (!MainActivity.tipHidden(a)) fail("tip-hide: not kept");
+        List<TextView> about = sheet("about-thanked", MainActivity.TAB_NAGS, "about");
+        if (!shows(about, Words.t("tip_thanks"))) fail("tip-hide: About doesn't say thanks");
+        List<TextView> again = sheet("tip-sheet-unhide", MainActivity.TAB_NAGS, "tip");
+        if (!shows(again, Words.t("tip_unhide"))) fail("tip-hide: no way to bring it back");
+        a.setTipHidden(false);
+        if (line.getVisibility() != View.VISIBLE) fail("tip-hide: the menu line didn't come back");
+    }
+
     /** The same box before the permission is given: says how to set it up. */
     @Test
     public void quickSheetNotSetUp() throws Exception {

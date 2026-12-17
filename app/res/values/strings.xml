@@ -623,6 +623,10 @@
     <string name="tip_card">"Card, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
     <string name="tip_row_sub">"A couple of dollars helps keep Nag Killer going"</string>
+    <string name="tip_hide">"Already shouted? Hide this"</string>
+    <string name="tip_unhide">"Show it in the menu again"</string>
+    <string name="tip_thanks">"Thanks for the coffee"</string>
+    <string name="tip_thanks_sub">"You can still shout another one here"</string>
 
     <!-- ===== Updates ===== -->
     <string name="main_update_available">"Update available"</string>
