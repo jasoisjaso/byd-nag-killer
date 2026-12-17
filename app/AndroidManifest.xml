@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="au.jaso.naglab"
-    android:versionCode="84"
-    android:versionName="0.10.17-exp4">
+    android:versionCode="85"
+    android:versionName="0.10.17-exp5">
 
     <!-- targetSdk 28: no Android 11 package-visibility filtering when binding BYD's service. -->
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="28" />
@@ -67,6 +67,11 @@
 
         <!-- heartbeat from the shell watchdog (am broadcast -n au.jaso.naglab/.HelperPing) -->
         <receiver android:name=".HelperPing" android:exported="true" />
+
+        <!-- settings backup for the remover and installer (adb shell has DUMP, other apps can't) -->
+        <receiver android:name=".SettingsBackup"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
 
         <!-- revive hook: the system binds granted notification listeners at boot and after
              process death, so this brings the app back without ADB (see NagListener). -->

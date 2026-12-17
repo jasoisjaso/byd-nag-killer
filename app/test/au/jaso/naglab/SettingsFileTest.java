@@ -1,0 +1,102 @@
+package au.jaso.naglab;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+/** The settings backup the remover saves and the installer puts back: nothing may get lost or
+ *  change type on the way, and a damaged or cut-short copy must never be half put back. */
+public class SettingsFileTest {
+    static int fails = 0;
+
+    static void check(boolean ok, String what) {
+        System.out.println((ok ? "PASS " : "FAIL ") + what);
+        if (!ok) fails++;
+    }
+
+    static boolean refused(String text) {
+        try {
+            SettingsFile.read(text);
+            return false;
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+    }
+
+    public static void main(String[] args) {
+        SettingsFile.Data d = new SettingsFile.Data();
+        d.app = "0.10.17-exp5";
+        d.made = 1766000000123L;
+        Map<String, Object> main = new HashMap<>();
+        main.put("keep_wifi_on", true);
+        main.put("drivers", 2);
+        main.put("update_seen_at", 99L);              // a moment, not a choice: not kept
+        main.put("helper_ping_elapsed", 5L);
+        main.put("share_due", 1766000000000L);
+        main.put("price_ratio", 0.1f);
+        main.put("lang_code", "th");
+        main.put("note", "tab\there\nnew line \\ back, ไทย, Zażółć");
+        main.put("empty", "");
+        Set<String> set = new LinkedHashSet<>(Arrays.asList("b", "a\tb", ""));
+        main.put("hidden", set);
+        main.put("none", new HashSet<String>());
+        d.prefs.put("naglab", main);
+        Map<String, Object> drv = new HashMap<>();
+        drv.put("driver_name_1", "Mum");
+        drv.put("driver_temp_1", 21);
+        d.prefs.put("naglab_driver_1", drv);
+        d.prefs.put("WebViewChromiumPrefs", new HashMap<>(main));   // not ours
+        byte[] trips = "1766000000\t12.5\t18\t2.1\n".getBytes(StandardCharsets.UTF_8);
+        d.files.put("trips.tsv", trips);
+        d.files.put("adbkey", new byte[]{1, 2, 3});                   // never leaves the car
+
+        String text = SettingsFile.write(d);
+        check(text.startsWith(SettingsFile.HEAD + "\n") && text.endsWith("end\n"), "starts with the header, ends with end");
+        check(!text.contains("adbkey") && !text.contains("WebViewChromium"), "only our settings and files");
+        check(!text.contains("update_seen_at") && !text.contains("helper_ping"), "moment-only keys left out");
+
+        SettingsFile.Data r = SettingsFile.read(text);
+        check("0.10.17-exp5".equals(r.app) && r.made == 1766000000123L, "app version and time come back");
+        Map<String, Object> m = r.prefs.get("naglab");
+        check(m != null && Boolean.TRUE.equals(m.get("keep_wifi_on")), "boolean");
+        check(Integer.valueOf(2).equals(m.get("drivers")), "int stays an int");
+        check(Long.valueOf(1766000000000L).equals(m.get("share_due")), "long stays a long");
+        check(Float.valueOf(0.1f).equals(m.get("price_ratio")), "float comes back exactly");
+        check("th".equals(m.get("lang_code")) && "".equals(m.get("empty")), "strings, empty too");
+        check("tab\there\nnew line \\ back, ไทย, Zażółć".equals(m.get("note")), "tabs, new lines, backslashes and other scripts");
+        check(set.equals(m.get("hidden")), "string set, with a tab and an empty one");
+        check(new HashSet<String>().equals(m.get("none")), "empty set");
+        check(!m.containsKey("update_seen_at"), "skipped key not read back");
+        check(new TreeMap<>(drv).equals(r.prefs.get("naglab_driver_1")), "driver settings");
+        check(r.prefs.size() == 2 && r.files.size() == 1 && Arrays.equals(trips, r.files.get("trips.tsv")), "trip history, byte for byte");
+        check(r.settings() == 11, "counts 11 settings (" + r.settings() + ")");
+
+        check(SettingsFile.read("\uFEFF" + text.replace("\n", "\r\n")).settings() == 11, "a copy that went through Windows (BOM, CRLF) still reads");
+        check(refused(text.substring(0, text.length() - 4)), "cut short: refused");
+        check(refused(text.replace("end\n", "")), "no end line: refused");
+        check(refused("hello\nend\n") && refused(""), "not a settings file: refused");
+        check(refused(text.replace("\ti\tdrivers\t2", "\ti\tdrivers\ttwo")), "a damaged number: refused");
+        check(refused(text.replace("\tb\tkeep_wifi_on\ttrue", "\tb\tkeep_wifi_on\tyes")), "a damaged true/false: refused");
+        check(refused(text.replace("note\ttab\\t", "note\ttab\\x")), "a damaged escape: refused");
+        String newer = text.replace("end\n", "colour\tred\npref\tnaglab\tZ\tfuture\t1\nend\n");
+        check(SettingsFile.read(newer).settings() == 11, "lines and types from a newer app are skipped");
+
+        List<String> gone = SettingsFile.toRemove(new HashSet<>(Arrays.asList("drivers", "old_thing", "helper_ping_boot")), m);
+        check(gone.equals(Arrays.asList("old_thing")), "restore removes keys the backup doesn't have, not the moment-only ones");
+
+        check(SettingsFile.prefsName("naglab") && SettingsFile.prefsName("naglab_driver_12")
+                && !SettingsFile.prefsName("naglab/../x") && !SettingsFile.prefsName("other"), "settings file names");
+
+        if (fails > 0) {
+            System.out.println(fails + " FAILED");
+            System.exit(1);
+        }
+        System.out.println("SettingsFileTest OK");
+    }
+}

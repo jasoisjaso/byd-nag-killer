@@ -1812,6 +1812,7 @@ public class MainActivity extends Activity {
         NagService.tripsVisible = false;
         if (battery != null) battery.closeReport();   // the report is only served while its box is up
         NagService.sync(this);   // stops the service again if nothing else needs it
+        SettingsBackup.saveSoon(this);   // a fresh copy for the remover (service visits)
         super.onPause();
     }
 
