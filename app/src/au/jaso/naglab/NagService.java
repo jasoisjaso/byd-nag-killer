@@ -894,10 +894,90 @@ public class NagService extends Service implements DmsClient.Listener {
             if (on) s.dashTriedAt = SystemClock.elapsedRealtime() - DASH_RETRY_MS;
             s.h.removeCallbacks(s.dashLoop);
             s.h.post(s.dashLoop);
+            s.h.post(on ? () -> s.navFull("switched on") : s::navBack);
         } else if (on) {
             sync(c);
         }
     }
+
+    // ---- Live on the dash: the dash's navigation display (ClusterClient). The picture needs it
+    // at Full. The app asks the dash for Full when the owner switches Live on the dash on, and
+    // once at each start with it on (in Park: the dash doesn't change its layout under way unless
+    // the driver asked), and puts back what it found when Live on the dash is switched off. At
+    // no other time: the steering-wheel button is the driver's, and a size picked there stays.
+    static final String KEY_NAV_WAS = "live_dash_nav_was";
+    private static final int NAV_SENDS = 3, NAV_LOOKS = 9;
+    private static final long NAV_CHECK_MS = 1_500;
+    private ClusterClient cluster;
+    private int navTarget, navSends, navLooks;
+    /** This start's ask is waiting for Park (navAtStart); dropped in carOff. */
+    private boolean navPending;
+
+    private int navNow() {
+        return android.provider.Settings.Global.getInt(getContentResolver(), Live.NAV_MODE_KEY, Integer.MIN_VALUE);
+    }
+
+    /** Handler thread. */
+    private void navFull(String why) {
+        int nav = navNow();
+        if (!Live.navAsk(dashWanted(this), nav) || !ClusterClient.able()) return;
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (!p.contains(KEY_NAV_WAS)) p.edit().putInt(KEY_NAV_WAS, nav).apply();
+        Log.w(TAG, "dash: navigation display is " + nav + " " + Live.navWord(nav) + ", asking the dash for full (" + why + ")");
+        navTo(Live.NAV_FULL);
+    }
+
+    /** Live on the dash has been switched off: back to the size the dash had before the app
+     *  asked for full, if it still reads full. Handler thread. */
+    private void navBack() {
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        int back = Live.navBack(p.getInt(KEY_NAV_WAS, 0), navNow());
+        p.edit().remove(KEY_NAV_WAS).apply();
+        if (back == 0 || !ClusterClient.able()) return;
+        Log.w(TAG, "dash: Live on the dash is off, navigation display back to " + back + " " + Live.navWord(back));
+        navTo(back);
+    }
+
+    /** The once-per-start ask, in Park only. False = not in Park yet: startTick asks again. */
+    private boolean navAtStart() {
+        if (!dashWanted(this) || justUpdated(this)) return true;   // an update restarting us isn't a start
+        if (adas.gear() != Trips.GEAR_P) return false;
+        navFull("car start");
+        return true;
+    }
+
+    private void navTo(int mode) {
+        navTarget = mode;
+        navSends = 0;
+        navLooks = 0;
+        if (cluster == null) cluster = new ClusterClient(this);
+        cluster.connect();
+        h.removeCallbacks(navStep);
+        h.post(navStep);
+    }
+
+    /** Sends the size, then reads back what the car says the dash is at (the command itself
+     *  gets no answer). Sent again while it reads something else, three times at most. */
+    private final Runnable navStep = new Runnable() {
+        @Override
+        public void run() {
+            if (!running || cluster == null) return;
+            int nav = navNow();
+            if (nav == navTarget) {
+                if (navSends > 0) Log.w(TAG, "dash: navigation display reads " + nav + " " + Live.navWord(nav) + " after " + navSends + " send(s)");
+                cluster.disconnect();
+                return;
+            }
+            if (navSends >= NAV_SENDS || ++navLooks > NAV_LOOKS) {
+                event(NagService.this, "live dash: asked the dash for navigation display " + navTarget + " " + navSends
+                        + " time(s), it reads " + nav);
+                cluster.disconnect();
+                return;
+            }
+            if (cluster.isReady() && cluster.navMode(navTarget)) navSends++;
+            h.postDelayed(this, NAV_CHECK_MS);
+        }
+    };
 
     /** Where Live on the dash stands, for the Live page's tester line and the car report. */
     static String dashState(Context c) {
@@ -1818,6 +1898,7 @@ public class NagService extends Service implements DmsClient.Listener {
         sunshadeTick();
         hotTick();
         driveAtStart();
+        if (navPending) navPending = !navAtStart();   // before dashAtStart, which asks once itself
         dashAtStart();
         Updater.checkOnStart(this, null);
         seatTick(anyAuto);
@@ -1831,6 +1912,7 @@ public class NagService extends Service implements DmsClient.Listener {
         if (dashDone) return;
         dashDone = true;
         if (!dashWanted(this)) return;
+        navPending = !navAtStart();
         for (int look = 0; look < Live.DASH_AFRESH_MS.length; look++) {
             final int l = look;
             mainH.postDelayed(() -> dashAfresh(l), Live.DASH_AFRESH_MS[look]);
@@ -1873,6 +1955,7 @@ public class NagService extends Service implements DmsClient.Listener {
         wifiGaveUpLogged = false;
         driveDone = false;
         dashDone = false;
+        navPending = false;
         pendingDrive = false;      // the next start sets it anyway
         Updater.resetRun();
         outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
@@ -3198,6 +3281,7 @@ public class NagService extends Service implements DmsClient.Listener {
         mainH.removeCallbacksAndMessages(null);
         client.disconnect();
         adas.disconnect();
+        if (cluster != null) cluster.disconnect();
         thread.quitSafely();
         Log.w(TAG, "service destroyed");
         super.onDestroy();

@@ -150,6 +150,21 @@ public final class LiveTest {
             check(k.mode(1) != k.mode(0) && k.mode(2) != k.mode(0) && k.mode(3) != k.mode(0) && k.mode(1) != k.mode(3),
                     "dash by " + by + ": each drive mode keeps a colour of its own");
         }
+        // The picture needs the dash's navigation display at Full. Asked for when Live on the dash
+        // is switched on and once per start, with the message the car's own Instrument settings
+        // page sends; put back when it is switched off.
+        check(Live.navAsk(true, 1) && Live.navAsk(true, 2) && Live.navAsk(true, 3),
+                "dash wanted, navigation display off, simple or small: ask the dash for full");
+        check(!Live.navAsk(true, 4) && !Live.navAsk(false, 1) && !Live.navAsk(true, none) && !Live.navAsk(true, 0) && !Live.navAsk(true, 7),
+                "already full, dash not wanted, or a car that doesn't keep the setting: nothing is sent");
+        check(Live.navBack(1, 4) == 1 && Live.navBack(2, 4) == 2 && Live.navBack(3, 4) == 3,
+                "dash switched off: back to the size it had before");
+        check(Live.navBack(1, 2) == 0 && Live.navBack(4, 4) == 0 && Live.navBack(0, 4) == 0 && Live.navBack(none, 4) == 0
+                && Live.navBack(2, none) == 0, "the driver picked another size since, or nothing was remembered: left alone");
+        check(java.util.Arrays.equals(Live.NAV_MESSAGE_KEYS, new String[]{"msgType", "subtype", "DataType", "mode"})
+                && java.util.Arrays.equals(Live.navMessage(4), new int[]{3, 3, 30, 4})
+                && java.util.Arrays.equals(Live.navMessage(1), new int[]{3, 3, 30, 1}),
+                "the navigation display message, as the car's Instrument settings page sends it");
 
         if (fails > 0) {
             System.out.println(fails + " FAILED");

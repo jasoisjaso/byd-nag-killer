@@ -105,6 +105,9 @@ public final class DexConstsTest {
         Map<String, Integer> ss = DexConsts.read(new File(a[0]),
                 "Lcom/ts/lib/caradapter/selfstudy/ISelfStudyService$Stub;");
         eq(ss.get("TRANSACTION_getDriveConfig"), 6);
+        // Live on the dash asks the dash for its full navigation display (ClusterClient): the one
+        // command of the cluster service the app sends. No built-in number.
+        eq(DexConsts.read(new File(a[0]), "Lcom/ts/lib/cluster/common/IClusterCommService$Stub;").get("TRANSACTION_sendCommand"), 1);
         eq(ge.get("TRANSACTION_getFuelDrivingRangeValue"), 129);
         eq(ge.get("TRANSACTION_getFuelPercentageValue"), 130);
         eq(ge.get("TRANSACTION_getDrivingRangeAll"), 134);
@@ -147,6 +150,7 @@ public final class DexConstsTest {
             eq(eh.get("TRANSACTION_getTempratureOut"), 18);
             // the all-wheel-drive cars are European: their Live page goes by this one (#53)
             eq(DexConsts.read(eu, "Lcom/ts/lib/caradapter/selfstudy/ISelfStudyService$Stub;").get("TRANSACTION_getDriveConfig"), 6);
+            eq(DexConsts.read(eu, "Lcom/ts/lib/cluster/common/IClusterCommService$Stub;").get("TRANSACTION_sendCommand"), 1);
             for (String n : new String[]{"start", "getAcStartState", "getAcMaxCoolingState", "setAcMaxCoolingState", "getAcWindLevel"}) {
                 if (eh.get("TRANSACTION_" + n) == null) fail("EU jar has no " + n);
             }

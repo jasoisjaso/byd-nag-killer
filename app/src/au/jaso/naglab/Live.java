@@ -231,6 +231,29 @@ final class Live {
         }
     }
 
+    /** Ask the dash for its full navigation display? Only when Live on the dash is wanted and the
+     *  car keeps the setting at something else. The picture is drawn for the full size, the one
+     *  it was measured at on the owner's car (17 Dec 2026). */
+    static boolean navAsk(boolean wanted, int nav) {
+        return wanted && nav >= NAV_OFF && nav < NAV_FULL;
+    }
+
+    /** Live on the dash is switched off: the size to put back (was = what it read before the app
+     *  asked for full), 0 for none. Only while it still reads full: a size the driver has picked
+     *  since is the driver's. */
+    static int navBack(int was, int nav) {
+        return nav == NAV_FULL && was >= NAV_OFF && was < NAV_FULL ? was : 0;
+    }
+
+    /** The message for a navigation display size, as the car's own Instrument settings page sends
+     *  it to the cluster service (BYDAutoInstrumentDevice.setInsNaviDisplayMode): navigation,
+     *  "set mode", data type 30, the size. Keys and values in step. */
+    static final String[] NAV_MESSAGE_KEYS = {"msgType", "subtype", "DataType", "mode"};
+
+    static int[] navMessage(int mode) {
+        return new int[]{3, 3, 30, mode};
+    }
+
     /** The kinds of window LiveDash can put on the dash display. */
     static final int DASH_WINDOW = 1, DASH_DISPLAY = 2, DASH_OVERLAY = 3;
 
