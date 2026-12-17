@@ -35,11 +35,16 @@ export BT ANDROID_JAR
 
 Output APK: `app/build/bydpulse.apk` (bundles `driver-shortcut/build/bydpulse-driver.apk` automatically).
 
-## Shout the Nag Killer owner a coffee
+## Having an issue?
+
+- **Launcher / BYD Pulse features or enhancements**: Open an issue on the [BYD Pulse issue tracker](https://github.com/m1ckyb/BYDPulse/issues).
+- **Core Nag Killer features** (nag silencing, driver profiles, start-up comfort, trips, charging, battery health, etc.): The best place to ask or report is the [byd-nag-killer issue tracker](https://github.com/jasoisjaso/byd-nag-killer/issues).
+
+## Shout @jasoisjaso (byd-nag-killer) a coffee
 
 Nag Killer is free and always will be. If it saves you some grief, a couple of dollars helps keep it going. Tap a link or scan a code with your phone:
 
-👉 **[Shout the Nag Killer owner a coffee](https://github.com/jasoisjaso/byd-nag-killer#shout-me-a-coffee)**
+👉 **[Shout @jasoisjaso (byd-nag-killer) a coffee](https://github.com/jasoisjaso/byd-nag-killer#shout-me-a-coffee)**
 
 ## Disclaimer
 
