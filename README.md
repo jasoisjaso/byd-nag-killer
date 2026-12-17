@@ -243,9 +243,13 @@ test.
 
 ## Privacy
 
-Everything stays on the car, with two exceptions:
+Everything stays on the car, with three exceptions:
 
 * **Update checks**, only when you tap Check for update or switch on the check at start.
+* **A car report you choose to send** (About > Car report > Send it, then Send). Only on that tap,
+  never by itself. It's the report you've just seen on screen (no VIN, serial numbers, addresses
+  or names), it goes to our own server, and you get a short code to post with your question.
+  Only the developer can open it, and it's deleted after 90 days.
 * **Battery test results** are shared so owners can compare batteries at similar distances. On
   by default, shown clearly on the Health page, and off with one tap (your result is then
   deleted).
