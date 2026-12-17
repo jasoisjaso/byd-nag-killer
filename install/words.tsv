@@ -132,6 +132,13 @@ not_found	fr	Voiture introuvable. Vérifiez que le débogage est activé et que 
 not_found	es	No se encontró el coche. Comprueba que la depuración está activada y que el coche está en el mismo Wi-Fi que este ordenador.
 not_found	ms	Kereta tidak dijumpai. Pastikan penyahpepijatan hidup dan kereta dalam Wi-Fi yang sama dengan komputer ini.
 not_found	th	ไม่พบรถ ตรวจสอบว่าเปิดการแก้ไขข้อบกพร่องแล้ว และรถใช้ Wi-Fi เดียวกับคอมพิวเตอร์นี้
+where_ip	en	Where to find it: on the car, Settings > Wi-Fi, tap the network it's connected to. Its IP address shows there (looks like 192.168.1.50).
+where_ip	de	So findest du sie: im Auto Einstellungen > WLAN, auf das verbundene Netz tippen. Dort steht die IP-Adresse (sieht aus wie 192.168.1.50).
+where_ip	pl	Gdzie go znaleźć: w samochodzie Ustawienia > Wi-Fi, stuknij połączoną sieć. Tam jest adres IP (wygląda jak 192.168.1.50).
+where_ip	fr	Où la trouver : dans la voiture, Paramètres > Wi-Fi, touchez le réseau connecté. L'adresse IP s'affiche (du type 192.168.1.50).
+where_ip	es	Dónde encontrarla: en el coche, Ajustes > Wi-Fi, toca la red a la que está conectado. Ahí aparece la dirección IP (algo como 192.168.1.50).
+where_ip	ms	Di mana mencarinya: dalam kereta, Tetapan > Wi-Fi, ketik rangkaian yang disambungkan. Alamat IP ditunjukkan di situ (seperti 192.168.1.50).
+where_ip	th	หาได้ที่: ในรถ ตั้งค่า > Wi-Fi แตะเครือข่ายที่เชื่อมต่ออยู่ จะเห็นที่อยู่ IP (หน้าตาแบบ 192.168.1.50)
 again_or_addr	en	Press Enter to look again, or type the car's address (e.g. 192.168.1.50):
 again_or_addr	de	Enter drücken, um noch einmal zu suchen, oder die Adresse des Autos eintippen (z. B. 192.168.1.50):
 again_or_addr	pl	Naciśnij Enter, aby szukać ponownie, albo wpisz adres samochodu (np. 192.168.1.50):
