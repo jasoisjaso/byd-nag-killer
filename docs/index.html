@@ -18,9 +18,12 @@
   header { display:flex; align-items:center; gap:14px; margin: 6px 0 18px; }
   header img { width:52px; height:52px; border-radius:12px; }
   header h1 { font-size: 26px; margin:0; line-height:1.2; }
-  header .langs { margin-left:auto; display:flex; gap:6px; }
-  .langs button { background:none; border:1px solid var(--raised); color:var(--sub); border-radius:16px; padding:4px 11px; font:inherit; font-size:14px; cursor:pointer; }
-  .langs button[aria-pressed="true"] { background:var(--raised); color:var(--text); border-color:var(--sub); }
+  header .langs { margin-left:auto; position:relative; flex:none; }
+  .langs select { appearance:none; -webkit-appearance:none; background:var(--card); color:var(--text); border:1px solid var(--raised); border-radius:10px; padding:8px 34px 8px 12px; font:inherit; font-size:15px; min-height:40px; cursor:pointer; }
+  .langs::after { content:""; position:absolute; right:13px; top:50%; width:7px; height:7px; border-right:2px solid var(--sub); border-bottom:2px solid var(--sub); transform:translateY(-70%) rotate(45deg); pointer-events:none; }
+  .langs select:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+  .coffee { background:none; border-style:dashed; }
+  .coffee h2 { font-size:18px; }
   p { margin: 0 0 12px; }
   .lead { color:var(--sub); font-size:18px; }
   section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 18px 8px; margin: 16px 0; }
@@ -51,7 +54,16 @@
   footer { color:var(--sub); font-size:14px; text-align:center; margin-top:28px; }
   footer a { color:var(--sub); }
   [hidden] { display:none !important; }
-  @media (max-width: 520px) { .cmd { flex-direction:column; } header h1 { font-size:22px; } }
+  header h1 { flex:1 1 auto; min-width:0; overflow-wrap:break-word; }
+  @media (max-width: 520px) {
+    .cmd { flex-direction:column; }
+    header { gap:10px; }
+    header img { width:44px; height:44px; }
+    header h1 { font-size:21px; }
+    .langs select { font-size:14px; padding:8px 28px 8px 10px; max-width:40vw; text-overflow:ellipsis; }
+    .langs::after { right:11px; }
+    .btn { white-space:normal; text-align:center; max-width:100%; }
+  }
 </style>
 </head>
 <body>
@@ -59,8 +71,12 @@
   <header>
     <img src="icon.png" alt="">
     <h1 data-t="title">Install Nag Killer</h1>
-    <div class="langs" role="group" aria-label="Language">
-      <button data-lang="en">EN</button><button data-lang="de">DE</button><button data-lang="pl">PL</button>
+    <div class="langs">
+      <select id="lang" aria-label="Language">
+        <option value="en">English</option><option value="de">Deutsch</option><option value="pl">Polski</option>
+        <option value="fr">Français</option><option value="es">Español</option><option value="ms">Bahasa Melayu</option>
+        <option value="th">ไทย</option>
+      </select>
     </div>
   </header>
   <p class="lead" data-t="lead"></p>
@@ -140,11 +156,21 @@
     <p data-t="more_cars"></p>
   </section>
 
+  <section class="coffee" id="coffee">
+    <h2 data-t="coffee_h"></h2>
+    <p data-t="coffee_p"></p>
+    <div class="row">
+      <a class="btn" href="https://donate.stripe.com/cNi6oG77G9S62m02sq4AU01" data-t="coffee_card"></a>
+      <a class="btn quiet" href="https://paypal.me/jaso1990">PayPal</a>
+    </div>
+    <p class="sub" data-t="coffee_sub"></p>
+  </section>
+
   <footer>
     <span data-t="foot"></span><br>
     <a href="https://github.com/jasoisjaso/byd-nag-killer">GitHub</a> ·
     <a href="https://github.com/jasoisjaso/byd-nag-killer#readme" data-t="foot_readme"></a> ·
-    <a href="https://github.com/jasoisjaso/byd-nag-killer#shout-me-a-coffee" data-t="foot_tip"></a>
+    <a href="#coffee" data-t="foot_tip"></a>
   </footer>
 </main>
 
@@ -165,7 +191,8 @@
   document.getElementById("rm-linux").textContent = CMD.rmmac;
 
   // Words. The car's own menu names are given as they show in English, with the meaning in
-  // brackets: a car set to German or Polish may word them a little differently.
+  // brackets: a car set to another language may word them a little differently. Every language
+  // but English is a first go, not yet checked by a speaker of it: fixes welcome.
   var W = {
     en: {
       title: "Install Nag Killer",
@@ -184,7 +211,7 @@
       s2_mac: "Open Terminal: press <kbd>⌘</kbd> + <kbd>Space</kbd>, type <b>Terminal</b> and press Enter. Paste this line and press Enter:",
       s2_linux: "Open a terminal, paste this line and press Enter:",
       copy: "Copy",
-      s2_what: "It downloads Google's adb tool and the latest Nag Killer into a “nag-killer” folder in your Downloads, finds the car on your Wi-Fi, installs the app and sets it up. You can delete that folder afterwards.",
+      s2_what: "It downloads Google's adb tool and the latest Nag Killer into a “nag-killer” folder in your Downloads, finds the car on your Wi-Fi, installs the app and sets it up. It talks in your computer's language when it has it (English, Deutsch, Polski, Français, Español, Bahasa Melayu, ไทย). You can delete that folder afterwards.",
       s2_file_h: "Rather download a file?",
       s2_file_win: "Download the zip, unzip it, and double-click <b>install-windows.bat</b>. If Windows warns you, click More info > Run anyway.",
       s2_file_mac: "Download the zip and open it. In Terminal type <b>bash</b> and a space, drag <b>install-mac.command</b> into the window and press Enter.",
@@ -204,7 +231,9 @@
       more_remove: "<b>Taking it off</b> (before a service visit, say): turn debugging on and run this line the same way. It asks whether to keep your settings and trips on the car for next time, and first saves a copy on the computer.",
       more_safe: "<b>Is it safe?</b> There's no root and nothing on the car's own system is changed. You pick each alert you want kept off; everything else stays as BYD set it. Remove the app and BYD's defaults come back at the next start.",
       more_cars: "<b>Which cars?</b> Made for the Sealion 7 (Australia and Europe). Shark 6 owners are testing it. Got another BYD? Please don't install yet: <a href=\"https://github.com/jasoisjaso/byd-nag-killer/discussions/57\">post a photo of your version screen</a> first.",
-      foot: "Nag Killer is free and open source.", foot_readme: "Full instructions", foot_tip: "Shout me a coffee"
+      foot: "Nag Killer is free and open source.", foot_readme: "Full instructions", foot_tip: "Shout me a coffee",
+      coffee_h: "Worked? Shout me a coffee", coffee_p: "Nag Killer is free and always will be. I build it in my own time. If it's made your drives quieter, a few dollars keeps it going. No account needed.",
+      coffee_card: "Card, Apple Pay, Google Pay", coffee_sub: "Already shouted? Thank you. In the app, the coffee box's Already shouted? button takes it off the menu."
     },
     de: {
       title: "Nag Killer installieren",
@@ -243,7 +272,9 @@
       more_remove: "<b>Entfernen</b> (zum Beispiel vor einem Werkstatttermin): Debugging einschalten und diese Zeile genauso ausführen. Sie fragt, ob Einstellungen und Fahrten für später im Auto bleiben sollen, und speichert vorher eine Kopie auf dem Computer.",
       more_safe: "<b>Ist es sicher?</b> Kein Root, am System des Autos wird nichts verändert. Du wählst jede Warnung selbst, die aus bleiben soll; alles andere bleibt, wie BYD es eingestellt hat. Entfernst du die App, stellt BYD beim nächsten Start alles zurück.",
       more_cars: "<b>Welche Autos?</b> Gemacht für den Sealion 7 (Australien und Europa). Shark-6-Besitzer testen gerade. Ein anderer BYD? Bitte noch nicht installieren, sondern zuerst <a href=\"https://github.com/jasoisjaso/byd-nag-killer/discussions/57\">ein Foto des Versionsbildschirms posten</a>.",
-      foot: "Nag Killer ist kostenlos und Open Source.", foot_readme: "Ausführliche Anleitung (Englisch)", foot_tip: "Spendier mir einen Kaffee"
+      foot: "Nag Killer ist kostenlos und Open Source.", foot_readme: "Ausführliche Anleitung (Englisch)", foot_tip: "Spendier mir einen Kaffee",
+      coffee_h: "Hat geklappt? Spendier mir einen Kaffee", coffee_p: "Nag Killer ist kostenlos und bleibt es. Ich baue es in meiner Freizeit. Wenn deine Fahrten ruhiger geworden sind, halten ein paar Euro es am Laufen. Kein Konto nötig.",
+      coffee_card: "Karte, Apple Pay, Google Pay", coffee_sub: "Schon spendiert? Danke! In der App nimmt der Knopf Schon spendiert? im Kaffee-Fenster ihn aus dem Menü."
     },
     pl: {
       title: "Instalacja Nag Killera",
@@ -282,7 +313,201 @@
       more_remove: "<b>Usuwanie</b> (na przykład przed wizytą w serwisie): włącz debugowanie i uruchom tę linię tak samo. Zapyta, czy zostawić ustawienia i trasy w samochodzie na później, a najpierw zapisze kopię na komputerze.",
       more_safe: "<b>Czy to bezpieczne?</b> Bez roota, w systemie samochodu nic się nie zmienia. Sam wybierasz każde ostrzeżenie, które ma być wyłączone; reszta zostaje tak, jak ustawił BYD. Po usunięciu aplikacji BYD przywraca swoje ustawienia przy następnym uruchomieniu.",
       more_cars: "<b>Które samochody?</b> Zrobiony dla Sealion 7 (Australia i Europa). Właściciele Sharka 6 go testują. Masz innego BYD? Nie instaluj jeszcze, najpierw <a href=\"https://github.com/jasoisjaso/byd-nag-killer/discussions/57\">wrzuć zdjęcie ekranu wersji</a>.",
-      foot: "Nag Killer jest darmowy i open source.", foot_readme: "Pełna instrukcja (po angielsku)", foot_tip: "Postaw mi kawę"
+      foot: "Nag Killer jest darmowy i open source.", foot_readme: "Pełna instrukcja (po angielsku)", foot_tip: "Postaw mi kawę",
+      coffee_h: "Działa? Postaw mi kawę", coffee_p: "Nag Killer jest darmowy i taki zostanie. Robię go w wolnym czasie. Jeśli jazda stała się spokojniejsza, kilka złotych pomaga go rozwijać. Bez zakładania konta.",
+      coffee_card: "Karta, Apple Pay, Google Pay", coffee_sub: "Już postawione? Dziękuję! W aplikacji przycisk Już postawione? w okienku kawy usuwa ją z menu."
+    },
+    fr: {
+      title: "Installer Nag Killer",
+      lead: "Nag Killer fonctionne sur l'écran de votre BYD Sealion 7. L'installation prend environ 10 minutes, avec un Mac ou un PC Windows sur le même Wi-Fi que la voiture. Rien n'est installé sur l'ordinateur.",
+      phone_h: "Vous êtes sur un téléphone",
+      phone_p: "L'installation demande un Mac ou un PC Windows pendant environ 10 minutes. La voiture n'installe pas d'apps depuis une clé USB ni depuis son navigateur. Envoyez-vous cette page et ouvrez-la sur l'ordinateur.",
+      phone_send: "M'envoyer ce lien",
+      phone_copy: "Copier le lien",
+      copied: "Copié ✓",
+      s1_h: "Activez le débogage dans la voiture (à l'arrêt)",
+      s1_a: "Paramètres > Système > Version (en anglais : Settings > System > Version).",
+      s1_b: "Touchez 7 fois les mots blancs « Factory reset » (réinitialisation), environ deux fois par seconde.",
+      s1_warn: "Ne touchez jamais le bouton bleu Reset. Il efface la voiture.",
+      s1_c: "Tournez l'écran en vertical, touchez le premier bouton gris, « CONNECT USB TO ENABLE DEBUGGING MODE », puis remettez l'écran à l'horizontale.",
+      s1_wifi: "La voiture et l'ordinateur doivent être sur le même Wi-Fi : celui de la maison, ou le partage de connexion de votre téléphone pour les deux.",
+      s2_h: "Lancez l'installateur sur l'ordinateur",
+      s2_win: "Ouvrez PowerShell : appuyez sur la touche Windows, tapez <b>PowerShell</b> et Entrée. Collez cette ligne (clic droit pour coller) et appuyez sur Entrée :",
+      s2_mac: "Ouvrez Terminal : <kbd>⌘</kbd> + <kbd>Espace</kbd>, tapez <b>Terminal</b> et Entrée. Collez cette ligne et appuyez sur Entrée :",
+      s2_linux: "Ouvrez un terminal, collez cette ligne et appuyez sur Entrée :",
+      copy: "Copier",
+      s2_what: "Il télécharge l'outil adb de Google et le dernier Nag Killer dans un dossier « nag-killer » de vos Téléchargements, trouve la voiture sur votre Wi-Fi, installe l'app et la configure. Il vous parle en français. Vous pourrez supprimer ce dossier ensuite.",
+      s2_file_h: "Vous préférez télécharger un fichier ?",
+      s2_file_win: "Téléchargez le zip, décompressez-le et double-cliquez sur <b>install-windows.bat</b>. Si Windows vous avertit : Informations complémentaires > Exécuter quand même.",
+      s2_file_mac: "Téléchargez le zip et ouvrez-le. Dans Terminal, tapez <b>bash</b> et un espace, glissez <b>install-mac.command</b> dans la fenêtre et appuyez sur Entrée.",
+      s2_file_linux: "Téléchargez le zip, décompressez-le et lancez <b>bash install-mac.command</b>. Il marche aussi sous Linux.",
+      dl_win: "Installateur pour Windows (zip)",
+      dl_mac: "Installateur pour Mac et Linux (zip)",
+      s3_h: "Touchez Autoriser dans la voiture",
+      s3_p: "Quand la voiture demande « Autoriser le débogage USB ? » (Allow USB debugging?), cochez « Toujours autoriser » et touchez Autoriser. Une minute plus tard, Nag Killer s'ouvre sur l'écran de la voiture. Choisissez les alertes à garder désactivées. Vous n'avez plus besoin de l'ordinateur.",
+      video_alt: "Vidéo : installer Nag Killer pas à pas",
+      video: "▶ Toute l'installation en vidéo (en anglais)",
+      stuck_h: "Si ça bloque",
+      stuck_p: "L'installateur dit ce qui n'a pas marché. Il propose aussi d'envoyer le contenu de sa fenêtre au développeur : tapez <b>y</b> et vous recevez un code de six caractères. Publiez ce code dans un <a href=\"https://github.com/jasoisjaso/byd-nag-killer/issues/new/choose\">nouveau ticket sur GitHub</a>, ou avec votre question là où vous avez trouvé Nag Killer.",
+      stuck_a: "<b>Voiture introuvable :</b> la voiture coupe le débogage après un moment à l'arrêt. Réactivez-le (étape 1). Vérifiez que la voiture et l'ordinateur sont sur le même Wi-Fi. Vous pouvez aussi taper l'adresse de la voiture quand il la demande : dans la voiture, Paramètres > Wi-Fi > votre réseau.",
+      stuck_b: "<b>Pas de bouton de débogage après 7 touches :</b> tournez l'écran en vertical. Si rien ne s'est passé, touchez à nouveau, lentement et régulièrement.",
+      stuck_c: "<b>« La voiture n'a pas autorisé la connexion » :</b> la question de la voiture s'affiche dès que l'installateur se connecte, et on la rate facilement. Relancez la ligne en regardant l'écran de la voiture.",
+      more_h: "Mises à jour, désinstallation, et est-ce sûr ?",
+      more_update: "<b>Mises à jour :</b> dans l'app, À propos > Rechercher une mise à jour, avec le débogage activé. Vos réglages sont conservés.",
+      more_remove: "<b>La retirer</b> (avant un passage au garage, par exemple) : activez le débogage et lancez cette ligne de la même façon. Elle demande s'il faut garder vos réglages et trajets dans la voiture pour plus tard, et en garde d'abord une copie sur l'ordinateur. (Le programme de retrait est encore en anglais.)",
+      more_safe: "<b>Est-ce sûr ?</b> Pas de root, et rien n'est modifié dans le système de la voiture. Vous choisissez chaque alerte à garder désactivée ; tout le reste reste comme BYD l'a réglé. Retirez l'app et les réglages BYD reviennent au démarrage suivant.",
+      more_cars: "<b>Quelles voitures ?</b> Faite pour la Sealion 7 (Australie et Europe). Des propriétaires de Shark 6 la testent. Une autre BYD ? N'installez pas encore : <a href=\"https://github.com/jasoisjaso/byd-nag-killer/discussions/57\">publiez d'abord une photo de votre écran Version</a>.",
+      foot: "Nag Killer est gratuit et open source.",
+      foot_readme: "Instructions complètes (en anglais)",
+      foot_tip: "Offrez-moi un café",
+      coffee_h: "Ça marche ? Offrez-moi un café",
+      coffee_p: "Nag Killer est gratuit et le restera. Je le fais sur mon temps libre. S'il a rendu vos trajets plus calmes, quelques euros aident à le faire vivre. Sans compte.",
+      coffee_card: "Carte, Apple Pay, Google Pay",
+      coffee_sub: "Déjà offert ? Merci ! Dans l'app, le bouton Déjà offert ? de la fenêtre café le retire du menu."
+    },
+    es: {
+      title: "Instalar Nag Killer",
+      lead: "Nag Killer funciona en la pantalla de tu BYD Sealion 7. Instalarlo lleva unos 10 minutos, con un Mac o un PC con Windows en el mismo Wi-Fi que el coche. En el ordenador no se instala nada.",
+      phone_h: "Estás en un móvil",
+      phone_p: "La instalación necesita un Mac o un PC con Windows durante unos 10 minutos. El coche no instala apps desde un USB ni desde su navegador. Envíate esta página y ábrela en el ordenador.",
+      phone_send: "Enviarme este enlace",
+      phone_copy: "Copiar enlace",
+      copied: "Copiado ✓",
+      s1_h: "Activa la depuración en el coche (aparcado)",
+      s1_a: "Ajustes > Sistema > Versión (en inglés: Settings > System > Version).",
+      s1_b: "Toca 7 veces las palabras blancas «Factory reset» (restablecer), unas dos veces por segundo.",
+      s1_warn: "Nunca toques el botón azul Reset. Borra el coche.",
+      s1_c: "Gira la pantalla en vertical, toca el primer botón gris, «CONNECT USB TO ENABLE DEBUGGING MODE», y vuelve a girar la pantalla.",
+      s1_wifi: "El coche y el ordenador tienen que estar en el mismo Wi-Fi: el de casa, o el punto de acceso de tu móvil para los dos.",
+      s2_h: "Ejecuta el instalador en el ordenador",
+      s2_win: "Abre PowerShell: pulsa la tecla Windows, escribe <b>PowerShell</b> y pulsa Intro. Pega esta línea (clic derecho pega) y pulsa Intro:",
+      s2_mac: "Abre Terminal: <kbd>⌘</kbd> + <kbd>Espacio</kbd>, escribe <b>Terminal</b> y pulsa Intro. Pega esta línea y pulsa Intro:",
+      s2_linux: "Abre un terminal, pega esta línea y pulsa Intro:",
+      copy: "Copiar",
+      s2_what: "Descarga la herramienta adb de Google y el último Nag Killer en una carpeta «nag-killer» dentro de Descargas, encuentra el coche en tu Wi-Fi, instala la app y la configura. Te habla en español. Después puedes borrar esa carpeta.",
+      s2_file_h: "¿Prefieres descargar un archivo?",
+      s2_file_win: "Descarga el zip, descomprímelo y haz doble clic en <b>install-windows.bat</b>. Si Windows avisa: Más información > Ejecutar de todas formas.",
+      s2_file_mac: "Descarga el zip y ábrelo. En Terminal escribe <b>bash</b> y un espacio, arrastra <b>install-mac.command</b> a la ventana y pulsa Intro.",
+      s2_file_linux: "Descarga el zip, descomprímelo y ejecuta <b>bash install-mac.command</b>. También funciona en Linux.",
+      dl_win: "Instalador para Windows (zip)",
+      dl_mac: "Instalador para Mac y Linux (zip)",
+      s3_h: "Toca Permitir en el coche",
+      s3_p: "Cuando el coche pregunte «¿Permitir depuración por USB?» (Allow USB debugging?), marca «Permitir siempre» y toca Permitir. Un minuto después Nag Killer se abre en la pantalla del coche. Elige los avisos que quieres apagados. Ya no necesitas el ordenador.",
+      video_alt: "Vídeo: cómo instalar Nag Killer paso a paso",
+      video: "▶ Toda la instalación en vídeo (en inglés)",
+      stuck_h: "Si se detiene",
+      stuck_p: "El instalador dice qué ha fallado. También ofrece enviar lo que muestra su ventana al desarrollador: escribe <b>y</b> y recibes un código de seis caracteres. Publica ese código en una <a href=\"https://github.com/jasoisjaso/byd-nag-killer/issues/new/choose\">nueva incidencia en GitHub</a>, o con tu pregunta donde encontraste Nag Killer.",
+      stuck_a: "<b>No encontró el coche:</b> el coche apaga la depuración cuando lleva un rato aparcado. Vuelve a activarla (paso 1). Comprueba que el coche y el ordenador están en el mismo Wi-Fi. También puedes escribir la dirección del coche cuando la pida: en el coche, Ajustes > Wi-Fi > tu red.",
+      stuck_b: "<b>No aparece el botón de depuración tras 7 toques:</b> gira la pantalla en vertical. Si no pasó nada, vuelve a tocar despacio y con ritmo.",
+      stuck_c: "<b>«El coche no permitió la conexión»:</b> la pregunta del coche aparece en cuanto el instalador se conecta y es fácil no verla. Vuelve a ejecutar la línea mirando la pantalla del coche.",
+      more_h: "Actualizar, quitar, y ¿es seguro?",
+      more_update: "<b>Actualizaciones:</b> en la app, Información > Buscar actualización, con la depuración activada. Tus ajustes se conservan.",
+      more_remove: "<b>Quitarlo</b> (antes de pasar por el taller, por ejemplo): activa la depuración y ejecuta esta línea igual. Pregunta si guardar tus ajustes y trayectos en el coche para más adelante, y antes guarda una copia en el ordenador. (El desinstalador aún está en inglés.)",
+      more_safe: "<b>¿Es seguro?</b> Sin root, y no se cambia nada del sistema del coche. Tú eliges cada aviso que quieres apagado; todo lo demás queda como lo dejó BYD. Quita la app y lo de BYD vuelve en el siguiente arranque.",
+      more_cars: "<b>¿Qué coches?</b> Hecho para el Sealion 7 (Australia y Europa). Propietarios del Shark 6 lo están probando. ¿Otro BYD? No lo instales todavía: <a href=\"https://github.com/jasoisjaso/byd-nag-killer/discussions/57\">publica antes una foto de tu pantalla de versión</a>.",
+      foot: "Nag Killer es gratis y de código abierto.",
+      foot_readme: "Instrucciones completas (en inglés)",
+      foot_tip: "Invítame a un café",
+      coffee_h: "¿Funcionó? Invítame a un café",
+      coffee_p: "Nag Killer es gratis y siempre lo será. Lo hago en mi tiempo libre. Si tus trayectos son más tranquilos, un par de euros ayudan a mantenerlo. Sin cuenta.",
+      coffee_card: "Tarjeta, Apple Pay, Google Pay",
+      coffee_sub: "¿Ya me invitaste? ¡Gracias! En la app, el botón ¿Ya me invitaste? de la ventana del café lo quita del menú."
+    },
+    ms: {
+      title: "Pasang Nag Killer",
+      lead: "Nag Killer berjalan pada skrin BYD Sealion 7 anda sendiri. Pemasangan mengambil kira-kira 10 minit, dengan komputer Mac atau Windows dalam Wi-Fi yang sama dengan kereta. Tiada apa-apa dipasang pada komputer.",
+      phone_h: "Anda menggunakan telefon",
+      phone_p: "Pemasangan memerlukan komputer Mac atau Windows selama kira-kira 10 minit. Kereta tidak memasang aplikasi dari pemacu USB atau pelayarnya sendiri. Hantar halaman ini kepada diri sendiri dan bukanya pada komputer.",
+      phone_send: "Hantar pautan ini kepada saya",
+      phone_copy: "Salin pautan",
+      copied: "Disalin ✓",
+      s1_h: "Hidupkan penyahpepijatan dalam kereta (diparkir)",
+      s1_a: "Tetapan > Sistem > Versi (dalam bahasa Inggeris: Settings > System > Version).",
+      s1_b: "Ketik perkataan putih “Factory reset” (tetapan semula kilang) 7 kali, kira-kira dua ketikan sesaat.",
+      s1_warn: "Jangan sekali-kali ketik butang biru Reset. Ia memadam kereta.",
+      s1_c: "Pusingkan skrin menegak, ketik butang kelabu pertama, “CONNECT USB TO ENABLE DEBUGGING MODE”, kemudian pusingkan skrin semula.",
+      s1_wifi: "Kereta dan komputer perlu dalam Wi-Fi yang sama: Wi-Fi rumah anda, atau hotspot telefon anda untuk kedua-duanya.",
+      s2_h: "Jalankan pemasang pada komputer",
+      s2_win: "Buka PowerShell: tekan kekunci Windows, taip <b>PowerShell</b> dan tekan Enter. Tampal baris ini (klik kanan untuk tampal) dan tekan Enter:",
+      s2_mac: "Buka Terminal: tekan <kbd>⌘</kbd> + <kbd>Space</kbd>, taip <b>Terminal</b> dan tekan Enter. Tampal baris ini dan tekan Enter:",
+      s2_linux: "Buka terminal, tampal baris ini dan tekan Enter:",
+      copy: "Salin",
+      s2_what: "Ia memuat turun alat adb Google dan Nag Killer terkini ke dalam folder “nag-killer” dalam Downloads anda, mencari kereta dalam Wi-Fi anda, memasang aplikasi dan menyediakannya. Ia bercakap dalam Bahasa Melayu. Anda boleh padam folder itu selepas itu.",
+      s2_file_h: "Lebih suka muat turun fail?",
+      s2_file_win: "Muat turun zip, nyahzip, dan klik dua kali <b>install-windows.bat</b>. Jika Windows memberi amaran: Maklumat lanjut > Jalankan juga.",
+      s2_file_mac: "Muat turun zip dan bukanya. Dalam Terminal taip <b>bash</b> dan satu ruang, seret <b>install-mac.command</b> ke dalam tetingkap dan tekan Enter.",
+      s2_file_linux: "Muat turun zip, nyahzip dan jalankan <b>bash install-mac.command</b>. Ia berfungsi di Linux juga.",
+      dl_win: "Pemasang untuk Windows (zip)",
+      dl_mac: "Pemasang untuk Mac dan Linux (zip)",
+      s3_h: "Ketik Benarkan dalam kereta",
+      s3_p: "Apabila kereta bertanya “Benarkan penyahpepijatan USB?” (Allow USB debugging?), tandakan “Sentiasa benarkan” dan ketik Benarkan. Seminit kemudian Nag Killer dibuka pada skrin kereta. Pilih amaran yang mahu dimatikan. Anda tidak perlukan komputer lagi.",
+      video_alt: "Video: cara memasang Nag Killer, langkah demi langkah",
+      video: "▶ Tonton seluruh pemasangan (dalam bahasa Inggeris)",
+      stuck_h: "Jika ia berhenti",
+      stuck_p: "Pemasang memberitahu apa yang tidak kena. Ia juga menawarkan untuk menghantar apa yang ditunjukkan tetingkapnya kepada pembangun: taip <b>y</b> dan anda mendapat kod enam aksara. Siarkan kod itu dalam <a href=\"https://github.com/jasoisjaso/byd-nag-killer/issues/new/choose\">isu baharu di GitHub</a>, atau bersama soalan anda di tempat anda menjumpai Nag Killer.",
+      stuck_a: "<b>Kereta tidak dijumpai:</b> kereta mematikan penyahpepijatan selepas diparkir seketika. Hidupkannya semula (langkah 1). Pastikan kereta dan komputer dalam Wi-Fi yang sama. Anda juga boleh taip alamat kereta apabila diminta: dalam kereta, Tetapan > Wi-Fi > rangkaian anda.",
+      stuck_b: "<b>Tiada butang penyahpepijatan selepas 7 ketikan:</b> pusingkan skrin menegak. Jika tiada apa-apa berlaku, ketik semula perlahan-lahan dan sekata.",
+      stuck_c: "<b>“Kereta tidak membenarkan sambungan”:</b> soalan kereta muncul sebaik sahaja pemasang menyambung, dan mudah terlepas. Jalankan baris itu semula sambil melihat skrin kereta.",
+      more_h: "Kemas kini, membuang, dan adakah ia selamat?",
+      more_update: "<b>Kemas kini:</b> dalam aplikasi, Perihal > Semak kemas kini, dengan penyahpepijatan hidup. Tetapan anda kekal.",
+      more_remove: "<b>Membuangnya</b> (sebelum servis, contohnya): hidupkan penyahpepijatan dan jalankan baris ini dengan cara yang sama. Ia bertanya sama ada mahu simpan tetapan dan perjalanan anda dalam kereta untuk lain kali, dan menyimpan salinan pada komputer dahulu. (Pembuang masih dalam bahasa Inggeris.)",
+      more_safe: "<b>Selamatkah?</b> Tiada root, dan tiada apa-apa dalam sistem kereta diubah. Anda pilih setiap amaran yang mahu dimatikan; yang lain kekal seperti tetapan BYD. Buang aplikasi dan tetapan BYD kembali pada permulaan seterusnya.",
+      more_cars: "<b>Kereta mana?</b> Dibuat untuk Sealion 7 (Australia dan Eropah). Pemilik Shark 6 sedang mengujinya. Ada BYD lain? Jangan pasang dulu: <a href=\"https://github.com/jasoisjaso/byd-nag-killer/discussions/57\">siarkan gambar skrin versi anda</a> dahulu.",
+      foot: "Nag Killer percuma dan sumber terbuka.",
+      foot_readme: "Arahan penuh (bahasa Inggeris)",
+      foot_tip: "Belanja saya kopi",
+      coffee_h: "Berjaya? Belanja saya kopi",
+      coffee_p: "Nag Killer percuma dan akan sentiasa percuma. Saya membinanya pada masa lapang. Jika pemanduan anda kini lebih tenang, sedikit wang membantu mengekalkannya. Tiada akaun diperlukan.",
+      coffee_card: "Kad, Apple Pay, Google Pay",
+      coffee_sub: "Sudah belanja? Terima kasih! Dalam aplikasi, butang Sudah belanja? dalam kotak kopi membuangnya dari menu."
+    },
+    th: {
+      title: "ติดตั้ง Nag Killer",
+      lead: "Nag Killer ทำงานบนหน้าจอของ BYD Sealion 7 ของคุณเอง การติดตั้งใช้เวลาประมาณ 10 นาที กับคอมพิวเตอร์ Mac หรือ Windows ที่ใช้ Wi-Fi เดียวกับรถ ไม่มีอะไรถูกติดตั้งลงในคอมพิวเตอร์",
+      phone_h: "คุณกำลังใช้โทรศัพท์",
+      phone_p: "การติดตั้งต้องใช้คอมพิวเตอร์ Mac หรือ Windows ประมาณ 10 นาที รถไม่ติดตั้งแอปจากแฟลชไดรฟ์ USB หรือจากเบราว์เซอร์ของรถเอง ส่งหน้านี้ให้ตัวเองแล้วเปิดบนคอมพิวเตอร์",
+      phone_send: "ส่งลิงก์นี้ให้ฉัน",
+      phone_copy: "คัดลอกลิงก์",
+      copied: "คัดลอกแล้ว ✓",
+      s1_h: "เปิดการแก้ไขข้อบกพร่องในรถ (จอดอยู่)",
+      s1_a: "ตั้งค่า > ระบบ > เวอร์ชัน (ภาษาอังกฤษ: Settings > System > Version)",
+      s1_b: "แตะตัวหนังสือสีขาว “Factory reset” (รีเซ็ตเป็นค่าโรงงาน) 7 ครั้ง ประมาณสองครั้งต่อวินาที",
+      s1_warn: "ห้ามแตะปุ่ม Reset สีน้ำเงินเด็ดขาด มันจะล้างข้อมูลรถ",
+      s1_c: "หมุนจอเป็นแนวตั้ง แตะปุ่มสีเทาปุ่มแรก “CONNECT USB TO ENABLE DEBUGGING MODE” แล้วหมุนจอกลับ",
+      s1_wifi: "รถและคอมพิวเตอร์ต้องใช้ Wi-Fi เดียวกัน: Wi-Fi ที่บ้าน หรือฮอตสปอตจากโทรศัพท์ของคุณสำหรับทั้งสองเครื่อง",
+      s2_h: "เรียกใช้ตัวติดตั้งบนคอมพิวเตอร์",
+      s2_win: "เปิด PowerShell: กดปุ่ม Windows พิมพ์ <b>PowerShell</b> แล้วกด Enter วางบรรทัดนี้ (คลิกขวาเพื่อวาง) แล้วกด Enter:",
+      s2_mac: "เปิด Terminal: กด <kbd>⌘</kbd> + <kbd>Space</kbd> พิมพ์ <b>Terminal</b> แล้วกด Enter วางบรรทัดนี้แล้วกด Enter:",
+      s2_linux: "เปิดเทอร์มินัล วางบรรทัดนี้แล้วกด Enter:",
+      copy: "คัดลอก",
+      s2_what: "ตัวติดตั้งจะดาวน์โหลดเครื่องมือ adb ของ Google และ Nag Killer เวอร์ชันล่าสุดลงในโฟลเดอร์ “nag-killer” ใน Downloads หารถใน Wi-Fi ติดตั้งแอปและตั้งค่าให้ และพูดภาษาไทย (บน Windows 10 ที่หน้าต่างแสดงตัวอักษรไทยไม่ได้ จะใช้ภาษาอังกฤษ) ลบโฟลเดอร์นั้นได้หลังติดตั้งเสร็จ",
+      s2_file_h: "อยากดาวน์โหลดเป็นไฟล์?",
+      s2_file_win: "ดาวน์โหลดไฟล์ zip แตกไฟล์ แล้วดับเบิลคลิก <b>install-windows.bat</b> ถ้า Windows เตือน: ข้อมูลเพิ่มเติม > เรียกใช้ต่อไป",
+      s2_file_mac: "ดาวน์โหลดไฟล์ zip แล้วเปิด ใน Terminal พิมพ์ <b>bash</b> และเว้นวรรค ลาก <b>install-mac.command</b> เข้าไปในหน้าต่าง แล้วกด Enter",
+      s2_file_linux: "ดาวน์โหลดไฟล์ zip แตกไฟล์ แล้วเรียกใช้ <b>bash install-mac.command</b> ใช้กับ Linux ได้ด้วย",
+      dl_win: "ตัวติดตั้งสำหรับ Windows (zip)",
+      dl_mac: "ตัวติดตั้งสำหรับ Mac และ Linux (zip)",
+      s3_h: "แตะ อนุญาต ในรถ",
+      s3_p: "เมื่อรถถามว่า “อนุญาตการแก้ไขข้อบกพร่อง USB หรือไม่” (Allow USB debugging?) ติ๊ก “อนุญาตเสมอ” แล้วแตะ อนุญาต อีกประมาณหนึ่งนาที Nag Killer จะเปิดขึ้นบนหน้าจอรถ เลือกการแจ้งเตือนที่ต้องการปิดไว้ ไม่ต้องใช้คอมพิวเตอร์อีกแล้ว",
+      video_alt: "วิดีโอ: วิธีติดตั้ง Nag Killer ทีละขั้นตอน",
+      video: "▶ ดูการติดตั้งทั้งหมด (ภาษาอังกฤษ)",
+      stuck_h: "ถ้าติดขัด",
+      stuck_p: "ตัวติดตั้งจะบอกว่าเกิดอะไรผิดพลาด และเสนอส่งสิ่งที่แสดงในหน้าต่างให้ผู้พัฒนา: พิมพ์ <b>y</b> แล้วคุณจะได้รหัสหกตัวอักษร โพสต์รหัสนั้นใน <a href=\"https://github.com/jasoisjaso/byd-nag-killer/issues/new/choose\">issue ใหม่บน GitHub</a> หรือพร้อมคำถามของคุณในที่ที่คุณเจอ Nag Killer",
+      stuck_a: "<b>หารถไม่เจอ:</b> รถจะปิดการแก้ไขข้อบกพร่องเมื่อจอดไว้สักพัก เปิดใหม่อีกครั้ง (ขั้นที่ 1) ตรวจสอบว่ารถและคอมพิวเตอร์ใช้ Wi-Fi เดียวกัน หรือพิมพ์ที่อยู่ของรถเมื่อถูกถาม: ในรถ ตั้งค่า > Wi-Fi > เครือข่ายของคุณ",
+      stuck_b: "<b>แตะ 7 ครั้งแล้วไม่มีปุ่มแก้ไขข้อบกพร่อง:</b> หมุนจอเป็นแนวตั้ง ถ้าไม่มีอะไรเกิดขึ้น ให้แตะใหม่ช้าๆ และสม่ำเสมอ",
+      stuck_c: "<b>“รถไม่อนุญาตการเชื่อมต่อ”:</b> คำถามของรถจะขึ้นทันทีที่ตัวติดตั้งเชื่อมต่อ และพลาดง่าย เรียกใช้บรรทัดนั้นอีกครั้งแล้วดูหน้าจอรถไว้",
+      more_h: "อัปเดต ถอนการติดตั้ง และปลอดภัยไหม?",
+      more_update: "<b>อัปเดต:</b> ในแอป เกี่ยวกับ > ตรวจหาอัปเดต โดยเปิดการแก้ไขข้อบกพร่องไว้ การตั้งค่าของคุณยังอยู่",
+      more_remove: "<b>ถอนออก</b> (เช่น ก่อนเข้าศูนย์บริการ): เปิดการแก้ไขข้อบกพร่องแล้วเรียกใช้บรรทัดนี้แบบเดียวกัน จะถามว่าจะเก็บการตั้งค่าและการเดินทางไว้ในรถสำหรับครั้งหน้าหรือไม่ และบันทึกสำเนาไว้ในคอมพิวเตอร์ก่อน (ตัวถอนการติดตั้งยังเป็นภาษาอังกฤษ)",
+      more_safe: "<b>ปลอดภัยไหม?</b> ไม่ต้อง root และไม่มีการแก้ไขระบบของรถ คุณเลือกเองทีละรายการว่าจะปิดการแจ้งเตือนไหน ที่เหลือยังเป็นตามที่ BYD ตั้งไว้ ถอนแอปออก แล้วค่าของ BYD จะกลับมาในการสตาร์ทครั้งถัดไป",
+      more_cars: "<b>รถรุ่นไหน?</b> ทำมาสำหรับ Sealion 7 (ออสเตรเลียและยุโรป) เจ้าของ Shark 6 กำลังทดสอบ มี BYD รุ่นอื่น? อย่าเพิ่งติดตั้ง: <a href=\"https://github.com/jasoisjaso/byd-nag-killer/discussions/57\">โพสต์รูปหน้าจอเวอร์ชันของคุณ</a> ก่อน",
+      foot: "Nag Killer ใช้ฟรีและเป็นโอเพนซอร์ส",
+      foot_readme: "คู่มือฉบับเต็ม (ภาษาอังกฤษ)",
+      foot_tip: "เลี้ยงกาแฟผมสักแก้ว",
+      coffee_h: "ใช้ได้แล้ว? เลี้ยงกาแฟผมสักแก้ว",
+      coffee_p: "Nag Killer ใช้ฟรีและจะฟรีตลอดไป ผมทำในเวลาว่างของตัวเอง ถ้ามันทำให้การขับรถของคุณเงียบสงบขึ้น เงินเล็กน้อยช่วยให้ไปต่อได้ ไม่ต้องมีบัญชี",
+      coffee_card: "บัตร, Apple Pay, Google Pay",
+      coffee_sub: "เลี้ยงแล้ว? ขอบคุณครับ! ในแอป ปุ่ม เลี้ยงแล้ว? ในหน้าต่างกาแฟจะนำออกจากเมนู"
     }
   };
 
@@ -301,7 +526,7 @@
     var w = W[l];
     document.querySelectorAll("[data-t]").forEach(function (el) { var k = el.getAttribute("data-t"); if (w[k] != null) el.innerHTML = w[k]; });
     document.querySelectorAll("[data-t-alt]").forEach(function (el) { el.alt = w[el.getAttribute("data-t-alt")] || ""; });
-    document.querySelectorAll(".langs button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-lang") === l ? "true" : "false"); });
+    document.getElementById("lang").value = l;
     document.title = w.title;
     try { localStorage.setItem("nk-lang", l); } catch (e) {}
   }
@@ -334,7 +559,7 @@
     }
   }
 
-  document.querySelectorAll(".langs button").forEach(function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); }); });
+  document.getElementById("lang").addEventListener("change", function () { setLang(this.value); });
   document.querySelectorAll("[data-os]").forEach(function (b) { b.addEventListener("click", function () { setOs(b.getAttribute("data-os")); }); });
   document.querySelectorAll("[data-copy]").forEach(function (b) { b.addEventListener("click", function () { copyText(document.getElementById(b.getAttribute("data-copy")).textContent, b); }); });
   var here = location.href.split("#")[0];

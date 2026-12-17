@@ -1,0 +1,337 @@
+# What the installers say, in every language. One line each: name, language, words.
+# %s is filled in (an address, a file, a version): keep each one, in the same order.
+# Every language but English is a first go, not yet checked by a speaker of it.
+# A wrong word? Fix it here and run:  python3 tools/installer-words.py
+# (that writes these into install-mac.command and install-windows.ps1).
+#
+# The car's own menu words are given in English in quotes, as most cars show them, with the
+# meaning after: a car set to another language may word them differently.
+title	en	Nag Killer installer
+title	de	Nag Killer Installer
+title	pl	Instalator Nag Killera
+title	fr	Installation de Nag Killer
+title	es	Instalador de Nag Killer
+title	ms	Pemasang Nag Killer
+title	th	ตัวติดตั้ง Nag Killer
+before	en	Before you start, in the car (parked, on the same Wi-Fi as this computer):
+before	de	Bevor es losgeht, im Auto (geparkt, im selben WLAN wie dieser Computer):
+before	pl	Zanim zaczniesz, w samochodzie (na postoju, w tej samej sieci Wi-Fi co ten komputer):
+before	fr	Avant de commencer, dans la voiture (à l'arrêt, sur le même Wi-Fi que cet ordinateur) :
+before	es	Antes de empezar, en el coche (aparcado, en el mismo Wi-Fi que este ordenador):
+before	ms	Sebelum mula, dalam kereta (diparkir, dalam Wi-Fi yang sama dengan komputer ini):
+before	th	ก่อนเริ่ม ในรถ (จอดอยู่ และใช้ Wi-Fi เดียวกับคอมพิวเตอร์นี้):
+before1	en	  Settings > System > Version. Tap the white words "Factory reset" 7 times
+before1	de	  Einstellungen > System > Version. Tippe 7-mal auf die weiße Schrift "Factory reset"
+before1	pl	  Ustawienia > System > Wersja. Stuknij 7 razy w biały napis "Factory reset"
+before1	fr	  Paramètres > Système > Version. Touchez 7 fois les mots blancs "Factory reset"
+before1	es	  Ajustes > Sistema > Versión. Toca 7 veces las palabras blancas "Factory reset"
+before1	ms	  Tetapan > Sistem > Versi. Ketik perkataan putih "Factory reset" 7 kali
+before1	th	  ตั้งค่า > ระบบ > เวอร์ชัน แตะตัวหนังสือสีขาว "Factory reset" 7 ครั้ง
+before2	en	  (NOT the blue Reset button), turn the screen upright, and tap
+before2	de	  (Werkseinstellungen, NICHT der blaue Knopf), dreh den Bildschirm hochkant und tippe auf
+before2	pl	  (ustawienia fabryczne, NIE niebieski przycisk), obróć ekran pionowo i stuknij
+before2	fr	  (réinitialisation, PAS le bouton bleu), tournez l'écran en vertical et touchez
+before2	es	  (restablecer, NO el botón azul), gira la pantalla en vertical y toca
+before2	ms	  (tetapan semula kilang, BUKAN butang biru), pusingkan skrin menegak dan ketik
+before2	th	  (รีเซ็ตเป็นค่าโรงงาน ไม่ใช่ปุ่มสีน้ำเงิน) หมุนจอเป็นแนวตั้ง แล้วแตะ
+before3	en	  "CONNECT USB TO ENABLE DEBUGGING MODE". The README has this step in full.
+before3	de	  "CONNECT USB TO ENABLE DEBUGGING MODE". Genauer: jasoisjaso.github.io/byd-nag-killer
+before3	pl	  "CONNECT USB TO ENABLE DEBUGGING MODE". Dokładniej: jasoisjaso.github.io/byd-nag-killer
+before3	fr	  "CONNECT USB TO ENABLE DEBUGGING MODE". En détail : jasoisjaso.github.io/byd-nag-killer
+before3	es	  "CONNECT USB TO ENABLE DEBUGGING MODE". Con detalle: jasoisjaso.github.io/byd-nag-killer
+before3	ms	  "CONNECT USB TO ENABLE DEBUGGING MODE". Terperinci: jasoisjaso.github.io/byd-nag-killer
+before3	th	  "CONNECT USB TO ENABLE DEBUGGING MODE" ดูละเอียด: jasoisjaso.github.io/byd-nag-killer
+need_unix	en	This installer is for Mac and Linux. On Windows use install-windows.bat.
+need_unix	de	Dieser Installer ist für Mac und Linux. Unter Windows install-windows.bat verwenden.
+need_unix	pl	Ten instalator jest dla Maca i Linuksa. Na Windows użyj install-windows.bat.
+need_unix	fr	Cet installateur est pour Mac et Linux. Sous Windows, utilisez install-windows.bat.
+need_unix	es	Este instalador es para Mac y Linux. En Windows usa install-windows.bat.
+need_unix	ms	Pemasang ini untuk Mac dan Linux. Di Windows guna install-windows.bat.
+need_unix	th	ตัวติดตั้งนี้สำหรับ Mac และ Linux บน Windows ให้ใช้ install-windows.bat
+dl_adb	en	Downloading Google's adb tool...
+dl_adb	de	Lade Googles adb-Werkzeug herunter...
+dl_adb	pl	Pobieram narzędzie adb od Google...
+dl_adb	fr	Téléchargement de l'outil adb de Google...
+dl_adb	es	Descargando la herramienta adb de Google...
+dl_adb	ms	Memuat turun alat adb Google...
+dl_adb	th	กำลังดาวน์โหลดเครื่องมือ adb ของ Google...
+no_adb_dl	en	Couldn't download adb. Check this computer's internet connection.
+no_adb_dl	de	adb ließ sich nicht herunterladen. Prüfe die Internetverbindung dieses Computers.
+no_adb_dl	pl	Nie udało się pobrać adb. Sprawdź połączenie internetowe tego komputera.
+no_adb_dl	fr	Impossible de télécharger adb. Vérifiez la connexion internet de cet ordinateur.
+no_adb_dl	es	No se pudo descargar adb. Comprueba la conexión a internet de este ordenador.
+no_adb_dl	ms	Tidak dapat memuat turun adb. Semak sambungan internet komputer ini.
+no_adb_dl	th	ดาวน์โหลด adb ไม่ได้ ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตของคอมพิวเตอร์นี้
+no_unzip	en	Couldn't unzip adb.
+no_unzip	de	adb ließ sich nicht entpacken.
+no_unzip	pl	Nie udało się rozpakować adb.
+no_unzip	fr	Impossible de décompresser adb.
+no_unzip	es	No se pudo descomprimir adb.
+no_unzip	ms	Tidak dapat menyahzip adb.
+no_unzip	th	แตกไฟล์ adb ไม่ได้
+adb_missing	en	adb is missing.
+adb_missing	de	adb fehlt.
+adb_missing	pl	Brakuje adb.
+adb_missing	fr	adb est introuvable.
+adb_missing	es	Falta adb.
+adb_missing	ms	adb tiada.
+adb_missing	th	ไม่พบ adb
+dl_app	en	Downloading the latest Nag Killer...
+dl_app	de	Lade das neueste Nag Killer herunter...
+dl_app	pl	Pobieram najnowszego Nag Killera...
+dl_app	fr	Téléchargement du dernier Nag Killer...
+dl_app	es	Descargando el último Nag Killer...
+dl_app	ms	Memuat turun Nag Killer terkini...
+dl_app	th	กำลังดาวน์โหลด Nag Killer เวอร์ชันล่าสุด...
+no_app_dl	en	Couldn't download Nag Killer from GitHub.
+no_app_dl	de	Nag Killer ließ sich nicht von GitHub herunterladen.
+no_app_dl	pl	Nie udało się pobrać Nag Killera z GitHuba.
+no_app_dl	fr	Impossible de télécharger Nag Killer depuis GitHub.
+no_app_dl	es	No se pudo descargar Nag Killer de GitHub.
+no_app_dl	ms	Tidak dapat memuat turun Nag Killer dari GitHub.
+no_app_dl	th	ดาวน์โหลด Nag Killer จาก GitHub ไม่ได้
+apk_empty	en	The app file is missing or empty: %s
+apk_empty	de	Die App-Datei fehlt oder ist leer: %s
+apk_empty	pl	Brakuje pliku aplikacji albo jest pusty: %s
+apk_empty	fr	Le fichier de l'app est absent ou vide : %s
+apk_empty	es	El archivo de la app falta o está vacío: %s
+apk_empty	ms	Fail aplikasi tiada atau kosong: %s
+apk_empty	th	ไม่พบไฟล์แอปหรือไฟล์ว่างเปล่า: %s
+looking	en	Looking for the car on your Wi-Fi (a few seconds)...
+looking	de	Suche das Auto im WLAN (ein paar Sekunden)...
+looking	pl	Szukam samochodu w Wi-Fi (kilka sekund)...
+looking	fr	Recherche de la voiture sur votre Wi-Fi (quelques secondes)...
+looking	es	Buscando el coche en tu Wi-Fi (unos segundos)...
+looking	ms	Mencari kereta dalam Wi-Fi anda (beberapa saat)...
+looking	th	กำลังหารถใน Wi-Fi ของคุณ (สักครู่)...
+found	en	Found it at %s.
+found	de	Gefunden unter %s.
+found	pl	Znaleziony pod adresem %s.
+found	fr	Trouvée à l'adresse %s.
+found	es	Encontrado en %s.
+found	ms	Dijumpai di %s.
+found	th	พบรถที่ %s
+many	en	More than one device answered:
+many	de	Mehr als ein Gerät hat geantwortet:
+many	pl	Odpowiedziało więcej niż jedno urządzenie:
+many	fr	Plus d'un appareil a répondu :
+many	es	Ha respondido más de un dispositivo:
+many	ms	Lebih daripada satu peranti menjawab:
+many	th	มีอุปกรณ์ตอบกลับมากกว่าหนึ่งเครื่อง:
+type_addr	en	Type the car's address (Settings > Wi-Fi > your network on the car):
+type_addr	de	Tippe die Adresse des Autos ein (im Auto: Einstellungen > WLAN > dein Netz):
+type_addr	pl	Wpisz adres samochodu (w samochodzie: Ustawienia > Wi-Fi > Twoja sieć):
+type_addr	fr	Tapez l'adresse de la voiture (dans la voiture : Paramètres > Wi-Fi > votre réseau) :
+type_addr	es	Escribe la dirección del coche (en el coche: Ajustes > Wi-Fi > tu red):
+type_addr	ms	Taip alamat kereta (dalam kereta: Tetapan > Wi-Fi > rangkaian anda):
+type_addr	th	พิมพ์ที่อยู่ของรถ (ในรถ: ตั้งค่า > Wi-Fi > เครือข่ายของคุณ):
+not_found	en	Didn't find the car. Check debugging is on and the car is on the same Wi-Fi as this computer.
+not_found	de	Auto nicht gefunden. Prüfe, ob Debugging an ist und das Auto im selben WLAN ist wie dieser Computer.
+not_found	pl	Nie znaleziono samochodu. Sprawdź, czy debugowanie jest włączone i samochód jest w tej samej sieci Wi-Fi co komputer.
+not_found	fr	Voiture introuvable. Vérifiez que le débogage est activé et que la voiture est sur le même Wi-Fi que cet ordinateur.
+not_found	es	No se encontró el coche. Comprueba que la depuración está activada y que el coche está en el mismo Wi-Fi que este ordenador.
+not_found	ms	Kereta tidak dijumpai. Pastikan penyahpepijatan hidup dan kereta dalam Wi-Fi yang sama dengan komputer ini.
+not_found	th	ไม่พบรถ ตรวจสอบว่าเปิดการแก้ไขข้อบกพร่องแล้ว และรถใช้ Wi-Fi เดียวกับคอมพิวเตอร์นี้
+again_or_addr	en	Press Enter to look again, or type the car's address (e.g. 192.168.1.50):
+again_or_addr	de	Enter drücken, um noch einmal zu suchen, oder die Adresse des Autos eintippen (z. B. 192.168.1.50):
+again_or_addr	pl	Naciśnij Enter, aby szukać ponownie, albo wpisz adres samochodu (np. 192.168.1.50):
+again_or_addr	fr	Appuyez sur Entrée pour chercher à nouveau, ou tapez l'adresse de la voiture (ex. 192.168.1.50) :
+again_or_addr	es	Pulsa Intro para buscar otra vez, o escribe la dirección del coche (p. ej. 192.168.1.50):
+again_or_addr	ms	Tekan Enter untuk cari semula, atau taip alamat kereta (cth. 192.168.1.50):
+again_or_addr	th	กด Enter เพื่อหาอีกครั้ง หรือพิมพ์ที่อยู่ของรถ (เช่น 192.168.1.50):
+no_answer	en	Nothing is answering at %s. Is debugging on in the car, and is it on this Wi-Fi?
+no_answer	de	Unter %s antwortet nichts. Ist Debugging im Auto an, und ist es in diesem WLAN?
+no_answer	pl	Pod adresem %s nic nie odpowiada. Czy debugowanie w samochodzie jest włączone i czy jest w tej sieci Wi-Fi?
+no_answer	fr	Rien ne répond à l'adresse %s. Le débogage est-il activé dans la voiture, et est-elle sur ce Wi-Fi ?
+no_answer	es	Nada responde en %s. ¿Está activada la depuración en el coche y está en este Wi-Fi?
+no_answer	ms	Tiada jawapan di %s. Adakah penyahpepijatan hidup dalam kereta, dan adakah ia dalam Wi-Fi ini?
+no_answer	th	ไม่มีอะไรตอบที่ %s เปิดการแก้ไขข้อบกพร่องในรถแล้วหรือยัง และรถใช้ Wi-Fi นี้หรือไม่
+allow	en	The car's screen will ask "Allow USB debugging?". Tick "Always allow" and tap Allow.
+allow	de	Der Bildschirm des Autos fragt "USB-Debugging zulassen?". Haken bei "Immer zulassen" setzen und Zulassen tippen.
+allow	pl	Ekran samochodu zapyta "Zezwolić na debugowanie USB?". Zaznacz "Zawsze zezwalaj" i stuknij Zezwól.
+allow	fr	L'écran de la voiture va demander "Autoriser le débogage USB ?" (Allow USB debugging?). Cochez "Toujours autoriser" (Always allow) et touchez Autoriser.
+allow	es	La pantalla del coche preguntará "¿Permitir depuración por USB?" (Allow USB debugging?). Marca "Permitir siempre" (Always allow) y toca Permitir.
+allow	ms	Skrin kereta akan bertanya "Benarkan penyahpepijatan USB?" (Allow USB debugging?). Tandakan "Sentiasa benarkan" (Always allow) dan ketik Benarkan.
+allow	th	หน้าจอรถจะถามว่า "อนุญาตการแก้ไขข้อบกพร่อง USB หรือไม่" (Allow USB debugging?) ติ๊ก "อนุญาตเสมอ" (Always allow) แล้วแตะ อนุญาต
+allow_wait	en	Already tapped Allow? Then just wait here.
+allow_wait	de	Schon auf Zulassen getippt? Dann einfach hier warten.
+allow_wait	pl	Już stuknięte Zezwól? To po prostu poczekaj.
+allow_wait	fr	Déjà touché Autoriser ? Alors patientez ici.
+allow_wait	es	¿Ya has tocado Permitir? Entonces solo espera aquí.
+allow_wait	ms	Sudah ketik Benarkan? Tunggu sahaja di sini.
+allow_wait	th	แตะ อนุญาต แล้ว? รอตรงนี้ได้เลย
+allow_look	en	Look at the car's screen: when it asks "Allow USB debugging?", tick "Always allow" and tap Allow.
+allow_look	de	Schau auf den Bildschirm des Autos: wenn er "USB-Debugging zulassen?" fragt, Haken bei "Immer zulassen" setzen und Zulassen tippen.
+allow_look	pl	Spójrz na ekran samochodu: gdy zapyta "Zezwolić na debugowanie USB?", zaznacz "Zawsze zezwalaj" i stuknij Zezwól.
+allow_look	fr	Regardez l'écran de la voiture : quand il demande "Autoriser le débogage USB ?", cochez "Toujours autoriser" et touchez Autoriser.
+allow_look	es	Mira la pantalla del coche: cuando pregunte "¿Permitir depuración por USB?", marca "Permitir siempre" y toca Permitir.
+allow_look	ms	Lihat skrin kereta: apabila ia bertanya "Benarkan penyahpepijatan USB?", tandakan "Sentiasa benarkan" dan ketik Benarkan.
+allow_look	th	ดูที่หน้าจอรถ: เมื่อถามว่า "อนุญาตการแก้ไขข้อบกพร่อง USB หรือไม่" ติ๊ก "อนุญาตเสมอ" แล้วแตะ อนุญาต
+not_allowed	en	The car didn't allow the connection. Run this again and tap Allow on the car's screen.
+not_allowed	de	Das Auto hat die Verbindung nicht zugelassen. Starte das hier noch einmal und tippe im Auto auf Zulassen.
+not_allowed	pl	Samochód nie zezwolił na połączenie. Uruchom to jeszcze raz i stuknij Zezwól na ekranie samochodu.
+not_allowed	fr	La voiture n'a pas autorisé la connexion. Relancez ceci et touchez Autoriser sur l'écran de la voiture.
+not_allowed	es	El coche no permitió la conexión. Vuelve a ejecutar esto y toca Permitir en la pantalla del coche.
+not_allowed	ms	Kereta tidak membenarkan sambungan. Jalankan ini semula dan ketik Benarkan pada skrin kereta.
+not_allowed	th	รถไม่อนุญาตการเชื่อมต่อ เรียกใช้อีกครั้งแล้วแตะ อนุญาต บนหน้าจอรถ
+not_byd	en	The device at %s ("%s") doesn't look like a BYD car screen.
+not_byd	de	Das Gerät unter %s ("%s") sieht nicht wie ein BYD-Bildschirm aus.
+not_byd	pl	Urządzenie pod adresem %s ("%s") nie wygląda na ekran samochodu BYD.
+not_byd	fr	L'appareil à l'adresse %s ("%s") ne ressemble pas à un écran de voiture BYD.
+not_byd	es	El dispositivo en %s ("%s") no parece la pantalla de un coche BYD.
+not_byd	ms	Peranti di %s ("%s") tidak kelihatan seperti skrin kereta BYD.
+not_byd	th	อุปกรณ์ที่ %s ("%s") ดูไม่เหมือนหน้าจอรถ BYD
+install_anyway	en	Install anyway? Type yes to go on:
+install_anyway	de	Trotzdem installieren? Zum Weitermachen ja tippen:
+install_anyway	pl	Zainstalować mimo to? Wpisz tak, aby kontynuować:
+install_anyway	fr	Installer quand même ? Tapez oui pour continuer :
+install_anyway	es	¿Instalar de todos modos? Escribe sí para seguir:
+install_anyway	ms	Pasang juga? Taip ya untuk teruskan:
+install_anyway	th	ติดตั้งต่อไหม? พิมพ์ yes เพื่อทำต่อ:
+nothing_installed	en	Nothing was installed.
+nothing_installed	de	Es wurde nichts installiert.
+nothing_installed	pl	Nic nie zostało zainstalowane.
+nothing_installed	fr	Rien n'a été installé.
+nothing_installed	es	No se ha instalado nada.
+nothing_installed	ms	Tiada apa-apa dipasang.
+nothing_installed	th	ไม่ได้ติดตั้งอะไร
+installing	en	Installing Nag Killer on the car...
+installing	de	Installiere Nag Killer im Auto...
+installing	pl	Instaluję Nag Killera w samochodzie...
+installing	fr	Installation de Nag Killer dans la voiture...
+installing	es	Instalando Nag Killer en el coche...
+installing	ms	Memasang Nag Killer dalam kereta...
+installing	th	กำลังติดตั้ง Nag Killer ในรถ...
+newer_back	en	The car had a newer version than the latest release. Putting that one back (%s)...
+newer_back	de	Im Auto war eine neuere Version als die aktuelle. Sie wird wiederhergestellt (%s)...
+newer_back	pl	W samochodzie była nowsza wersja niż najnowsze wydanie. Przywracam ją (%s)...
+newer_back	fr	La voiture avait une version plus récente que la dernière sortie. Elle est remise (%s)...
+newer_back	es	El coche tenía una versión más nueva que la última publicada. Se vuelve a poner (%s)...
+newer_back	ms	Kereta ada versi lebih baharu daripada keluaran terkini. Memasangnya semula (%s)...
+newer_back	th	รถมีเวอร์ชันใหม่กว่ารุ่นล่าสุด กำลังติดตั้งเวอร์ชันนั้นกลับ (%s)...
+err_downgrade	en	The car has a newer version than this one, or the kept settings of one. To go back to this version, remove everything first: run %s (next to this installer on GitHub) and pick 2. That clears its settings. Then run this again.
+err_downgrade	de	Im Auto ist eine neuere Version oder deren aufbewahrte Einstellungen. Um zu dieser Version zurückzugehen, zuerst alles entfernen: %s ausführen (neben diesem Installer auf GitHub) und 2 wählen. Das löscht die Einstellungen. Danach das hier noch einmal starten.
+err_downgrade	pl	W samochodzie jest nowsza wersja albo jej zachowane ustawienia. Aby wrócić do tej wersji, najpierw usuń wszystko: uruchom %s (obok tego instalatora na GitHubie) i wybierz 2. To czyści ustawienia. Potem uruchom to jeszcze raz.
+err_downgrade	fr	La voiture a une version plus récente, ou les réglages gardés d'une version plus récente. Pour revenir à celle-ci, retirez d'abord tout : lancez %s (à côté de cet installateur sur GitHub) et choisissez 2. Cela efface ses réglages. Puis relancez ceci.
+err_downgrade	es	El coche tiene una versión más nueva, o los ajustes guardados de una. Para volver a esta, primero quita todo: ejecuta %s (junto a este instalador en GitHub) y elige 2. Eso borra sus ajustes. Luego vuelve a ejecutar esto.
+err_downgrade	ms	Kereta ada versi lebih baharu, atau tetapan yang disimpan daripadanya. Untuk kembali ke versi ini, buang semuanya dahulu: jalankan %s (di sebelah pemasang ini di GitHub) dan pilih 2. Itu memadam tetapannya. Kemudian jalankan ini semula.
+err_downgrade	th	รถมีเวอร์ชันที่ใหม่กว่า หรือการตั้งค่าที่เก็บไว้จากเวอร์ชันนั้น ถ้าจะกลับมาใช้เวอร์ชันนี้ ให้ลบทั้งหมดก่อน: เรียกใช้ %s (อยู่ข้างตัวติดตั้งนี้บน GitHub) แล้วเลือก 2 ซึ่งจะล้างการตั้งค่า จากนั้นเรียกใช้ตัวนี้อีกครั้ง
+err_signature	en	The car has a copy from a different source. Remove it first:  %s  then run this again.
+err_signature	de	Im Auto ist eine Kopie aus einer anderen Quelle. Zuerst entfernen:  %s  dann das hier noch einmal starten.
+err_signature	pl	W samochodzie jest kopia z innego źródła. Najpierw ją usuń:  %s  potem uruchom to jeszcze raz.
+err_signature	fr	La voiture a une copie d'une autre source. Retirez-la d'abord :  %s  puis relancez ceci.
+err_signature	es	El coche tiene una copia de otro origen. Quítala primero:  %s  y luego vuelve a ejecutar esto.
+err_signature	ms	Kereta ada salinan daripada sumber lain. Buang dahulu:  %s  kemudian jalankan ini semula.
+err_signature	th	รถมีแอปที่มาจากแหล่งอื่น ลบออกก่อน:  %s  แล้วเรียกใช้อีกครั้ง
+err_failed	en	The install failed (the message is above).
+err_failed	de	Die Installation ist fehlgeschlagen (die Meldung steht oben).
+err_failed	pl	Instalacja się nie udała (komunikat jest powyżej).
+err_failed	fr	L'installation a échoué (le message est au-dessus).
+err_failed	es	La instalación ha fallado (el mensaje está arriba).
+err_failed	ms	Pemasangan gagal (mesejnya di atas).
+err_failed	th	ติดตั้งไม่สำเร็จ (ข้อความอยู่ด้านบน)
+note_listener	en	Note: couldn't set the restart permission. The app will ask in the car.
+note_listener	de	Hinweis: die Neustart-Berechtigung ließ sich nicht setzen. Die App fragt im Auto danach.
+note_listener	pl	Uwaga: nie udało się ustawić uprawnienia do ponownego uruchamiania. Aplikacja zapyta w samochodzie.
+note_listener	fr	Remarque : impossible de donner la permission de redémarrage. L'app la demandera dans la voiture.
+note_listener	es	Nota: no se pudo dar el permiso de reinicio. La app lo pedirá en el coche.
+note_listener	ms	Nota: tidak dapat menetapkan kebenaran mula semula. Aplikasi akan memintanya dalam kereta.
+note_listener	th	หมายเหตุ: ตั้งสิทธิ์การเริ่มใหม่ไม่ได้ แอปจะขอสิทธิ์นี้ในรถ
+note_overlay	en	Note: couldn't set the floating button permission.
+note_overlay	de	Hinweis: die Berechtigung für den schwebenden Knopf ließ sich nicht setzen.
+note_overlay	pl	Uwaga: nie udało się ustawić uprawnienia dla pływającego przycisku.
+note_overlay	fr	Remarque : impossible de donner la permission du bouton flottant.
+note_overlay	es	Nota: no se pudo dar el permiso del botón flotante.
+note_overlay	ms	Nota: tidak dapat menetapkan kebenaran butang terapung.
+note_overlay	th	หมายเหตุ: ตั้งสิทธิ์ปุ่มลอยไม่ได้
+finished	en	Done. Nag Killer %s is installed and open on the car's screen.
+finished	de	Fertig. Nag Killer %s ist installiert und auf dem Bildschirm des Autos offen.
+finished	pl	Gotowe. Nag Killer %s jest zainstalowany i otwarty na ekranie samochodu.
+finished	fr	Terminé. Nag Killer %s est installé et ouvert sur l'écran de la voiture.
+finished	es	Hecho. Nag Killer %s está instalado y abierto en la pantalla del coche.
+finished	ms	Siap. Nag Killer %s sudah dipasang dan dibuka pada skrin kereta.
+finished	th	เสร็จแล้ว Nag Killer %s ติดตั้งแล้วและเปิดอยู่บนหน้าจอรถ
+done2	en	Pick the nags you want kept off in the car. You don't need this computer again.
+done2	de	Wähle im Auto die Warnungen, die aus bleiben sollen. Den Computer brauchst du nicht mehr.
+done2	pl	Wybierz w samochodzie ostrzeżenia, które mają zostać wyłączone. Komputer nie będzie już potrzebny.
+done2	fr	Choisissez dans la voiture les alertes à garder désactivées. Vous n'avez plus besoin de cet ordinateur.
+done2	es	Elige en el coche los avisos que quieres apagados. Ya no necesitas este ordenador.
+done2	ms	Pilih dalam kereta amaran yang mahu dimatikan. Anda tidak perlukan komputer ini lagi.
+done2	th	เลือกการแจ้งเตือนที่ต้องการปิดไว้ในรถ ไม่ต้องใช้คอมพิวเตอร์นี้อีกแล้ว
+done3	en	You can delete the "nag-killer-install" folder.
+done3	de	Den Ordner "nag-killer-install" kannst du löschen.
+done3	pl	Folder "nag-killer-install" możesz usunąć.
+done3	fr	Vous pouvez supprimer le dossier "nag-killer-install".
+done3	es	Puedes borrar la carpeta "nag-killer-install".
+done3	ms	Anda boleh padam folder "nag-killer-install".
+done3	th	ลบโฟลเดอร์ "nag-killer-install" ได้เลย
+done_tip	en	Nag Killer is free. If it's worth a coffee to you: jasoisjaso.github.io/byd-nag-killer/#coffee
+done_tip	de	Nag Killer ist kostenlos. Wenn es dir einen Kaffee wert ist: jasoisjaso.github.io/byd-nag-killer/#coffee
+done_tip	pl	Nag Killer jest darmowy. Jeśli jest wart kawy: jasoisjaso.github.io/byd-nag-killer/#coffee
+done_tip	fr	Nag Killer est gratuit. S'il vaut un café pour vous : jasoisjaso.github.io/byd-nag-killer/#coffee
+done_tip	es	Nag Killer es gratis. Si para ti vale un café: jasoisjaso.github.io/byd-nag-killer/#coffee
+done_tip	ms	Nag Killer percuma. Jika ia berbaloi secawan kopi: jasoisjaso.github.io/byd-nag-killer/#coffee
+done_tip	th	Nag Killer ใช้ฟรี ถ้าคุ้มค่ากาแฟสักแก้ว: jasoisjaso.github.io/byd-nag-killer/#coffee
+close	en	Press Enter to close.
+close	de	Enter drücken zum Schließen.
+close	pl	Naciśnij Enter, aby zamknąć.
+close	fr	Appuyez sur Entrée pour fermer.
+close	es	Pulsa Intro para cerrar.
+close	ms	Tekan Enter untuk tutup.
+close	th	กด Enter เพื่อปิด
+stopped	en	STOPPED: %s
+stopped	de	ANGEHALTEN: %s
+stopped	pl	ZATRZYMANO: %s
+stopped	fr	ARRÊTÉ : %s
+stopped	es	DETENIDO: %s
+stopped	ms	BERHENTI: %s
+stopped	th	หยุดแล้ว: %s
+send1	en	Want help? This can send what this window shows to the Nag Killer developer.
+send1	de	Hilfe gewünscht? Das hier kann den Inhalt dieses Fensters an den Nag-Killer-Entwickler schicken.
+send1	pl	Potrzebujesz pomocy? Można wysłać zawartość tego okna autorowi Nag Killera.
+send1	fr	Besoin d'aide ? Ceci peut envoyer le contenu de cette fenêtre au développeur de Nag Killer.
+send1	es	¿Quieres ayuda? Esto puede enviar lo que muestra esta ventana al desarrollador de Nag Killer.
+send1	ms	Perlukan bantuan? Ini boleh menghantar apa yang ditunjukkan tetingkap ini kepada pembangun Nag Killer.
+send1	th	ต้องการความช่วยเหลือ? ส่งสิ่งที่แสดงในหน้าต่างนี้ไปให้ผู้พัฒนา Nag Killer ได้
+send2	en	It's only the steps above: the Wi-Fi addresses it tried and what the car answered.
+send2	de	Es sind nur die Schritte oben: die WLAN-Adressen, die es probiert hat, und was das Auto geantwortet hat.
+send2	pl	To tylko kroki powyżej: adresy Wi-Fi, które sprawdzał, i odpowiedzi samochodu.
+send2	fr	Ce ne sont que les étapes ci-dessus : les adresses Wi-Fi essayées et ce que la voiture a répondu.
+send2	es	Son solo los pasos de arriba: las direcciones Wi-Fi que probó y lo que respondió el coche.
+send2	ms	Ia hanya langkah di atas: alamat Wi-Fi yang dicuba dan jawapan kereta.
+send2	th	มีแค่ขั้นตอนด้านบน: ที่อยู่ Wi-Fi ที่ลอง และสิ่งที่รถตอบ
+send3	en	Your name and folders aren't in it. A copy stays in: %s
+send3	de	Dein Name und deine Ordner sind nicht dabei. Eine Kopie bleibt in: %s
+send3	pl	Nie ma w tym Twojego imienia ani folderów. Kopia zostaje w: %s
+send3	fr	Votre nom et vos dossiers n'y figurent pas. Une copie reste dans : %s
+send3	es	No incluye tu nombre ni tus carpetas. Queda una copia en: %s
+send3	ms	Nama dan folder anda tiada di dalamnya. Salinan kekal di: %s
+send3	th	ไม่มีชื่อหรือโฟลเดอร์ของคุณ สำเนาเก็บไว้ที่: %s
+send_q	en	Send it? Type y and press Enter, or just press Enter to skip:
+send_q	de	Schicken? y tippen und Enter drücken, oder nur Enter zum Überspringen:
+send_q	pl	Wysłać? Wpisz y i naciśnij Enter, albo tylko Enter, aby pominąć:
+send_q	fr	L'envoyer ? Tapez y puis Entrée, ou juste Entrée pour passer :
+send_q	es	¿Enviarlo? Escribe y y pulsa Intro, o solo Intro para saltarlo:
+send_q	ms	Hantar? Taip y dan tekan Enter, atau tekan Enter sahaja untuk langkau:
+send_q	th	ส่งไหม? พิมพ์ y แล้วกด Enter หรือกด Enter อย่างเดียวเพื่อข้าม:
+sent	en	Sent. Your code is  %s
+sent	de	Geschickt. Dein Code:  %s
+sent	pl	Wysłano. Twój kod:  %s
+sent	fr	Envoyé. Votre code :  %s
+sent	es	Enviado. Tu código:  %s
+sent	ms	Dihantar. Kod anda:  %s
+sent	th	ส่งแล้ว รหัสของคุณคือ  %s
+sent2	en	Post it in a new issue (%s) or reply with it where you asked for help.
+sent2	de	Poste ihn in einem neuen Issue (%s) oder dort, wo du um Hilfe gefragt hast.
+sent2	pl	Wklej go w nowym zgłoszeniu (%s) albo tam, gdzie prosisz o pomoc.
+sent2	fr	Publiez-le dans un nouveau ticket (%s) ou là où vous avez demandé de l'aide.
+sent2	es	Publícalo en una nueva incidencia (%s) o donde pediste ayuda.
+sent2	ms	Siarkannya dalam isu baharu (%s) atau di tempat anda meminta bantuan.
+sent2	th	โพสต์รหัสนี้ใน issue ใหม่ (%s) หรือตอบกลับในที่ที่คุณขอความช่วยเหลือ
+send_fail	en	Couldn't send it (%s). You can attach the log file above to an issue instead.
+send_fail	de	Schicken ging nicht (%s). Du kannst die Log-Datei oben stattdessen an ein Issue hängen.
+send_fail	pl	Nie udało się wysłać (%s). Możesz zamiast tego dołączyć plik logu do zgłoszenia.
+send_fail	fr	Envoi impossible (%s). Vous pouvez joindre le fichier journal ci-dessus à un ticket.
+send_fail	es	No se pudo enviar (%s). Puedes adjuntar el archivo de registro de arriba a una incidencia.
+send_fail	ms	Tidak dapat dihantar (%s). Anda boleh lampirkan fail log di atas pada isu.
+send_fail	th	ส่งไม่ได้ (%s) แนบไฟล์บันทึกด้านบนไปกับ issue แทนได้
