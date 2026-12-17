@@ -72,6 +72,11 @@ nk_words_en() {
   W_sent='Sent. Your code is  %s'
   W_sent2='Post it in a new issue (%s) or reply with it where you asked for help.'
   W_send_fail='Couldn'\''t send it (%s). You can attach the log file above to an issue instead.'
+  W_restore_q='Found your saved Nag Killer settings from %s (settings, drivers, trips). Put them back? Press Enter for yes, or type no:'
+  W_restoring='Putting your settings back...'
+  W_restored='Your settings, drivers and trips are back.'
+  W_restore_old='This version of Nag Killer can'\''t take saved settings (0.10.17-exp5 or newer can). Your copy is still in the nag-killer-backup folder.'
+  W_restore_failed='Your settings couldn'\''t be put back (%s). Your copy is still in the nag-killer-backup folder.'
 }
 # shellcheck disable=SC2034  # read through t()
 nk_words_de() {
@@ -123,6 +128,11 @@ nk_words_de() {
   W_sent='Geschickt. Dein Code:  %s'
   W_sent2='Poste ihn in einem neuen Issue (%s) oder dort, wo du um Hilfe gefragt hast.'
   W_send_fail='Schicken ging nicht (%s). Du kannst die Log-Datei oben stattdessen an ein Issue hängen.'
+  W_restore_q='Gespeicherte Nag-Killer-Einstellungen vom %s gefunden (Einstellungen, Fahrer, Fahrten). Wiederherstellen? Enter für ja, oder nein eingeben:'
+  W_restoring='Einstellungen werden wiederhergestellt...'
+  W_restored='Ihre Einstellungen, Fahrer und Fahrten sind wieder da.'
+  W_restore_old='Diese Nag-Killer-Version kann keine gespeicherten Einstellungen übernehmen (ab 0.10.17-exp5). Ihre Kopie liegt weiter im Ordner nag-killer-backup.'
+  W_restore_failed='Die Einstellungen konnten nicht wiederhergestellt werden (%s). Ihre Kopie liegt weiter im Ordner nag-killer-backup.'
 }
 # shellcheck disable=SC2034  # read through t()
 nk_words_pl() {
@@ -174,6 +184,11 @@ nk_words_pl() {
   W_sent='Wysłano. Twój kod:  %s'
   W_sent2='Wklej go w nowym zgłoszeniu (%s) albo tam, gdzie prosisz o pomoc.'
   W_send_fail='Nie udało się wysłać (%s). Możesz zamiast tego dołączyć plik logu do zgłoszenia.'
+  W_restore_q='Znaleziono zapisane ustawienia Nag Killer z %s (ustawienia, kierowcy, trasy). Przywrócić? Enter = tak, albo wpisz nie:'
+  W_restoring='Przywracam ustawienia...'
+  W_restored='Ustawienia, kierowcy i trasy zostały przywrócone.'
+  W_restore_old='Ta wersja Nag Killer nie przyjmuje zapisanych ustawień (potrafi to 0.10.17-exp5 i nowsze). Kopia jest nadal w folderze nag-killer-backup.'
+  W_restore_failed='Nie udało się przywrócić ustawień (%s). Kopia jest nadal w folderze nag-killer-backup.'
 }
 # shellcheck disable=SC2034  # read through t()
 nk_words_fr() {
@@ -225,6 +240,11 @@ nk_words_fr() {
   W_sent='Envoyé. Votre code :  %s'
   W_sent2='Publiez-le dans un nouveau ticket (%s) ou là où vous avez demandé de l'\''aide.'
   W_send_fail='Envoi impossible (%s). Vous pouvez joindre le fichier journal ci-dessus à un ticket.'
+  W_restore_q='Réglages Nag Killer sauvegardés le %s trouvés (réglages, conducteurs, trajets). Les remettre ? Entrée pour oui, ou tapez non :'
+  W_restoring='Remise de vos réglages...'
+  W_restored='Vos réglages, conducteurs et trajets sont de retour.'
+  W_restore_old='Cette version de Nag Killer ne sait pas reprendre des réglages sauvegardés (0.10.17-exp5 ou plus récente le peut). Votre copie reste dans le dossier nag-killer-backup.'
+  W_restore_failed='Vos réglages n'\''ont pas pu être remis (%s). Votre copie reste dans le dossier nag-killer-backup.'
 }
 # shellcheck disable=SC2034  # read through t()
 nk_words_es() {
@@ -276,6 +296,11 @@ nk_words_es() {
   W_sent='Enviado. Tu código:  %s'
   W_sent2='Publícalo en una nueva incidencia (%s) o donde pediste ayuda.'
   W_send_fail='No se pudo enviar (%s). Puedes adjuntar el archivo de registro de arriba a una incidencia.'
+  W_restore_q='Se encontraron los ajustes guardados de Nag Killer del %s (ajustes, conductores, viajes). ¿Volver a ponerlos? Pulse Enter para sí, o escriba no:'
+  W_restoring='Volviendo a poner sus ajustes...'
+  W_restored='Sus ajustes, conductores y viajes han vuelto.'
+  W_restore_old='Esta versión de Nag Killer no puede recibir ajustes guardados (0.10.17-exp5 o posterior sí). Su copia sigue en la carpeta nag-killer-backup.'
+  W_restore_failed='No se pudieron volver a poner sus ajustes (%s). Su copia sigue en la carpeta nag-killer-backup.'
 }
 # shellcheck disable=SC2034  # read through t()
 nk_words_ms() {
@@ -327,6 +352,11 @@ nk_words_ms() {
   W_sent='Dihantar. Kod anda:  %s'
   W_sent2='Siarkannya dalam isu baharu (%s) atau di tempat anda meminta bantuan.'
   W_send_fail='Tidak dapat dihantar (%s). Anda boleh lampirkan fail log di atas pada isu.'
+  W_restore_q='Tetapan Nag Killer yang disimpan pada %s dijumpai (tetapan, pemandu, perjalanan). Pulihkan? Tekan Enter untuk ya, atau taip tidak:'
+  W_restoring='Memulihkan tetapan anda...'
+  W_restored='Tetapan, pemandu dan perjalanan anda telah dipulihkan.'
+  W_restore_old='Versi Nag Killer ini tidak boleh menerima tetapan yang disimpan (0.10.17-exp5 atau lebih baharu boleh). Salinan anda masih dalam folder nag-killer-backup.'
+  W_restore_failed='Tetapan anda tidak dapat dipulihkan (%s). Salinan anda masih dalam folder nag-killer-backup.'
 }
 # shellcheck disable=SC2034  # read through t()
 nk_words_th() {
@@ -378,6 +408,11 @@ nk_words_th() {
   W_sent='ส่งแล้ว รหัสของคุณคือ  %s'
   W_sent2='โพสต์รหัสนี้ใน issue ใหม่ (%s) หรือตอบกลับในที่ที่คุณขอความช่วยเหลือ'
   W_send_fail='ส่งไม่ได้ (%s) แนบไฟล์บันทึกด้านบนไปกับ issue แทนได้'
+  W_restore_q='พบการตั้งค่า Nag Killer ที่บันทึกไว้เมื่อ %s (การตั้งค่า ผู้ขับ การเดินทาง) จะใส่กลับไหม? กด Enter เพื่อตกลง หรือพิมพ์ ไม่'
+  W_restoring='กำลังใส่การตั้งค่ากลับ...'
+  W_restored='การตั้งค่า ผู้ขับ และการเดินทางกลับมาแล้ว'
+  W_restore_old='Nag Killer เวอร์ชันนี้รับการตั้งค่าที่บันทึกไว้ไม่ได้ (ต้องเป็น 0.10.17-exp5 ขึ้นไป) สำเนายังอยู่ในโฟลเดอร์ nag-killer-backup'
+  W_restore_failed='ใส่การตั้งค่ากลับไม่สำเร็จ (%s) สำเนายังอยู่ในโฟลเดอร์ nag-killer-backup'
 }
 # ---- end of words
 nk_lang() {
@@ -553,6 +588,25 @@ if ! A shell pm list packages 2>/dev/null | grep -q -i "byd"; then
 fi
 
 # ---- 6. install and set up
+# Nothing of Nag Killer on the car (a service visit wiped it, or it was removed with everything),
+# but the remover saved the settings on this computer: offer to put them back after installing.
+RESTORE=""
+listed() { A shell pm list packages "$@" 2>/dev/null | tr -d '\r' | grep -q "^package:$PKG\$"; }
+if ! listed -u "$PKG"; then
+  for f in "$HERE/nag-killer-backup/settings-backup.txt" \
+           "$HOME/Downloads/nag-killer/nag-killer-backup/settings-backup.txt" \
+           "$HOME/nag-killer/nag-killer-backup/settings-backup.txt"; do
+    [ -s "$f" ] || continue
+    head -1 "$f" | grep -q '^nag-killer-settings ' || continue
+    if [ -z "$RESTORE" ] || [ "$f" -nt "$RESTORE" ]; then RESTORE="$f"; fi
+  done
+fi
+if [ -n "$RESTORE" ]; then
+  MADE="$(awk -F'\t' '$1 == "made" {print int($2 / 1000); exit}' "$RESTORE")"
+  WHEN="$(date -r "${MADE:-0}" '+%Y-%m-%d %H:%M' 2>/dev/null || date -d "@${MADE:-0}" '+%Y-%m-%d %H:%M' 2>/dev/null)"
+  echo
+  case "$(ask "$(t restore_q "${WHEN:-?}")")" in n*|N*|tidak*|Tidak*|ไม่*) RESTORE="" ;; esac
+fi
 note "$(t installing)"
 OUT="$(A install -r "$APK" 2>&1)"
 # The car has a newer version than the latest release (a test version), or the kept settings
@@ -601,6 +655,28 @@ if [ -n "$WD" ] && [ -s "$WD" ]; then
   # (shared storage: run from memory, any app can write the file there)
 fi
 A shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
+if [ -n "$RESTORE" ]; then
+  # The saved copy goes to the app as base64 in broadcasts, a piece at a time (Android 11
+  # keeps adb out of the app's own folders); it answers "got N" and, after the last piece,
+  # "restored ..." or "failed ...", then restarts itself. No answer = a version without it.
+  note "$(t restoring)"
+  B64="$(base64 < "$RESTORE" | tr -d '\r\n')"
+  PARTS=$(( (${#B64} + 19999) / 20000 ))
+  PART=0; GOT=""
+  while [ "$PART" -lt "$PARTS" ]; do
+    GOT="$(A shell am broadcast -f 32 -n "$PKG/.SettingsBackup" -a "$PKG.RESTORE_SETTINGS" --ei part "$PART" \
+      --ei parts "$PARTS" --es data "${B64:$((PART * 20000)):20000}" 2>/dev/null | tr -d '\r' | sed -n 's/.*data="\([^"]*\)".*/\1/p')"
+    [ "$GOT" = "got $PART" ] || break
+    PART=$((PART + 1))
+  done
+  case "$GOT" in
+    restored*) t restored; echo
+      sleep 2
+      A shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 ;;
+    "") t restore_old; echo ;;
+    *) t restore_failed "${GOT#failed }"; echo ;;
+  esac
+fi
 VER="$(A shell dumpsys package "$PKG" 2>/dev/null | awk -F= '/versionName/ {print $2; exit}' | tr -d '\r')"
 
 note "$(t finished "${VER:-}")"

@@ -342,3 +342,38 @@ send_fail	fr	Envoi impossible (%s). Vous pouvez joindre le fichier journal ci-de
 send_fail	es	No se pudo enviar (%s). Puedes adjuntar el archivo de registro de arriba a una incidencia.
 send_fail	ms	Tidak dapat dihantar (%s). Anda boleh lampirkan fail log di atas pada isu.
 send_fail	th	ส่งไม่ได้ (%s) แนบไฟล์บันทึกด้านบนไปกับ issue แทนได้
+restore_q	en	Found your saved Nag Killer settings from %s (settings, drivers, trips). Put them back? Press Enter for yes, or type no:
+restore_q	de	Gespeicherte Nag-Killer-Einstellungen vom %s gefunden (Einstellungen, Fahrer, Fahrten). Wiederherstellen? Enter für ja, oder nein eingeben:
+restore_q	pl	Znaleziono zapisane ustawienia Nag Killer z %s (ustawienia, kierowcy, trasy). Przywrócić? Enter = tak, albo wpisz nie:
+restore_q	fr	Réglages Nag Killer sauvegardés le %s trouvés (réglages, conducteurs, trajets). Les remettre ? Entrée pour oui, ou tapez non :
+restore_q	es	Se encontraron los ajustes guardados de Nag Killer del %s (ajustes, conductores, viajes). ¿Volver a ponerlos? Pulse Enter para sí, o escriba no:
+restore_q	ms	Tetapan Nag Killer yang disimpan pada %s dijumpai (tetapan, pemandu, perjalanan). Pulihkan? Tekan Enter untuk ya, atau taip tidak:
+restore_q	th	พบการตั้งค่า Nag Killer ที่บันทึกไว้เมื่อ %s (การตั้งค่า ผู้ขับ การเดินทาง) จะใส่กลับไหม? กด Enter เพื่อตกลง หรือพิมพ์ ไม่
+restoring	en	Putting your settings back...
+restoring	de	Einstellungen werden wiederhergestellt...
+restoring	pl	Przywracam ustawienia...
+restoring	fr	Remise de vos réglages...
+restoring	es	Volviendo a poner sus ajustes...
+restoring	ms	Memulihkan tetapan anda...
+restoring	th	กำลังใส่การตั้งค่ากลับ...
+restored	en	Your settings, drivers and trips are back.
+restored	de	Ihre Einstellungen, Fahrer und Fahrten sind wieder da.
+restored	pl	Ustawienia, kierowcy i trasy zostały przywrócone.
+restored	fr	Vos réglages, conducteurs et trajets sont de retour.
+restored	es	Sus ajustes, conductores y viajes han vuelto.
+restored	ms	Tetapan, pemandu dan perjalanan anda telah dipulihkan.
+restored	th	การตั้งค่า ผู้ขับ และการเดินทางกลับมาแล้ว
+restore_old	en	This version of Nag Killer can't take saved settings (0.10.17-exp5 or newer can). Your copy is still in the nag-killer-backup folder.
+restore_old	de	Diese Nag-Killer-Version kann keine gespeicherten Einstellungen übernehmen (ab 0.10.17-exp5). Ihre Kopie liegt weiter im Ordner nag-killer-backup.
+restore_old	pl	Ta wersja Nag Killer nie przyjmuje zapisanych ustawień (potrafi to 0.10.17-exp5 i nowsze). Kopia jest nadal w folderze nag-killer-backup.
+restore_old	fr	Cette version de Nag Killer ne sait pas reprendre des réglages sauvegardés (0.10.17-exp5 ou plus récente le peut). Votre copie reste dans le dossier nag-killer-backup.
+restore_old	es	Esta versión de Nag Killer no puede recibir ajustes guardados (0.10.17-exp5 o posterior sí). Su copia sigue en la carpeta nag-killer-backup.
+restore_old	ms	Versi Nag Killer ini tidak boleh menerima tetapan yang disimpan (0.10.17-exp5 atau lebih baharu boleh). Salinan anda masih dalam folder nag-killer-backup.
+restore_old	th	Nag Killer เวอร์ชันนี้รับการตั้งค่าที่บันทึกไว้ไม่ได้ (ต้องเป็น 0.10.17-exp5 ขึ้นไป) สำเนายังอยู่ในโฟลเดอร์ nag-killer-backup
+restore_failed	en	Your settings couldn't be put back (%s). Your copy is still in the nag-killer-backup folder.
+restore_failed	de	Die Einstellungen konnten nicht wiederhergestellt werden (%s). Ihre Kopie liegt weiter im Ordner nag-killer-backup.
+restore_failed	pl	Nie udało się przywrócić ustawień (%s). Kopia jest nadal w folderze nag-killer-backup.
+restore_failed	fr	Vos réglages n'ont pas pu être remis (%s). Votre copie reste dans le dossier nag-killer-backup.
+restore_failed	es	No se pudieron volver a poner sus ajustes (%s). Su copia sigue en la carpeta nag-killer-backup.
+restore_failed	ms	Tetapan anda tidak dapat dipulihkan (%s). Salinan anda masih dalam folder nag-killer-backup.
+restore_failed	th	ใส่การตั้งค่ากลับไม่สำเร็จ (%s) สำเนายังอยู่ในโฟลเดอร์ nag-killer-backup

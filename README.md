@@ -125,9 +125,11 @@ When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. T
 **Taking it off** (before a service visit, say): turn debugging on and run the remover the same
 way as the installer: the same line with `uninstall-` in place of `install-`, or
 `uninstall-mac.command` / `uninstall-windows.bat` from the installer zip. It asks whether to keep your settings and trips on the car, so they're
-back when you install again, or to remove everything. Either way it first saves a copy of the app
-and your trip log on your computer. It's new: tried on plain Android 11 so far, not yet on a car,
-so post an issue if it trips up.
+back when you install again, or to remove everything. Either way it first saves a copy of the app,
+your trip log and (from 0.10.17-exp5) all your settings, drivers and trip history on your computer,
+in a `nag-killer-backup` folder. If the service wipes the car anyway, run the installer from the same
+folder afterwards: it asks to put the saved settings back. It's new: tried on plain Android 11 and a
+pretend car so far, not yet on a real one, so post an issue if it trips up.
 
 ## Using it
 
