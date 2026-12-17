@@ -286,6 +286,77 @@ final class Live {
         }
     }
 
+    /** The dash is in its day colours: Android's night bit (0x30 of Configuration.uiMode) reads
+     *  "not night" (0x10). On the owner's car that bit follows sunrise and sunset (night mode
+     *  "auto", read 17 Dec 2026), as BYD's own screens do. Night, or not known, is the dark
+     *  picture: a light picture on a dark dash would glare at night, a dark one on a light
+     *  dash only looks odd. */
+    static boolean dashDay(int uiMode) {
+        return (uiMode & 0x30) == 0x10;
+    }
+
+    static DashLook dashLook(boolean day) {
+        return day ? DashLook.DAY : DashLook.NIGHT;
+    }
+
+    /** The colours of the picture on the dash, one set for night and one for day. */
+    static final class DashLook {
+        /** The picture as it has always been, on black, for the dash's dark theme. */
+        static final DashLook NIGHT = new DashLook(false);
+        /** For the dash's light theme: on the grey BYD's own dash map has by day (0xDFE1E3, read
+         *  off the owner's car on 17 Dec 2026), with each colour darkened until it reads on it.
+         *  The figure after a day colour is its contrast against that grey. */
+        static final DashLook DAY = new DashLook(true);
+
+        final boolean day;
+        /** What the whole picture sits on. */
+        final int bg;
+        /** Figures; labels and units; ticks and outlines (never text). */
+        final int text, sub, dim;
+        /** The arc's hairline, and the fainter ring inside it. */
+        final int track, inner;
+        /** The top of the power range: ticks and fill; that stretch of the track; its figures. */
+        final int red, redZone, redFigure;
+        /** Regen orange: fills; text. */
+        final int accent, accentText;
+        /** The regen side: ticks; small figures; the track's tint at regen High. */
+        final int regenTick, regenFigure, regenHigh;
+        /** The bar across the tip of the fill, and how strong the glow around it is (0-255). */
+        final int marker, glow;
+
+        private DashLook(boolean day) {
+            this.day = day;
+            bg = day ? 0xFFDFE1E3 : 0xFF000000;
+            text = day ? 0xFF16181C : 0xFFF4F5F7;          // 13.6:1
+            sub = day ? 0xFF555B63 : 0xFF9BA0A8;           // 5.2:1
+            dim = day ? 0xFF7A8088 : 0xFF6B7078;           // 3.0:1
+            track = day ? 0xFFB4B9BF : 0xFF2C2E33;
+            inner = day ? 0xFFCDD1D5 : 0xFF17181B;
+            red = day ? 0xFFCF2217 : 0xFFFF3B30;           // 4.1:1
+            redZone = day ? 0x99CF2217 : 0x66FF3B30;
+            redFigure = 0xFFB0443C;                        // 4.3:1 by day, 3.7:1 on black
+            accent = day ? 0xFFC9520A : 0xFFE2620E;        // 3.4:1
+            accentText = day ? 0xFFA03E06 : 0xFFF2894A;    // 5.0:1
+            regenTick = day ? 0xFFA8754F : 0xFF6B4A33;     // 3.0:1
+            regenFigure = day ? 0xFF8F5326 : 0xFFB0764E;   // 4.7:1
+            regenHigh = day ? 0xB3C9520A : 0x80E2620E;
+            marker = day ? 0xFF16181C : 0xFFFFFFFF;
+            glow = day ? 56 : 110;
+        }
+
+        /** Colour of each drive mode. Night: Normal white, Eco a cool green, Sport red, Snow ice
+         *  blue (modeColor). Day: Normal is the ink, the other three darkened for the grey. */
+        int mode(int mode) {
+            if (!day) return modeColor(mode);
+            switch (mode) {
+                case 1: return 0xFF0B7552;   // 4.3:1
+                case 2: return 0xFFCF2217;   // 4.1:1
+                case 3: return 0xFF1670B8;   // 4.0:1
+                default: return text;
+            }
+        }
+    }
+
     /** Motor speed: 8191 (all ones) = none, seen on the owner's RWD. */
     static boolean rpmOk(float raw) {
         return !Float.isNaN(raw) && raw >= 0 && raw < 8000;

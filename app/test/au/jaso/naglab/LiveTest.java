@@ -111,6 +111,45 @@ public final class LiveTest {
         check(Live.dashAfresh(0, true) && Live.dashAfresh(0, false), "dash: put up afresh once at every car start");
         check(Live.dashAfresh(1, false) && !Live.dashAfresh(1, true) && !Live.dashAfresh(2, false),
                 "dash: a presentation window once more later in the start, an overlay not");
+        // Day and night. 0x13 is what the owner's car reads by day (a car, not night); night and
+        // "not known" both keep the dark picture, since a light one on a dark dash glares at night.
+        check(Live.dashDay(0x13) && Live.dashDay(0x11) && !Live.dashDay(0x23) && !Live.dashDay(0x03) && !Live.dashDay(0),
+                "dash: day colours only when the car says it is not night");
+        check(Live.dashLook(true) == Live.DashLook.DAY && Live.dashLook(false) == Live.DashLook.NIGHT
+                && Live.DashLook.NIGHT.bg == 0xFF000000 && Live.DashLook.DAY.bg == 0xFFDFE1E3,
+                "dash: black at night, the grey of BYD's own day map by day");
+        class Wcag {   // contrast of two colours, 1 (none) to 21 (black on white)
+            double lum(int c) {
+                double[] w = {0.2126, 0.7152, 0.0722};
+                double l = 0;
+                for (int i = 0; i < 3; i++) {
+                    double v = ((c >> (16 - 8 * i)) & 0xFF) / 255.0;
+                    l += w[i] * (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+                }
+                return l;
+            }
+
+            double ratio(int a, int b) {
+                double x = lum(a), y = lum(b);
+                return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+            }
+        }
+        Wcag wcag = new Wcag();
+        for (Live.DashLook k : new Live.DashLook[]{Live.DashLook.NIGHT, Live.DashLook.DAY}) {
+            String by = k.day ? "day" : "night";
+            check(wcag.ratio(k.text, k.bg) >= 7 && wcag.ratio(k.sub, k.bg) >= 4.5 && wcag.ratio(k.accentText, k.bg) >= 4.5,
+                    "dash by " + by + ": figures, labels and regen text read on the ground");
+            check(wcag.ratio(k.regenFigure, k.bg) >= 3.5 && wcag.ratio(k.redFigure, k.bg) >= 3.5,
+                    "dash by " + by + ": the small kW figures round the arc read");
+            boolean fills = wcag.ratio(k.accent, k.bg) >= 3 && wcag.ratio(k.red, k.bg) >= 3 && wcag.ratio(k.marker, k.bg) >= 3;
+            for (int m = 0; m <= 3; m++) fills &= wcag.ratio(k.mode(m), k.bg) >= 3;
+            check(fills, "dash by " + by + ": the arc's fills, its marker and every drive mode's colour stand out");
+            check(wcag.ratio(k.dim, k.bg) >= 2.5 && wcag.ratio(k.regenTick, k.bg) >= 2.5
+                    && wcag.ratio(k.track, k.bg) > 1.2 && wcag.ratio(k.track, k.bg) < wcag.ratio(k.dim, k.bg),
+                    "dash by " + by + ": the ticks show, the track stays a hairline behind them");
+            check(k.mode(1) != k.mode(0) && k.mode(2) != k.mode(0) && k.mode(3) != k.mode(0) && k.mode(1) != k.mode(3),
+                    "dash by " + by + ": each drive mode keeps a colour of its own");
+        }
 
         if (fails > 0) {
             System.out.println(fails + " FAILED");

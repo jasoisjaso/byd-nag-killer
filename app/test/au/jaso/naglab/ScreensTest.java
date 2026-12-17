@@ -2098,8 +2098,53 @@ public class ScreensTest {
         }
     }
 
+    /** Live on the dash by day: the same picture in its day colours, for the dash's light theme.
+     *  The night colours are the app's own, so they are held to them here. */
+    @Test
+    public void liveDashDay() throws Exception {
+        dashPicture("live-dash-day", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f, true);
+        dashPicture("live-dash-day-regen", 2, 3, -28f, 0.6, 0.15, 0.04, 17.2f, true);
+        dashPicture("live-dash-day-eco", 1, 2, 96f, 31.4, 6.9, 1.4, 19.1f, true);
+        dashPicture("live-dash-day-snow", 3, 2, 0f, 0, 0, 0, Float.NaN, true);
+        Live.DashLook n = Live.DashLook.NIGHT;
+        if (n.text != MainActivity.TEXT || n.sub != MainActivity.SUB || n.dim != MainActivity.DIM
+                || n.accent != MainActivity.ACCENT || n.accentText != MainActivity.ACCENT_TEXT) {
+            fail("the dash's night colours have drifted from the app's own");
+        }
+    }
+
+    /** Live on the dash follows the car's day and night: put up by day it is in its day colours,
+     *  and it turns with the car while it is up. */
+    @Test
+    public void dashDayAndNight() throws Exception {
+        org.robolectric.RuntimeEnvironment.setQualifiers("+notnight");
+        int id = org.robolectric.shadows.ShadowDisplayManager.addDisplay("w1920dp-h720dp-mdpi");
+        if (id != LiveDash.DISPLAY) fail("the test's second display has number " + id + ", the dash is " + LiveDash.DISPLAY);
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        LiveDash dash = new LiveDash(app());
+        try {
+            if (!dash.show() || !dash.day()) fail("dash: put up by day, not in its day colours (" + dash.why + ")");
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            org.robolectric.RuntimeEnvironment.setQualifiers("+night");
+            dash.update(new LiveDash.Data());
+            if (dash.day()) fail("dash: night fell, still in its day colours");
+            org.robolectric.RuntimeEnvironment.setQualifiers("+notnight");
+            dash.update(new LiveDash.Data());
+            if (!dash.day()) fail("dash: day came, still in its night colours");
+            dash.hide();
+            if (dash.day()) fail("dash: taken down, still says day colours");
+        } finally {
+            dash.close();
+        }
+    }
+
     private void dashPicture(String name, int mode, int regen, float kw, double km, double out, double in, float per100)
             throws Exception {
+        dashPicture(name, mode, regen, kw, km, out, in, per100, false);
+    }
+
+    private void dashPicture(String name, int mode, int regen, float kw, double km, double out, double in, float per100,
+            boolean day) throws Exception {
         LiveDash.Data d = new LiveDash.Data();
         d.ok = true;
         d.power = kw;
@@ -2114,6 +2159,7 @@ public class ScreensTest {
         d.peakOut = Math.max(0, kw) + 60;
         d.peakIn = 30;
         LiveDash.Face f = new LiveDash.Face(app());
+        f.look(day);
         f.set(d);
         f.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY));
@@ -2121,6 +2167,12 @@ public class ScreensTest {
         Bitmap b = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888);
         for (int i = 0; i < 40; i++) f.draw(new Canvas(b));   // let the eased power settle
         f.draw(new Canvas(b));
+        // the ground is the look's own, corner to corner: black at night, BYD's day grey by day
+        int want = Live.dashLook(day).bg;
+        if (b.getPixel(4, 4) != want || b.getPixel(1915, 715) != want) {
+            fail(name + ": the ground is " + Integer.toHexString(b.getPixel(4, 4)) + " / " + Integer.toHexString(b.getPixel(1915, 715))
+                    + ", not " + Integer.toHexString(want));
+        }
         File dir = new File(System.getProperty("screens.out", "build/screens"));
         dir.mkdirs();
         try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
