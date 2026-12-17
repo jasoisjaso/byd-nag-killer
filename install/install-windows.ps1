@@ -75,6 +75,11 @@ $NkWords = @{
     'sent' = 'Sent. Your code is  {0}'
     'sent2' = 'Post it in a new issue ({0}) or reply with it where you asked for help.'
     'send_fail' = 'Couldn''t send it ({0}). You can attach the log file above to an issue instead.'
+    'restore_q' = 'Found your saved Nag Killer settings from {0} (settings, drivers, trips). Put them back? Press Enter for yes, or type no:'
+    'restoring' = 'Putting your settings back...'
+    'restored' = 'Your settings, drivers and trips are back.'
+    'restore_old' = 'This version of Nag Killer can''t take saved settings (0.10.17-exp5 or newer can). Your copy is still in the nag-killer-backup folder.'
+    'restore_failed' = 'Your settings couldn''t be put back ({0}). Your copy is still in the nag-killer-backup folder.'
   }
   'de' = @{
     'title' = 'Nag Killer Installer'
@@ -125,6 +130,11 @@ $NkWords = @{
     'sent' = 'Geschickt. Dein Code:  {0}'
     'sent2' = 'Poste ihn in einem neuen Issue ({0}) oder dort, wo du um Hilfe gefragt hast.'
     'send_fail' = 'Schicken ging nicht ({0}). Du kannst die Log-Datei oben stattdessen an ein Issue h\u00e4ngen.'
+    'restore_q' = 'Gespeicherte Nag-Killer-Einstellungen vom {0} gefunden (Einstellungen, Fahrer, Fahrten). Wiederherstellen? Enter f\u00fcr ja, oder nein eingeben:'
+    'restoring' = 'Einstellungen werden wiederhergestellt...'
+    'restored' = 'Ihre Einstellungen, Fahrer und Fahrten sind wieder da.'
+    'restore_old' = 'Diese Nag-Killer-Version kann keine gespeicherten Einstellungen \u00fcbernehmen (ab 0.10.17-exp5). Ihre Kopie liegt weiter im Ordner nag-killer-backup.'
+    'restore_failed' = 'Die Einstellungen konnten nicht wiederhergestellt werden ({0}). Ihre Kopie liegt weiter im Ordner nag-killer-backup.'
   }
   'pl' = @{
     'title' = 'Instalator Nag Killera'
@@ -175,6 +185,11 @@ $NkWords = @{
     'sent' = 'Wys\u0142ano. Tw\u00f3j kod:  {0}'
     'sent2' = 'Wklej go w nowym zg\u0142oszeniu ({0}) albo tam, gdzie prosisz o pomoc.'
     'send_fail' = 'Nie uda\u0142o si\u0119 wys\u0142a\u0107 ({0}). Mo\u017cesz zamiast tego do\u0142\u0105czy\u0107 plik logu do zg\u0142oszenia.'
+    'restore_q' = 'Znaleziono zapisane ustawienia Nag Killer z {0} (ustawienia, kierowcy, trasy). Przywr\u00f3ci\u0107? Enter = tak, albo wpisz nie:'
+    'restoring' = 'Przywracam ustawienia...'
+    'restored' = 'Ustawienia, kierowcy i trasy zosta\u0142y przywr\u00f3cone.'
+    'restore_old' = 'Ta wersja Nag Killer nie przyjmuje zapisanych ustawie\u0144 (potrafi to 0.10.17-exp5 i nowsze). Kopia jest nadal w folderze nag-killer-backup.'
+    'restore_failed' = 'Nie uda\u0142o si\u0119 przywr\u00f3ci\u0107 ustawie\u0144 ({0}). Kopia jest nadal w folderze nag-killer-backup.'
   }
   'fr' = @{
     'title' = 'Installation de Nag Killer'
@@ -225,6 +240,11 @@ $NkWords = @{
     'sent' = 'Envoy\u00e9. Votre code :  {0}'
     'sent2' = 'Publiez-le dans un nouveau ticket ({0}) ou l\u00e0 o\u00f9 vous avez demand\u00e9 de l''aide.'
     'send_fail' = 'Envoi impossible ({0}). Vous pouvez joindre le fichier journal ci-dessus \u00e0 un ticket.'
+    'restore_q' = 'R\u00e9glages Nag Killer sauvegard\u00e9s le {0} trouv\u00e9s (r\u00e9glages, conducteurs, trajets). Les remettre ? Entr\u00e9e pour oui, ou tapez non :'
+    'restoring' = 'Remise de vos r\u00e9glages...'
+    'restored' = 'Vos r\u00e9glages, conducteurs et trajets sont de retour.'
+    'restore_old' = 'Cette version de Nag Killer ne sait pas reprendre des r\u00e9glages sauvegard\u00e9s (0.10.17-exp5 ou plus r\u00e9cente le peut). Votre copie reste dans le dossier nag-killer-backup.'
+    'restore_failed' = 'Vos r\u00e9glages n''ont pas pu \u00eatre remis ({0}). Votre copie reste dans le dossier nag-killer-backup.'
   }
   'es' = @{
     'title' = 'Instalador de Nag Killer'
@@ -275,6 +295,11 @@ $NkWords = @{
     'sent' = 'Enviado. Tu c\u00f3digo:  {0}'
     'sent2' = 'Publ\u00edcalo en una nueva incidencia ({0}) o donde pediste ayuda.'
     'send_fail' = 'No se pudo enviar ({0}). Puedes adjuntar el archivo de registro de arriba a una incidencia.'
+    'restore_q' = 'Se encontraron los ajustes guardados de Nag Killer del {0} (ajustes, conductores, viajes). \u00bfVolver a ponerlos? Pulse Enter para s\u00ed, o escriba no:'
+    'restoring' = 'Volviendo a poner sus ajustes...'
+    'restored' = 'Sus ajustes, conductores y viajes han vuelto.'
+    'restore_old' = 'Esta versi\u00f3n de Nag Killer no puede recibir ajustes guardados (0.10.17-exp5 o posterior s\u00ed). Su copia sigue en la carpeta nag-killer-backup.'
+    'restore_failed' = 'No se pudieron volver a poner sus ajustes ({0}). Su copia sigue en la carpeta nag-killer-backup.'
   }
   'ms' = @{
     'title' = 'Pemasang Nag Killer'
@@ -325,6 +350,11 @@ $NkWords = @{
     'sent' = 'Dihantar. Kod anda:  {0}'
     'sent2' = 'Siarkannya dalam isu baharu ({0}) atau di tempat anda meminta bantuan.'
     'send_fail' = 'Tidak dapat dihantar ({0}). Anda boleh lampirkan fail log di atas pada isu.'
+    'restore_q' = 'Tetapan Nag Killer yang disimpan pada {0} dijumpai (tetapan, pemandu, perjalanan). Pulihkan? Tekan Enter untuk ya, atau taip tidak:'
+    'restoring' = 'Memulihkan tetapan anda...'
+    'restored' = 'Tetapan, pemandu dan perjalanan anda telah dipulihkan.'
+    'restore_old' = 'Versi Nag Killer ini tidak boleh menerima tetapan yang disimpan (0.10.17-exp5 atau lebih baharu boleh). Salinan anda masih dalam folder nag-killer-backup.'
+    'restore_failed' = 'Tetapan anda tidak dapat dipulihkan ({0}). Salinan anda masih dalam folder nag-killer-backup.'
   }
   'th' = @{
     'title' = '\u0e15\u0e31\u0e27\u0e15\u0e34\u0e14\u0e15\u0e31\u0e49\u0e07 Nag Killer'
@@ -375,6 +405,11 @@ $NkWords = @{
     'sent' = '\u0e2a\u0e48\u0e07\u0e41\u0e25\u0e49\u0e27 \u0e23\u0e2b\u0e31\u0e2a\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0e04\u0e37\u0e2d  {0}'
     'sent2' = '\u0e42\u0e1e\u0e2a\u0e15\u0e4c\u0e23\u0e2b\u0e31\u0e2a\u0e19\u0e35\u0e49\u0e43\u0e19 issue \u0e43\u0e2b\u0e21\u0e48 ({0}) \u0e2b\u0e23\u0e37\u0e2d\u0e15\u0e2d\u0e1a\u0e01\u0e25\u0e31\u0e1a\u0e43\u0e19\u0e17\u0e35\u0e48\u0e17\u0e35\u0e48\u0e04\u0e38\u0e13\u0e02\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e0a\u0e48\u0e27\u0e22\u0e40\u0e2b\u0e25\u0e37\u0e2d'
     'send_fail' = '\u0e2a\u0e48\u0e07\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49 ({0}) \u0e41\u0e19\u0e1a\u0e44\u0e1f\u0e25\u0e4c\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e14\u0e49\u0e32\u0e19\u0e1a\u0e19\u0e44\u0e1b\u0e01\u0e31\u0e1a issue \u0e41\u0e17\u0e19\u0e44\u0e14\u0e49'
+    'restore_q' = '\u0e1e\u0e1a\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32 Nag Killer \u0e17\u0e35\u0e48\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e44\u0e27\u0e49\u0e40\u0e21\u0e37\u0e48\u0e2d {0} (\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32 \u0e1c\u0e39\u0e49\u0e02\u0e31\u0e1a \u0e01\u0e32\u0e23\u0e40\u0e14\u0e34\u0e19\u0e17\u0e32\u0e07) \u0e08\u0e30\u0e43\u0e2a\u0e48\u0e01\u0e25\u0e31\u0e1a\u0e44\u0e2b\u0e21? \u0e01\u0e14 Enter \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e15\u0e01\u0e25\u0e07 \u0e2b\u0e23\u0e37\u0e2d\u0e1e\u0e34\u0e21\u0e1e\u0e4c \u0e44\u0e21\u0e48'
+    'restoring' = '\u0e01\u0e33\u0e25\u0e31\u0e07\u0e43\u0e2a\u0e48\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e01\u0e25\u0e31\u0e1a...'
+    'restored' = '\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32 \u0e1c\u0e39\u0e49\u0e02\u0e31\u0e1a \u0e41\u0e25\u0e30\u0e01\u0e32\u0e23\u0e40\u0e14\u0e34\u0e19\u0e17\u0e32\u0e07\u0e01\u0e25\u0e31\u0e1a\u0e21\u0e32\u0e41\u0e25\u0e49\u0e27'
+    'restore_old' = 'Nag Killer \u0e40\u0e27\u0e2d\u0e23\u0e4c\u0e0a\u0e31\u0e19\u0e19\u0e35\u0e49\u0e23\u0e31\u0e1a\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e17\u0e35\u0e48\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e44\u0e27\u0e49\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49 (\u0e15\u0e49\u0e2d\u0e07\u0e40\u0e1b\u0e47\u0e19 0.10.17-exp5 \u0e02\u0e36\u0e49\u0e19\u0e44\u0e1b) \u0e2a\u0e33\u0e40\u0e19\u0e32\u0e22\u0e31\u0e07\u0e2d\u0e22\u0e39\u0e48\u0e43\u0e19\u0e42\u0e1f\u0e25\u0e40\u0e14\u0e2d\u0e23\u0e4c nag-killer-backup'
+    'restore_failed' = '\u0e43\u0e2a\u0e48\u0e01\u0e32\u0e23\u0e15\u0e31\u0e49\u0e07\u0e04\u0e48\u0e32\u0e01\u0e25\u0e31\u0e1a\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 ({0}) \u0e2a\u0e33\u0e40\u0e19\u0e32\u0e22\u0e31\u0e07\u0e2d\u0e22\u0e39\u0e48\u0e43\u0e19\u0e42\u0e1f\u0e25\u0e40\u0e14\u0e2d\u0e23\u0e4c nag-killer-backup'
   }
 }
 # ---- end of words
@@ -572,6 +607,29 @@ if ($pkgs -notmatch "(?i)byd") {
 }
 
 # ---- 6. install and set up
+# Nothing of Nag Killer on the car (a service visit wiped it, or it was removed with everything),
+# but the remover saved the settings on this computer: offer to put them back after installing.
+$restore = $null
+if (-not (@(Adb shell pm list packages -u $Pkg) | Where-Object { $_.Trim() -eq "package:$Pkg" })) {
+    $cands = @((Join-Path $Here "nag-killer-backup"))
+    if ($env:USERPROFILE) {
+        $cands += (Join-Path $env:USERPROFILE "Downloads\nag-killer\nag-killer-backup")
+        $cands += (Join-Path $env:USERPROFILE "nag-killer\nag-killer-backup")
+    }
+    $restore = $cands | ForEach-Object { Join-Path $_ "settings-backup.txt" } |
+        Where-Object { (Test-Path $_) -and ((Get-Content -Path $_ -TotalCount 1 -Encoding UTF8) -match '^nag-killer-settings ') } |
+        ForEach-Object { Get-Item $_ } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+}
+if ($restore) {
+    $when = "?"
+    $made = Get-Content -Path $restore.FullName -Encoding UTF8 | Where-Object { $_ -match '^made\t(\d+)' } | Select-Object -First 1
+    if ($made -match '^made\t(\d+)') {
+        $when = [DateTimeOffset]::FromUnixTimeMilliseconds([long]$Matches[1]).ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+    }
+    Write-Host ""
+    $a = ("" + (Read-Host (T restore_q $when).TrimEnd(":", " "))).Trim()
+    if ($a -match '^(n|tidak|\u0e44\u0e21\u0e48)') { $restore = $null }
+}
 Write-Host ""
 Write-Host (T installing)
 $out = (Adb install -r $Apk) -join "`n"
@@ -614,6 +672,32 @@ if ($Wd -and (Test-Path $Wd)) {
     Adb shell $remote | Out-Null
 }
 Adb shell am start -n "$Pkg/.MainActivity" | Out-Null
+if ($restore) {
+    # The saved copy goes to the app as base64 in broadcasts, a piece at a time (Android 11
+    # keeps adb out of the app's own folders); it answers "got N" and, after the last piece,
+    # "restored ..." or "failed ...", then restarts itself. No answer = a version without it.
+    Write-Host ""
+    Write-Host (T restoring)
+    $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($restore.FullName))
+    $parts = [int][Math]::Max(1, [Math]::Ceiling($b64.Length / 20000))
+    $got = ""
+    for ($p = 0; $p -lt $parts; $p++) {
+        $piece = $b64.Substring($p * 20000, [Math]::Min(20000, $b64.Length - $p * 20000))
+        $r = @(Adb shell am broadcast -f 32 -n "$Pkg/.SettingsBackup" -a "$Pkg.RESTORE_SETTINGS" --ei part $p --ei parts $parts --es data $piece) -join ""
+        $got = ""
+        if ($r -match 'data="([^"]*)"') { $got = $Matches[1] }
+        if ($got -ne "got $p") { break }
+    }
+    if ($got.StartsWith("restored")) {
+        Write-Host (T restored)
+        Start-Sleep -Seconds 2
+        Adb shell am start -n "$Pkg/.MainActivity" | Out-Null
+    } elseif (-not $got) {
+        Write-Host (T restore_old)
+    } else {
+        Write-Host (T restore_failed ($got -replace '^failed ', ''))
+    }
+}
 $ver = ""
 $line = (Adb shell dumpsys package $Pkg) | Where-Object { $_ -match "versionName=" } | Select-Object -First 1
 if ($line) { $ver = ($line -split "=")[1].Trim() }

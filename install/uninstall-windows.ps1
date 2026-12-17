@@ -2,7 +2,8 @@
 # Takes Nag Killer off the car, for example before a service or warranty visit. It can leave
 # your settings, trips and battery test in the car's storage, so they are back when you install
 # Nag Killer again with install-windows.bat. Before it removes anything it saves a copy of the
-# app and of your trip log in a "nag-killer-backup" folder next to this file.
+# app, your settings and your trip log in a "nag-killer-backup" folder next to this file, so even
+# if the car is wiped at the service, install-windows.bat can put it all back afterwards.
 #
 #   $env:NAGKILLER_IP = "192.168.1.50"     skip the search and use this address
 #   $env:NAGKILLER_REMOVE = "keep"         don't ask: take it off, keep the settings and trips
@@ -128,7 +129,8 @@ function Find-Cars {
     }
     # Nothing yet: try every device this computer has talked to recently (any subnet), slower.
     if ($found.Count -eq 0) {
-        $seen = arp -a | ForEach-Object { if ($_ -match '^\s+(\d+\.\d+\.\d+\.\d+)\s+[0-9a-f-]{17}\s+dynamic') { $Matches[1] } }
+        $seen = @()
+        if (Get-Command arp -ErrorAction SilentlyContinue) { $seen = arp -a | ForEach-Object { if ($_ -match '^\s+(\d+\.\d+\.\d+\.\d+)\s+[0-9a-f-]{17}\s+dynamic') { $Matches[1] } } }
         foreach ($ip in $seen) { if (Test-Port $ip) { $found += $ip } }
     }
     return $found | Sort-Object -Unique
@@ -142,9 +144,11 @@ while (-not $Ip) {
     elseif ($found.Count -gt 1) {
         Write-Host "More than one device answered:"
         $found | ForEach-Object { Write-Host "  $_" }
-        $Ip = Read-Host "Type the car's address (Settings > Wi-Fi > your network on the car)"
+        Write-Host "Where to find it: on the car, Settings > Wi-Fi, tap the network it's connected to. Its IP address shows there (looks like 192.168.1.50)."
+        $Ip = Read-Host "Type the car's address"
     } else {
         Write-Host "Didn't find the car. Check debugging is on and the car is on the same Wi-Fi as this computer."
+        Write-Host "Where to find it: on the car, Settings > Wi-Fi, tap the network it's connected to. Its IP address shows there (looks like 192.168.1.50)."
         $Ip = Read-Host "Press Enter to look again, or type the car's address (e.g. 192.168.1.50)"
     }
 }
@@ -190,6 +194,7 @@ if ($have -eq "app") {
         Write-Host "     Nothing of it runs or shows on the home screen, and it all comes back when Nag Killer"
         Write-Host "     is installed again. An app list in the car's Settings may still show `"$Pkg`"."
         Write-Host "  2  Remove everything, so nothing of Nag Killer is left on the car."
+        Write-Host "  Either way, a copy of your settings and trips is saved on this computer first."
         if (("" + (Read-Host "Type 1 or 2 and press Enter (Enter alone = 1)")).Trim() -eq "2") { $mode = "all" } else { $mode = "keep" }
     }
 } elseif ($have -eq "kept") {
@@ -212,8 +217,25 @@ function Get-NewestSaved {   # the newest app file an earlier run saved
     if ($f) { return $f.FullName }
     return $null
 }
+# The app's settings backup comes as base64 in the answers to broadcasts, a piece at a time
+# (Android 11 keeps adb out of the app's own folders). Writes the file to $out.
+function Get-SettingsBackup($out) {
+    $b = New-Object Text.StringBuilder
+    $part = 0; $total = 1
+    while ($part -lt $total) {
+        $r = @(Adb shell am broadcast -f 32 -n "$Pkg/.SettingsBackup" -a "$Pkg.SAVE_SETTINGS" --ei part $part) -join ""
+        if ($r -notmatch 'data="(\d+)/(\d+) ([A-Za-z0-9+/=]*)"') { return $false }
+        if ([int]$Matches[1] -ne $part) { return $false }
+        $total = [int]$Matches[2]
+        [void]$b.Append($Matches[3])
+        $part++
+    }
+    try { [IO.File]::WriteAllBytes($out, [Convert]::FromBase64String($b.ToString())) } catch { return $false }
+    return [bool]((Get-Content -Path $out -TotalCount 1 -Encoding UTF8) -match '^nag-killer-settings ')
+}
 $saved = @()
 $gotTrips = $false
+$gotSettings = $false
 if ($have -eq "app") {
     New-Item -ItemType Directory -Force -Path $Save | Out-Null
     Write-Host ""
@@ -230,7 +252,7 @@ if ($have -eq "app") {
         if ((Test-Path $copy) -and (Get-Item $copy).Length -gt 0) { $saved += "the app ($name)" }
         elseif (Test-Path $copy) { Remove-Item -Force $copy }
     }
-    # What the app wrote where a computer can read it: the trip log, car and battery reports.
+    # What the app wrote where a computer can read it: the settings, trip log, car and battery reports.
     $pull = Join-Path $Save "pull-tmp"
     if (Test-Path $pull) { Remove-Item -Recurse -Force $pull }
     Adb pull "/sdcard/Android/data/$Pkg/files" $pull | Out-Null
@@ -243,8 +265,28 @@ if ($have -eq "app") {
         }
         Remove-Item -Recurse -Force $pull
     }
+    # Your settings, drivers, prices, trip history and battery test as one file, asked from the
+    # app now (0.10.17-exp5 and later). Without it, a copy the app left in its folder (pulled
+    # above, on cars that let a computer read it) is the next best.
+    $sb = Join-Path $Save "settings-backup.txt"
+    $fresh = $false
+    $new = Join-Path $Save "settings-backup.new"
+    if (Get-SettingsBackup $new) { Move-Item -Force -Path $new -Destination $sb; $fresh = $true }
+    if (Test-Path $new) { Remove-Item -Force $new }
+    $gotSettings = $false
+    if ((Test-Path $sb) -and ((Get-Content -Path $sb -TotalCount 1 -Encoding UTF8) -match '^nag-killer-settings ')) {
+        # (a dated copy as well: removing again later never overwrites the only good one)
+        Copy-Item -Force -Path $sb -Destination (Join-Path $Save "settings-backup-$(Get-Date -Format 'yyyyMMdd-HHmm').txt")
+        $gotSettings = $true; $gotTrips = $true
+        if ($fresh) { Write-Host "Your settings, drivers and trips are saved (settings-backup.txt)." }
+        else { Write-Host "Your settings are saved as they were the last time Nag Killer's screen was open (settings-backup.txt)." }
+    }
     if ($saved.Count -gt 0) { Write-Host "Saved in `"nag-killer-backup`": $($saved -join ', ')" }
     else { Write-Host "Nothing could be copied (the car didn't let this computer read the files)." }
+    if (-not $gotSettings) {
+        Write-Host "Your settings themselves couldn't be saved (Nag Killer 0.10.17-exp5 or newer does that)."
+        Write-Host "If the car keeps them (choice 1) they come back anyway, unless the service wipes the car."
+    }
     # Removing everything without a copy of the trips: make sure that is what's wanted.
     if ($mode -eq "all" -and -not $gotTrips -and -not $env:NAGKILLER_REMOVE) {
         Write-Host "Your trip log couldn't be copied: the car hasn't written one yet, or it doesn't let a"
@@ -320,8 +362,8 @@ if ($mode -eq "keep") {
         Write-Host "back, turn debugging on and run install-windows.bat from this folder: everything comes"
         Write-Host "back as it was."
     } else {
-        Write-Host "This car did NOT keep the settings: it cleared them with the app. Your trip log is in the"
-        Write-Host "`"nag-killer-backup`" folder if it was copied above. Please post this in an issue."
+        Write-Host "This car did NOT keep the settings: it cleared them with the app. Please post this in an issue."
+        if ($gotSettings) { Write-Host "Your saved copy is safe: install-windows.bat offers to put it back." }
     }
 } elseif ($mode -eq "all") {
     Write-Host "Done. Nag Killer and everything it saved are off the car." -ForegroundColor Green
@@ -334,6 +376,11 @@ if ($mode -eq "keep") {
 if ($mode -eq "keep" -or $mode -eq "all") {
     Write-Host "The car switches its own alerts back on the next time it's started. Debugging turns itself"
     Write-Host "off once the car has been parked a while."
+}
+if ($gotSettings) {
+    Write-Host ""
+    Write-Host "Coming back after the service: turn debugging on and run install-windows.bat from this folder."
+    Write-Host "If the car was wiped, it asks to put your saved settings, drivers and trips back."
 }
 if (Test-Path $Save) { Write-Host "Keep the `"nag-killer-backup`" folder. You can delete `"nag-killer-install`"." }
 Write-Host ""

@@ -3,7 +3,8 @@
 # Takes Nag Killer off the car, for example before a service or warranty visit. It can leave
 # your settings, trips and battery test in the car's storage, so they are back when you install
 # Nag Killer again with install-mac.command. Before it removes anything it saves a copy of the
-# app and of your trip log in a "nag-killer-backup" folder next to this file.
+# app, your settings and your trip log in a "nag-killer-backup" folder next to this file, so even
+# if the car is wiped at the service, install-mac.command can put it all back afterwards.
 #
 #   NAGKILLER_IP=192.168.1.50      skip the search and use this address
 #   NAGKILLER_REMOVE=keep          don't ask: take it off, keep the settings and trips
@@ -121,9 +122,11 @@ while [ -z "$IP" ]; do
     echo "More than one device answered:"
     # shellcheck disable=SC2086  # one address per line
     printf '  %s\n' $FOUND
-    IP="$(ask "Type the car's address (Settings > Wi-Fi > your network on the car):")"
+    echo "Where to find it: on the car, Settings > Wi-Fi, tap the network it's connected to. Its IP address shows there (looks like 192.168.1.50)."
+    IP="$(ask "Type the car's address:")"
   else
     echo "Didn't find the car. Check debugging is on and the car is on the same Wi-Fi as this computer."
+    echo "Where to find it: on the car, Settings > Wi-Fi, tap the network it's connected to. Its IP address shows there (looks like 192.168.1.50)."
     IP="$(ask "Press Enter to look again, or type the car's address (e.g. 192.168.1.50):")"
   fi
 done
@@ -169,6 +172,7 @@ case "$HAVE" in
       echo "     Nothing of it runs or shows on the home screen, and it all comes back when Nag Killer"
       echo "     is installed again. An app list in the car's Settings may still show \"$PKG\"."
       echo "  2  Remove everything, so nothing of Nag Killer is left on the car."
+      echo "  Either way, a copy of your settings and trips is saved on this computer first."
       case "$(ask "Type 1 or 2 and press Enter (Enter alone = 1):")" in 2) MODE=all ;; *) MODE=keep ;; esac
     fi ;;
   kept)
@@ -191,6 +195,23 @@ newest_saved() {   # the newest app file an earlier run saved
   done
   printf '%s' "$best"
 }
+# The app's settings backup comes as base64 in the answers to broadcasts, a piece at a time
+# (Android 11 keeps adb out of the app's own folders). Writes the file to $1.
+b64d() { if base64 -d </dev/null >/dev/null 2>&1; then base64 -d; else base64 -D; fi; }
+fetch_settings() {
+  local part=0 total=1 got
+  : > "$1.b64"
+  while [ "$part" -lt "$total" ]; do
+    got="$(A shell am broadcast -f 32 -n "$PKG/.SettingsBackup" -a "$PKG.SAVE_SETTINGS" --ei part "$part" 2>/dev/null \
+      | tr -d '\r' | sed -n 's|.*data="\([0-9]*\)/\([0-9]*\) \([A-Za-z0-9+/=]*\)".*|\1 \2 \3|p')"
+    [ "${got%% *}" = "$part" ] || { rm -f "$1.b64"; return 1; }
+    got="${got#* }"; total="${got%% *}"
+    printf '%s' "${got#* }" >> "$1.b64"
+    part=$((part + 1))
+  done
+  b64d < "$1.b64" > "$1" 2>/dev/null; rm -f "$1.b64"
+  head -1 "$1" 2>/dev/null | grep -q '^nag-killer-settings '
+}
 SAVED=""
 GOT_TRIPS=no
 if [ "$HAVE" = app ]; then
@@ -205,7 +226,7 @@ if [ "$HAVE" = app ]; then
   else
     rm -f "$SAVE/naglab-${VER:-car}.apk"
   fi
-  # What the app wrote where a computer can read it: the trip log, car and battery reports.
+  # What the app wrote where a computer can read it: the settings, trip log, car and battery reports.
   rm -rf "$SAVE/.pull"
   if A pull "/sdcard/Android/data/$PKG/files" "$SAVE/.pull" >/dev/null 2>&1; then
     [ -d "$SAVE/.pull/files" ] && mv "$SAVE"/.pull/files/* "$SAVE/.pull/" 2>/dev/null
@@ -217,8 +238,28 @@ if [ "$HAVE" = app ]; then
     done
   fi
   rm -rf "$SAVE/.pull"
+  # Your settings, drivers, prices, trip history and battery test as one file, asked from the
+  # app now (0.10.17-exp5 and later). Without it, a copy the app left in its folder (pulled
+  # above, on cars that let a computer read it) is the next best.
+  FRESH=no
+  if fetch_settings "$SAVE/settings-backup.new"; then
+    mv -f "$SAVE/settings-backup.new" "$SAVE/settings-backup.txt"; FRESH=yes
+  fi
+  rm -f "$SAVE/settings-backup.new"
+  GOT_SETTINGS=no
+  if [ -s "$SAVE/settings-backup.txt" ] && head -1 "$SAVE/settings-backup.txt" | grep -q '^nag-killer-settings '; then
+    # (a dated copy as well: removing again later never overwrites the only good one)
+    cp -f "$SAVE/settings-backup.txt" "$SAVE/settings-backup-$(date +%Y%m%d-%H%M).txt"
+    GOT_SETTINGS=yes; GOT_TRIPS=yes
+    if [ "$FRESH" = yes ]; then echo "Your settings, drivers and trips are saved (settings-backup.txt)."
+    else echo "Your settings are saved as they were the last time Nag Killer's screen was open (settings-backup.txt)."; fi
+  fi
   if [ -n "$SAVED" ]; then echo "Saved in \"nag-killer-backup\": $SAVED"
   else echo "Nothing could be copied (the car didn't let this computer read the files)."; fi
+  if [ "$GOT_SETTINGS" = no ]; then
+    echo "Your settings themselves couldn't be saved (Nag Killer 0.10.17-exp5 or newer does that)."
+    echo "If the car keeps them (choice 1) they come back anyway, unless the service wipes the car."
+  fi
   # Removing everything without a copy of the trips: make sure that is what's wanted.
   if [ "$MODE" = all ] && [ "$GOT_TRIPS" = no ] && [ -z "${NAGKILLER_REMOVE:-}" ]; then
     echo "Your trip log couldn't be copied: the car hasn't written one yet, or it doesn't let a"
@@ -293,8 +334,10 @@ case "$MODE" in
       echo "back, turn debugging on and run install-mac.command from this folder: everything comes"
       echo "back as it was."
     else
-      echo "This car did NOT keep the settings: it cleared them with the app. Your trip log is in the"
-      echo "\"nag-killer-backup\" folder if it was copied above. Please post this in an issue."
+      echo "This car did NOT keep the settings: it cleared them with the app. Please post this in an issue."
+      if [ "${GOT_SETTINGS:-no}" = yes ]; then
+        echo "Your saved copy is safe: install-mac.command offers to put it back."
+      fi
     fi ;;
   all)
     note "Done. Nag Killer and everything it saved are off the car." ;;
@@ -309,6 +352,11 @@ esac
 if [ "$MODE" = keep ] || [ "$MODE" = all ]; then
   echo "The car switches its own alerts back on the next time it's started. Debugging turns itself"
   echo "off once the car has been parked a while."
+fi
+if [ "${GOT_SETTINGS:-no}" = yes ]; then
+  echo
+  echo "Coming back after the service: turn debugging on and run install-mac.command from this folder."
+  echo "If the car was wiped, it asks to put your saved settings, drivers and trips back."
 fi
 [ -d "$SAVE" ] && echo "Keep the \"nag-killer-backup\" folder. You can delete \"nag-killer-install\"."
 echo
