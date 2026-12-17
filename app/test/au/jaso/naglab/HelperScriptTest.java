@@ -153,7 +153,7 @@ public class HelperScriptTest {
 
         // installChecked(): the update only goes in if the file still matches the download
         File pm = new File(bin, "pm");
-        Files.write(pm.toPath(), ("#!/bin/sh\nwc -c | tr -d ' ' > " + sd + "/pm-got\necho Success\n").getBytes(StandardCharsets.UTF_8));
+        Files.write(pm.toPath(), ("#!/bin/sh\n# only an install is fed a file: anything else (pm grant) must not wait on stdin\ncase \"$1\" in install) wc -c | tr -d ' ' > " + sd + "/pm-got\necho Success ;; esac\n").getBytes(StandardCharsets.UTF_8));
         pm.setExecutable(true);
         byte[] apkBytes = "pretend apk bytes".getBytes(StandardCharsets.UTF_8);
         File apkF = new File(sd, "naglab-update.apk");
@@ -197,19 +197,19 @@ public class HelperScriptTest {
         Files.write(apkF.toPath(), apkBytes);
         String line = HelperScript.detachedInstall(
                 HelperScript.installChecked(apkF.getAbsolutePath(), apkBytes.length, goodSha),
-                sd + "/naglab-update.log", apkF.getAbsolutePath(), "au.jaso.naglab");
+                sd + "/naglab-update.log", apkF.getAbsolutePath(), BrandConfig.PACKAGE_ID);
         check(line.trim().endsWith("& sleep 2"), "detached install ends with '& sleep 2' (a bare '&' never ran on the car)");
         sh(line);
         Thread.sleep(500);
         String log = new String(Files.readAllBytes(new File(sd, "naglab-update.log").toPath()), StandardCharsets.UTF_8).trim();
         String amGot = new String(Files.readAllBytes(new File(sd, "am-got").toPath()), StandardCharsets.UTF_8).trim();
-        check(log.equals("Success") && !apkF.exists() && amGot.equals("start -n au.jaso.naglab/.MainActivity"),
+        check(log.equals("Success") && !apkF.exists() && amGot.equals("start -n au.m1ckyb.bydpulse/au.jaso.naglab.MainActivity"),
                 "detached install ran: log '" + log + "', apk removed, app reopened (" + amGot + ")");
 
         // grants(): same component + app-op as install.sh, and it always reports (no cmd/appops on the Mac)
-        String g = HelperScript.grants("au.jaso.naglab");
-        check(g.contains("allow_listener 'au.jaso.naglab/au.jaso.naglab.NagListener'"), "grants names the NagListener component");
-        check(g.contains("appops set 'au.jaso.naglab' SYSTEM_ALERT_WINDOW allow"), "grants sets the overlay app-op");
+        String g = HelperScript.grants(BrandConfig.PACKAGE_ID);
+        check(g.contains("allow_listener 'au.m1ckyb.bydpulse/au.jaso.naglab.NagListener'"), "grants names the NagListener component");
+        check(g.contains("appops set 'au.m1ckyb.bydpulse' SYSTEM_ALERT_WINDOW allow"), "grants sets the overlay app-op");
         String gr = sh(g).trim();
         check(gr.startsWith("NAGLAB_GRANTS "), "grants reports -> " + gr);
 

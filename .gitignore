@@ -2,3 +2,4 @@ tools/build-tools/
 tools/platforms/
 tools/screens/
 driver-shortcut/build/
+.worktrees/
