@@ -256,6 +256,10 @@
     <string name="main_driver_button_sub">"Flota sobre el mapa. Tócalo para cambiar de conductor."</string>
     <string name="main_start_box">"Ventana Quién conduce al arrancar"</string>
     <string name="main_start_box_sub">"En lugar de la barra del nombre. Toca un conductor para cambiar."</string>
+    <!-- Under the switch above: how long the box waits for a tap before closing by itself (issue #66). -->
+    <string name="main_start_box_time">"La ventana sigue abierta"</string>
+    <!-- %1$d = seconds, on a small button -->
+    <string name="main_secs">"%1$d s"</string>
     <string name="main_save_seat">"Guardar asiento"</string>
     <string name="main_saved_as">"Guardado como %1$s"</string>
     <string name="main_seat_not_saved">"Asiento no guardado"</string>

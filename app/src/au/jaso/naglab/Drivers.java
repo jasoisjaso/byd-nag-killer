@@ -187,6 +187,20 @@ final class Drivers {
         prefs(c).edit().putBoolean(KEY_START_BOX, on).apply();
     }
 
+    /** How long the box at start waits for a tap before it closes by itself (issue #66). */
+    static final String KEY_START_BOX_SECS = "driver_start_box_secs";
+    static final int[] START_BOX_SECS = {10, 20, 30, 60};
+
+    static int startBoxSecs(Context c) {
+        int s = prefs(c).getInt(KEY_START_BOX_SECS, START_BOX_SECS[0]);
+        for (int k : START_BOX_SECS) if (k == s) return s;
+        return START_BOX_SECS[0];
+    }
+
+    static void setStartBoxSecs(Context c, int secs) {
+        prefs(c).edit().putInt(KEY_START_BOX_SECS, secs).apply();
+    }
+
     static boolean buttonWanted(Context c) {
         return two(c) && prefs(c).getBoolean(KEY_BUTTON, true);
     }

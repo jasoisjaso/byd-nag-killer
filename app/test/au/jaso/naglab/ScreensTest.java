@@ -2396,6 +2396,36 @@ public class ScreensTest {
             fail("driver-sheet: a driver, the switch or Edit drivers is missing");
         }
         if (!shows(shown, "Emergency lane keeping and emergency braking off")) fail("driver-sheet: Jess's safety line is missing");
+        if (shows(shown, "Box stays open for")) fail("driver-sheet: how long the start box waits shows with the box off");
+    }
+
+    /** Issue #66: with the Who's driving box at start on, how long it waits for a tap. (Upright:
+     *  in landscape the box scrolls and the choices sit just under the fold.) */
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void driverSheetStartBox() throws Exception {
+        twoDrivers();
+        Drivers.setStartBox(app(), true);
+        Drivers.setStartBoxSecs(app(), 30);
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        List<TextView> shown = sheet("driver-sheet-start-box", MainActivity.TAB_NAGS, "driverSheet");
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        if (!shows(shown, "Box stays open for") || !shows(shown, "10 s") || !shows(shown, "60 s")) fail("driver-sheet-start-box: the choices are missing");
+        for (TextView t : shown) {
+            if (t.getText().toString().equals("30 s") && !t.isSelected()) fail("driver-sheet-start-box: 30 s isn't lit");
+            if (t.getText().toString().equals("10 s") && t.isSelected()) fail("driver-sheet-start-box: 10 s is lit too");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "th-w720dp-h1164dp-port-hdpi")
+    public void thaiDriverSheetStartBoxUpright() throws Exception {
+        twoDrivers();
+        Drivers.setStartBox(app(), true);
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        List<TextView> shown = sheet("th-driver-sheet-start-box-upright", MainActivity.TAB_NAGS, "driverSheet");
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        if (!shows(shown, "60 วินาที")) fail("th-driver-sheet-start-box-upright: the choices are missing");
     }
 
     @Test

@@ -402,8 +402,15 @@ public class MainActivity extends Activity {
             rp.topMargin = dp(14);
             sh.body().addView(row, rp);
             // Issue #38: the Who's driving box at each start, one tap to switch.
+            // Issue #66: and how long it waits for a tap. Only while the box is on.
+            final LinearLayout secs = startBoxSecsRow();
+            secs.setVisibility(Drivers.startBox(this) ? View.VISIBLE : View.GONE);
             sh.body().addView(aboutSwitch(Words.t("main_start_box"), Words.t("main_start_box_sub"),
-                    Drivers.startBox(this), on -> Drivers.setStartBox(this, on)), new LinearLayout.LayoutParams(-1, -2));
+                    Drivers.startBox(this), on -> {
+                        Drivers.setStartBox(this, on);
+                        secs.setVisibility(on ? View.VISIBLE : View.GONE);
+                    }), new LinearLayout.LayoutParams(-1, -2));
+            sh.body().addView(secs, new LinearLayout.LayoutParams(-1, -2));
             final int cur = Drivers.current(this);
             sh.button(Words.t("main_save_seat"), false, () -> NagService.saveSeat(cur, result -> new Sheet(this,
                     result == NagService.MOVE_SENT ? Words.f("main_saved_as", seatName(cur)) : Words.t("main_seat_not_saved"))
@@ -1580,6 +1587,40 @@ public class MainActivity extends Activity {
     }
 
     /** One of About's switches: its name, a line under it, the switch on the right. */
+    /** "Box stays open for" and one button per choice, the chosen one lit (issue #66). */
+    private LinearLayout startBoxSecsRow() {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(0, dp(4), 0, dp(8));
+        col.addView(text(Words.t("main_start_box_time"), 15, SUB, false));
+        LinearLayout row = new LinearLayout(this);
+        final int[] choices = Drivers.START_BOX_SECS;
+        final TextView[] b = new TextView[choices.length];
+        final Runnable paint = () -> {
+            int now = Drivers.startBoxSecs(this);
+            for (int i = 0; i < choices.length; i++) paintPick(b[i], choices[i] == now);
+        };
+        for (int i = 0; i < choices.length; i++) {
+            final int s = choices[i];
+            b[i] = text(Words.f("main_secs", s), 18, TEXT, true);
+            b[i].setGravity(Gravity.CENTER);
+            b[i].setSingleLine(true);
+            b[i].setClickable(true);
+            b[i].setOnClickListener(v -> {
+                Drivers.setStartBoxSecs(this, s);
+                paint.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
+            if (i > 0) lp.leftMargin = dp(10);
+            row.addView(b[i], lp);
+        }
+        paint.run();
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+        rp.topMargin = dp(8);
+        col.addView(row, rp);
+        return col;
+    }
+
     private View aboutSwitch(String title, String sub, boolean on, Toggle.OnChange changed) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);

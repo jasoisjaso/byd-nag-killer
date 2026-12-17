@@ -423,6 +423,10 @@
     <!-- Driver box: a switch. At each car start, show the Who's driving box (issue #38). -->
     <string name="main_start_box">"Okno „Kto prowadzi” przy starcie"</string>
     <string name="main_start_box_sub">"Zamiast paska z imieniem. Dotknij kierowcy, aby zmienić."</string>
+    <!-- Under the switch above: how long the box waits for a tap before closing by itself (issue #66). -->
+    <string name="main_start_box_time">"Okno zostaje otwarte"</string>
+    <!-- %1$d = seconds, on a small button -->
+    <string name="main_secs">"%1$d s"</string>
     <string name="main_save_seat">"Zapisz ustawienie fotela"</string>
     <!-- first go: needs checking -->
     <string name="main_saved_as">"Zapisano jako %1$s"</string>

@@ -256,6 +256,10 @@
     <string name="main_driver_button_sub">"Terapung di atas peta. Ketik untuk menukar pemandu."</string>
     <string name="main_start_box">"Kotak Siapa memandu semasa permulaan"</string>
     <string name="main_start_box_sub">"Menggantikan bar nama. Ketik pemandu untuk menukar."</string>
+    <!-- Under the switch above: how long the box waits for a tap before closing by itself (issue #66). -->
+    <string name="main_start_box_time">"Kotak kekal dibuka"</string>
+    <!-- %1$d = seconds, on a small button -->
+    <string name="main_secs">"%1$d s"</string>
     <string name="main_save_seat">"Simpan tempat duduk"</string>
     <string name="main_saved_as">"Disimpan sebagai %1$s"</string>
     <string name="main_seat_not_saved">"Tempat duduk tidak disimpan"</string>

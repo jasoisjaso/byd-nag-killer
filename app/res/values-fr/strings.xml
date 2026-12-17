@@ -256,6 +256,10 @@
     <string name="main_driver_button_sub">"Flotte au-dessus de la carte. Touchez-le pour changer de conducteur."</string>
     <string name="main_start_box">"Fenêtre Qui conduit au démarrage"</string>
     <string name="main_start_box_sub">"À la place de la barre du nom. Touchez un conducteur pour changer."</string>
+    <!-- Under the switch above: how long the box waits for a tap before closing by itself (issue #66). -->
+    <string name="main_start_box_time">"La fenêtre reste ouverte"</string>
+    <!-- %1$d = seconds, on a small button -->
+    <string name="main_secs">"%1$d s"</string>
     <string name="main_save_seat">"Enregistrer le siège"</string>
     <string name="main_saved_as">"Enregistré comme %1$s"</string>
     <string name="main_seat_not_saved">"Siège non enregistré"</string>

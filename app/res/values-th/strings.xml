@@ -256,6 +256,10 @@
     <string name="main_driver_button_sub">"ลอยอยู่เหนือแผนที่ แตะเพื่อเปลี่ยนผู้ขับ"</string>
     <string name="main_start_box">"หน้าต่าง ใครขับ ตอนสตาร์ท"</string>
     <string name="main_start_box_sub">"แทนแถบชื่อ แตะผู้ขับเพื่อสลับ"</string>
+    <!-- Under the switch above: how long the box waits for a tap before closing by itself (issue #66). -->
+    <string name="main_start_box_time">"หน้าต่างเปิดค้างไว้"</string>
+    <!-- %1$d = seconds, on a small button -->
+    <string name="main_secs">"%1$d วินาที"</string>
     <string name="main_save_seat">"บันทึกเบาะ"</string>
     <string name="main_saved_as">"บันทึกเป็น %1$s"</string>
     <string name="main_seat_not_saved">"ยังไม่ได้บันทึกเบาะ"</string>

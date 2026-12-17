@@ -174,6 +174,11 @@ final class DriverOverlay {
 
     /** Main thread. Beside the driver button, or top middle when the button is off. */
     void showCard() {
+        showCard(CARD_MS);
+    }
+
+    /** ms = how long it waits for a tap before closing by itself. */
+    void showCard(long ms) {
         if (!Drivers.two(c) || !QuickButton.allowed(c)) return;
         removeCard();
         removeChip();
@@ -242,7 +247,7 @@ final class DriverOverlay {
         panel.setScaleX(0.96f);
         panel.setScaleY(0.96f);
         panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).setInterpolator(new DecelerateInterpolator(2f));
-        panel.postDelayed(hideCard, CARD_MS);
+        panel.postDelayed(hideCard, ms);
     }
 
     /** "Save seat for Jaso": stores where the driver's seat is now as the current driver's
@@ -440,7 +445,7 @@ final class DriverOverlay {
             case DriverKeys.START_NOTHING:
                 return;
             case DriverKeys.START_BOX:
-                showCard();   // issue #38: one tap on a tile switches
+                showCard(Drivers.startBoxSecs(c) * 1000L);   // issue #38: one tap on a tile switches; #66: how long it waits
                 return;
             default:
                 break;
