@@ -26,7 +26,8 @@ final class Drivers {
             KEY_AMBIENT_SYNC = "driver_ambient_sync", KEY_AMBIENT_BEFORE = "driver_ambient_before",
             KEY_HUD_SYNC = "driver_hud_sync", KEY_HUD_HEIGHT = "driver_hud_height_",
             KEY_HUD_BRIGHT = "driver_hud_bright_", KEY_TEMP_SYNC = "driver_temp_sync",
-            KEY_TEMP = "driver_temp_", KEY_AMBIENT_BRIGHT = "driver_ambient_bright_";
+            KEY_TEMP = "driver_temp_", KEY_AMBIENT_BRIGHT = "driver_ambient_bright_",
+            KEY_AMBIENT_COLOUR = "driver_ambient_colour_";
     static final String STORE = "naglab_driver_";
 
     private static SharedPreferences prefs(Context c) {
@@ -103,10 +104,11 @@ final class Drivers {
         return false;
     }
 
-    /** The cabin's ambient lights take the current driver's colour. One switch for the car,
-     *  off by default. */
+    /** The cabin's ambient lights follow the driver: each driver's own colour and brightness come
+     *  back when they're switched to. On by default (driver page, #67); off = "shared by both":
+     *  switching driver leaves the lights as they are. */
     static boolean ambientSync(Context c) {
-        return prefs(c).getBoolean(KEY_AMBIENT_SYNC, false);
+        return prefs(c).getBoolean(KEY_AMBIENT_SYNC, true);
     }
 
     static void setAmbientSync(Context c, boolean on) {
@@ -114,9 +116,9 @@ final class Drivers {
     }
 
     /** The HUD's height and brightness follow the driver (issue #42). One switch for the car,
-     *  off by default. */
+     *  on by default; off = shared by both (driver page). */
     static boolean hudSync(Context c) {
-        return prefs(c).getBoolean(KEY_HUD_SYNC, false);
+        return prefs(c).getBoolean(KEY_HUD_SYNC, true);
     }
 
     static void setHudSync(Context c, boolean on) {
@@ -135,9 +137,9 @@ final class Drivers {
         prefs(c).edit().putInt(KEY_HUD_HEIGHT + n, v[0]).putInt(KEY_HUD_BRIGHT + n, v[1]).apply();
     }
 
-    /** The driver's set temperature follows the driver. One switch for the car, off by default. */
+    /** The driver's set temperature follows the driver. On by default; off = shared by both. */
     static boolean tempSync(Context c) {
-        return prefs(c).getBoolean(KEY_TEMP_SYNC, false);
+        return prefs(c).getBoolean(KEY_TEMP_SYNC, true);
     }
 
     static void setTempSync(Context c, boolean on) {
@@ -163,6 +165,17 @@ final class Drivers {
 
     static void saveAmbientBright(Context c, int n, int b) {
         if (DriverKeys.ambientBrightOk(b)) prefs(c).edit().putInt(KEY_AMBIENT_BRIGHT + n, b).apply();
+    }
+
+    /** Driver n's ambient light colour as the car numbers it (1-127), when they last drove or
+     *  as set on their page, or 0 = not known yet (then their profile colour's nearest shade). */
+    static int ambientColour(Context c, int n) {
+        int v = prefs(c).getInt(KEY_AMBIENT_COLOUR + n, 0);
+        return v >= 1 && v <= 127 ? v : 0;
+    }
+
+    static void saveAmbientColour(Context c, int n, int raw) {
+        if (raw >= 1 && raw <= 127) prefs(c).edit().putInt(KEY_AMBIENT_COLOUR + n, raw).apply();
     }
 
     /** The colour the car had before the lights first followed a driver (raw 1-127), or 0. */
@@ -246,7 +259,9 @@ final class Drivers {
         if (!two(c)) return;
         if (current(c) == 2) swapTo(c, 1);
         c.getSharedPreferences(STORE + 2, Context.MODE_PRIVATE).edit().clear().commit();
-        prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2).commit();
+        prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2)
+                .remove(KEY_AMBIENT_COLOUR + 2).remove(KEY_AMBIENT_BRIGHT + 2).remove(KEY_TEMP + 2)
+                .remove(KEY_HUD_HEIGHT + 2).remove(KEY_HUD_BRIGHT + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2).commit();
         Log.w(NagService.TAG, "drivers: second driver removed");
         NagService.send(c, NagService.ACTION_SYNC);
     }

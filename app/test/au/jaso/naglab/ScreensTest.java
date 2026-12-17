@@ -1262,7 +1262,7 @@ public class ScreensTest {
         twoDrivers();
         List<TextView> shown = sheet("pl-edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
         if (!shows(shown, "Usuń: Jess") || !shows(shown, "Zapisz")) fail("pl-edit-drivers-sheet: buttons missing");
-        if (!shows(shown, "Charakter jazdy")) fail("pl-edit-drivers-sheet: the Driving feel row is missing");
+        if (shows(shown, "Charakter jazdy")) fail("pl-edit-drivers-sheet: Driving feel is back (it lives on the driver page)");
         shown = sheet("pl-driving-feel-sheet", MainActivity.TAB_NAGS, "drivingFeelSheet");
         if (!shows(shown, "Tryb jazdy") || !shows(shown, "Rekuperacja")) fail("pl-driving-feel-sheet: Drive mode or Regen missing");
         if (!shows(shown = sheet("pl-follow-sheet", MainActivity.TAB_NAGS, "followSheet"), "Zapisz")) fail("pl-follow-sheet: Save missing");
@@ -2144,7 +2144,7 @@ public class ScreensTest {
         twoDrivers();
         List<TextView> shown = sheet("de-edit-drivers-sheet", MainActivity.TAB_NAGS, "editDriversSheet");
         if (!shows(shown, "Jess entfernen") || !shows(shown, "Speichern")) fail("de-edit-drivers-sheet: buttons missing");
-        if (!shows(shown, "Fahrgefühl")) fail("de-edit-drivers-sheet: the Driving feel row is missing");
+        if (shows(shown, "Fahrgefühl")) fail("de-edit-drivers-sheet: Driving feel is back (it lives on the driver page)");
         if (!shows(sheet("de-follow-sheet", MainActivity.TAB_NAGS, "followSheet"), "Speichern")) fail("de-follow-sheet: Save missing");
         shown = sheet("de-driving-feel-sheet", MainActivity.TAB_NAGS, "drivingFeelSheet");
         if (!shows(shown, "Fahrmodus") || !shows(shown, "Rekuperation")) fail("de-driving-feel-sheet: Drive mode or Regen missing");
@@ -2448,7 +2448,7 @@ public class ScreensTest {
         // The driving settings moved to their own box: one row leads there; no phone row
         int phones = 0;
         for (TextView t : shown) if (t.getText().toString().equals("Phone")) phones++;
-        if (!shows(shown, "Driving feel")) fail("edit-drivers-sheet: the Driving feel row is missing");
+        if (shows(shown, "Driving feel")) fail("edit-drivers-sheet: Driving feel is back (it lives on the driver page)");
         if (shows(shown, "Brake feel")) fail("edit-drivers-sheet: the driving settings are back in here");
         if (phones != 0) fail("edit-drivers-sheet: the phone row is back");
     }
@@ -2704,6 +2704,70 @@ public class ScreensTest {
     @Config(qualifiers = "th-w720dp-h1164dp-port-hdpi")
     public void livePageThUpright() throws Exception {
         livePage("live-page-th-upright");
+    }
+
+    /** The driver page (#67): every pane, for the driver who's driving and the other one, with
+     *  something shared and a light colour picked in BYD's menu. Landscape and upright. */
+    @Test
+    @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
+    public void driverPage() throws Exception {
+        driverPage("driver-page");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void driverPageUpright() throws Exception {
+        driverPage("driver-page-upright");
+    }
+
+    private void driverPage(String scene) throws Exception {
+        twoDrivers();
+        Context c = app();
+        Drivers.saveAmbientColour(c, 1, 12);
+        Drivers.saveAmbientBright(c, 1, 4);
+        Drivers.saveTemp(c, 1, 21);
+        Drivers.saveHud(c, 1, new int[]{8, 11});
+        Drivers.saveAmbientColour(c, 2, 29);   // picked in BYD's menu: not one the app can name
+        Drivers.saveAmbientBright(c, 2, 6);
+        Drivers.saveTemp(c, 2, 23);
+        Drivers.setDrivePick(c, 2, NagService.KEY_DRIVE_MODE, 2);
+        Drivers.setDrivePick(c, 2, NagService.KEY_REGEN, 1);
+        Drivers.setTempSync(c, false);   // temperature shared by both
+        try {
+            DriverActivity a = Robolectric.buildActivity(DriverActivity.class).setup().get();
+            ShadowLooper.idleMainLooper();
+            View root = a.getWindow().getDecorView();
+            java.lang.reflect.Field sel = DriverActivity.class.getDeclaredField("selKey");
+            sel.setAccessible(true);
+            java.lang.reflect.Field view = DriverActivity.class.getDeclaredField("view");
+            view.setAccessible(true);
+            java.lang.reflect.Method render = DriverActivity.class.getDeclaredMethod("render");
+            render.setAccessible(true);
+            String[] panes = {"lights", "temp", "hud", "seat", "drive", "apps", "shared"};
+            String[][] must = {{"Lights", "Colour", "Brightness"}, {"Temperature", "Shared by both"}, {"Head-up display", "Height", "-3"},
+                    {"Seat", "Save where it is now"}, {"Driving", "Drive mode", "Regen", "Steering", "Brakes"},
+                    {"Nags and start-up", "Start-up"}, {"Shared by both", "Each has their own", "Shared: stays as it is when you switch"}};
+            for (int who = 1; who <= 2; who++) {
+                view.setInt(a, who);
+                for (int i = 0; i < panes.length; i++) {
+                    if (who == 2 && i == 3) must[3] = new String[]{"Seat", "Jess saves it from the driver's seat, next time they drive."};
+                    if (who == 2 && i == 2) continue;   // Jess's HUD was never kept: shows "–"
+                    sel.set(a, panes[i]);
+                    render.invoke(a);
+                    ShadowLooper.idleMainLooper();
+                    List<TextView> shown = new ArrayList<>();
+                    collect(root, shown);
+                    for (String w : must[i]) if (!shows(shown, w)) fail(scene + " " + who + " " + panes[i] + ": no \"" + w + "\"");
+                    if (!shows(shown, "Jaso") || !shows(shown, "Jess")) fail(scene + ": a driver's tab is missing");
+                    textFits(scene + "-" + who + "-" + panes[i], shown);
+                    snapshot(root, scene + "-" + (who == 1 ? "jaso" : "jess") + "-" + panes[i]);
+                }
+            }
+            if (!problems.isEmpty()) fail(String.join("\n", problems));
+        } finally {
+            c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+            c.getSharedPreferences(Drivers.STORE + 2, Context.MODE_PRIVATE).edit().clear().commit();
+        }
     }
 
     private void livePage(String scene) throws Exception {

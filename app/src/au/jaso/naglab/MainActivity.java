@@ -411,15 +411,10 @@ public class MainActivity extends Activity {
                         secs.setVisibility(on ? View.VISIBLE : View.GONE);
                     }), new LinearLayout.LayoutParams(-1, -2));
             sh.body().addView(secs, new LinearLayout.LayoutParams(-1, -2));
-            final int cur = Drivers.current(this);
-            sh.button(Words.t("main_save_seat"), false, () -> NagService.saveSeat(cur, result -> new Sheet(this,
-                    result == NagService.MOVE_SENT ? Words.f("main_saved_as", seatName(cur)) : Words.t("main_seat_not_saved"))
-                    .text(result == NagService.MOVE_SENT
-                            ? Words.f("main_seat_switching_to", Drivers.name(this, cur))
-                            : result == NagService.MOVE_NOT_PARKED ? Words.t("main_park_first")
-                            : Words.t("no_answer"))
-                    .button(Words.t("btn_ok"), true, null).show()));
+            // Each driver's page (#67): lights, temperature, HUD, seat, driving. Save seat moved
+            // in there. English only while the page is a test build.
             sh.button(Words.t("main_edit_drivers"), false, this::editDriversSheet);
+            sh.button("Driver settings", false, () -> startActivity(new android.content.Intent(this, DriverActivity.class)));
         }
         sh.button(Words.t("btn_done"), true, null).show();
     }
@@ -461,7 +456,6 @@ public class MainActivity extends Activity {
                 d.setOnClickListener(v -> {
                     chosen[0] = ci;
                     paint[0].run();
-                    if (preview && Drivers.ambientSync(this)) NagService.applyAmbientColor(this, ci);
                 });
                 LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(44), dp(44));
                 if (i > 0) dl.leftMargin = dp(14);
@@ -515,25 +509,8 @@ public class MainActivity extends Activity {
         bl.leftMargin = dp(28);
         cols.addView(b, bl);
         sh.body().addView(cols, new LinearLayout.LayoutParams(-1, -2));
-        // Drive mode, regen, steering and brake feel have their own box (a table, both drivers
-        // side by side): in here they were below the fold and nobody found them.
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-1, -2);
-        flp.topMargin = dp(10);
-        sh.body().addView(linkRow(Words.t("main_driving_feel"), text(Words.t("main_driving_feel_sub"), 15, SUB, false),
-                this::drivingFeelSheet), flp);
-        // Ambient lights, HUD and temperature that follow the driver: their own box, three
-        // switches side by side in here split words upright and pushed Save below the fold.
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
-        alp.topMargin = dp(4);
-        sh.body().addView(linkRow(Words.t("main_follow"), text(Words.t("main_follow_sub"), 15, SUB, false),
-                this::followSheet), alp);
-        // A colour tapped but not saved was only a preview: put the saved one back.
-        final boolean[] saved = {false};
-        sh.onDismiss(() -> {
-            if (!saved[0] && Drivers.ambientSync(this)) {
-                NagService.applyAmbientColor(this, Drivers.colourIndex(this, Drivers.current(this)));
-            }
-        });
+        // Driving feel, lights, temperature, HUD and seat live on each driver's own page now
+        // (DriverActivity, #67). The profile colour here is only the person's colour in the app.
         final String second = Drivers.name(this, 2);
         sh.button(Words.f("main_remove_driver", second), false, () -> new Sheet(this, Words.f("main_remove_driver_title", second))
                 .text(Words.f("main_remove_driver_body", second))
@@ -543,11 +520,8 @@ public class MainActivity extends Activity {
                     ui.postDelayed(this::recreate, 150);
                 }).show());
         sh.button(Words.t("btn_save"), true, () -> {
-            saved[0] = true;
             Drivers.rename(this, 1, ((android.widget.EditText) one[0]).getText().toString(), ((int[]) one[1])[0]);
             Drivers.rename(this, 2, ((android.widget.EditText) two[0]).getText().toString(), ((int[]) two[1])[0]);
-            int colour = Drivers.colourIndex(this, Drivers.current(this));
-            if (Drivers.ambientSync(this)) NagService.applyAmbientColor(this, colour);
             ui.postDelayed(this::recreate, 150);
         }).show();
     }

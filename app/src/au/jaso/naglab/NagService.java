@@ -167,31 +167,150 @@ public class NagService extends Service implements DmsClient.Listener {
         });
     }
 
-    /** The ambient lights start or stop following the driver. On: remember the colour the car
-     *  has now (once), then show the driver's. Off: put that remembered colour back, like every
-     *  other setting the app changes. */
+    /** The ambient lights start or stop following the driver (driver page: "Shared by both"
+     *  off/on). On: what the car shows now is the current driver's. Off: left as it is, and
+     *  switching driver leaves it alone. The presetIdx is unused since the driver page (#67). */
     static void ambientFollow(Context c, final boolean on, final int presetIdx) {
         final Context app = c.getApplicationContext();
         Drivers.setAmbientSync(app, on);
+        Drivers.setAmbientBefore(app, 0);
+        final NagService s = self;
+        if (!on || s == null || s.h == null) return;
+        s.h.post(() -> {
+            if (s.adas == null || !s.adas.isReady()) return;
+            int n = Drivers.current(app);
+            Drivers.saveAmbientColour(app, n, s.adas.ambientColour());
+            Drivers.saveAmbientBright(app, n, s.adas.ambientBrightness());
+            Log.w(TAG, "ambient: following the driver, driver " + n + " keeps " + Drivers.ambientColour(app, n));
+        });
+    }
+
+    // ---- Driver page (#67): one page per driver, set there or with the car's own buttons
+
+    /** What the car has now, for the driver page. 0 / null = couldn't read it. */
+    static final class CarNow {
+        int colour, bright, temp;
+        int[] hud;
+        /** Changed with the car's own buttons since the app last kept it for this driver. */
+        boolean lightsChanged, tempChanged, hudChanged;
+    }
+
+    interface CarNowCb {
+        void got(CarNow now);
+    }
+
+    /** Read lights, temperature and HUD from the car and keep them as the current driver's
+     *  (for each one that follows the driver), so a change made with BYD's own menus becomes
+     *  theirs. Service thread; cb on the main thread, with null when the car can't be read. */
+    static void readForDriver(Context c, final CarNowCb cb) {
+        final Context app = c.getApplicationContext();
+        final NagService s = self;
+        final Handler main = new Handler(android.os.Looper.getMainLooper());
+        if (s == null || s.h == null) {
+            cb.got(null);
+            return;
+        }
+        s.h.post(() -> {
+            CarNow now = null;
+            if (s.adas != null && s.adas.isReady()) {
+                now = new CarNow();
+                int n = Drivers.current(app);
+                now.colour = s.adas.ambientColour();
+                now.bright = s.adas.ambientBrightness();
+                now.temp = s.adas.setTempMain();
+                now.hud = s.adas.hud();
+                if (Drivers.two(app) && Drivers.ambientSync(app)) {
+                    int kc = Drivers.ambientColour(app, n), kb = Drivers.ambientBright(app, n);
+                    now.lightsChanged = (kc > 0 && now.colour > 0 && kc != now.colour)
+                            || (kb > 0 && DriverKeys.ambientBrightOk(now.bright) && kb != now.bright);
+                    Drivers.saveAmbientColour(app, n, now.colour);
+                    Drivers.saveAmbientBright(app, n, now.bright);
+                }
+                if (Drivers.two(app) && Drivers.tempSync(app) && s.coolAt == 0) {
+                    int kt = Drivers.temp(app, n);
+                    now.tempChanged = kt > 0 && DriverKeys.tempOk(now.temp) && kt != now.temp;
+                    Drivers.saveTemp(app, n, now.temp);
+                }
+                if (Drivers.two(app) && Drivers.hudSync(app) && !s.pendingHud) {
+                    int[] kh = Drivers.hud(app, n);
+                    now.hudChanged = kh != null && now.hud != null && DriverKeys.hudOk(now.hud[0], now.hud[1])
+                            && (kh[0] != now.hud[0] || kh[1] != now.hud[1]);
+                    Drivers.saveHud(app, n, now.hud);
+                }
+                if (now.lightsChanged || now.tempChanged || now.hudChanged) {
+                    Log.w(TAG, "driver page: kept what was changed in the car for driver " + n + " (lights "
+                            + now.lightsChanged + ", temp " + now.tempChanged + ", hud " + now.hudChanged + ")");
+                }
+            }
+            final CarNow got = now;
+            main.post(() -> cb.got(got));
+        });
+    }
+
+    /** Set driver n's lights on their page: colour (1-127, 0 = unchanged) and brightness (1-6,
+     *  0 = unchanged). Kept for them; in the car at once if they're driving (or the lights are
+     *  shared by both). */
+    static void driverLights(Context c, final int n, final int colour, final int bright) {
+        final Context app = c.getApplicationContext();
+        final boolean follow = Drivers.ambientSync(app);
+        if (follow) {
+            if (colour > 0) Drivers.saveAmbientColour(app, n, colour);
+            if (bright > 0) Drivers.saveAmbientBright(app, n, bright);
+        }
+        if (follow && n != Drivers.current(app)) return;
         final NagService s = self;
         if (s == null || s.h == null) return;
         s.h.post(() -> {
             if (s.adas == null || !s.adas.isReady()) return;
-            if (on) {
-                if (Drivers.ambientBefore(app) <= 0) {
-                    int before = s.adas.ambientColour();
-                    Log.w(TAG, "ambient: the car's own colour reads " + before);
-                    Drivers.setAmbientBefore(app, before);
-                }
-                Drivers.saveAmbientBright(app, Drivers.current(app), s.adas.ambientBrightness());
-                s.adas.setAmbientColorIndex(presetIdx);
-            } else {
-                int before = Drivers.ambientBefore(app);
-                if (before > 0) s.adas.setAmbientRawIal(before);
-                Log.w(TAG, "ambient: following the driver off, car colour " + (before > 0 ? before + " put back" : "unknown, left"));
-                Drivers.setAmbientBefore(app, 0);
-            }
+            if (colour > 0) s.adas.setAmbientRawIal(colour);
+            if (bright > 0) s.adas.setAmbientBrightness(bright);
         });
+    }
+
+    /** Set driver n's temperature on their page. In the car at once when they're driving and the
+     *  A/C is on; with the A/C off it goes in the next time it's on. */
+    static void driverTemp(Context c, final int n, final int t) {
+        final Context app = c.getApplicationContext();
+        if (!DriverKeys.tempOk(t)) return;
+        final boolean follow = Drivers.tempSync(app);
+        if (follow) Drivers.saveTemp(app, n, t);
+        if (follow && n != Drivers.current(app)) return;
+        final NagService s = self;
+        if (s == null || s.h == null) return;
+        s.h.post(() -> {
+            if (s.adas == null || !s.adas.isReady()) return;
+            if (DriverKeys.tempNow(s.adas.acStateRaw(), s.coolAt != 0)) s.adas.setTempDriver(t);
+            else if (follow) s.pendingTemp = true;
+        });
+    }
+
+    /** Set driver n's HUD on their page (raw height 1-21, brightness 1-11). In the car at once
+     *  when they're driving and the car is standing still; else when it next stands still. */
+    static void driverHud(Context c, final int n, final int height, final int bright) {
+        final Context app = c.getApplicationContext();
+        if (!DriverKeys.hudOk(height, bright)) return;
+        final boolean follow = Drivers.hudSync(app);
+        if (follow) Drivers.saveHud(app, n, new int[]{height, bright});
+        if (follow && n != Drivers.current(app)) return;
+        final NagService s = self;
+        if (s == null || s.h == null) return;
+        s.h.post(() -> {
+            if (s.adas == null || !s.adas.isReady()) return;
+            if (s.adas.speed() < 1f) s.adas.setHud(height, bright);
+            else if (follow) s.pendingHud = true;
+        });
+    }
+
+    /** "Shared by both" for the lights, temperature or HUD (the driver page): flips the
+     *  follow-the-driver switch the other way round. */
+    static void setShared(Context c, String what, boolean shared) {
+        if ("lights".equals(what)) {
+            if (Drivers.ambientSync(c) == shared) ambientFollow(c, !shared, 0);
+        } else if ("temp".equals(what)) {
+            if (Drivers.tempSync(c) == shared) tempFollow(c, !shared);
+        } else if ("hud".equals(what)) {
+            if (Drivers.hudSync(c) == shared) hudFollow(c, !shared);
+        }
     }
 
     /** Back to one driver. If driver 2 is driving, switch to driver 1 first, the same way a tap
@@ -233,9 +352,13 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (saved) now = seatToPosition(n, "driver switch");
                 pendingDrive = !applyDriveInPark("driver " + n);
                 if (Drivers.ambientSync(this)) {
-                    // Brightness is remembered like the HUD: as it is now = the last driver's.
+                    // Colour and brightness are remembered like the HUD: as they are now = the
+                    // last driver's, whether set on their page or with BYD's own menu (#67).
                     Drivers.saveAmbientBright(this, 3 - n, adas.ambientBrightness());
-                    adas.setAmbientColorIndex(Drivers.colourIndex(this, n));
+                    Drivers.saveAmbientColour(this, 3 - n, adas.ambientColour());
+                    int col = Drivers.ambientColour(this, n);
+                    if (col > 0) adas.setAmbientRawIal(col);
+                    else adas.setAmbientColorIndex(Drivers.colourIndex(this, n));   // never kept yet
                     int b = Drivers.ambientBright(this, n);
                     if (b > 0) adas.setAmbientBrightness(b);
                 }

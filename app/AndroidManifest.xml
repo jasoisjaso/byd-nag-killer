@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="au.jaso.naglab"
     android:versionCode="86"
-    android:versionName="0.10.17-exp6">
+    android:versionName="0.10.17-exp6-drivers">
 
     <!-- targetSdk 28: no Android 11 package-visibility filtering when binding BYD's service. -->
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="28" />
@@ -45,6 +45,9 @@
              close themselves after 4.5 s. -->
         <activity
             android:name=".LiveActivity"
+            android:exported="false" />
+        <activity
+            android:name=".DriverActivity"
             android:exported="false" />
         <activity
             android:name=".GhostLeftActivity"
