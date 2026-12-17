@@ -162,7 +162,12 @@ been driving, and your recent use.
   back when you switch to the map view again. To switch it off for good, tap **On dash** on the
   Live page.
 * It stays on until you turn it off, including after the car restarts. It comes down by itself
-  when the car goes to sleep.
+  when the car goes to sleep. Before 0.10.16-exp5 it could end up behind BYD's map after a night
+  parked, or after switching the dash view away and back, until you tapped it off and on.
+  0.10.16-exp5 puts it up as a window BYD's map can't cover.
+* **Day and night:** from 0.10.16-exp5 it has day colours for when the dash is light (the same
+  picture on light grey) and stays black at night. It goes by the car's own day and night
+  setting, the one the screens and the dash follow.
 * **CarPlay and Android Auto:** while they're connected but not navigating, the Live dash stays.
   Once they start navigating, their map takes over the dash. With CarPlay it doesn't hand
   back when the route ends (a BYD bug); it comes back when CarPlay disconnects or you start a
