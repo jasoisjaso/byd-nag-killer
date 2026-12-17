@@ -52,7 +52,8 @@ public class LiveActivity extends Activity {
     private boolean ps;
     /** How see-through the mini window is (shown while it's on). */
     private android.widget.SeekBar solidBar;
-    private TextView solidLabel;
+    private TextView solidLabel, homeChip;
+    private LinearLayout miniRow;
     private final TextView[] aNum = new TextView[3], aUnit = new TextView[3], aLabel = new TextView[3];
     private View drivePanel;
     private LinearLayout modesPanel;
@@ -323,8 +324,12 @@ public class LiveActivity extends Activity {
         miniBtn.setText(Words.t(on ? "live_mini_on" : "live_mini"));
         miniBtn.setTextColor(on ? BG : TEXT);
         miniBtn.setBackground(pill(on ? TEXT : MainActivity.RAISED));
-        solidBar.setVisibility(on ? View.VISIBLE : View.GONE);
-        solidLabel.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (miniRow == null) return;   // built after the bar
+        miniRow.setVisibility(on ? View.VISIBLE : View.GONE);
+        boolean home = NagService.miniHomeOnly(this);
+        homeChip.setText((home ? "✓ " : "") + Words.t("live_mini_home"));
+        homeChip.setTextColor(home ? TEXT : SUB);
+        homeChip.setBackground(outline(home));
     }
 
     private void dashLook() {
@@ -420,9 +425,20 @@ public class LiveActivity extends Activity {
             NagService.setMini(this, !NagService.miniWanted(this));
             miniLook();
         });
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, dp(48));
+        mlp.rightMargin = dp(12);
+        top.addView(miniBtn, mlp);
+        top.addView(dashBtn, new LinearLayout.LayoutParams(-2, dp(48)));
+        dashLook();
+        miniLook();
+        root.addView(top);
+        // The mini window's own settings, on a row of their own under the bar while it's on
+        // (in the bar they squeezed the title out upright in Polish).
+        miniRow = new LinearLayout(this);
+        miniRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         solidLabel = text(Words.t("live_mini_solid"), 13, SUB);
         solidLabel.setPadding(0, 0, dp(4), 0);
-        top.addView(solidLabel);
+        miniRow.addView(solidLabel);
         solidBar = new android.widget.SeekBar(this);
         solidBar.setMax(100 - LiveMini.SOLID_MIN);
         solidBar.setProgress(getSharedPreferences(NagService.PREFS, MODE_PRIVATE)
@@ -443,14 +459,21 @@ public class LiveActivity extends Activity {
             public void onStopTrackingTouch(android.widget.SeekBar b) {
             }
         });
-        top.addView(solidBar, new LinearLayout.LayoutParams(dp(170), dp(48)));
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, dp(48));
-        mlp.rightMargin = dp(12);
-        top.addView(miniBtn, mlp);
-        top.addView(dashBtn, new LinearLayout.LayoutParams(-2, dp(48)));
-        dashLook();
+        miniRow.addView(solidBar, new LinearLayout.LayoutParams(dp(200), dp(44)));
+        // Home screen only: a tick chip, like the car's own filter chips.
+        homeChip = text("", 14, TEXT);
+        homeChip.setGravity(Gravity.CENTER);
+        homeChip.setPadding(dp(14), 0, dp(14), 0);
+        homeChip.setClickable(true);
+        homeChip.setOnClickListener(x -> {
+            NagService.setMiniHomeOnly(this, !NagService.miniHomeOnly(this));
+            miniLook();
+        });
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-2, dp(40));
+        hlp.leftMargin = dp(16);
+        miniRow.addView(homeChip, hlp);
+        root.addView(miniRow, new LinearLayout.LayoutParams(-1, -2));
         miniLook();
-        root.addView(top);
 
         speedDial = new LiveDial(this);
         powerDial = new LiveDial(this);
@@ -584,6 +607,15 @@ public class LiveActivity extends Activity {
         l.setLayerGravity(0, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
         l.setLayerHeight(0, dp(2));
         return l;
+    }
+
+    /** A chip: hairline outline, filled a touch when chosen. */
+    private android.graphics.drawable.Drawable outline(boolean chosen) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(chosen ? MainActivity.RAISED : 0);
+        g.setStroke(dp(1), chosen ? SUB : MainActivity.RAISED);
+        g.setCornerRadius(dp(20));
+        return g;
     }
 
     private android.graphics.drawable.Drawable pill(int color) {

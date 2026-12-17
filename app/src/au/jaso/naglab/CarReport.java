@@ -349,6 +349,8 @@ final class CarReport {
             rest.append("  can't read: ").append(t).append('\n');
         }
 
+        platform(c, rest);
+
         String summary = top.toString(), full = summary + rest;
         String where;
         try {
@@ -400,5 +402,50 @@ final class CarReport {
             sb.append("  getprop failed: ").append(e).append('\n');
         }
         return sb.toString();
+    }
+
+    /**
+     * Which BYD software family this is, for bringing the app to other models (Sealion 5, Atto 3,
+     * Dolphin, Seal: D57/D63). Only reads: the car's system services and framework libraries with
+     * car-like names, and whether BYD's older "auto" manager is there (DiLink 3 cars talk to it,
+     * the Sealion 7 family doesn't). Nothing is called on any of them.
+     */
+    private static void platform(Context c, StringBuilder rest) {
+        rest.append("\nPlatform (for other BYD models):\n");
+        rest.append("  product ").append(android.os.Build.PRODUCT).append(", device ").append(android.os.Build.DEVICE)
+                .append(", board ").append(android.os.Build.BOARD).append(", hardware ").append(android.os.Build.HARDWARE)
+                .append(", API ").append(android.os.Build.VERSION.SDK_INT).append('\n');
+        for (String k : new String[]{"android.hardware.bydauto.BYDAutoManager", "android.hardware.bydauto.AbsBYDAutoDevice",
+                "android.hardware.bydauto.bodywork.BYDAutoBodyworkDevice", "android.hardware.bydauto.adas.BYDAutoADASDevice"}) {
+            boolean there;
+            try {
+                Class.forName(k, false, CarReport.class.getClassLoader());
+                there = true;
+            } catch (Throwable t) {
+                there = false;
+            }
+            rest.append("  class ").append(k.substring(k.lastIndexOf('.') + 1)).append(there ? " yes" : " no").append('\n');
+        }
+        Object auto = null;
+        try {
+            auto = c.getSystemService("auto");
+        } catch (Throwable ignored) {
+        }
+        rest.append("  system service \"auto\": ").append(auto == null ? "none" : auto.getClass().getName()).append('\n');
+        try {
+            String[] all = (String[]) Class.forName("android.os.ServiceManager").getMethod("listServices").invoke(null);
+            List<String> mine = new ArrayList<>();
+            for (String n : all) if (CarFamily.carLike(n)) mine.add(n);
+            Collections.sort(mine);
+            rest.append("  services (").append(mine.size()).append(" of ").append(all.length).append("): ")
+                    .append(mine.isEmpty() ? "none" : android.text.TextUtils.join(", ", mine)).append('\n');
+        } catch (Throwable t) {
+            rest.append("  services: can't list (").append(t.getClass().getSimpleName()).append(")\n");
+        }
+        java.io.File[] jars = new java.io.File("/system/framework").listFiles();
+        List<String> lib = new ArrayList<>();
+        if (jars != null) for (java.io.File f : jars) if (CarFamily.carLike(f.getName())) lib.add(f.getName() + " " + f.length());
+        Collections.sort(lib);
+        rest.append("  framework: ").append(lib.isEmpty() ? "none" : android.text.TextUtils.join(", ", lib)).append('\n');
     }
 }

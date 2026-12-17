@@ -28,6 +28,17 @@ final class CarFamily {
 
     /** A command that only reads: getX, isX, hasX, queryX. Anything else (setX, resetX, saveX, turnX...)
      *  counts as a write. */
+    /** A system service or library name that looks like part of the car (BYD's own, the TS
+     *  adapter's, the cluster/dash, QNX), for the car report's Platform lines. */
+    static boolean carLike(String name) {
+        if (name == null) return false;
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        if (n.contains("autofill")) return false;
+        return n.contains("byd") || n.startsWith("ts") || n.contains(".ts.") || n.contains("auto")
+                || n.contains("vehicle") || n.contains("cluster") || n.contains("instrument") || n.contains("qnx")
+                || n.startsWith("car") || n.contains(".car") || n.contains("dilink");
+    }
+
     static boolean isRead(String method) {
         if (method == null) return false;
         for (String p : new String[]{"get", "is", "has", "query"}) {

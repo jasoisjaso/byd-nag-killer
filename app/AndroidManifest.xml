@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- floating quick button (QuickButton); the app-op is granted by install.sh -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Mini window "Home screen only": which app is in front (Foreground). Granted by appops. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
     <!-- local socket to the car's own adbd (127.0.0.1:5555) to start the shell watchdog -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />

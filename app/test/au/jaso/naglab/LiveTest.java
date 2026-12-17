@@ -165,6 +165,11 @@ public final class LiveTest {
                 && Live.speedDialMax(true, Float.NaN) == 220, "speed dial: 200, 220 on AWD, 260 near the top");
         check(Live.miniBg(100) == 0xFF101114 && (Live.miniBg(5) >>> 24) == Math.round(20 * 255 / 100f)
                 && (Live.miniBg(80) & 0xFFFFFF) == 0x101114, "mini window background: never below 20 % solid");
+        String L = "com.android.launcher3";
+        check(Live.miniShown(true, L, L) && !Live.miniShown(true, "com.byd.tunein", L) && Live.miniShown(false, "com.byd.tunein", L),
+                "home screen only: on the home screen yes, over another app no, switched off everywhere");
+        check(Live.miniShown(true, null, L) && Live.miniShown(true, L, null),
+                "home screen only, but the app in front can't be known: shows, as before");
         Live.Energy te = new Live.Energy(null);
         te.add(20, 50, 1, 1, 1000);
         te.add(20, 112, 1, 1, 2000);

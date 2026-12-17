@@ -58,6 +58,7 @@ HAD=$("${A[@]}" shell pm list packages -u au.jaso.naglab 2>/dev/null | tr -d '\r
 "${A[@]}" shell cmd notification allow_listener au.jaso.naglab/au.jaso.naglab.NagListener
 # Floating quick button = "display over other apps".
 "${A[@]}" shell appops set au.jaso.naglab SYSTEM_ALERT_WINDOW allow
+"${A[@]}" shell appops set au.jaso.naglab GET_USAGE_STATS allow || true
 
 # Watchdog first (survives BYD's force-stop of third-party apps at ACC off), so the app screen
 # opened below already sees a heartbeat and does not try to start a second one itself.

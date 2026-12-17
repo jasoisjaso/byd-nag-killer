@@ -181,7 +181,7 @@ final class LiveMini {
             // Fixed widths: the card keeps its size as the figures change, and "100 %" or
             // "~485 km" always fit (a card sized to its first figures cut the % off, #53).
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(i == 0 ? 128 : 112), -2);
-            if (i < 2) cl.rightMargin = dp(10);
+            if (i < 2) cl.rightMargin = dp(22);   // clear air between the figures (#53)
             row.addView(cell, cl);
         }
         card.addView(row);

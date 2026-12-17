@@ -36,6 +36,15 @@ public final class CarFamilyTest {
         eq(CarFamily.isRead(null), false);
         eq(CarFamily.isRead(""), false);
 
+        // Platform lines: car-like names only.
+        eq(CarFamily.carLike("ts-framework.jar"), true);
+        eq(CarFamily.carLike("bydauto"), true);
+        eq(CarFamily.carLike("com.ts.car.dcm"), true);
+        eq(CarFamily.carLike("android.car.ICar"), true);
+        eq(CarFamily.carLike("vehicle"), true);
+        eq(CarFamily.carLike("wifi"), false);
+        eq(CarFamily.carLike("framework.jar"), false);
+        eq(CarFamily.carLike(null), false);
         // Report line says which way it went and why.
         eq(CarFamily.reportLine(true, "DX_BYD_AUTO", 30).startsWith("allowed"), true);
         eq(CarFamily.reportLine(true, "IVI", 33), "BLOCKED, read only: not the Sealion 7 family (IVI, API 33)");

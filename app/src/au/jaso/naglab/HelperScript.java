@@ -18,12 +18,14 @@ final class HelperScript {
      * The two one-off grants only the shell uid can give (install.sh sends the same lines):
      * notification access for NagListener (the system then revives the app after BYD's
      * force-stop and after a head-unit reboot) and "display over other apps" for the quick
-     * button. Idempotent; prints NAGLAB_GRANTS <listener-ok> <overlay-ok>.
+     * button. Idempotent; prints NAGLAB_GRANTS <listener-ok> <overlay-ok>. Also usage access, for
+     * the mini window's "Home screen only" (Foreground); not counted: nothing else needs it.
      */
     static String grants(String pkg) {
         String listener = pkg + "/" + pkg + ".NagListener";
         return "cmd notification allow_listener " + quote(listener) + " >/dev/null 2>&1; L=$?; "
                 + "appops set " + quote(pkg) + " SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1; O=$?; "
+                + "appops set " + quote(pkg) + " GET_USAGE_STATS allow >/dev/null 2>&1; "
                 + "echo NAGLAB_GRANTS $L $O";
     }
 

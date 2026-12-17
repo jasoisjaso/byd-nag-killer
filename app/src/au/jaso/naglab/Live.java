@@ -103,7 +103,13 @@ final class Live {
         return ps ? (float) (kw * PS_PER_KW) : kw;
     }
 
-    /** psWord: PS (KM in Polish), from the strings. */
+    /** Mini window, "Home screen only" (#53): shown when the home screen is in front. When the
+     *  app in front can't be known (no usage access yet) it shows, as it did before. */
+    static boolean miniShown(boolean homeOnly, String front, String home) {
+        if (!homeOnly || front == null || home == null) return true;
+        return front.equals(home);
+    }
+
     /** The mini window's card colour at a solidness of 20..100 %. */
     static int miniBg(int solidPct) {
         int a = Math.round(Math.max(20, Math.min(100, solidPct)) * 255 / 100f);
@@ -123,6 +129,7 @@ final class Live {
         return !Float.isNaN(speed) && speed > max - 10 ? 260 : max;
     }
 
+    /** psWord: PS (KM in Polish), from the strings. */
     static String powerUnit(boolean ps, String psWord) {
         return ps ? psWord : "kW";
     }

@@ -2080,6 +2080,39 @@ public class ScreensTest {
         miniCheck("live-mini-pl");
     }
 
+    /** The Live page's top bar with the mini window on (#53): Background slider, Home screen
+     *  only and both pills all fit, in the longest language, landscape and upright. */
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void liveTopBarDe() throws Exception {
+        liveTopBar("live-top-de");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void liveTopBarPlUpright() throws Exception {
+        liveTopBar("live-top-pl-upright");
+    }
+
+    private void liveTopBar(String scene) throws Exception {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(NagService.KEY_LIVE_MINI, true).putBoolean(NagService.KEY_MINI_HOME, true).commit();
+        try {
+            LiveActivity a = Robolectric.buildActivity(LiveActivity.class).setup().get();
+            ShadowLooper.idleMainLooper();
+            View root = a.getWindow().getDecorView();
+            List<TextView> shown = new ArrayList<>();
+            collect(root, shown);
+            if (!shows(shown, Words.t("live_title"))) fail(scene + ": the page title was squeezed out");
+            if (!shows(shown, "✓ " + Words.t("live_mini_home"))) fail(scene + ": no Home screen only chip");
+            if (!shows(shown, Words.t("live_mini_on"))) fail(scene + ": no Mini on pill");
+            textFits(scene, shown);
+            if (!problems.isEmpty()) fail(String.join("\n", problems));
+        } finally {
+            app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        }
+    }
+
     private void miniCheck(String name) throws Exception {
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
         LiveMini m = new LiveMini(app());

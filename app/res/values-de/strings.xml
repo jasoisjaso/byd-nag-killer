@@ -443,6 +443,7 @@
     <string name="live_dash">"Im Kombiinstrument zeigen"</string>
     <string name="live_dash_on">"Im Kombiinstrument"</string>
     <string name="live_top">"Max."</string>
+    <string name="live_mini_home">"Nur Startbildschirm"</string>
     <string name="live_mini_solid">"Hintergrund"</string>
     <string name="live_ps_unit">"PS"</string>
     <string name="live_peak">"Spitze"</string>

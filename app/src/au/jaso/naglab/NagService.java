@@ -849,6 +849,21 @@ public class NagService extends Service implements DmsClient.Listener {
         h.postDelayed(energyLoop, 5_000);
         if (dashWanted(this)) h.postDelayed(dashLoop, 3_000);
         if (miniWanted(this)) h.postDelayed(miniLoop, 3_000);
+        h.post(this::navAfterRestart);
+    }
+
+    /** The screen restarted soon after an ask for Full that the car hadn't confirmed (seen once,
+     *  9CR8SX, maybe the driver's own restart): say so in the event log, with what it reads now. */
+    private void navAfterRestart() {
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        long at = p.getLong(KEY_NAV_FAIL_AT, 0);
+        if (at == 0) return;
+        long ago = System.currentTimeMillis() - at, up = SystemClock.elapsedRealtime();
+        p.edit().remove(KEY_NAV_FAIL_AT).apply();
+        if (ago < 0 || ago > 10 * 60_000L || up > 5 * 60_000L || up > ago) return;   // not a restart after it
+        int nav = navNow();
+        event(this, "live dash: screen restarted " + (ago - up) / 1000 + " s after the unconfirmed ask for full; navigation display now "
+                + (nav == Integer.MIN_VALUE ? "?" : nav + " " + Live.navWord(nav)));
     }
 
     // ---- The mini window (#53): see LiveMini. Twice a second while it's wanted.
@@ -859,6 +874,50 @@ public class NagService extends Service implements DmsClient.Listener {
     private float[] miniCharge;
     private float miniRecent = Float.NaN;
     private boolean miniFailed;
+    /** Mini window only while the car's home screen is in front (#53, on unless switched off). */
+    static final String KEY_MINI_HOME = "live_mini_home";
+    private Foreground foreground;
+    private int usageAsks;
+    private long usageAskedAt = -120_000;
+
+    static boolean miniHomeOnly(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_MINI_HOME, true);
+    }
+
+    static void setMiniHomeOnly(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_MINI_HOME, on).apply();
+        Log.w(TAG, "mini window: home screen only " + on);
+    }
+
+    /** Usage access, for "Home screen only": given by the shell through the car's debugging
+     *  connection (the helper's grants give it too, at each helper start). At most three tries a
+     *  run, a minute apart. Handler thread; the connection itself on its own thread. */
+    private void askUsage() {
+        long now = SystemClock.elapsedRealtime();
+        if (usageAsks >= 3 || now - usageAskedAt < 60_000) return;
+        usageAsks++;
+        usageAskedAt = now;
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            AdbLocal a = null;
+            try {
+                a = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app), "naglab@sealion7", 3000,
+                        false, 0, () -> { });
+                a.shell("appops set " + app.getPackageName() + " GET_USAGE_STATS allow 2>&1");
+                Log.w(TAG, "mini window: usage access asked for");
+            } catch (Throwable t) {
+                Log.w(TAG, "mini window: usage access not given: " + t);
+            } finally {
+                if (a != null) {
+                    try {
+                        a.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }, "naglab-usage").start();
+    }
+
     /** The Live page is on screen (set by LiveActivity). The mini window stays out of the app. */
     static volatile boolean liveOpen;
     private long appSeenAt = -10_000;
@@ -921,7 +980,13 @@ public class NagService extends Service implements DmsClient.Listener {
             // from the main screen to Live doesn't flash it up in between.
             long nowEl = SystemClock.elapsedRealtime();
             if (uiOpen || liveOpen) appSeenAt = nowEl;
-            final boolean inApp = nowEl - appSeenAt < 1_000;
+            boolean off = nowEl - appSeenAt < 1_000;
+            if (!off && miniHomeOnly(NagService.this)) {
+                if (foreground == null) foreground = new Foreground(NagService.this);
+                if (!foreground.allowed()) askUsage();
+                off = !Live.miniShown(true, foreground.front(System.currentTimeMillis()), foreground.home());
+            }
+            final boolean inApp = off;
             mainH.post(() -> {
                 if (!running) return;
                 if (inApp) {
@@ -997,7 +1062,10 @@ public class NagService extends Service implements DmsClient.Listener {
     // the driver asked), and puts back what it found when Live on the dash is switched off. At
     // no other time: the steering-wheel button is the driver's, and a size picked there stays.
     static final String KEY_NAV_WAS = "live_dash_nav_was";
-    private static final int NAV_SENDS = 3, NAV_LOOKS = 9;
+    // Up to 30 s to read back: on one Polish car (9CR8SX) the setting hadn't moved after 13 s.
+    private static final int NAV_SENDS = 3, NAV_LOOKS = 20;
+    /** When an ask for Full went unconfirmed (wall ms), to tell a screen restart after it. */
+    static final String KEY_NAV_FAIL_AT = "live_dash_nav_fail_at";
     private static final long NAV_CHECK_MS = 1_500;
     private ClusterClient cluster;
     private int navTarget, navSends, navLooks;
@@ -1056,12 +1124,14 @@ public class NagService extends Service implements DmsClient.Listener {
             int nav = navNow();
             if (nav == navTarget) {
                 if (navSends > 0) Log.w(TAG, "dash: navigation display reads " + nav + " " + Live.navWord(nav) + " after " + navSends + " send(s)");
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_NAV_FAIL_AT).apply();
                 cluster.disconnect();
                 return;
             }
             if (navSends >= NAV_SENDS || ++navLooks > NAV_LOOKS) {
                 event(NagService.this, "live dash: asked the dash for navigation display " + navTarget + " " + navSends
                         + " time(s), it reads " + nav);
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong(KEY_NAV_FAIL_AT, System.currentTimeMillis()).apply();
                 cluster.disconnect();
                 return;
             }
