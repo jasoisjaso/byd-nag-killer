@@ -325,6 +325,9 @@ miles, so the app only changes km to mi.
 | Bahasa Melayu | first go, not yet checked by a Malay speaker: fixes welcome |
 | ไทย (Thai) | first go, not yet checked by a Thai speaker: fixes welcome |
 
+The computer installers and the [install page](https://jasoisjaso.github.io/byd-nag-killer/) speak
+the same seven languages.
+
 Spot a wrong or clumsy word? Open a
 [translation fix](https://github.com/jasoisjaso/byd-nag-killer/issues/new?template=translation.yml),
 no code needed. Want the app in your language? See [Translations](CONTRIBUTING.md#translations).
