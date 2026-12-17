@@ -2023,6 +2023,44 @@ public class ScreensTest {
         dashPicture("live-dash-start", 1, 2, 0f, 0, 0, 0, Float.NaN);
     }
 
+    /** Live on the dash, the window itself: nothing without the dash display; an overlay first
+     *  when the app may draw one, a presentation window when not; and when the dash display
+     *  goes away the app knows its picture went with it (Android doesn't say), so it isn't
+     *  left believing it is still up. */
+    @Test
+    public void dashWindow() throws Exception {
+        LiveDash dash = new LiveDash(app());
+        try {
+            if (dash.show() || dash.showing()) fail("dash: up with no dash display");
+            if (!"no dash display".equals(dash.why)) fail("dash: no dash display, but it says: " + dash.why);
+            int id = org.robolectric.shadows.ShadowDisplayManager.addDisplay("w1920dp-h720dp-mdpi");
+            if (id != LiveDash.DISPLAY) fail("the test's second display has number " + id + ", the dash is " + LiveDash.DISPLAY);
+
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+            if (!dash.show()) fail("dash: not up with the overlay allowed: " + dash.why);
+            if (!"overlay 2038".equals(dash.up()) || !dash.overlay() || dash.why != null) {
+                fail("dash: overlay allowed, but up as " + dash.up() + " (why " + dash.why + ")");
+            }
+            dash.hide();
+            if (dash.showing() || dash.up() != null || dash.overlay()) fail("dash: taken down, still thought up");
+
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+            if (!dash.show()) fail("dash: not up as a presentation window: " + dash.why);
+            if (dash.overlay() || dash.up() == null || !dash.up().endsWith(" 2037")) {
+                fail("dash: no overlay allowed, but up as " + dash.up());
+            }
+            ShadowLooper.idleMainLooper();   // the window's first layout, while its display is there
+
+            org.robolectric.shadows.ShadowDisplayManager.removeDisplay(id);
+            ShadowLooper.idleMainLooper();
+            if (dash.showing() || dash.up() != null) fail("dash: the dash display went away and the picture is still thought to be up");
+            if (dash.show()) fail("dash: up again with the dash display gone");
+        } finally {
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+            dash.close();
+        }
+    }
+
     /** The Live page's power dial, drawn alone at a typical size. */
     @Test
     public void liveDial() throws Exception {

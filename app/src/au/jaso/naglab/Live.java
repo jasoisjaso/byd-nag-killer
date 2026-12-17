@@ -210,6 +210,72 @@ final class Live {
         return kw > 22 ? 250 : 25;
     }
 
+    // ---- Live on the dash (LiveDash)
+
+    /** The dash's navigation display, which the car's cluster service keeps in Settings.Global
+     *  for any app to read: 1 off, 2 simple, 3 small, 4 full (BYDAutoInstrumentDevice.NAV_*, the
+     *  same four the car's own Instrument settings page offers). The owner's car read 4 with
+     *  Full picked there (16 Dec 2026). The dash shows a picture of ours only inside that
+     *  display. Nothing is written here: the app only reads it. */
+    static final String NAV_MODE_KEY = "moet_extension_navi_display_mode";
+    static final int NAV_OFF = 1, NAV_SIMPLE = 2, NAV_SMALL = 3, NAV_FULL = 4;
+
+    /** For the car report: the navigation display in words, "" for a figure not in BYD's list. */
+    static String navWord(int mode) {
+        switch (mode) {
+            case NAV_OFF: return "off";
+            case NAV_SIMPLE: return "simple";
+            case NAV_SMALL: return "small";
+            case NAV_FULL: return "full";
+            default: return "";
+        }
+    }
+
+    /** The kinds of window LiveDash can put on the dash display. */
+    static final int DASH_WINDOW = 1, DASH_DISPLAY = 2, DASH_OVERLAY = 3;
+
+    /** Which kinds to try, in order. BYD's own dash map is a presentation window, and of two
+     *  presentation windows the one added last is on top (ours showed on 17 Dec 2026 because
+     *  it was added after the map), so a map put up again later would cover ours. An app
+     *  overlay ("display over other apps", the quick button's permission) is above every
+     *  presentation window whenever it was added, so it goes first when the app may draw one.
+     *  CarPlay's and Android Auto's dash maps are system windows, above both. */
+    static int[] dashWays(boolean overlayAllowed) {
+        return overlayAllowed ? new int[]{DASH_OVERLAY, DASH_WINDOW, DASH_DISPLAY} : new int[]{DASH_WINDOW, DASH_DISPLAY};
+    }
+
+    /** How long after a car start the picture is put up afresh, ms: the first look, and the later
+     *  one for a presentation window. */
+    static final long[] DASH_AFRESH_MS = {5_000, 30_000};
+
+    /** At a car start, is the picture taken down and put straight back up at this look (0 the
+     *  first, 1 the later one)? The first, always: a picture left from before the car slept may
+     *  no longer be on the dash. The later one only for a presentation window, which BYD's map
+     *  covers if the map is put up after it. */
+    static boolean dashAfresh(int look, boolean overlay) {
+        return look == 0 || look == 1 && !overlay;
+    }
+
+    /** Where Live on the dash stands, for the tester line on the Live page and the car report.
+     *  how = the kind of window that is up, null when none is; why = what the last try to put
+     *  one up ran into, null when nothing has; nav = NAV_MODE_KEY, MIN_VALUE when the car
+     *  doesn't keep it. */
+    static String dashState(boolean wanted, String how, boolean carAnswers, int focus, String why, int nav) {
+        String s;
+        if (!wanted) {
+            s = "off";
+        } else if (how != null) {
+            s = how;
+        } else if (focus > 1) {
+            s = "waiting, map " + focus;          // the phone's map has the dash (2 CarPlay, 3 Android Auto)
+        } else if (!carAnswers) {
+            s = "waiting for the car";
+        } else {
+            s = why == null ? "starting" : why;
+        }
+        return nav == Integer.MIN_VALUE ? s : s + ", nav " + nav;
+    }
+
     /** Colour of each drive mode: Normal white, Eco a cool green, Sport red, Snow ice blue. */
     static int modeColor(int mode) {
         switch (mode) {

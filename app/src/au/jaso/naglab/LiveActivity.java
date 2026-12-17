@@ -241,7 +241,7 @@ public class LiveActivity extends Activity {
                 + Words.t("live_raw") + " power " + raw(v[0]) + ", motor " + raw(v[1])
                 + ", drive " + (s.driveConfig == Integer.MIN_VALUE ? NONE : s.driveConfig) + ", plug " + s.plug + "/" + s.state
                 + ", mode " + (s.mode == Integer.MIN_VALUE ? NONE : s.mode)
-                + ", regen " + (s.regen == Integer.MIN_VALUE ? NONE : s.regen) + ", read " + lastTickMs + " ms, dash " + NagService.dashState());
+                + ", regen " + (s.regen == Integer.MIN_VALUE ? NONE : s.regen) + ", read " + lastTickMs + " ms, dash " + NagService.dashState(this));
     }
 
     private static int gearIndex(int g) {

@@ -30,40 +30,83 @@ final class LiveDash {
     private static final int TYPE_PRESENTATION = 2037, TYPE_OVERLAY = 2038;
 
     private final Context app;
+    private final DisplayManager displays;
     private WindowManager wm;
-    private Face face;
-    String how = "";
+    private volatile Face face;
+    /** The kind of window that is up ("overlay 2038"), for the tester line. */
+    volatile String how = "";
+    /** What the last try to put the window up ran into, null when nothing has. */
+    volatile String why;
+    private boolean overlay;
 
+    /** When the dash display itself goes away, Android drops every window on it and doesn't
+     *  tell the app that owned one (its own Presentation class watches for this too). Without
+     *  this the app would go on believing its picture is up, and never put it back. */
+    private final DisplayManager.DisplayListener gone = new DisplayManager.DisplayListener() {
+        @Override
+        public void onDisplayAdded(int id) {
+        }
+
+        @Override
+        public void onDisplayChanged(int id) {
+        }
+
+        @Override
+        public void onDisplayRemoved(int id) {
+            if (id != DISPLAY || face == null) return;
+            Log.w(DmsClient.TAG, "dash: the dash display went away, and the picture with it");
+            hide();
+        }
+    };
+
+    /** Main thread. */
     LiveDash(Context app) {
         this.app = app.getApplicationContext();
+        displays = this.app.getSystemService(DisplayManager.class);
+        displays.registerDisplayListener(gone, new android.os.Handler(android.os.Looper.getMainLooper()));
+    }
+
+    /** For good (the service is going). Main thread. */
+    void close() {
+        hide();
+        displays.unregisterDisplayListener(gone);
     }
 
     boolean showing() {
         return face != null;
     }
 
+    /** The kind of window that is up, null when none is. Any thread. */
+    String up() {
+        return face == null ? null : how;
+    }
+
+    /** Up as an app overlay: nothing of BYD's on the dash display can come over it. */
+    boolean overlay() {
+        return face != null && overlay;
+    }
+
     /** Puts the window up on the dash display. Main thread. False if there's no way in. */
     boolean show() {
         if (face != null) return true;
-        Display d = app.getSystemService(DisplayManager.class).getDisplay(DISPLAY);
+        Display d = displays.getDisplay(DISPLAY);
         if (d == null) {
             Log.w(DmsClient.TAG, "dash: no display " + DISPLAY);
+            why = "no dash display";
             return false;
         }
-        // 1: a window context for a presentation window (no permission needed); 2: the same
-        // without one; 3: an app overlay ("draw over other apps").
-        for (int way = 1; way <= 3; way++) {
+        Throwable last = null;
+        for (int way : Live.dashWays(android.provider.Settings.canDrawOverlays(app))) {
             try {
                 Context c;
                 int type;
-                if (way == 1) {
+                if (way == Live.DASH_WINDOW) {          // a window context for a presentation window
                     c = app.createDisplayContext(d).createWindowContext(TYPE_PRESENTATION, null);
                     type = TYPE_PRESENTATION;
-                } else if (way == 2) {
+                } else if (way == Live.DASH_DISPLAY) {  // the same without one
                     c = app.createDisplayContext(d);
                     type = TYPE_PRESENTATION;
-                } else {
-                    if (!android.provider.Settings.canDrawOverlays(app)) continue;
+                } else {                                // an app overlay ("display over other apps")
                     c = app.createDisplayContext(d);
                     type = TYPE_OVERLAY;
                 }
@@ -71,14 +114,18 @@ final class LiveDash {
                 Face f = new Face(c);
                 w.addView(f, params(type));
                 wm = w;
+                how = (way == Live.DASH_WINDOW ? "window context " : way == Live.DASH_DISPLAY ? "display context " : "overlay ") + type;
+                overlay = way == Live.DASH_OVERLAY;
                 face = f;
-                how = (way == 1 ? "window context " : way == 2 ? "display context " : "overlay ") + type;
+                why = null;
                 Log.w(DmsClient.TAG, "dash: up on display " + DISPLAY + " via " + how);
                 return true;
             } catch (Throwable t) {
+                last = t;
                 Log.w(DmsClient.TAG, "dash: way " + way + " failed: " + t);
             }
         }
+        why = "window refused" + (last == null ? "" : " (" + last.getClass().getSimpleName() + ")");
         return false;
     }
 

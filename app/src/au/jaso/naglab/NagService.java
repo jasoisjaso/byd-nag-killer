@@ -860,12 +860,23 @@ public class NagService extends Service implements DmsClient.Listener {
      *  after a BYD route has ended (17 Dec), so it can't tell us a route is running: ours shows
      *  at 0 and 1 (covering BYD's map, route or not) and steps aside for CarPlay/Android Auto. */
     private static volatile int dashFocus;
-    private static final String FOCUS_KEY = "moet_extension_navi_focus_map";
+    static final String FOCUS_KEY = "moet_extension_navi_focus_map";
+    /** The dash's navigation display as last read (Live.NAV_MODE_KEY: 1 off .. 4 full),
+     *  MIN_VALUE when the car doesn't keep it. Only read: a change goes in the log. */
+    private int dashNav = Integer.MIN_VALUE;
+    /** The car gave a power reading within the last DASH_LOST_MS. */
+    private static volatile boolean dashCarOk;
+    /** The last try to put the picture up failed: said once in the event log, not every try. */
+    private boolean dashFailed;
+    /** This start's fresh picture has been seen to (dashAtStart); armed again in carOff. */
+    private boolean dashDone;
     private int dashTicks, dashMode = Integer.MIN_VALUE, dashRegen = Integer.MIN_VALUE, dashReal = -1;
     /** AdasClient.driveConfig and the motor-speed reading, for Live.awd. */
     private int dashDrive = Integer.MIN_VALUE;
     private float dashMotor = Float.NaN;
-    private long dashOkAt = -1, dashTriedAt = -DASH_RETRY_MS;
+    private long dashOkAt = -1;
+    /** Written on the main thread (where the window lives), read by the loop. */
+    private volatile long dashTriedAt = -DASH_RETRY_MS;
 
     static boolean dashWanted(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_LIVE_DASH, false);
@@ -883,11 +894,14 @@ public class NagService extends Service implements DmsClient.Listener {
         }
     }
 
-    /** Where the dash window is, for the Live page's tester line. */
-    static String dashState() {
+    /** Where Live on the dash stands, for the Live page's tester line and the car report. */
+    static String dashState(Context c) {
         NagService s = self;
-        if (s == null || s.dash == null) return "off";
-        return s.dash.showing() ? s.dash.how : "waiting, map " + dashFocus;
+        LiveDash d = s == null ? null : s.dash;
+        android.content.ContentResolver cr = c.getContentResolver();
+        return Live.dashState(dashWanted(c), d == null ? null : d.up(), s != null && dashCarOk,
+                android.provider.Settings.Global.getInt(cr, FOCUS_KEY, 0), d == null ? null : d.why,
+                android.provider.Settings.Global.getInt(cr, Live.NAV_MODE_KEY, Integer.MIN_VALUE));
     }
 
     private final Runnable dashLoop = new Runnable() {
@@ -923,8 +937,15 @@ public class NagService extends Service implements DmsClient.Listener {
                 int f = android.provider.Settings.Global.getInt(getContentResolver(), FOCUS_KEY, 0);
                 if (f != dashFocus) Log.w(TAG, "dash: map focus " + dashFocus + " -> " + f);
                 dashFocus = f;
+                int nav = android.provider.Settings.Global.getInt(getContentResolver(), Live.NAV_MODE_KEY, Integer.MIN_VALUE);
+                if (nav != dashNav) {
+                    Log.w(TAG, "dash: navigation display " + (dashNav == Integer.MIN_VALUE ? "?" : String.valueOf(dashNav))
+                            + " -> " + (nav == Integer.MIN_VALUE ? "?" : nav + " " + Live.navWord(nav)));
+                }
+                dashNav = nav;
             }
             if (d.ok) dashOkAt = now;
+            dashCarOk = dashOkAt >= 0 && now - dashOkAt < DASH_LOST_MS;
             d.mode = dashMode;
             d.regen = dashRegen;
             d.real = dashReal;
@@ -940,7 +961,7 @@ public class NagService extends Service implements DmsClient.Listener {
             }
             d.awd = Live.awd(dashDrive, dashMotor, d.peakOut);
             d.back = Live.drive.backPct();
-            final boolean up = dashOkAt >= 0 && now - dashOkAt < DASH_LOST_MS && dashFocus <= 1;
+            final boolean up = dashCarOk && dashFocus <= 1;
             final boolean retry = now - dashTriedAt >= DASH_RETRY_MS;
             mainH.post(() -> {
                 if (!running) return;
@@ -948,7 +969,11 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (up) {
                     if (!dash.showing() && retry) {
                         dashTriedAt = SystemClock.elapsedRealtime();
-                        if (!dash.show()) event(NagService.this, "live dash: no way onto the dash display");
+                        boolean ok = dash.show();
+                        if (ok == dashFailed) {   // the first failure, and the first time it works again
+                            event(NagService.this, ok ? "live dash: up after all, " + dash.how : "live dash: not up, " + dash.why);
+                        }
+                        dashFailed = !ok;
                     }
                     dash.update(d);
                 } else if (dash.showing()) {
@@ -1778,8 +1803,31 @@ public class NagService extends Service implements DmsClient.Listener {
         sunshadeTick();
         hotTick();
         driveAtStart();
+        dashAtStart();
         Updater.checkOnStart(this, null);
         seatTick(anyAuto);
+    }
+
+    /** Live on the dash, once per start: the picture is taken down and put straight back up a
+     *  few seconds in, and a presentation window once more later (Live.dashAfresh says why).
+     *  The app is a fresh process at every start, so nothing here depends on what the last
+     *  drive left behind. Handler thread. */
+    private void dashAtStart() {
+        if (dashDone) return;
+        dashDone = true;
+        if (!dashWanted(this)) return;
+        for (int look = 0; look < Live.DASH_AFRESH_MS.length; look++) {
+            final int l = look;
+            mainH.postDelayed(() -> dashAfresh(l), Live.DASH_AFRESH_MS[look]);
+        }
+    }
+
+    /** Main thread. The loop puts the picture back up on its next turn, a quarter of a second on. */
+    private void dashAfresh(int look) {
+        if (!running || dash == null || !dash.showing() || !Live.dashAfresh(look, dash.overlay())) return;
+        Log.w(TAG, "dash: car start, putting the picture up afresh (look " + look + ", was " + dash.how + ")");
+        dash.hide();
+        dashTriedAt = SystemClock.elapsedRealtime() - DASH_RETRY_MS;
     }
 
     /** The car reads off: everything that is done once per start is armed for the next one,
@@ -1809,6 +1857,7 @@ public class NagService extends Service implements DmsClient.Listener {
         keepWifi.reset();
         wifiGaveUpLogged = false;
         driveDone = false;
+        dashDone = false;
         pendingDrive = false;      // the next start sets it anyway
         Updater.resetRun();
         outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
@@ -3122,7 +3171,7 @@ public class NagService extends Service implements DmsClient.Listener {
         running = false;
         self = null;
         connected = false;
-        if (dash != null) dash.hide();
+        if (dash != null) dash.close();
         quick.hide();
         if (drivers != null) drivers.hide();
         try {

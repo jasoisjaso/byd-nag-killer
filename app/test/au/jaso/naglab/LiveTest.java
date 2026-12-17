@@ -82,6 +82,36 @@ public final class LiveTest {
         check(Live.charging(1) && Live.charging(2) && Live.charging(3), "AC, DC, both: charging view");
         check(!Live.charging(0) && !Live.charging(4) && !Live.charging(-1), "unplugged or V2L: driving view");
 
+        // Live on the dash. The dash shows our picture only inside its navigation display, which
+        // the car keeps where any app can read it: 1 off, 2 simple, 3 small, 4 full.
+        check(Live.navWord(1).equals("off") && Live.navWord(2).equals("simple") && Live.navWord(3).equals("small")
+                && Live.navWord(4).equals("full") && Live.navWord(0).isEmpty() && Live.navWord(none).isEmpty(),
+                "dash navigation display in words, for the car report");
+        check(Live.dashState(true, "overlay 2038", true, 0, null, 4).equals("overlay 2038, nav 4")
+                && Live.dashState(true, "window context 2037", true, 1, "no dash display", none).equals("window context 2037"),
+                "dash: up, and by which kind of window; the navigation display when the car keeps one");
+        check(Live.dashState(true, null, true, 2, null, 4).equals("waiting, map 2, nav 4")
+                && Live.dashState(true, null, false, 3, null, 4).equals("waiting, map 3, nav 4"),
+                "dash: stepping aside for the phone's map (2 CarPlay, 3 Android Auto)");
+        check(Live.dashState(true, null, false, 0, null, 1).equals("waiting for the car, nav 1")
+                && Live.dashState(true, null, false, 1, "no dash display", 4).equals("waiting for the car, nav 4"),
+                "dash: wanted, but the car isn't answering");
+        check(Live.dashState(true, null, true, 0, "no dash display", 4).equals("no dash display, nav 4")
+                && Live.dashState(true, null, true, 0, null, 4).equals("starting, nav 4"),
+                "dash: wanted and the car answers, but the picture isn't up: why");
+        check(Live.dashState(false, null, true, 0, null, 4).equals("off, nav 4")
+                && Live.dashState(false, "overlay 2038", false, 2, "no dash display", none).equals("off"),
+                "dash: switched off says off, whatever else is going on");
+        check(java.util.Arrays.equals(Live.dashWays(true), new int[]{Live.DASH_OVERLAY, Live.DASH_WINDOW, Live.DASH_DISPLAY})
+                && java.util.Arrays.equals(Live.dashWays(false), new int[]{Live.DASH_WINDOW, Live.DASH_DISPLAY}),
+                "dash: an overlay window first when the app may draw one, else a presentation window");
+        // The app is a fresh process at every start (BYD stops it at power-off), so its picture can
+        // be on the dash display before BYD's own map is: put up afresh a few seconds in, and a
+        // presentation window, which a later map covers, once more after that.
+        check(Live.dashAfresh(0, true) && Live.dashAfresh(0, false), "dash: put up afresh once at every car start");
+        check(Live.dashAfresh(1, false) && !Live.dashAfresh(1, true) && !Live.dashAfresh(2, false),
+                "dash: a presentation window once more later in the start, an overlay not");
+
         if (fails > 0) {
             System.out.println(fails + " FAILED");
             System.exit(1);
