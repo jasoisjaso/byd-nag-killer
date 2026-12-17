@@ -33,7 +33,6 @@
     <!-- ===== Language (About > Language) ===== -->
     <string name="lang_button">"Język i jednostki"</string>
     <string name="lang_title">"Język i jednostki"</string>
-    <string name="lang_body">"Aplikacja używa języka samochodu. Możesz tu wybrać inny."</string>
     <string name="lang_car">"Język samochodu"</string>
     <string name="lang_draft">"wersja robocza"</string>
     <string name="lang_wrong_word">"Błędne słowo albo coś niezrozumiałego? Napisz na GitHubie: %1$s, Issues, New issue, Translation fix."</string>

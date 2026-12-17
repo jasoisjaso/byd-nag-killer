@@ -304,6 +304,10 @@ miles, so the app only changes km to mi.
 | English | done |
 | Polski | new, fixes welcome |
 | Deutsch | new, fixes welcome |
+| Français | first go, not yet checked by a French speaker: fixes welcome |
+| Español | first go, not yet checked by a Spanish speaker: fixes welcome |
+| Bahasa Melayu | first go, not yet checked by a Malay speaker: fixes welcome |
+| ไทย (Thai) | first go, not yet checked by a Thai speaker: fixes welcome |
 
 Spot a wrong or clumsy word? Open a
 [translation fix](https://github.com/jasoisjaso/byd-nag-killer/issues/new?template=translation.yml),

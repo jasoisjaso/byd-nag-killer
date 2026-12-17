@@ -25,7 +25,6 @@
     <!-- ===== Language (About > Language) ===== -->
     <string name="lang_button">"Language and units"</string>
     <string name="lang_title">"Language and units"</string>
-    <string name="lang_body">"The app follows the car's language. Pick another one here if you want."</string>
     <string name="lang_car">"Car's language"</string>
     <!-- After a language that's still waiting for a second speaker to check it. -->
     <string name="lang_draft">"draft"</string>

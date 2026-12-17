@@ -6,6 +6,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.res.ColorStateList;
+import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -29,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -1038,6 +1040,12 @@ public class MainActivity extends Activity {
         return t;
     }
 
+    /** Words in a script whose marks stack above the letters (Thai: a vowel with a tone mark on
+     *  top), which lose their tops when a line is drawn without the font's own room above. */
+    static boolean tallMarks() {
+        return "th".equals(Words.t("lang_code"));
+    }
+
     /** One nag: its name and what it does, what the car says now, and the Keep off switch. The
      *  whole row flips the switch. */
     private View nagRow(final String nag) {
@@ -1049,11 +1057,11 @@ public class MainActivity extends Activity {
         LinearLayout txt = new LinearLayout(this);
         txt.setOrientation(LinearLayout.VERTICAL);
         TextView tt = text(NagService.label(nag), 20, TEXT, true);
-        tt.setIncludeFontPadding(false);
+        tt.setIncludeFontPadding(tallMarks());
         tt.setSingleLine(true);
         txt.addView(tt);
         TextView s = text(nagSub(nag), 15, SUB, false);
-        s.setIncludeFontPadding(false);
+        s.setIncludeFontPadding(tallMarks());
         s.setSingleLine(true);
         s.setPadding(0, dp(4), 0, 0);
         txt.addView(s);
@@ -1460,38 +1468,110 @@ public class MainActivity extends Activity {
         return col;
     }
 
-    /** Language: the car's, or one the app has. The one in use is the white button. Also where
-     *  owners are told how to report a wrong word. */
+    /** Language: a list, one row per language. Each is written in its own language, so someone
+     *  who can't read the current one still finds theirs; under it, its name in the language on
+     *  screen now. A tick on the one in use. No flags: a language isn't a country (French is
+     *  Belgium's and Canada's too, Malay is spoken across borders). First row: the car's own
+     *  language. Then km or miles, then how to report a wrong word. */
     private void languages() {
-        String now = Lang.picked(this);
-        Sheet sh = new Sheet(this, Words.t("lang_title"))
-                .text(Words.t("lang_body"))
-                .note(Words.f("lang_wrong_word", REPO.replaceFirst("^https?://", "")));
+        final String now = Lang.picked(this);
+        final Sheet sh = new Sheet(this, Words.t("lang_title"));
+        final boolean[] picked = {false};   // a language pick redraws the screen itself
+        final Locale screen = Locale.forLanguageTag(Words.t("lang_code"));
+
+        // Landscape (the car's usual way round) has room for three columns, and needs them:
+        // eight rows in one column, or four in two, pushed the miles switch below the fold.
+        final int cols = getResources().getConfiguration().screenWidthDp
+                > getResources().getConfiguration().screenHeightDp ? 3 : 1;
+        List<View> rows = new ArrayList<>();
+        Locale car = Resources.getSystem().getConfiguration().getLocales().get(0);
+        rows.add(languageRow(Words.t("lang_car"), ownName(car, car), now.isEmpty(), () -> {
+            picked[0] = true;
+            sh.dismiss();
+            pickLanguage("");
+        }));
+        for (String code : Lang.offered(this)) {
+            final String c = code;
+            String own = Lang.name(this, code);
+            String here = ownName(Locale.forLanguageTag(code), screen);
+            rows.add(languageRow(own, here.equalsIgnoreCase(own) ? null : here, code.equals(now), () -> {
+                picked[0] = true;
+                sh.dismiss();
+                pickLanguage(c);
+            }));
+        }
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setBackground(round(CARD, dp(14)));
+        list.setClipToOutline(true);   // row press ripple stays inside the rounded corners
+        for (int i = 0; i < rows.size(); i += cols) {
+            if (i > 0) {
+                View line = new View(this);
+                line.setBackgroundColor(LINE);
+                list.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
+            }
+            LinearLayout band = new LinearLayout(this);
+            for (int k = 0; k < cols; k++) {
+                if (k > 0) {
+                    View line = new View(this);
+                    line.setBackgroundColor(LINE);
+                    band.addView(line, new LinearLayout.LayoutParams(dp(1), -1));
+                }
+                View cell = i + k < rows.size() ? rows.get(i + k) : new View(this);
+                band.addView(cell, new LinearLayout.LayoutParams(0, -1, 1f));
+            }
+            list.addView(band, new LinearLayout.LayoutParams(-1, -2));
+        }
+        sh.view(list);
+
         // km or miles (issue #36): the car's numbers are already in its own unit, so this only
         // changes the word. Takes effect at once; the screen redraws when the box closes.
         final boolean was = Units.miles();
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
-        mp.topMargin = dp(10);
+        mp.topMargin = dp(18);
         sh.body().addView(aboutSwitch(Words.t("units_miles"), Words.t("units_miles_sub"), was, on -> {
             getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putBoolean(Units.KEY, on).apply();
             Units.use(on);
         }), mp);
-        final boolean[] picked = {false};   // a language pick redraws the screen itself
+        sh.note(Words.f("lang_wrong_word", REPO.replaceFirst("^https?://", "")));
         sh.onDismiss(() -> {
             if (!picked[0] && Units.miles() != was) recreate();
         });
-        sh.button(Words.t("lang_car"), now.isEmpty(), () -> {
-            picked[0] = true;
-            pickLanguage("");
-        });
-        for (String code : Lang.offered(this)) {
-            final String c = code;
-            sh.button(Lang.name(this, code), code.equals(now), () -> {
-                picked[0] = true;
-                pickLanguage(c);
-            });
-        }
+        sh.button(Words.t("btn_close"), false, null);
         sh.show();
+    }
+
+    /** A language's name as written in another ("French" in English, "ฝรั่งเศส" in Thai),
+     *  first letter up. */
+    private static String ownName(Locale lang, Locale in) {
+        String n = lang.getDisplayLanguage(in);
+        if (n == null || n.isEmpty()) return lang.getLanguage();
+        return n.substring(0, 1).toUpperCase(in) + n.substring(1);
+    }
+
+    /** One row of the language list: big name, smaller line under it, a tick when in use. */
+    private View languageRow(String name, String sub, boolean on, Runnable pick) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(72));
+        row.setPadding(dp(20), dp(10), dp(16), dp(10));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.addView(text(name, 22, TEXT, true));
+        if (sub != null && !sub.isEmpty()) words.addView(text(sub, 16, SUB, false));
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1f);
+        wp.rightMargin = dp(8);
+        row.addView(words, wp);
+        TextView tick = text(on ? "\u2713" : "", 26, ACCENT_TEXT, true);
+        tick.setGravity(Gravity.CENTER);
+        row.addView(tick, new LinearLayout.LayoutParams(dp(32), -2));
+        String said = sub == null || sub.isEmpty() ? name : name + ", " + sub;
+        row.setContentDescription(Words.f(on ? "main_picked_spoken" : "main_not_picked_spoken", said));
+        row.setSelected(on);
+        row.setBackground(ripple());
+        row.setClickable(true);
+        row.setOnClickListener(v -> pick.run());
+        return row;
     }
 
     private void pickLanguage(String code) {
