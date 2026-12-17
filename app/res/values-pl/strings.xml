@@ -633,6 +633,7 @@
     <string name="live_dash">"Pokaż na zegarach"</string>
     <string name="live_dash_on">"Na zegarach"</string>
     <string name="live_top">"Maks."</string>
+    <string name="live_mini_solid">"Tło"</string>
     <string name="live_ps_unit">"KM"</string>
     <string name="live_peak">"Szczyt"</string>
     <string name="live_mini">"Małe okno"</string>

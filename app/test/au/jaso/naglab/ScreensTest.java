@@ -2061,6 +2061,71 @@ public class ScreensTest {
         }
     }
 
+    /** The mini window (#53) with its widest figures, driving and charging: every figure fits
+     *  (the first version cut the % off), and it draws. */
+    @Test
+    public void liveMini() throws Exception {
+        miniCheck("live-mini");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void liveMiniDe() throws Exception {
+        miniCheck("live-mini-de");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void liveMiniPl() throws Exception {
+        miniCheck("live-mini-pl");
+    }
+
+    private void miniCheck(String name) throws Exception {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        LiveMini m = new LiveMini(app());
+        try {
+            if (!m.show()) fail("mini: not up with the overlay allowed: " + m.why);
+            LiveMini.Data drive = new LiveMini.Data();
+            drive.kw = -148.6f;
+            drive.ps = true;
+            drive.per100 = 28.8f;
+            drive.real = 485;
+            drive.soc = 100;
+            LiveMini.Data charge = new LiveMini.Data();
+            charge.charging = true;
+            charge.chargeKw = 238.4f;
+            charge.soc = 100;
+            charge.rest = 599;
+            charge.perHour = 1250;
+            int i = 0;
+            for (LiveMini.Data d : new LiveMini.Data[]{drive, charge}) {
+                m.update(d);
+                View v = m.card;
+                v.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
+                for (TextView t : m.num) {
+                    float need = t.getPaint().measureText(t.getText().toString());
+                    if (need > t.getWidth() - t.getPaddingLeft() - t.getPaddingRight() + 0.5f) {
+                        fail("mini " + name + ": \"" + t.getText() + "\" needs " + need + " px, has " + t.getWidth());
+                    }
+                }
+                Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(b);
+                c.drawColor(0xFF3A6EA5);   // something behind it, to see the see-through
+                v.draw(c);
+                File dir = new File(System.getProperty("screens.out", "build/screens"));
+                dir.mkdirs();
+                try (FileOutputStream o = new FileOutputStream(new File(dir, name + (i++ == 0 ? "-drive" : "-charge") + ".png"))) {
+                    b.compress(Bitmap.CompressFormat.PNG, 100, o);
+                }
+            }
+        } finally {
+            m.hide();
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        }
+    }
+
     /** The Live page's power dial, drawn alone at a typical size. */
     @Test
     public void liveDial() throws Exception {

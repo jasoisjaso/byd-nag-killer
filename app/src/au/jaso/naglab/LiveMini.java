@@ -24,15 +24,23 @@ import android.widget.TextView;
  */
 final class LiveMini {
     static final String KEY_X = "live_mini_x", KEY_Y = "live_mini_y";
+    /** How solid the card's background is, 20..100 (%). The figures stay fully solid. */
+    static final String KEY_SOLID = "live_mini_solid";
+    static final int SOLID_MIN = 20, SOLID_DEFAULT = 80;
+    /** A second tap within this is the same tap (each one used to open Live again). */
+    private static final long TAP_GAP_MS = 2_500;
+    private long openedAt = -TAP_GAP_MS;
+    private GradientDrawable bg;
+    private int solid = -1;
     private static final String NONE = "–";
     private static final long HOLD_MS = 400;
 
     private final Context c;
     private final WindowManager wm;
-    private LinearLayout card;
+    LinearLayout card;   // package: the screen check measures it
     private WindowManager.LayoutParams lp;
-    private TextView head, headUnit, headLabel;
-    private final TextView[] num = new TextView[3], label = new TextView[3];
+    TextView head, headUnit, headLabel;
+    final TextView[] num = new TextView[3], label = new TextView[3];
     /** Why the last show() failed, null when it worked. */
     volatile String why;
 
@@ -95,6 +103,13 @@ final class LiveMini {
     /** Main thread. */
     void update(Data d) {
         if (card == null) return;
+        int sv = Math.max(SOLID_MIN, Math.min(100, c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
+                .getInt(KEY_SOLID, SOLID_DEFAULT)));
+        if (sv != solid) {
+            solid = sv;
+            bg.setColor(Live.miniBg(sv));
+            bg.setStroke(dp(1), sv < 50 ? 0x55FFFFFF : 0x33FFFFFF);
+        }
         String psWord = Words.t("live_ps_unit");
         if (d.charging) {
             head.setText(Float.isNaN(d.chargeKw) ? NONE : String.format(java.util.Locale.US, "%.1f", d.chargeKw));
@@ -128,8 +143,9 @@ final class LiveMini {
         card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(12), dp(18), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF0101114);
+        bg = new GradientDrawable();
+        solid = -1;
+        bg.setColor(Live.miniBg(SOLID_DEFAULT));
         bg.setCornerRadius(dp(18));
         bg.setStroke(dp(1), 0x33FFFFFF);
         card.setBackground(bg);
@@ -157,11 +173,15 @@ final class LiveMini {
             num[i].setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
             num[i].setSingleLine(true);
             cell.addView(num[i]);
+            num[i].setEllipsize(null);
             label[i] = text("", 12, MainActivity.SUB);
             label[i].setSingleLine(true);
+            label[i].setEllipsize(android.text.TextUtils.TruncateAt.END);
             cell.addView(label[i]);
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
-            if (i < 2) cl.rightMargin = dp(22);
+            // Fixed widths: the card keeps its size as the figures change, and "100 %" or
+            // "~485 km" always fit (a card sized to its first figures cut the % off, #53).
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(i == 0 ? 128 : 112), -2);
+            if (i < 2) cl.rightMargin = dp(10);
             row.addView(cell, cl);
         }
         card.addView(row);
@@ -180,11 +200,41 @@ final class LiveMini {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
     }
 
+    /**
+     * Opens Live. Android holds back an app starting a screen from the background for 5 s after
+     * the driver last pressed Home ("app switch" protection), which is why the first version
+     * took so long to open (#53). The car's shell isn't held back, so the app asks it through
+     * the debugging connection it already uses for Open at start: the main screen with
+     * "live", which opens the Live page on top of itself. Without debugging, the same is asked
+     * the normal way (and may wait those 5 s). One tap = one Live page.
+     */
     private void open() {
-        try {
-            c.startActivity(new Intent(c, LiveActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (RuntimeException ignored) {
-        }
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - openedAt < TAP_GAP_MS) return;
+        openedAt = now;
+        new Thread(() -> {
+            AdbLocal a = null;
+            try {
+                a = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(c), "naglab@sealion7", 1500,
+                        false, 0, () -> { });
+                String out = a.shell("am start --user 0 --display 0 -n au.jaso.naglab/.MainActivity --ez live true 2>&1");
+                if (out != null && !out.contains("Error")) return;
+            } catch (Throwable t) {
+                android.util.Log.w(DmsClient.TAG, "mini window: open through debugging failed: " + t);
+            } finally {
+                if (a != null) {
+                    try {
+                        a.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            try {
+                c.startActivity(new Intent(c, MainActivity.class).putExtra("live", true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException ignored) {
+            }
+        }, "naglab-mini-open").start();
     }
 
     /** Same feel as the quick button: tap opens Live, hold then move drags, a quick swipe that

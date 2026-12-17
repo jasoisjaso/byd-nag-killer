@@ -158,6 +158,13 @@ public final class LiveTest {
         check(Live.peaks(128.4f, 142.2f, 45f, false, "PS", "Top", "Peak", "Regen").equals("Top 128 km/h  ·  Peak 142 kW  ·  Regen 45 kW"),
                 "peaks line in kW: " + Live.peaks(128.4f, 142.2f, 45f, false, "PS", "Top", "Peak", "Regen"));
         check(Live.peaks(60, 100, 0, true, "PS", "Top", "Peak", "Regen").equals("Top 60 km/h  ·  Peak 136 PS"), "peaks line in PS");
+        check(Live.regenDialMax(false) == 150 && Math.round(Live.power(Live.regenDialMax(true), true)) == 200,
+                "regen side: 150 kW, or 200 PS");
+        check(Live.speedDialMax(false, 120) == 200 && Live.speedDialMax(true, 120) == 220
+                && Live.speedDialMax(false, 195) == 260 && Live.speedDialMax(true, 205) == 220 && Live.speedDialMax(true, 212) == 260
+                && Live.speedDialMax(true, Float.NaN) == 220, "speed dial: 200, 220 on AWD, 260 near the top");
+        check(Live.miniBg(100) == 0xFF101114 && (Live.miniBg(5) >>> 24) == Math.round(20 * 255 / 100f)
+                && (Live.miniBg(80) & 0xFFFFFF) == 0x101114, "mini window background: never below 20 % solid");
         Live.Energy te = new Live.Energy(null);
         te.add(20, 50, 1, 1, 1000);
         te.add(20, 112, 1, 1, 2000);

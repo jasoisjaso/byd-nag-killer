@@ -50,6 +50,9 @@ public class LiveActivity extends Activity {
     private TextView tabDrive, tabModes, tyreLabel, rawLine, dashBtn, miniBtn, peaksLine;
     /** Power in PS instead of kW (#53): a tap on the power dial switches. */
     private boolean ps;
+    /** How see-through the mini window is (shown while it's on). */
+    private android.widget.SeekBar solidBar;
+    private TextView solidLabel;
     private final TextView[] aNum = new TextView[3], aUnit = new TextView[3], aLabel = new TextView[3];
     private View drivePanel;
     private LinearLayout modesPanel;
@@ -72,6 +75,7 @@ public class LiveActivity extends Activity {
     protected void onResume() {
         super.onResume();
         running = true;
+        NagService.liveOpen = true;
         worker = new HandlerThread("naglab-live");
         worker.start();
         bg = new Handler(worker.getLooper());
@@ -81,6 +85,7 @@ public class LiveActivity extends Activity {
     @Override
     protected void onPause() {
         running = false;
+        NagService.liveOpen = false;
         if (worker != null) worker.quitSafely();
         worker = null;
         super.onPause();
@@ -209,7 +214,7 @@ public class LiveActivity extends Activity {
             a(2, Live.consumptionOk(per100) ? one(per100) : NONE, "kWh/100", Words.t("live_recent"), TEXT);
         } else {
             float sp = s.speed;
-            speedDial.scale(0, !Float.isNaN(sp) && sp > 190 ? 260 : 200, 0, 5, 20, Float.NaN);
+            speedDial.scale(0, Live.speedDialMax(awd, sp), 0, 5, 20, Float.NaN);
             speedDial.look(mc, false);
             speedDial.value(sp, Float.NaN, Float.NaN);
             speedDial.centre(Float.isNaN(sp) ? NONE : String.valueOf(Math.round(sp)), Words.t("live_kmh"), "", SUB);
@@ -219,7 +224,7 @@ public class LiveActivity extends Activity {
             float d = Live.drive(v[0]);
             float driveMax = Live.driveDialMax(awd, d, s.peakOut);
             // In PS the whole dial is PS (scale, needle, peaks), not only the figure in it.
-            powerDial.scale(Live.power(-100, ps), Live.power(driveMax, ps), 0, Live.power(10, ps), 50,
+            powerDial.scale(-Live.power(Live.regenDialMax(ps), ps), Live.power(driveMax, ps), 0, Live.power(10, ps), 50,
                     Live.power(driveMax * 0.85f, ps));
             powerDial.look(mc, high);
             powerDial.value(Live.power(d, ps), s.peakOut > 1 ? Live.power(s.peakOut, ps) : Float.NaN,
@@ -318,6 +323,8 @@ public class LiveActivity extends Activity {
         miniBtn.setText(Words.t(on ? "live_mini_on" : "live_mini"));
         miniBtn.setTextColor(on ? BG : TEXT);
         miniBtn.setBackground(pill(on ? TEXT : MainActivity.RAISED));
+        solidBar.setVisibility(on ? View.VISIBLE : View.GONE);
+        solidLabel.setVisibility(on ? View.VISIBLE : View.GONE);
     }
 
     private void dashLook() {
@@ -413,6 +420,30 @@ public class LiveActivity extends Activity {
             NagService.setMini(this, !NagService.miniWanted(this));
             miniLook();
         });
+        solidLabel = text(Words.t("live_mini_solid"), 13, SUB);
+        solidLabel.setPadding(0, 0, dp(4), 0);
+        top.addView(solidLabel);
+        solidBar = new android.widget.SeekBar(this);
+        solidBar.setMax(100 - LiveMini.SOLID_MIN);
+        solidBar.setProgress(getSharedPreferences(NagService.PREFS, MODE_PRIVATE)
+                .getInt(LiveMini.KEY_SOLID, LiveMini.SOLID_DEFAULT) - LiveMini.SOLID_MIN);
+        solidBar.setContentDescription(Words.t("live_mini_solid"));
+        solidBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar b, int p, boolean user) {
+                if (user) getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit()
+                        .putInt(LiveMini.KEY_SOLID, LiveMini.SOLID_MIN + p).apply();
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar b) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar b) {
+            }
+        });
+        top.addView(solidBar, new LinearLayout.LayoutParams(dp(170), dp(48)));
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, dp(48));
         mlp.rightMargin = dp(12);
         top.addView(miniBtn, mlp);

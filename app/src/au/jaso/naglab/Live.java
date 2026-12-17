@@ -104,6 +104,25 @@ final class Live {
     }
 
     /** psWord: PS (KM in Polish), from the strings. */
+    /** The mini window's card colour at a solidness of 20..100 %. */
+    static int miniBg(int solidPct) {
+        int a = Math.round(Math.max(20, Math.min(100, solidPct)) * 255 / 100f);
+        return (a << 24) | 0x101114;
+    }
+
+    /** Regen side of the power dials, in kW: 150 kW, or 200 PS when showing PS (#53: the
+     *  Sealion 7 regenerates up to about 150 kW, pama84-spec). */
+    static float regenDialMax(boolean ps) {
+        return ps ? (float) (200 / PS_PER_KW) : 150;
+    }
+
+    /** Top of the speed dial: 200, 220 on all-wheel drive (215 km/h top speed), 260 once the
+     *  needle gets within 10 of it. */
+    static int speedDialMax(boolean awd, float speed) {
+        int max = awd ? 220 : 200;
+        return !Float.isNaN(speed) && speed > max - 10 ? 260 : max;
+    }
+
     static String powerUnit(boolean ps, String psWord) {
         return ps ? psWord : "kW";
     }

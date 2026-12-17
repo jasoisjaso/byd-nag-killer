@@ -596,6 +596,7 @@
     <string name="live_dash">"Show on dash"</string>
     <string name="live_dash_on">"On dash"</string>
     <string name="live_top">"Top"</string>
+    <string name="live_mini_solid">"Background"</string>
     <string name="live_ps_unit">"PS"</string>
     <string name="live_peak">"Peak"</string>
     <string name="live_mini">"Mini window"</string>

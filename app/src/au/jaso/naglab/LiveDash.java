@@ -195,6 +195,8 @@ final class LiveDash {
         /** All-wheel drive (Live.awd): the power arc then runs to 400 kW from the start. */
         boolean awd;
         float power = Float.NaN, peakOut, peakIn;
+        /** Power figures in PS (Live.KEY_PS), as on the Live page. */
+        boolean ps;
         int mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE, soc = -1, real = -1, back = -1;
         float per100 = Float.NaN;
         double km;
@@ -283,7 +285,8 @@ final class LiveDash {
             float target = Float.isNaN(v.power) ? 0 : v.power;
             shown += (target - shown) * 0.35f;
             if (Math.abs(target - shown) > 0.3f) anim = true; else shown = target;
-            float driveMax = Live.driveDialMax(v.awd, shown, v.peakOut), regenMax = 100;
+            float driveMax = Live.driveDialMax(v.awd, shown, v.peakOut), regenMax = Live.regenDialMax(v.ps);
+            float f = v.ps ? (float) Live.PS_PER_KW : 1f;   // kW -> the unit shown
             float redAt = driveMax * 0.85f;
 
             // track: hairline, with a faint inner ring for depth
@@ -303,17 +306,20 @@ final class LiveDash {
             small.setTextSize(19);
             small.setLetterSpacing(0);
             small.setTextAlign(Paint.Align.CENTER);
-            for (int kw = 0; kw <= (int) driveMax; kw += 25) {
-                boolean major = kw % 50 == 0 && (driveMax <= 250 || kw % 100 == 0);
-                float a = 90 - kw / driveMax * HALF;
-                tick(c, a, major, kw >= redAt ? k.red : k.dim);
-                if (major) figureAt(c, a, String.valueOf(kw), kw >= redAt ? k.redFigure : k.sub);
+            // (in the unit shown: kW, or PS with its own round figures)
+            float uMax = driveMax * f, uRed = redAt * f;
+            for (int u = 0; u <= (int) uMax; u += 25) {
+                boolean major = u % 50 == 0 && (uMax <= 300 || u % 100 == 0);
+                float a = 90 - u / uMax * HALF;
+                tick(c, a, major, u >= uRed ? k.red : k.dim);
+                if (major) figureAt(c, a, String.valueOf(u), u >= uRed ? k.redFigure : k.sub);
             }
-            for (int kw = 25; kw <= (int) regenMax; kw += 25) {
-                boolean major = kw % 50 == 0;
-                float a = 90 + kw / regenMax * HALF;
+            float rMax = regenMax * f;
+            for (int u = 25; u <= Math.round(rMax); u += 25) {
+                boolean major = u % 50 == 0;
+                float a = 90 + Math.min(1f, u / rMax) * HALF;
                 tick(c, a, major, k.regenTick);
-                if (major) figureAt(c, a, String.valueOf(kw), k.regenFigure);
+                if (major) figureAt(c, a, String.valueOf(u), k.regenFigure);
             }
 
             // the fill
@@ -387,7 +393,7 @@ final class LiveDash {
             small.setLetterSpacing(0);
 
             boolean rg = !Float.isNaN(v.power) && v.power < -0.5f;
-            String num = !v.ok || Float.isNaN(v.power) ? "–" : String.valueOf(Math.round(Math.abs(shown)));
+            String num = !v.ok || Float.isNaN(v.power) ? "–" : String.valueOf(Math.round(Math.abs(shown * f)));
             big.setTypeface(light);
             big.setTextSize(76);
             big.setTextAlign(Paint.Align.CENTER);
@@ -398,7 +404,7 @@ final class LiveDash {
             small.setTextSize(26);
             small.setTextAlign(Paint.Align.LEFT);
             small.setColor(rg ? k.accentText : k.sub);
-            c.drawText("kW", CX + nw / 2 + 10, 438, small);
+            c.drawText(Live.powerUnit(v.ps, Words.t("live_ps_unit")), CX + nw / 2 + 10, 438, small);
 
             // ---- left: this drive: its kWh/100 (headline), how it compares with recent use, then
             // distance and how much regen won back

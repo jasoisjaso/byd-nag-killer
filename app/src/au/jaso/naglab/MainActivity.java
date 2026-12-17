@@ -1660,6 +1660,10 @@ public class MainActivity extends Activity {
             showTab(i.getIntExtra("tab", TAB_NAGS));
             i.removeExtra("tab");   // a rebuilt activity (screen turned) keeps the tab it was on
         }
+        if (i != null && i.getBooleanExtra("live", false)) {   // the mini window's tap (LiveMini.open)
+            i.removeExtra("live");
+            startActivity(new Intent(this, LiveActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        }
         if (i != null && i.getBooleanExtra("report", false)) {
             i.removeExtra("report");
             runReport();   // adb shell am start -n au.jaso.naglab/.MainActivity --ez report true

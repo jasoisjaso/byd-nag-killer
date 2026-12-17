@@ -859,6 +859,9 @@ public class NagService extends Service implements DmsClient.Listener {
     private float[] miniCharge;
     private float miniRecent = Float.NaN;
     private boolean miniFailed;
+    /** The Live page is on screen (set by LiveActivity). The mini window stays out of the app. */
+    static volatile boolean liveOpen;
+    private long appSeenAt = -10_000;
 
     static boolean miniWanted(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_LIVE_MINI, false);
@@ -914,8 +917,17 @@ public class NagService extends Service implements DmsClient.Listener {
             // this drive's use once it has a kilometre behind it, the car's recent use before that
             d.per100 = drive100 >= 0 ? drive100 : miniRecent;
             d.perHour = Float.isNaN(d.chargeKw) ? -1 : Live.kmPerHour(d.chargeKw, miniRecent);
+            // Not over the app's own screens (#53), and not for a moment after either, so going
+            // from the main screen to Live doesn't flash it up in between.
+            long nowEl = SystemClock.elapsedRealtime();
+            if (uiOpen || liveOpen) appSeenAt = nowEl;
+            final boolean inApp = nowEl - appSeenAt < 1_000;
             mainH.post(() -> {
                 if (!running) return;
+                if (inApp) {
+                    if (mini != null) mini.hide();
+                    return;
+                }
                 if (mini == null) mini = new LiveMini(NagService.this);
                 if (!mini.showing() && !mini.show()) {
                     if (!miniFailed) event(NagService.this, "mini window: " + mini.why);
@@ -1124,6 +1136,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 d.km = Live.drive.km;
             }
             d.awd = Live.awd(dashDrive, dashMotor, d.peakOut);
+            d.ps = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(Live.KEY_PS, false);
             d.back = Live.drive.backPct();
             final boolean up = dashCarOk && dashFocus <= 1;
             final boolean retry = now - dashTriedAt >= DASH_RETRY_MS;
