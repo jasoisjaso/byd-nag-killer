@@ -40,6 +40,11 @@ A new language goes into the next release as it is, and gets better as owners fi
 If you speak a language that's already in, reading through it and sending fixes is one of the most
 useful things you can do.
 
+The computer installers have their own short list: [install/words.tsv](install/words.tsv), every
+language together, line by line. After changing it, `python3 tools/installer-words.py` writes it
+into both installers. The install page's words are at the bottom of
+[docs/index.html](docs/index.html).
+
 ## With code
 
 Building and testing are in [DEVELOPERS.md](DEVELOPERS.md). Short version: JDK 17+, no Gradle,
