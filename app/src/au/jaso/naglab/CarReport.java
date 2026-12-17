@@ -49,6 +49,20 @@ final class CarReport {
                     // head unit's variant, 208 on the owner's Sealion 7): CarModel goes by the
                     // software version's first number, so far on one Shark 6's word
                     + "|vehicle\\.type|autotype|hut\\.variant");
+    /** Command names that have to do with seats (positions, memory, the motors). */
+    static final Pattern SEAT_CMD = Pattern.compile("(?i)seat|chair|mechanism|memory");
+    /** Settings.Global names that have to do with the dash (moet_extension_navi_* on the Sealion 7). */
+    static final Pattern DASH_SETTING = Pattern.compile("(?i)moet|cluster|instrument|navi|dashboard");
+    /** Never in the report, whatever the value: a navigation setting can hold a place. */
+    private static final Pattern DASH_DROP = Pattern.compile("(?i)addr|home|work|lat|lon|dest|poi|name|phone|city|street|route");
+    /** Only plain numbers and switches: a setting holding text could be anything. */
+    private static final Pattern DASH_VALUE = Pattern.compile("^(-?[0-9][0-9.]{0,11}|true|false)$");
+
+    /** A Settings.Global row that goes in the report's dash list. */
+    static boolean dashSetting(String name, String value) {
+        return name != null && value != null && DASH_SETTING.matcher(name).find() && !DASH_DROP.matcher(name).find()
+                && DASH_VALUE.matcher(value).matches();
+    }
     private static final Pattern PROP_DROP = Pattern.compile(
             "serial|vin|imei|iccid|imsi|mac|addr|bt\\.name|ssid|phone|token|key|password|user");
 
@@ -286,6 +300,55 @@ final class CarReport {
             rest.append("  ").append(e.getValue()).append(' ').append(e.getKey()).append('\n');
         }
 
+        // For other models (discussion #57): the seat commands this car has, to see whether a
+        // seat position can be saved and recalled the way it is on the Sealion 7 (names and
+        // numbers only, nothing is called)...
+        rest.append("\nSeat commands on this car (names only, nothing called):\n");
+        java.util.TreeMap<String, Integer> seat = new java.util.TreeMap<>();
+        String[] where0 = {"body", "setting", "cabin"};
+        Map<?, ?>[] lists = {codes.body, codes.setting, codes.cabin};
+        for (int i = 0; i < lists.length; i++) {
+            for (Map.Entry<?, ?> e : lists[i].entrySet()) {
+                String k = String.valueOf(e.getKey());
+                if (SEAT_CMD.matcher(k).find()) seat.put(where0[i] + "." + k, (Integer) e.getValue());
+            }
+        }
+        if (seat.isEmpty()) rest.append("  none found\n");
+        for (Map.Entry<String, Integer> e : seat.entrySet()) {
+            rest.append("  ").append(e.getValue()).append(' ').append(e.getKey()).append('\n');
+        }
+        // ...and the screens and dash settings, for Live on the dash on a car whose dash isn't
+        // the Sealion's 1920x720.
+        rest.append("\nDisplays:\n");
+        try {
+            android.hardware.display.DisplayManager dm =
+                    (android.hardware.display.DisplayManager) c.getSystemService(Context.DISPLAY_SERVICE);
+            for (android.view.Display d : dm.getDisplays()) {
+                android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+                d.getRealMetrics(m);
+                rest.append(String.format(Locale.US, "  %d %s %dx%d %ddpi state %d flags %d%n", d.getDisplayId(),
+                        d.getName(), m.widthPixels, m.heightPixels, m.densityDpi, d.getState(), d.getFlags()));
+            }
+        } catch (Throwable t) {
+            rest.append("  can't read: ").append(t).append('\n');
+        }
+        rest.append("\nDash settings the car keeps:\n");
+        try (android.database.Cursor cur = c.getContentResolver().query(android.provider.Settings.Global.CONTENT_URI,
+                new String[]{"name", "value"}, null, null, null)) {
+            List<String> ds = new ArrayList<>();
+            while (cur != null && cur.moveToNext()) {
+                String n = cur.getString(0), v = cur.getString(1);
+                if (dashSetting(n, v)) {
+                    ds.add("  " + n + " = " + v);
+                }
+            }
+            Collections.sort(ds);
+            if (ds.isEmpty()) rest.append("  none found\n");
+            for (String s : ds) rest.append(s).append('\n');
+        } catch (Throwable t) {
+            rest.append("  can't read: ").append(t).append('\n');
+        }
+
         String summary = top.toString(), full = summary + rest;
         String where;
         try {
@@ -300,7 +363,7 @@ final class CarReport {
             where = "couldn't save: " + e;
         }
         for (String line : summary.split("\n")) Log.w(DmsClient.TAG, "report: " + line);
-        return new String[]{summary, where};
+        return new String[]{summary, where, full};
     }
 
     /** A raw reading, or "no answer" when the car has no such command or didn't reply. */

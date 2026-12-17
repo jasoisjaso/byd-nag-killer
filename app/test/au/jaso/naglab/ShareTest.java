@@ -136,6 +136,24 @@ public class ShareTest {
                 "miles car: the band in miles, to 100: " + Share.line(full));
         Units.use(false);
 
+        // ---- car reports sent from About > Car report
+        String rj = Share.reportJson("Nag Killer car report\napp  \"x\" \\ 0.10.16 – Fahrzeug ü\t!", "0.10.16-exp6",
+                "56.1.2.2608110.1", "Shark 6");
+        check(rj.startsWith("{\"report\":\"Nag Killer car report\\napp  \\\"x\\\" \\\\ 0.10.16 \\u2013 Fahrzeug \\u00fc\\t!\""),
+                "report: new lines, quotes, backslash and any letter survive as JSON: " + rj);
+        check(rj.endsWith(",\"app\":\"0.10.16-exp6\",\"build\":\"56.1.2.2608110.1\",\"car\":\"Shark 6\"}"),
+                "report: app, software and car go with it: " + rj);
+        check(Share.reportJson("Nag Killer car report", null, null, null).endsWith("\"app\":\"\",\"build\":\"\",\"car\":\"\"}"),
+                "report: nothing missing breaks it");
+        StringBuilder huge = new StringBuilder("Nag Killer car report\n");
+        while (huge.length() < Share.REPORT_MAX + 500) huge.append("0123456789");
+        check(Share.reportJson(huge.toString(), "a", "b", "c").length() < Share.REPORT_MAX + 100,
+                "report: an oversized report is cut to what the collector takes");
+        check("K7QX2M".equals(Share.reportCode("{\"ok\":true,\"code\":\"K7QX2M\",\"days\":90}")), "report: the code is read");
+        check(Share.reportCode("{\"ok\":false,\"error\":\"report\"}") == null, "report: a refusal has no code");
+        check(Share.reportCode(null) == null && Share.reportCode("") == null, "report: no answer, no code");
+        check(Share.reportCode("{\"ok\":true,\"code\":\"K7QX0M\"}") == null, "report: a code with a 0 in it isn't ours");
+
         if (fails > 0) {
             System.out.println(fails + " FAILED");
             System.exit(1);

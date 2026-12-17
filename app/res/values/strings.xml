@@ -639,6 +639,16 @@
     <string name="main_making_report">"Making car report..."</string>
     <!-- Under the report. %1$s = the file's path, %2$s = a computer command (keep as is). -->
     <string name="main_report_saved">"Full report saved to:\n%1$s\n\nGet it with:\n%2$s"</string>
+    <string name="main_report_send">"Send it"</string>
+    <string name="main_report_send_title">"Send this report?"</string>
+    <string name="main_report_send_body">"It goes, as you see it here, to the Nag Killer developer's own server. No VIN, serial numbers, addresses or names are in it. You get a short code: put it in your post on GitHub or Facebook so your report can be found. It's deleted after 90 days."</string>
+    <string name="main_report_send_go">"Send"</string>
+    <string name="main_report_sending">"Sending the report..."</string>
+    <string name="main_report_sent_title">"Report sent"</string>
+    <string name="main_report_sent_body">"Your code:"</string>
+    <string name="main_report_sent_note">"Post this code with your question on GitHub or Facebook. Only the developer can open the report."</string>
+    <string name="main_report_send_offline">"Couldn't reach the server. The car needs Wi-Fi or its own data: try again in a minute."</string>
+    <string name="main_report_send_refused">"The server didn't take the report. Post a photo of it instead."</string>
 
     <!-- ##################### Start-up page ##################### -->
 

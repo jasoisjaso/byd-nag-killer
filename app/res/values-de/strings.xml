@@ -480,6 +480,16 @@
     <!-- ===== Car report box ===== -->
     <string name="main_making_report">"Erstelle Fahrzeugbericht..."</string>
     <string name="main_report_saved">"Ganzer Bericht gespeichert unter:\n%1$s\n\nHolen mit:\n%2$s"</string>
+    <string name="main_report_send">"Senden"</string>
+    <string name="main_report_send_title">"Diesen Bericht senden?"</string>
+    <string name="main_report_send_body">"Er geht so, wie du ihn hier siehst, an den eigenen Server des Nag-Killer-Entwicklers. Keine FIN, Seriennummern, Adressen oder Namen sind darin. Du bekommst einen kurzen Code: schreib ihn in deinen Beitrag auf GitHub oder Facebook, damit dein Bericht gefunden wird. Nach 90 Tagen wird er gelöscht."</string>
+    <string name="main_report_send_go">"Senden"</string>
+    <string name="main_report_sending">"Bericht wird gesendet..."</string>
+    <string name="main_report_sent_title">"Bericht gesendet"</string>
+    <string name="main_report_sent_body">"Dein Code:"</string>
+    <string name="main_report_sent_note">"Poste diesen Code mit deiner Frage auf GitHub oder Facebook. Nur der Entwickler kann den Bericht öffnen."</string>
+    <string name="main_report_send_offline">"Server nicht erreichbar. Das Auto braucht WLAN oder seine eigenen Daten: in einer Minute nochmal versuchen."</string>
+    <string name="main_report_send_refused">"Der Server hat den Bericht nicht angenommen. Poste stattdessen ein Foto davon."</string>
 
     <!-- ##################### Start-up page ##################### -->
 

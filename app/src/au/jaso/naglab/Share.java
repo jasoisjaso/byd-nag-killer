@@ -86,6 +86,42 @@ final class Share {
         return sb.append('"').toString();
     }
 
+    // ---- Car reports (About > Car report > Send). Only ever on the owner's tap: the report is
+    // the text the car has just shown them, sent as it is, and the collector answers with a
+    // short code for them to post with their question. Read back only by the developer.
+
+    /** The longest report the collector takes (characters). */
+    static final int REPORT_MAX = 96 * 1024;
+
+    /** What goes to the collector's /v1/report. The text is kept whole: new lines and any
+     *  letter in any language. */
+    static String reportJson(String report, String app, String build, String car) {
+        String r = report.length() > REPORT_MAX ? report.substring(0, REPORT_MAX) : report;
+        return "{\"report\":" + text(r) + ",\"app\":" + q(app == null ? "" : app)
+                + ",\"build\":" + q(build == null ? "" : build) + ",\"car\":" + q(car == null ? "" : car) + "}";
+    }
+
+    /** The code in the collector's answer ("K7QX2M"), or null when it didn't take the report. */
+    static String reportCode(String reply) {
+        if (reply == null || !reply.contains("\"ok\":true")) return null;
+        Matcher m = Pattern.compile("\"code\":\"([A-HJKMNP-Z2-9]{6})\"").matcher(reply);
+        return m.find() ? m.group(1) : null;
+    }
+
+    /** A JSON string that keeps everything (q() above keeps plain letters only). */
+    private static String text(String s) {
+        StringBuilder sb = new StringBuilder(s.length() + 64).append('"');
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '"' || c == '\\') sb.append('\\').append(c);
+            else if (c == '\n') sb.append("\\n");
+            else if (c == '\t') sb.append("\\t");
+            else if (c < 0x20 || c > 0x7e) sb.append(String.format(Locale.US, "\\u%04x", (int) c));
+            else sb.append(c);
+        }
+        return sb.append('"').toString();
+    }
+
     private static String f(float v, int places) {
         return String.format(Locale.US, "%." + places + "f", v);
     }

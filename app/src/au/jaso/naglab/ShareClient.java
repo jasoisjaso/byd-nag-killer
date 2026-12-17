@@ -22,7 +22,8 @@ import java.util.Map;
  * "Don't share". On by default; the switch is in About and on the Health page. Switching it off
  * after a result has gone asks the collector to forget it.
  *
- * Apart from the update check this is the only time the app goes online. One small POST per
+ * Apart from the update check and a car report the owner sends (sendReport, on their tap only)
+ * this is the only time the app goes online. One small POST per
  * test (and one more if the charger's figure is typed in later). The car is often offline, so a
  * failed try is left for ten minutes and tried again from the service's normal poll.
  */
@@ -208,6 +209,24 @@ final class ShareClient {
                 busy = false;
             }
         }, "naglab-share").start();
+    }
+
+    /** About > Car report > Send: the report the owner has just been shown goes to the
+     *  collector, once, on their tap. Blocking: call it off the main thread. Returns the code to
+     *  post, "" when the collector was reached but didn't take it, null when it couldn't be
+     *  reached (the car is offline). Nothing is kept to try again later. */
+    static String sendReport(Context c, String report) {
+        String app;
+        try {
+            app = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            app = "";
+        }
+        String reply = post("/v1/report", Share.reportJson(report, app, CarModel.firmware(), Trips.CAR.name));
+        if (reply == null) return null;
+        String code = Share.reportCode(reply);
+        Log.w(DmsClient.TAG, "car report: sent, " + (code != null ? "code " + code : "not taken: " + reply));
+        return code == null ? "" : code;
     }
 
     /** The collector's answer as text, or null if it couldn't be reached. */

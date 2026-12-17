@@ -683,6 +683,16 @@
     <string name="main_making_report">"Tworzenie raportu samochodu..."</string>
     <!-- first go: needs checking -->
     <string name="main_report_saved">"Pełny raport zapisano w:\n%1$s\n\nPobierz go poleceniem:\n%2$s"</string>
+    <string name="main_report_send">"Wyślij"</string>
+    <string name="main_report_send_title">"Wysłać ten raport?"</string>
+    <string name="main_report_send_body">"Trafi, tak jak widzisz go tutaj, na własny serwer twórcy Nag Killer. Nie ma w nim numeru VIN, numerów seryjnych, adresów ani imion. Dostaniesz krótki kod: wpisz go w swoim poście na GitHubie lub Facebooku, żeby dało się znaleźć twój raport. Po 90 dniach zostaje usunięty."</string>
+    <string name="main_report_send_go">"Wyślij"</string>
+    <string name="main_report_sending">"Wysyłanie raportu..."</string>
+    <string name="main_report_sent_title">"Raport wysłany"</string>
+    <string name="main_report_sent_body">"Twój kod:"</string>
+    <string name="main_report_sent_note">"Opublikuj ten kod ze swoim pytaniem na GitHubie lub Facebooku. Tylko twórca może otworzyć raport."</string>
+    <string name="main_report_send_offline">"Nie można połączyć się z serwerem. Auto potrzebuje Wi-Fi lub własnych danych: spróbuj ponownie za minutę."</string>
+    <string name="main_report_send_refused">"Serwer nie przyjął raportu. Zamiast tego opublikuj jego zdjęcie."</string>
 
     <!-- ##################### Start-up page ##################### -->
 
