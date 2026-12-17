@@ -1,0 +1,34 @@
+# Puts the installers in every release as two zips, so the install page's "Rather download a
+# file?" buttons (releases/latest/download/...) always work, and nobody saves GitHub's web page
+# instead of the script. Runs on GitHub, so it works whichever computer made the release.
+name: Installer zips
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to add the zips to (e.g. v0.10.16)"
+        required: true
+permissions:
+  contents: write
+jobs:
+  zips:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and attach
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/win out/mac
+          cp install/install-windows.bat install/install-windows.ps1 install/uninstall-windows.bat install/uninstall-windows.ps1 out/win/
+          cp install/install-mac.command install/uninstall-mac.command out/mac/
+          chmod 755 out/mac/*.command
+          (cd out/win && zip -q -X ../nag-killer-installer-windows.zip *)
+          (cd out/mac && zip -q -X ../nag-killer-installer-mac.zip *)
+          unzip -l out/nag-killer-installer-windows.zip
+          unzip -l out/nag-killer-installer-mac.zip
+          gh release upload "$TAG" out/nag-killer-installer-windows.zip out/nag-killer-installer-mac.zip --clobber --repo "$GITHUB_REPOSITORY"

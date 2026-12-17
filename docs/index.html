@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Nag Killer</title>
+<meta name="description" content="Install Nag Killer on your BYD Sealion 7 in about 10 minutes, with a Mac or Windows computer on the same Wi-Fi as the car.">
+<meta property="og:title" content="Install Nag Killer">
+<meta property="og:description" content="Your BYD Sealion 7, set up the way you like it, every time you start it. Free, open source, about 10 minutes to install.">
+<meta property="og:image" content="https://jasoisjaso.github.io/byd-nag-killer/install-video.jpg">
+<link rel="icon" href="icon.png">
+<style>
+  :root { --bg:#121315; --card:#1E1F22; --line:#2A2B2F; --raised:#2E2F33; --text:#F2F2F3; --sub:#A3A5AB; --warn:#FFB547; --ok:#5BD08A; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 18px 60px; }
+  header { display:flex; align-items:center; gap:14px; margin: 6px 0 18px; }
+  header img { width:52px; height:52px; border-radius:12px; }
+  header h1 { font-size: 26px; margin:0; line-height:1.2; }
+  header .langs { margin-left:auto; display:flex; gap:6px; }
+  .langs button { background:none; border:1px solid var(--raised); color:var(--sub); border-radius:16px; padding:4px 11px; font:inherit; font-size:14px; cursor:pointer; }
+  .langs button[aria-pressed="true"] { background:var(--raised); color:var(--text); border-color:var(--sub); }
+  p { margin: 0 0 12px; }
+  .lead { color:var(--sub); font-size:18px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 18px 8px; margin: 16px 0; }
+  h2 { font-size:20px; margin:0 0 10px; display:flex; gap:10px; align-items:baseline; }
+  h2 .n { display:inline-flex; width:28px; height:28px; border-radius:50%; background:var(--text); color:var(--bg); font-size:16px; align-items:center; justify-content:center; flex:none; transform: translateY(3px); }
+  ol, ul { margin: 0 0 12px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  .warn { color:var(--warn); font-weight:600; }
+  .phone { border-color: var(--warn); }
+  .phone h2 { color: var(--warn); }
+  .tabs { display:flex; gap:6px; margin: 4px 0 12px; flex-wrap:wrap; }
+  .tabs button { background:var(--bg); border:1px solid var(--raised); color:var(--sub); border-radius:10px; padding:8px 16px; font:inherit; font-size:16px; cursor:pointer; min-height:44px; }
+  .tabs button[aria-selected="true"] { background:var(--text); color:var(--bg); border-color:var(--text); font-weight:600; }
+  .cmd { display:flex; gap:8px; align-items:stretch; margin: 6px 0 12px; }
+  .cmd code { flex:1; min-width:0; background:#0B0C0D; border:1px solid var(--line); border-radius:10px; padding:11px 12px; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap:anywhere; user-select:all; -webkit-user-select:all; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; background:var(--text); color:var(--bg); border:0; border-radius:10px; padding:10px 16px; font:inherit; font-weight:600; cursor:pointer; min-height:44px; text-decoration:none; white-space:nowrap; }
+  .btn.quiet { background:var(--raised); color:var(--text); font-weight:500; }
+  .btn.done { background:var(--ok); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin: 4px 0 12px; }
+  .sub { color:var(--sub); font-size:15px; }
+  details { margin: 0 0 12px; }
+  summary { cursor:pointer; color:var(--sub); }
+  details[open] summary { margin-bottom:8px; }
+  .video { display:block; margin: 4px 0 12px; border-radius:10px; overflow:hidden; border:1px solid var(--line); max-width:480px; }
+  .video img { display:block; width:100%; height:auto; }
+  a { color: var(--text); }
+  kbd { background:var(--raised); border-radius:5px; padding:1px 6px; font: 14px ui-monospace, Menlo, Consolas, monospace; }
+  footer { color:var(--sub); font-size:14px; text-align:center; margin-top:28px; }
+  footer a { color:var(--sub); }
+  [hidden] { display:none !important; }
+  @media (max-width: 520px) { .cmd { flex-direction:column; } header h1 { font-size:22px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <h1 data-t="title">Install Nag Killer</h1>
+    <div class="langs" role="group" aria-label="Language">
+      <button data-lang="en">EN</button><button data-lang="de">DE</button><button data-lang="pl">PL</button>
+    </div>
+  </header>
+  <p class="lead" data-t="lead"></p>
+
+  <section class="phone" id="phone" hidden>
+    <h2 data-t="phone_h"></h2>
+    <p data-t="phone_p"></p>
+    <div class="row">
+      <button class="btn" id="share" data-t="phone_send"></button>
+      <button class="btn quiet" id="copylink" data-t="phone_copy"></button>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">1</span><span data-t="s1_h"></span></h2>
+    <ol>
+      <li data-t="s1_a"></li>
+      <li><span data-t="s1_b"></span><br><span class="warn" data-t="s1_warn"></span></li>
+      <li data-t="s1_c"></li>
+    </ol>
+    <p class="sub" data-t="s1_wifi"></p>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span><span data-t="s2_h"></span></h2>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-os="win">Windows</button>
+      <button role="tab" data-os="mac">Mac</button>
+      <button role="tab" data-os="linux">Linux</button>
+    </div>
+    <div data-pane="win">
+      <p data-t="s2_win"></p>
+      <div class="cmd"><code id="cmd-win"></code><button class="btn" data-copy="cmd-win" data-t="copy"></button></div>
+    </div>
+    <div data-pane="mac" hidden>
+      <p data-t="s2_mac"></p>
+      <div class="cmd"><code id="cmd-mac"></code><button class="btn" data-copy="cmd-mac" data-t="copy"></button></div>
+    </div>
+    <div data-pane="linux" hidden>
+      <p data-t="s2_linux"></p>
+      <div class="cmd"><code id="cmd-linux"></code><button class="btn" data-copy="cmd-linux" data-t="copy"></button></div>
+    </div>
+    <p class="sub" data-t="s2_what"></p>
+    <details>
+      <summary data-t="s2_file_h"></summary>
+      <div data-pane="win"><p data-t="s2_file_win"></p><p><a class="btn quiet" href="https://github.com/jasoisjaso/byd-nag-killer/releases/latest/download/nag-killer-installer-windows.zip" data-t="dl_win"></a></p></div>
+      <div data-pane="mac" hidden><p data-t="s2_file_mac"></p><p><a class="btn quiet" href="https://github.com/jasoisjaso/byd-nag-killer/releases/latest/download/nag-killer-installer-mac.zip" data-t="dl_mac"></a></p></div>
+      <div data-pane="linux" hidden><p data-t="s2_file_linux"></p><p><a class="btn quiet" href="https://github.com/jasoisjaso/byd-nag-killer/releases/latest/download/nag-killer-installer-mac.zip" data-t="dl_mac"></a></p></div>
+    </details>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span><span data-t="s3_h"></span></h2>
+    <p data-t="s3_p"></p>
+    <a class="video" href="https://www.youtube.com/watch?v=ABNEyFDvFFk"><img src="install-video.jpg" width="480" height="270" alt="" data-t-alt="video_alt"></a>
+    <p><a href="https://www.youtube.com/watch?v=ABNEyFDvFFk" data-t="video"></a></p>
+  </section>
+
+  <section>
+    <h2 data-t="stuck_h"></h2>
+    <p data-t="stuck_p"></p>
+    <ul>
+      <li data-t="stuck_a"></li>
+      <li data-t="stuck_b"></li>
+      <li data-t="stuck_c"></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 data-t="more_h"></h2>
+    <p data-t="more_update"></p>
+    <p data-t="more_remove"></p>
+    <div data-pane="win"><div class="cmd"><code id="rm-win"></code><button class="btn quiet" data-copy="rm-win" data-t="copy"></button></div></div>
+    <div data-pane="mac" hidden><div class="cmd"><code id="rm-mac"></code><button class="btn quiet" data-copy="rm-mac" data-t="copy"></button></div></div>
+    <div data-pane="linux" hidden><div class="cmd"><code id="rm-linux"></code><button class="btn quiet" data-copy="rm-linux" data-t="copy"></button></div></div>
+    <p data-t="more_safe"></p>
+    <p data-t="more_cars"></p>
+  </section>
+
+  <footer>
+    <span data-t="foot"></span><br>
+    <a href="https://github.com/jasoisjaso/byd-nag-killer">GitHub</a> ·
+    <a href="https://github.com/jasoisjaso/byd-nag-killer#readme" data-t="foot_readme"></a> ·
+    <a href="https://github.com/jasoisjaso/byd-nag-killer#shout-me-a-coffee" data-t="foot_tip"></a>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var RAW = "https://raw.githubusercontent.com/jasoisjaso/byd-nag-killer/main/install/";
+  var CMD = {
+    win: "[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm " + RAW + "install-windows.ps1 | iex",
+    mac: 'bash -c "$(curl -fsSL ' + RAW + 'install-mac.command)"',
+    rmwin: "[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm " + RAW + "uninstall-windows.ps1 | iex",
+    rmmac: 'bash -c "$(curl -fsSL ' + RAW + 'uninstall-mac.command)"'
+  };
+  document.getElementById("cmd-win").textContent = CMD.win;
+  document.getElementById("cmd-mac").textContent = CMD.mac;
+  document.getElementById("cmd-linux").textContent = CMD.mac;
+  document.getElementById("rm-win").textContent = CMD.rmwin;
+  document.getElementById("rm-mac").textContent = CMD.rmmac;
+  document.getElementById("rm-linux").textContent = CMD.rmmac;
+
+  // Words. The car's own menu names are given as they show in English, with the meaning in
+  // brackets: a car set to German or Polish may word them a little differently.
+  var W = {
+    en: {
+      title: "Install Nag Killer",
+      lead: "Nag Killer runs on your BYD Sealion 7's own screen. Installing it takes about 10 minutes with a Mac or Windows computer on the same Wi-Fi as the car. Nothing gets installed on the computer.",
+      phone_h: "You're on a phone",
+      phone_p: "The install needs a Mac or Windows computer for about 10 minutes. The car won't install apps from a USB stick or its own browser. Send yourself this page and open it on the computer.",
+      phone_send: "Send me this link", phone_copy: "Copy link", copied: "Copied ✓",
+      s1_h: "Turn on debugging in the car (parked)",
+      s1_a: "Settings > System > Version.",
+      s1_b: "Tap the white words “Factory reset” 7 times, about two taps a second.",
+      s1_warn: "Never tap the blue Reset button. It wipes the car.",
+      s1_c: "Turn the screen upright, tap the first grey button, “CONNECT USB TO ENABLE DEBUGGING MODE”, then turn the screen back.",
+      s1_wifi: "The car and the computer need to be on the same Wi-Fi: your home Wi-Fi, or your phone's hotspot for both.",
+      s2_h: "Run the installer on the computer",
+      s2_win: "Open PowerShell: press the Windows key, type <b>PowerShell</b> and press Enter. Paste this line (right-click pastes) and press Enter:",
+      s2_mac: "Open Terminal: press <kbd>⌘</kbd> + <kbd>Space</kbd>, type <b>Terminal</b> and press Enter. Paste this line and press Enter:",
+      s2_linux: "Open a terminal, paste this line and press Enter:",
+      copy: "Copy",
+      s2_what: "It downloads Google's adb tool and the latest Nag Killer into a “nag-killer” folder in your Downloads, finds the car on your Wi-Fi, installs the app and sets it up. You can delete that folder afterwards.",
+      s2_file_h: "Rather download a file?",
+      s2_file_win: "Download the zip, unzip it, and double-click <b>install-windows.bat</b>. If Windows warns you, click More info > Run anyway.",
+      s2_file_mac: "Download the zip and open it. In Terminal type <b>bash</b> and a space, drag <b>install-mac.command</b> into the window and press Enter.",
+      s2_file_linux: "Download the zip, unzip it and run <b>bash install-mac.command</b>. It works on Linux too.",
+      dl_win: "Installer for Windows (zip)", dl_mac: "Installer for Mac and Linux (zip)",
+      s3_h: "Tap Allow on the car",
+      s3_p: "When the car asks “Allow USB debugging?”, tick “Always allow” and tap Allow. A minute later Nag Killer opens on the car's screen. Pick the alerts you want kept off. You don't need the computer again.",
+      video_alt: "Video: how to install Nag Killer, step by step",
+      video: "▶ Watch the whole install, step by step",
+      stuck_h: "If it stops",
+      stuck_p: "The installer says what went wrong. It also offers to send what its window shows to the developer: type <b>y</b> and you get a six-letter code. Post that code in a <a href=\"https://github.com/jasoisjaso/byd-nag-killer/issues/new/choose\">new issue on GitHub</a>, or with your question where you found Nag Killer.",
+      stuck_a: "<b>Didn't find the car:</b> the car turns debugging off after it's been parked a while. Turn it on again (step 1). Check the car and the computer are on the same Wi-Fi. You can also type the car's address when asked: Settings > Wi-Fi > your network, on the car.",
+      stuck_b: "<b>No debugging button after 7 taps:</b> turn the screen upright. If nothing happened, tap again slowly and evenly.",
+      stuck_c: "<b>“The car didn't allow the connection”:</b> the car's question pops up as soon as the installer connects, and it's easy to miss. Run the line again and watch the car's screen.",
+      more_h: "Updating, removing, and is it safe?",
+      more_update: "<b>Updates:</b> in the app, About > Check for update, with debugging on. Your settings are kept.",
+      more_remove: "<b>Taking it off</b> (before a service visit, say): turn debugging on and run this line the same way. It asks whether to keep your settings and trips on the car for next time, and first saves a copy on the computer.",
+      more_safe: "<b>Is it safe?</b> There's no root and nothing on the car's own system is changed. You pick each alert you want kept off; everything else stays as BYD set it. Remove the app and BYD's defaults come back at the next start.",
+      more_cars: "<b>Which cars?</b> Made for the Sealion 7 (Australia and Europe). Shark 6 owners are testing it. Got another BYD? Please don't install yet: <a href=\"https://github.com/jasoisjaso/byd-nag-killer/discussions/57\">post a photo of your version screen</a> first.",
+      foot: "Nag Killer is free and open source.", foot_readme: "Full instructions", foot_tip: "Shout me a coffee"
+    },
+    de: {
+      title: "Nag Killer installieren",
+      lead: "Nag Killer läuft direkt auf dem Bildschirm deines BYD Sealion 7. Die Installation dauert etwa 10 Minuten, mit einem Mac oder Windows-Computer im selben WLAN wie das Auto. Auf dem Computer wird nichts installiert.",
+      phone_h: "Du bist am Handy",
+      phone_p: "Für die Installation brauchst du etwa 10 Minuten lang einen Mac oder Windows-Computer. Das Auto installiert keine Apps vom USB-Stick oder aus dem eigenen Browser. Schick dir diese Seite und öffne sie am Computer.",
+      phone_send: "Link an mich schicken", phone_copy: "Link kopieren", copied: "Kopiert ✓",
+      s1_h: "Debugging im Auto einschalten (geparkt)",
+      s1_a: "Einstellungen > System > Version (auf Englisch: Settings > System > Version).",
+      s1_b: "Tippe 7-mal auf die weiße Schrift „Werkseinstellungen“ (Englisch: „Factory reset“), etwa zweimal pro Sekunde.",
+      s1_warn: "Niemals auf den blauen Zurücksetzen-Knopf tippen. Er löscht das Auto.",
+      s1_c: "Dreh den Bildschirm hochkant, tippe auf den ersten grauen Knopf „CONNECT USB TO ENABLE DEBUGGING MODE“ und dreh den Bildschirm zurück.",
+      s1_wifi: "Auto und Computer müssen im selben WLAN sein: dein WLAN zu Hause, oder der Hotspot deines Handys für beide.",
+      s2_h: "Den Installer am Computer starten",
+      s2_win: "PowerShell öffnen: Windows-Taste drücken, <b>PowerShell</b> tippen, Enter. Diese Zeile einfügen (Rechtsklick fügt ein) und Enter drücken:",
+      s2_mac: "Terminal öffnen: <kbd>⌘</kbd> + <kbd>Leertaste</kbd>, <b>Terminal</b> tippen, Enter. Diese Zeile einfügen und Enter drücken:",
+      s2_linux: "Ein Terminal öffnen, diese Zeile einfügen und Enter drücken:",
+      copy: "Kopieren",
+      s2_what: "Er lädt Googles adb-Werkzeug und das neueste Nag Killer in einen Ordner „nag-killer“ unter Downloads, findet das Auto im WLAN, installiert die App und richtet sie ein. Den Ordner kannst du danach löschen.",
+      s2_file_h: "Lieber eine Datei herunterladen?",
+      s2_file_win: "Zip herunterladen, entpacken und <b>install-windows.bat</b> doppelklicken. Wenn Windows warnt: Weitere Informationen > Trotzdem ausführen.",
+      s2_file_mac: "Zip herunterladen und öffnen. Im Terminal <b>bash</b> und ein Leerzeichen tippen, <b>install-mac.command</b> ins Fenster ziehen und Enter drücken.",
+      s2_file_linux: "Zip herunterladen, entpacken und <b>bash install-mac.command</b> ausführen. Das geht auch unter Linux.",
+      dl_win: "Installer für Windows (Zip)", dl_mac: "Installer für Mac und Linux (Zip)",
+      s3_h: "Im Auto auf Zulassen tippen",
+      s3_p: "Wenn das Auto „USB-Debugging zulassen?“ fragt, setz den Haken bei „Immer zulassen“ und tippe auf Zulassen. Eine Minute später öffnet sich Nag Killer auf dem Bildschirm des Autos. Wähle die Warnungen, die aus bleiben sollen. Den Computer brauchst du danach nicht mehr.",
+      video_alt: "Video: Nag Killer Schritt für Schritt installieren",
+      video: "▶ Die ganze Installation im Video (Englisch)",
+      stuck_h: "Wenn es hängen bleibt",
+      stuck_p: "Der Installer sagt, was schiefging. Er bietet auch an, den Inhalt seines Fensters an den Entwickler zu schicken: <b>y</b> tippen, und du bekommst einen Code aus sechs Zeichen. Poste den Code in einem <a href=\"https://github.com/jasoisjaso/byd-nag-killer/issues/new/choose\">neuen Issue auf GitHub</a> oder mit deiner Frage dort, wo du Nag Killer gefunden hast.",
+      stuck_a: "<b>Auto nicht gefunden:</b> das Auto schaltet Debugging aus, wenn es eine Weile geparkt war. Schalte es wieder ein (Schritt 1). Prüfe, ob Auto und Computer im selben WLAN sind. Du kannst auch die Adresse des Autos eintippen, wenn gefragt: im Auto unter Einstellungen > WLAN > dein Netz.",
+      stuck_b: "<b>Kein Debugging-Knopf nach 7-mal Tippen:</b> Bildschirm hochkant drehen. Wenn nichts passiert ist, noch einmal langsam und gleichmäßig tippen.",
+      stuck_c: "<b>„Das Auto hat die Verbindung nicht zugelassen“:</b> die Frage des Autos erscheint, sobald der Installer sich verbindet, und ist leicht zu übersehen. Führe die Zeile noch einmal aus und schau dabei auf den Bildschirm des Autos.",
+      more_h: "Updates, Entfernen, und ist es sicher?",
+      more_update: "<b>Updates:</b> in der App unter Info > Nach Update suchen, mit eingeschaltetem Debugging. Deine Einstellungen bleiben.",
+      more_remove: "<b>Entfernen</b> (zum Beispiel vor einem Werkstatttermin): Debugging einschalten und diese Zeile genauso ausführen. Sie fragt, ob Einstellungen und Fahrten für später im Auto bleiben sollen, und speichert vorher eine Kopie auf dem Computer.",
+      more_safe: "<b>Ist es sicher?</b> Kein Root, am System des Autos wird nichts verändert. Du wählst jede Warnung selbst, die aus bleiben soll; alles andere bleibt, wie BYD es eingestellt hat. Entfernst du die App, stellt BYD beim nächsten Start alles zurück.",
+      more_cars: "<b>Welche Autos?</b> Gemacht für den Sealion 7 (Australien und Europa). Shark-6-Besitzer testen gerade. Ein anderer BYD? Bitte noch nicht installieren, sondern zuerst <a href=\"https://github.com/jasoisjaso/byd-nag-killer/discussions/57\">ein Foto des Versionsbildschirms posten</a>.",
+      foot: "Nag Killer ist kostenlos und Open Source.", foot_readme: "Ausführliche Anleitung (Englisch)", foot_tip: "Spendier mir einen Kaffee"
+    },
+    pl: {
+      title: "Instalacja Nag Killera",
+      lead: "Nag Killer działa na ekranie Twojego BYD Sealion 7. Instalacja trwa około 10 minut, z komputerem Mac lub Windows w tej samej sieci Wi-Fi co samochód. Na komputerze nic się nie instaluje.",
+      phone_h: "Jesteś na telefonie",
+      phone_p: "Do instalacji potrzebny jest komputer Mac lub Windows na około 10 minut. Samochód nie instaluje aplikacji z pendrive'a ani z własnej przeglądarki. Wyślij sobie tę stronę i otwórz ją na komputerze.",
+      phone_send: "Wyślij mi ten link", phone_copy: "Kopiuj link", copied: "Skopiowano ✓",
+      s1_h: "Włącz debugowanie w samochodzie (na postoju)",
+      s1_a: "Ustawienia > System > Wersja (po angielsku: Settings > System > Version).",
+      s1_b: "Stuknij 7 razy w biały napis „Przywróć ustawienia fabryczne” (po angielsku: „Factory reset”), mniej więcej dwa razy na sekundę.",
+      s1_warn: "Nigdy nie stukaj w niebieski przycisk resetu. Wymazuje samochód.",
+      s1_c: "Obróć ekran pionowo, stuknij pierwszy szary przycisk „CONNECT USB TO ENABLE DEBUGGING MODE”, potem obróć ekran z powrotem.",
+      s1_wifi: "Samochód i komputer muszą być w tej samej sieci Wi-Fi: domowej albo w hotspocie Twojego telefonu.",
+      s2_h: "Uruchom instalator na komputerze",
+      s2_win: "Otwórz PowerShell: naciśnij klawisz Windows, wpisz <b>PowerShell</b> i Enter. Wklej tę linię (prawy przycisk myszy wkleja) i naciśnij Enter:",
+      s2_mac: "Otwórz Terminal: <kbd>⌘</kbd> + <kbd>Spacja</kbd>, wpisz <b>Terminal</b> i Enter. Wklej tę linię i naciśnij Enter:",
+      s2_linux: "Otwórz terminal, wklej tę linię i naciśnij Enter:",
+      copy: "Kopiuj",
+      s2_what: "Pobiera narzędzie adb od Google i najnowszego Nag Killera do folderu „nag-killer” w Pobranych, znajduje samochód w Wi-Fi, instaluje aplikację i ją ustawia. Folder możesz potem usunąć.",
+      s2_file_h: "Wolisz pobrać plik?",
+      s2_file_win: "Pobierz zip, rozpakuj go i kliknij dwukrotnie <b>install-windows.bat</b>. Jeśli Windows ostrzega: Więcej informacji > Uruchom mimo to.",
+      s2_file_mac: "Pobierz zip i otwórz go. W Terminalu wpisz <b>bash</b> i spację, przeciągnij <b>install-mac.command</b> do okna i naciśnij Enter.",
+      s2_file_linux: "Pobierz zip, rozpakuj go i uruchom <b>bash install-mac.command</b>. Działa też na Linuksie.",
+      dl_win: "Instalator dla Windows (zip)", dl_mac: "Instalator dla Maca i Linuksa (zip)",
+      s3_h: "Stuknij Zezwól w samochodzie",
+      s3_p: "Gdy samochód zapyta „Zezwolić na debugowanie USB?”, zaznacz „Zawsze zezwalaj” i stuknij Zezwól. Minutę później Nag Killer otworzy się na ekranie samochodu. Wybierz ostrzeżenia, które mają zostać wyłączone. Komputer nie będzie już potrzebny.",
+      video_alt: "Film: instalacja Nag Killera krok po kroku",
+      video: "▶ Cała instalacja na filmie (po angielsku)",
+      stuck_h: "Jeśli coś się zatrzyma",
+      stuck_p: "Instalator mówi, co poszło nie tak. Proponuje też wysłanie zawartości swojego okna do autora: wpisz <b>y</b>, a dostaniesz sześcioznakowy kod. Wklej ten kod w <a href=\"https://github.com/jasoisjaso/byd-nag-killer/issues/new/choose\">nowym zgłoszeniu na GitHubie</a> albo razem z pytaniem tam, gdzie znalazłeś Nag Killera.",
+      stuck_a: "<b>Nie znalazł samochodu:</b> samochód wyłącza debugowanie po dłuższym postoju. Włącz je ponownie (krok 1). Sprawdź, czy samochód i komputer są w tej samej sieci Wi-Fi. Możesz też wpisać adres samochodu, gdy zapyta: w samochodzie Ustawienia > Wi-Fi > Twoja sieć.",
+      stuck_b: "<b>Brak przycisku debugowania po 7 stuknięciach:</b> obróć ekran pionowo. Jeśli nic się nie stało, stukaj jeszcze raz, powoli i równo.",
+      stuck_c: "<b>„Samochód nie zezwolił na połączenie”:</b> pytanie samochodu pojawia się, gdy tylko instalator się połączy, i łatwo je przegapić. Uruchom linię jeszcze raz i patrz na ekran samochodu.",
+      more_h: "Aktualizacje, usuwanie i czy to bezpieczne?",
+      more_update: "<b>Aktualizacje:</b> w aplikacji O aplikacji > Sprawdź aktualizację, z włączonym debugowaniem. Ustawienia zostają.",
+      more_remove: "<b>Usuwanie</b> (na przykład przed wizytą w serwisie): włącz debugowanie i uruchom tę linię tak samo. Zapyta, czy zostawić ustawienia i trasy w samochodzie na później, a najpierw zapisze kopię na komputerze.",
+      more_safe: "<b>Czy to bezpieczne?</b> Bez roota, w systemie samochodu nic się nie zmienia. Sam wybierasz każde ostrzeżenie, które ma być wyłączone; reszta zostaje tak, jak ustawił BYD. Po usunięciu aplikacji BYD przywraca swoje ustawienia przy następnym uruchomieniu.",
+      more_cars: "<b>Które samochody?</b> Zrobiony dla Sealion 7 (Australia i Europa). Właściciele Sharka 6 go testują. Masz innego BYD? Nie instaluj jeszcze, najpierw <a href=\"https://github.com/jasoisjaso/byd-nag-killer/discussions/57\">wrzuć zdjęcie ekranu wersji</a>.",
+      foot: "Nag Killer jest darmowy i open source.", foot_readme: "Pełna instrukcja (po angielsku)", foot_tip: "Postaw mi kawę"
+    }
+  };
+
+  var lang = "en", os = "win";
+  function pickLang() {
+    var q = new URLSearchParams(location.search).get("lang");
+    if (q && W[q]) return q;
+    try { var s = localStorage.getItem("nk-lang"); if (s && W[s]) return s; } catch (e) {}
+    var langs = navigator.languages || [navigator.language || "en"];
+    for (var i = 0; i < langs.length; i++) { var l = String(langs[i]).slice(0, 2).toLowerCase(); if (W[l]) return l; }
+    return "en";
+  }
+  function setLang(l) {
+    lang = l;
+    document.documentElement.lang = l;
+    var w = W[l];
+    document.querySelectorAll("[data-t]").forEach(function (el) { var k = el.getAttribute("data-t"); if (w[k] != null) el.innerHTML = w[k]; });
+    document.querySelectorAll("[data-t-alt]").forEach(function (el) { el.alt = w[el.getAttribute("data-t-alt")] || ""; });
+    document.querySelectorAll(".langs button").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-lang") === l ? "true" : "false"); });
+    document.title = w.title;
+    try { localStorage.setItem("nk-lang", l); } catch (e) {}
+  }
+  function pickOs() {
+    var ua = navigator.userAgent || "", p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+    if (/Win/i.test(p) || /Windows/.test(ua)) return "win";
+    if (/Mac/i.test(p) || /Macintosh|iPhone|iPad|iPod/.test(ua)) return "mac";   // an iPhone owner most likely has a Mac
+    if (/Linux|X11|CrOS/i.test(p + ua) && !/Android/i.test(ua)) return "linux";
+    return "win";
+  }
+  function setOs(o) {
+    os = o;
+    document.querySelectorAll("[data-os]").forEach(function (b) { b.setAttribute("aria-selected", b.getAttribute("data-os") === o ? "true" : "false"); });
+    document.querySelectorAll("[data-pane]").forEach(function (d) { d.hidden = d.getAttribute("data-pane") !== o; });
+  }
+  function isPhone() {
+    var ua = navigator.userAgent || "";
+    if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+    // iPadOS says it's a Mac: touch points give it away
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return true;
+    return /Android|iPhone|iPad|iPod|Mobi/i.test(ua);
+  }
+  function copyText(text, btn) {
+    function done() { var was = btn.innerHTML; btn.innerHTML = W[lang].copied; btn.classList.add("done"); setTimeout(function () { btn.innerHTML = was; btn.classList.remove("done"); }, 1800); }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    else fallback();
+    function fallback() {
+      var t = document.createElement("textarea"); t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch (e) {} document.body.removeChild(t);
+    }
+  }
+
+  document.querySelectorAll(".langs button").forEach(function (b) { b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); }); });
+  document.querySelectorAll("[data-os]").forEach(function (b) { b.addEventListener("click", function () { setOs(b.getAttribute("data-os")); }); });
+  document.querySelectorAll("[data-copy]").forEach(function (b) { b.addEventListener("click", function () { copyText(document.getElementById(b.getAttribute("data-copy")).textContent, b); }); });
+  var here = location.href.split("#")[0];
+  document.getElementById("copylink").addEventListener("click", function () { copyText(here, this); });
+  document.getElementById("share").addEventListener("click", function () {
+    var w = W[lang];
+    if (navigator.share) navigator.share({ title: w.title, url: here }).catch(function () {});
+    else location.href = "mailto:?subject=" + encodeURIComponent(w.title) + "&body=" + encodeURIComponent(here);
+  });
+
+  setLang(pickLang());
+  setOs(pickOs());
+  if (isPhone()) document.getElementById("phone").hidden = false;
+})();
+</script>
+</body>
+</html>
