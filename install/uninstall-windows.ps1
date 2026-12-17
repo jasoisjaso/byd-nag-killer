@@ -12,15 +12,60 @@ $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Repo = "jasoisjaso/byd-nag-killer"
 $Pkg = "au.jaso.naglab"
-$Here = Split-Path -Parent $MyInvocation.MyCommand.Path
+# Where its files go: next to this file, or, when it's run with the one line from the install
+# page (no file: irm | iex), a "nag-killer" folder in Downloads. Installer and remover use the
+# same place, so the remover's saved copy is found again.
+if ($MyInvocation.MyCommand.Path) { $Here = Split-Path -Parent $MyInvocation.MyCommand.Path }
+else {
+    $Here = Join-Path $env:USERPROFILE "Downloads\nag-killer"
+    if (-not (Test-Path (Join-Path $env:USERPROFILE "Downloads"))) { $Here = Join-Path $env:USERPROFILE "nag-killer" }
+    New-Item -ItemType Directory -Force -Path $Here | Out-Null
+}
 $Work = Join-Path $Here "nag-killer-install"
 $Save = Join-Path $Here "nag-killer-backup"
 New-Item -ItemType Directory -Force -Path $Work | Out-Null
+
+# Everything this window shows also goes to a log. If it stops, the owner can send that log to
+# the developer and gets a code to post (the same collector as the app's car report).
+$Log = Join-Path $Work "uninstall-log.txt"
+try { Start-Transcript -Path $Log -Force | Out-Null } catch { $Log = $null }
+Write-Host "($(Get-Date -Format 'yyyy-MM-dd HH:mm zzz'), Windows $([Environment]::OSVersion.Version), PowerShell $($PSVersionTable.PSVersion), uninstall windows)"
+
+function Send-Log {
+    if (-not $Log) { return }
+    try { Stop-Transcript | Out-Null } catch { }
+    if (-not (Test-Path $Log)) { return }
+    Write-Host "Want help? This can send what this window shows to the Nag Killer developer."
+    Write-Host "It's only the steps above: the Wi-Fi addresses it tried and what the car answered."
+    Write-Host "Your name and folders aren't in it. A copy stays in: $Log"
+    $a = ("" + (Read-Host "Send it? Type y and press Enter, or just press Enter to skip")).Trim()
+    if ($a -notmatch '^(y|yes)$') { return }
+    # The transcript's own header and footer name this computer and its user: left out. Your
+    # home folder becomes ~.
+    $lines = Get-Content -Path $Log -Encoding UTF8 | Where-Object {
+        $_ -notmatch '^\*{10,}$' -and
+        $_ -notmatch '^(Windows PowerShell transcript|PowerShell transcript|Start time|End time|Username|RunAs User|Configuration Name|Machine|Host Application|Process ID|PSVersion|PSEdition|GitCommitId|PSCompatibleVersions|BuildVersion|CLRVersion|WSManStackVersion|PSRemotingProtocolVersion|SerializationVersion|OS|Platform|Transcript started)\b'
+    }
+    $text = ($lines -join "`n").Replace($env:USERPROFILE, "~")
+    if ($text.Length -gt 60000) { $text = $text.Substring($text.Length - 60000) }
+    $body = @{ report = "Nag Killer car report (installer log: uninstall windows)`n" + $text; app = "installer-windows"; build = ""; car = "" } | ConvertTo-Json -Compress
+    try {
+        $r = Invoke-RestMethod -Method Post -Uri "https://nag-killer.tbsonline.workers.dev/v1/report" `
+            -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 30
+        if ($r.ok -and $r.code) {
+            Write-Host ""
+            Write-Host "Sent. Your code is  $($r.code)" -ForegroundColor Green
+            Write-Host "Post it in a new issue (https://github.com/$Repo/issues) or reply with it where you asked for help."
+            Write-Host ""
+        } else { Write-Host "Couldn't send it ($($r | ConvertTo-Json -Compress)). You can attach the log file above to an issue instead." }
+    } catch { Write-Host "Couldn't send it ($($_.Exception.Message)). You can attach the log file above to an issue instead." }
+}
 
 function Stop-Remove($msg) {
     Write-Host ""
     Write-Host "STOPPED: $msg" -ForegroundColor Yellow
     Write-Host ""
+    Send-Log
     Read-Host "Press Enter to close" | Out-Null
     exit 1
 }
@@ -292,4 +337,5 @@ if ($mode -eq "keep" -or $mode -eq "all") {
 }
 if (Test-Path $Save) { Write-Host "Keep the `"nag-killer-backup`" folder. You can delete `"nag-killer-install`"." }
 Write-Host ""
+try { Stop-Transcript | Out-Null } catch { }
 Read-Host "Press Enter to close" | Out-Null

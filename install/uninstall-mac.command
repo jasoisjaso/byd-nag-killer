@@ -11,13 +11,57 @@
 set -u
 REPO="jasoisjaso/byd-nag-killer"
 PKG="au.jaso.naglab"
-HERE="$(cd "$(dirname "$0")" && pwd)"
+# Where its files go: next to this file, or, when it's run with the one line from the install
+# page (no file), a "nag-killer" folder in Downloads. Installer and remover use the same place,
+# so the remover's saved copy is found again.
+case "$0" in
+  *.command|*.sh) HERE="$(cd "$(dirname "$0")" && pwd)" ;;
+  *) HERE="$HOME/Downloads/nag-killer"; [ -d "$HOME/Downloads" ] || HERE="$HOME/nag-killer"; mkdir -p "$HERE" ;;
+esac
 WORK="$HERE/nag-killer-install"
 SAVE="$HERE/nag-killer-backup"
 mkdir -p "$WORK"
 
+# Everything this window shows also goes to a log. If it stops, the owner can send that log to
+# the developer and gets a code to post (the same collector as the app's car report).
+LOG="$WORK/uninstall-log.txt"
+exec > >(tee "$LOG") 2>&1
+echo "($(date '+%Y-%m-%d %H:%M %z'), $(uname -sm), $( (sw_vers -productVersion || uname -r) 2>/dev/null | head -1), uninstall mac)"
+send_log() {
+  [ -s "$LOG" ] || return 0
+  echo "Want help? This can send what this window shows to the Nag Killer developer."
+  echo "It's only the steps above: the Wi-Fi addresses it tried and what the car answered."
+  echo "Your name and folders aren't in it. A copy stays in: $LOG"
+  case "$(ask "Send it? Type y and press Enter, or just press Enter to skip:")" in y|Y|yes|Yes|YES) ;; *) return 0 ;; esac
+  local body reply code
+  # progress bars and colours out, your home folder as ~, then JSON by hand (no jq or python
+  # on a stock Mac)
+  body="$(tail -c 60000 "$LOG" | tr '\r' '\n' | grep -v -E '^[#=O~ -]+[0-9.]*%?$' \
+    | awk -v h="$HOME" 'BEGIN { ORS = ""; bs = sprintf("%c", 92); q = sprintf("%c", 34); esc = sprintf("%c", 27) }
+      { s = $0
+        if (h != "") while ((i = index(s, h)) > 0) s = substr(s, 1, i - 1) "~" substr(s, i + length(h))
+        out = ""; skip = 0
+        for (i = 1; i <= length(s); i++) {
+          c = substr(s, i, 1)
+          if (c == esc) { skip = 1; continue }                       # colour codes: ESC [ ... letter
+          if (skip) { if (c ~ /[A-Za-z]/) skip = 0; continue }
+          if (c == bs || c == q) out = out bs c
+          else if (c == "\t") out = out bs "t"
+          else if (c >= " " || c > "~") out = out c
+        }
+        print out bs "n" }')"
+  reply="$(printf '{"report":"Nag Killer car report (installer log: uninstall mac)\\n%s","app":"installer-mac","build":"","car":""}' "$body" \
+    | curl -fsS -m 30 -H 'Content-Type: application/json' --data-binary @- https://nag-killer.tbsonline.workers.dev/v1/report 2>&1)"
+  code="$(printf '%s' "$reply" | sed -n 's/.*"code":"\([A-Z0-9]*\)".*/\1/p')"
+  if [ -n "$code" ]; then
+    printf '\nSent. Your code is  %s\nPost it in a new issue (https://github.com/%s/issues) or reply with it where you asked for help.\n\n' "$code" "$REPO"
+  else
+    echo "Couldn't send it ($reply). You can attach the log file above to an issue instead."
+  fi
+}
+
 note() { printf '\n%s\n' "$*"; }   # not "say": that is the Mac's talking command
-die() { printf '\nSTOPPED: %s\n\n' "$*"; read -r -p "Press Enter to close." _; exit 1; }
+die() { printf '\nSTOPPED: %s\n\n' "$*"; send_log; read -r -p "Press Enter to close." _; exit 1; }
 ask() { local a; read -r -p "$1 " a; printf '%s' "$a"; }
 
 echo "Nag Killer remover"
@@ -55,7 +99,10 @@ if [ "$OS" = darwin ]; then probe() { nc -z -G 1 "$1" 5555 >/dev/null 2>&1; }
 else probe() { nc -z -w 1 "$1" 5555 >/dev/null 2>&1; }; fi
 find_cars() {
   local ip base i
-  for ip in $(ifconfig 2>/dev/null | awk '/inet / && $2 !~ /^127\./ {print $2}'); do
+  # ifconfig on a Mac; ip on Linux, where ifconfig often isn't installed
+  for ip in $( { ifconfig 2>/dev/null | awk '/inet / {sub(/^addr:/, "", $2); print $2}'
+                 ip -4 -o addr show 2>/dev/null | awk '{split($4, a, "/"); print a[1]}'; } \
+               | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | grep -v -E '^(127|169\.254)\.' | sort -u); do
     base="${ip%.*}"
     for i in $(seq 1 254); do
       ( probe "$base.$i" && echo "$base.$i" ) &

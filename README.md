@@ -65,6 +65,9 @@ the car.
 
 ## Install
 
+**Easiest: the install page, in English, German and Polish:
+[jasoisjaso.github.io/byd-nag-killer](https://jasoisjaso.github.io/byd-nag-killer/)**
+
 You need a Mac or Windows computer on the same Wi-Fi as the car for a few minutes. The car
 won't install apps from a USB stick or its own browser.
 
@@ -80,13 +83,22 @@ won't install apps from a USB stick or its own browser.
 3. Turn the screen to portrait, tap the first grey button, **"CONNECT USB TO ENABLE DEBUGGING
    MODE"**, then turn the screen back.
 
-**2. Run the installer** from the [install](install) folder. It finds the car, downloads and
-installs the app, and sets it up.
+**2. Run the installer.** Paste one line and press Enter. It finds the car, downloads and
+installs the app, and sets it up. Its files go in a `nag-killer` folder in your Downloads.
 
-* **Mac:** download `install-mac.command`. In Terminal type `bash ` (with a space), drag the file
-  in and press Enter.
-* **Windows:** download `install-windows.bat` and `install-windows.ps1` into one folder and
-  double-click the `.bat`. If Windows warns you, click More info > Run anyway.
+* **Windows:** press the Windows key, type **PowerShell**, Enter, then paste:
+
+      [Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://raw.githubusercontent.com/jasoisjaso/byd-nag-killer/main/install/install-windows.ps1 | iex
+
+* **Mac** (or Linux): open **Terminal** and paste:
+
+      bash -c "$(curl -fsSL https://raw.githubusercontent.com/jasoisjaso/byd-nag-killer/main/install/install-mac.command)"
+
+Rather download a file? Every release has
+[`nag-killer-installer-windows.zip`](https://github.com/jasoisjaso/byd-nag-killer/releases/latest/download/nag-killer-installer-windows.zip)
+(unzip, double-click `install-windows.bat`; if Windows warns you, More info > Run anyway) and
+[`nag-killer-installer-mac.zip`](https://github.com/jasoisjaso/byd-nag-killer/releases/latest/download/nag-killer-installer-mac.zip)
+(in Terminal type `bash ` with a space, drag `install-mac.command` in, Enter).
 
 When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. That's it.
 
@@ -110,9 +122,9 @@ When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. T
 
 **Updating:** in the app, About > Check for update (debugging on). Settings are kept.
 
-**Taking it off** (before a service visit, say): turn debugging on and run `uninstall-mac.command`,
-or `uninstall-windows.bat` with `uninstall-windows.ps1`, from the [install](install) folder, the
-same way as the installer. It asks whether to keep your settings and trips on the car, so they're
+**Taking it off** (before a service visit, say): turn debugging on and run the remover the same
+way as the installer: the same line with `uninstall-` in place of `install-`, or
+`uninstall-mac.command` / `uninstall-windows.bat` from the installer zip. It asks whether to keep your settings and trips on the car, so they're
 back when you install again, or to remove everything. Either way it first saves a copy of the app
 and your trip log on your computer. It's new: tried on plain Android 11 so far, not yet on a car,
 so post an issue if it trips up.
@@ -244,13 +256,17 @@ test.
 
 ## Privacy
 
-Everything stays on the car, with three exceptions:
+Everything stays on the car, with these exceptions:
 
 * **Update checks**, only when you tap Check for update or switch on the check at start.
 * **A car report you choose to send** (About > Car report > Send it, then Send). Only on that tap,
   never by itself. It's the report you've just seen on screen (no VIN, serial numbers, addresses
   or names), it goes to our own server, and you get a short code to post with your question.
   Only the developer can open it, and it's deleted after 90 days.
+* **An installer log you choose to send**, only if the installer or remover stops and you type
+  `y` when it asks. It's what the window showed (the Wi-Fi addresses it tried and what the car
+  answered), with your home folder replaced by `~` and Windows' computer and user name left
+  out. Same server, same code, same 90 days.
 * **Battery test results** are shared so owners can compare batteries at similar distances. On
   by default, shown clearly on the Health page, and off with one tap (your result is then
   deleted).
@@ -314,6 +330,9 @@ no code needed. Want the app in your language? See [Translations](CONTRIBUTING.m
 <details>
 <summary>Common problems</summary>
 
+* **The installer stopped:** it says why, and offers to send what its window showed. Type `y`
+  and you get a six-letter code; post that in an issue. Nothing is sent unless you type `y`, and
+  your name and folders are left out.
 * **No debugging button after 7 taps:** turn the screen to portrait. If nothing happened, tap
   again slowly and evenly.
 * **Installer or `adb connect` can't find the car:** the car turns debugging off after it's been
