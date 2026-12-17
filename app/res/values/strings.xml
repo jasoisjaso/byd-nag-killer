@@ -601,6 +601,8 @@
     <string name="live_top">"Top"</string>
     <string name="live_mini_home">"Home screen only"</string>
     <string name="live_mini_solid">"Background"</string>
+    <!-- The button (and the box it opens) on the Live page with the mini window and Show on dash switches. -->
+    <string name="live_settings">"Settings"</string>
     <string name="live_ps_unit">"PS"</string>
     <string name="live_peak">"Peak"</string>
     <string name="live_mini">"Mini window"</string>

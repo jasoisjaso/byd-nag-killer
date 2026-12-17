@@ -47,14 +47,19 @@ public class LiveActivity extends Activity {
 
     private LiveDial speedDial, powerDial;
     private LiveViews.TyreCar car;
-    private TextView tabDrive, tabModes, tyreLabel, rawLine, dashBtn, miniBtn, peaksLine;
+    private TextView tabDrive, tabModes, tyreLabel, rawLine;
     /** Power in PS instead of kW (#53): a tap on the power dial switches. */
     private boolean ps;
-    /** How see-through the mini window is (shown while it's on). */
+    /** The settings box (#53: Pama found the switches across the top distracting): the mini
+     *  window and its two settings, and Show on dash, behind one button in the top bar. */
+    private View settingsBtn, settingsScrim;
+    private LinearLayout settingsCard, miniMore;
+    private Toggle miniTg, homeTg, dashTg;
     private android.widget.SeekBar solidBar;
-    private TextView solidLabel, homeChip;
-    private LinearLayout miniRow;
     private final TextView[] aNum = new TextView[3], aUnit = new TextView[3], aLabel = new TextView[3];
+    /** This drive's top speed, peak power and peak regen (#53), as figures under the first row. */
+    private final TextView[] bNum = new TextView[3], bUnit = new TextView[3], bLabel = new TextView[3];
+    private View peaksRow;
     private View drivePanel;
     private LinearLayout modesPanel;
     private boolean showModes, wasCharging;
@@ -206,7 +211,7 @@ public class LiveActivity extends Activity {
             powerDial.look(MainActivity.ACCENT, false);
             powerDial.value(on ? s.kw : Float.NaN, Float.NaN, Float.NaN);
             powerDial.centre(on ? one(s.kw) : NONE, "kW", Words.t("live_charging"), MainActivity.ACCENT_TEXT);
-            peaksLine.setText("");
+            peaksRow.setVisibility(View.GONE);
             powerDial.top(mk == null ? "" : Words.t(mk), mc, "", SUB, false);
             int add = on ? Live.kmPerHour(s.kw, per100) : -1;
             powerDial.bottom(add >= 0 ? "+" + add + " km" : NONE, MainActivity.ACCENT_TEXT, Words.t("live_per_hour"));
@@ -242,8 +247,12 @@ public class LiveActivity extends Activity {
             a(0, some ? kwh(s.outKwh) : NONE, "kWh", Words.t("live_used"), mc);
             a(1, some ? kwh(s.inKwh) : NONE, "kWh", Words.t("live_recovered"), MainActivity.ACCENT_TEXT);
             a(2, s.back >= 0 ? String.valueOf(s.back) : NONE, "%", Words.t("live_back"), TEXT);
-            peaksLine.setText(Live.peaks(s.topSpeed, s.peakOut, s.peakIn, ps, Words.t("live_ps_unit"),
-                    Words.t("live_top"), Words.t("live_peak"), Words.t("live_regen")));
+            peaksRow.setVisibility(View.VISIBLE);
+            String pu = Live.powerUnit(ps, Words.t("live_ps_unit"));
+            b(0, s.topSpeed >= 1 ? String.valueOf(Math.round(s.topSpeed)) : NONE, "km/h", Words.t("live_top"), TEXT);
+            b(1, s.peakOut >= 1 ? String.valueOf(Math.round(Live.power(s.peakOut, ps))) : NONE, pu, Words.t("live_peak"), mc);
+            b(2, s.peakIn >= 1 ? String.valueOf(Math.round(Live.power(s.peakIn, ps))) : NONE, pu, Words.t("live_regen"),
+                    MainActivity.ACCENT_TEXT);
         }
 
         car.set(new String[]{Live.tyreText(v[3]), Live.tyreText(v[4]), Live.tyreText(v[5]), Live.tyreText(v[6])},
@@ -319,24 +328,144 @@ public class LiveActivity extends Activity {
         modesPanel.addView(e);
     }
 
-    private void miniLook() {
-        boolean on = NagService.miniWanted(this);
-        miniBtn.setText(Words.t(on ? "live_mini_on" : "live_mini"));
-        miniBtn.setTextColor(on ? BG : TEXT);
-        miniBtn.setBackground(pill(on ? TEXT : MainActivity.RAISED));
-        if (miniRow == null) return;   // built after the bar
-        miniRow.setVisibility(on ? View.VISIBLE : View.GONE);
-        boolean home = NagService.miniHomeOnly(this);
-        homeChip.setText((home ? "✓ " : "") + Words.t("live_mini_home"));
-        homeChip.setTextColor(home ? TEXT : SUB);
-        homeChip.setBackground(outline(home));
+    /** The settings box's switches as they stand. */
+    private void settingsLook() {
+        boolean mini = NagService.miniWanted(this);
+        miniTg.setOn(mini, true);
+        miniMore.setVisibility(mini ? View.VISIBLE : View.GONE);
+        homeTg.setOn(NagService.miniHomeOnly(this), true);
+        dashTg.setOn(NagService.dashWanted(this), true);
     }
 
-    private void dashLook() {
-        boolean on = NagService.dashWanted(this);
-        dashBtn.setText(Words.t(on ? "live_dash_on" : "live_dash"));
-        dashBtn.setTextColor(on ? BG : TEXT);
-        dashBtn.setBackground(pill(on ? TEXT : MainActivity.RAISED));
+    private void settings(boolean open) {
+        if (open) settingsLook();
+        settingsCard.setVisibility(open ? View.VISIBLE : View.GONE);
+        settingsScrim.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (open) {
+            settingsCard.setAlpha(0f);
+            settingsCard.setTranslationY(-dp(8));
+            settingsCard.animate().alpha(1f).translationY(0).setDuration(160).start();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (settingsCard != null && settingsCard.getVisibility() == View.VISIBLE) settings(false);
+        else super.onBackPressed();
+    }
+
+    /** One line of the settings box: its name, and a switch. A tap anywhere on it flips. */
+    private LinearLayout switchRow(String name, Toggle t, Toggle.OnChange changed) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(64));
+        TextView n = text(name, 19, TEXT);
+        n.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1f);
+        np.rightMargin = dp(16);
+        row.addView(n, np);
+        t.setLabel(name);
+        t.setOnChange(changed);
+        row.addView(t, new LinearLayout.LayoutParams(dp(MainActivity.SWITCH_W), dp(MainActivity.SWITCH_H)));
+        row.setClickable(true);
+        row.setOnClickListener(x -> t.flip());
+        return row;
+    }
+
+    private View buildSettings() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(28), dp(20), dp(28), dp(16));
+        card.setBackground(MainActivity.round(0xFF232427, dp(18)));
+        card.setElevation(dp(12));
+        card.setClickable(true);   // a tap on the box itself doesn't close it
+        TextView eb = text(Words.t("live_settings"), 14, SUB);
+        eb.setLetterSpacing(0.14f);
+        eb.setAllCaps(true);
+        eb.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        eb.setPadding(0, 0, 0, dp(6));
+        card.addView(eb);
+        miniTg = new Toggle(this);
+        card.addView(switchRow(Words.t("live_mini"), miniTg, on -> {
+            NagService.setMini(this, on);
+            miniMore.setVisibility(on ? View.VISIBLE : View.GONE);
+        }));
+        // the mini window's own two settings, only while it's on
+        miniMore = new LinearLayout(this);
+        miniMore.setOrientation(LinearLayout.VERTICAL);
+        miniMore.setPadding(dp(20), 0, 0, dp(4));
+        homeTg = new Toggle(this);
+        miniMore.addView(switchRow(Words.t("live_mini_home"), homeTg, on -> NagService.setMiniHomeOnly(this, on)));
+        LinearLayout solid = new LinearLayout(this);
+        solid.setGravity(Gravity.CENTER_VERTICAL);
+        solid.setMinimumHeight(dp(56));
+        TextView sl = text(Words.t("live_mini_solid"), 19, TEXT);
+        sl.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        solid.addView(sl, new LinearLayout.LayoutParams(-2, -2));
+        solidBar = new android.widget.SeekBar(this);
+        solidBar.setMax(100 - LiveMini.SOLID_MIN);
+        solidBar.setProgress(getSharedPreferences(NagService.PREFS, MODE_PRIVATE)
+                .getInt(LiveMini.KEY_SOLID, LiveMini.SOLID_DEFAULT) - LiveMini.SOLID_MIN);
+        solidBar.setContentDescription(Words.t("live_mini_solid"));
+        solidBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar b, int p, boolean user) {
+                if (user) getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit()
+                        .putInt(LiveMini.KEY_SOLID, LiveMini.SOLID_MIN + p).apply();
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar b) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar b) {
+            }
+        });
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        bp.leftMargin = dp(8);
+        solid.addView(solidBar, bp);
+        miniMore.addView(solid);
+        card.addView(miniMore);
+        View line = new View(this);
+        line.setBackgroundColor(MainActivity.RAISED);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+        lp.topMargin = dp(4);
+        lp.bottomMargin = dp(4);
+        card.addView(line, lp);
+        dashTg = new Toggle(this);
+        card.addView(switchRow(Words.t("live_dash"), dashTg, on -> NagService.setDash(this, on)));
+        settingsCard = card;
+        return card;
+    }
+
+    /** The settings button: three sliders, drawn (no icon font on the car). */
+    private static final class SlidersIcon extends View {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+        SlidersIcon(android.content.Context c) {
+            super(c);
+            p.setColor(TEXT);
+            p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            float w = getWidth(), h = getHeight(), half = 11 * d, cx = w / 2, cy = h / 2;
+            float[] ys = {cy - 7 * d, cy, cy + 7 * d}, knobs = {cx + 5 * d, cx - 5 * d, cx + 2 * d};
+            for (int i = 0; i < 3; i++) {
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(2 * d);
+                c.drawLine(cx - half, ys[i], cx + half, ys[i], p);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(0xFF2A2B2F);
+                c.drawCircle(knobs[i], ys[i], 3.6f * d, p);
+                p.setColor(TEXT);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                c.drawCircle(knobs[i], ys[i], 3.6f * d, p);
+            }
+        }
     }
 
     private void setTab(boolean modes) {
@@ -405,75 +534,15 @@ public class LiveActivity extends Activity {
         TextView title = text(Words.t("live_title"), 20, TEXT);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        // #53: Live on the car's dash, in place of the map. White when on (selected), tone when off.
-        dashBtn = text(Words.t("live_dash"), 16, TEXT);
-        dashBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        dashBtn.setGravity(Gravity.CENTER);
-        dashBtn.setPadding(dp(22), 0, dp(22), 0);
-        dashBtn.setClickable(true);
-        dashBtn.setOnClickListener(x -> {
-            NagService.setDash(this, !NagService.dashWanted(this));
-            dashLook();
-        });
-        // #53: a small window over the other apps with the key figures (LiveMini).
-        miniBtn = text(Words.t("live_mini"), 16, TEXT);
-        miniBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        miniBtn.setGravity(Gravity.CENTER);
-        miniBtn.setPadding(dp(22), 0, dp(22), 0);
-        miniBtn.setClickable(true);
-        miniBtn.setOnClickListener(x -> {
-            NagService.setMini(this, !NagService.miniWanted(this));
-            miniLook();
-        });
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, dp(48));
-        mlp.rightMargin = dp(12);
-        top.addView(miniBtn, mlp);
-        top.addView(dashBtn, new LinearLayout.LayoutParams(-2, dp(48)));
-        dashLook();
-        miniLook();
+        // #53: the mini window and Live on the dash are set in a box behind this one button.
+        SlidersIcon gear = new SlidersIcon(this);
+        gear.setBackground(pill(MainActivity.RAISED));
+        gear.setClickable(true);
+        gear.setContentDescription(Words.t("live_settings"));
+        gear.setOnClickListener(x -> settings(settingsCard.getVisibility() != View.VISIBLE));
+        settingsBtn = gear;
+        top.addView(gear, new LinearLayout.LayoutParams(dp(56), dp(48)));
         root.addView(top);
-        // The mini window's own settings, on a row of their own under the bar while it's on
-        // (in the bar they squeezed the title out upright in Polish).
-        miniRow = new LinearLayout(this);
-        miniRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        solidLabel = text(Words.t("live_mini_solid"), 13, SUB);
-        solidLabel.setPadding(0, 0, dp(4), 0);
-        miniRow.addView(solidLabel);
-        solidBar = new android.widget.SeekBar(this);
-        solidBar.setMax(100 - LiveMini.SOLID_MIN);
-        solidBar.setProgress(getSharedPreferences(NagService.PREFS, MODE_PRIVATE)
-                .getInt(LiveMini.KEY_SOLID, LiveMini.SOLID_DEFAULT) - LiveMini.SOLID_MIN);
-        solidBar.setContentDescription(Words.t("live_mini_solid"));
-        solidBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(android.widget.SeekBar b, int p, boolean user) {
-                if (user) getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit()
-                        .putInt(LiveMini.KEY_SOLID, LiveMini.SOLID_MIN + p).apply();
-            }
-
-            @Override
-            public void onStartTrackingTouch(android.widget.SeekBar b) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(android.widget.SeekBar b) {
-            }
-        });
-        miniRow.addView(solidBar, new LinearLayout.LayoutParams(dp(200), dp(44)));
-        // Home screen only: a tick chip, like the car's own filter chips.
-        homeChip = text("", 14, TEXT);
-        homeChip.setGravity(Gravity.CENTER);
-        homeChip.setPadding(dp(14), 0, dp(14), 0);
-        homeChip.setClickable(true);
-        homeChip.setOnClickListener(x -> {
-            NagService.setMiniHomeOnly(this, !NagService.miniHomeOnly(this));
-            miniLook();
-        });
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-2, dp(40));
-        hlp.leftMargin = dp(16);
-        miniRow.addView(homeChip, hlp);
-        root.addView(miniRow, new LinearLayout.LayoutParams(-1, -2));
-        miniLook();
 
         speedDial = new LiveDial(this);
         powerDial = new LiveDial(this);
@@ -512,12 +581,8 @@ public class LiveActivity extends Activity {
         LinearLayout dp0 = new LinearLayout(this);
         dp0.setOrientation(LinearLayout.VERTICAL);
         dp0.addView(figs, new LinearLayout.LayoutParams(-1, -2));
-        peaksLine = text("", 14, SUB);
-        peaksLine.setGravity(Gravity.CENTER_HORIZONTAL);
-        peaksLine.setSingleLine(true);
-        peaksLine.setEllipsize(TextUtils.TruncateAt.END);
-        peaksLine.setPadding(0, dp(10), 0, 0);
-        dp0.addView(peaksLine, new LinearLayout.LayoutParams(-1, -2));
+        peaksRow = figures(bNum, bUnit, bLabel, 3, 26);
+        dp0.addView(peaksRow, new LinearLayout.LayoutParams(-1, -2));
         drivePanel = dp0;
         lower.addView(dp0, new LinearLayout.LayoutParams(-1, -2));
         modesPanel = new LinearLayout(this);
@@ -549,7 +614,28 @@ public class LiveActivity extends Activity {
         rawLine.setAlpha(0.7f);
         root.addView(rawLine);
         setTab(false);
-        return root;
+
+        // The settings box floats over the page under its button; a tap beside it closes it.
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.addView(root, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        settingsScrim = new View(this);
+        settingsScrim.setClickable(true);
+        settingsScrim.setOnClickListener(x -> settings(false));
+        frame.addView(settingsScrim, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        android.widget.FrameLayout.LayoutParams cp = new android.widget.FrameLayout.LayoutParams(
+                Math.min(dp(500), getResources().getDisplayMetrics().widthPixels - dp(32)), -2, Gravity.TOP | Gravity.END);
+        cp.topMargin = dp(64);
+        cp.rightMargin = dp(16);
+        frame.addView(buildSettings(), cp);
+        settings(false);
+        return frame;
+    }
+
+    private void b(int i, String num, String unit, String label, int color) {
+        bNum[i].setText(num);
+        bNum[i].setTextColor(NONE.equals(num) ? SUB : color);
+        bUnit[i].setText(unit);
+        bLabel[i].setText(label);
     }
 
     /** A row of figures: number and unit on one line, the label under it. No boxes. */
@@ -607,15 +693,6 @@ public class LiveActivity extends Activity {
         l.setLayerGravity(0, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
         l.setLayerHeight(0, dp(2));
         return l;
-    }
-
-    /** A chip: hairline outline, filled a touch when chosen. */
-    private android.graphics.drawable.Drawable outline(boolean chosen) {
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(chosen ? MainActivity.RAISED : 0);
-        g.setStroke(dp(1), chosen ? SUB : MainActivity.RAISED);
-        g.setCornerRadius(dp(20));
-        return g;
     }
 
     private android.graphics.drawable.Drawable pill(int color) {

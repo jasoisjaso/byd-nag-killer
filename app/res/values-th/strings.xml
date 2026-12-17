@@ -384,7 +384,7 @@
     <string name="live_power">"กำลัง"</string>
     <string name="live_session">"ตั้งแต่เปิด Live"</string>
     <string name="live_used">"ใช้ไป"</string>
-    <string name="live_recovered">"ได้คืนจากการชาร์จกลับ"</string>
+    <string name="live_recovered">"จากรีเจน"</string>
     <string name="live_back">"ได้คืน"</string>
     <string name="live_your_range">"ตามการขับของคุณ"</string>
     <string name="live_recent">"อัตราใช้ล่าสุด"</string>
@@ -393,6 +393,8 @@
     <string name="live_top">"สูงสุด"</string>
     <string name="live_mini_home">"เฉพาะหน้าโฮม"</string>
     <string name="live_mini_solid">"พื้นหลัง"</string>
+    <!-- The button (and the box it opens) on the Live page with the mini window and Show on dash switches. -->
+    <string name="live_settings">"การตั้งค่า"</string>
     <string name="live_ps_unit">"PS"</string>
     <string name="live_peak">"สูงสุด"</string>
     <string name="live_mini">"หน้าต่างเล็ก"</string>

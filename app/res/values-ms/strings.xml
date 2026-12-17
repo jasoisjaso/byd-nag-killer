@@ -384,7 +384,7 @@
     <string name="live_power">"Kuasa"</string>
     <string name="live_session">"Sejak anda membuka Live"</string>
     <string name="live_used">"Digunakan"</string>
-    <string name="live_recovered">"Kembali dari regen"</string>
+    <string name="live_recovered">"Dari regen"</string>
     <string name="live_back">"Diperoleh semula"</string>
     <string name="live_your_range">"Ikut pemanduan anda"</string>
     <string name="live_recent">"Penggunaan terkini"</string>
@@ -393,6 +393,8 @@
     <string name="live_top">"Maks"</string>
     <string name="live_mini_home">"Skrin utama sahaja"</string>
     <string name="live_mini_solid">"Latar"</string>
+    <!-- The button (and the box it opens) on the Live page with the mini window and Show on dash switches. -->
+    <string name="live_settings">"Tetapan"</string>
     <string name="live_ps_unit">"PS"</string>
     <string name="live_peak">"Puncak"</string>
     <string name="live_mini">"Tetingkap mini"</string>

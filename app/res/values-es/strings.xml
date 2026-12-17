@@ -384,7 +384,7 @@
     <string name="live_power">"Potencia"</string>
     <string name="live_session">"Desde que abriste Live"</string>
     <string name="live_used">"Usado"</string>
-    <string name="live_recovered">"Recuperado al frenar"</string>
+    <string name="live_recovered">"Regenerado"</string>
     <string name="live_back">"Recuperado"</string>
     <string name="live_your_range">"Según tu conducción"</string>
     <string name="live_recent">"Consumo reciente"</string>
@@ -393,6 +393,8 @@
     <string name="live_top">"Máx"</string>
     <string name="live_mini_home">"Solo en la pantalla de inicio"</string>
     <string name="live_mini_solid">"Fondo"</string>
+    <!-- The button (and the box it opens) on the Live page with the mini window and Show on dash switches. -->
+    <string name="live_settings">"Ajustes"</string>
     <string name="live_ps_unit">"CV"</string>
     <string name="live_peak">"Pico"</string>
     <string name="live_mini">"Miniventana"</string>

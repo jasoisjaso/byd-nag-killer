@@ -448,6 +448,8 @@
     <string name="live_top">"Max."</string>
     <string name="live_mini_home">"Nur Startbildschirm"</string>
     <string name="live_mini_solid">"Hintergrund"</string>
+    <!-- The button (and the box it opens) on the Live page with the mini window and Show on dash switches. -->
+    <string name="live_settings">"Einstellungen"</string>
     <string name="live_ps_unit">"PS"</string>
     <string name="live_peak">"Spitze"</string>
     <string name="live_mini">"Mini-Fenster"</string>

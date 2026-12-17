@@ -2654,36 +2654,135 @@ public class ScreensTest {
         miniCheck("live-mini-pl");
     }
 
-    /** The Live page's top bar with the mini window on (#53): Background slider, Home screen
-     *  only and both pills all fit, in the longest language, landscape and upright. */
+    /** The Live page (#53): the top bar is only back, title and the settings button (Pama found
+     *  the switches across the top distracting); the settings box holds the mini window, its
+     *  two settings and Show on dash; this drive's top speed, peak and regen are figures. All
+     *  of it fits, in the longest languages and Thai, landscape and upright. */
+    @Test
+    @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
+    public void livePage() throws Exception {
+        livePage("live-page");
+    }
+
     @Test
     @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
-    public void liveTopBarDe() throws Exception {
-        liveTopBar("live-top-de");
+    public void livePageDe() throws Exception {
+        livePage("live-page-de");
     }
 
     @Test
     @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
-    public void liveTopBarPlUpright() throws Exception {
-        liveTopBar("live-top-pl-upright");
+    public void livePagePlUpright() throws Exception {
+        livePage("live-page-pl-upright");
     }
 
-    private void liveTopBar(String scene) throws Exception {
+    @Test
+    @Config(qualifiers = "fr-w1280dp-h604dp-land-hdpi")
+    public void livePageFr() throws Exception {
+        livePage("live-page-fr");
+    }
+
+    @Test
+    @Config(qualifiers = "es-w1280dp-h604dp-land-hdpi")
+    public void livePageEs() throws Exception {
+        livePage("live-page-es");
+    }
+
+    @Test
+    @Config(qualifiers = "ms-w1280dp-h604dp-land-hdpi")
+    public void livePageMs() throws Exception {
+        livePage("live-page-ms");
+    }
+
+    @Test
+    @Config(qualifiers = "th-w1280dp-h604dp-land-hdpi")
+    public void livePageTh() throws Exception {
+        livePage("live-page-th");
+    }
+
+    @Test
+    @Config(qualifiers = "th-w720dp-h1164dp-port-hdpi")
+    public void livePageThUpright() throws Exception {
+        livePage("live-page-th-upright");
+    }
+
+    private void livePage(String scene) throws Exception {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean(NagService.KEY_LIVE_MINI, true).putBoolean(NagService.KEY_MINI_HOME, true).commit();
+        synchronized (Live.drive) {
+            Live.drive.reset();
+            Live.drive.topSpeed = 168.4f;
+            Live.drive.peakOut = 389.6f;
+            Live.drive.peakIn = 148.2f;
+            Live.drive.outKwh = 12.6;
+            Live.drive.inKwh = 3.1;
+        }
         try {
             LiveActivity a = Robolectric.buildActivity(LiveActivity.class).setup().get();
+            ShadowLooper.idleMainLooper();
+            // a reading as the page's worker would hand it over: driving, Sport, regen high
+            Class<?> sc = Class.forName("au.jaso.naglab.LiveActivity$Snap");
+            java.lang.reflect.Constructor<?> k = sc.getDeclaredConstructor();
+            k.setAccessible(true);
+            Object snap = k.newInstance();
+            float[] live = {420f, 8191f, 18.5f, 3f, 2.9f, 2.9f, 3f, 3f};
+            Object[][] set = {{"ok", true}, {"speed", 96f}, {"gear", 3}, {"plug", 0}, {"state", 0}, {"soc", 72},
+                    {"range", 395}, {"real", 308}, {"back", 25}, {"mode", 3}, {"regen", 3}, {"driveConfig", 2},
+                    {"outKwh", 12.6}, {"inKwh", 3.1}, {"peakOut", 389.6f}, {"peakIn", 148.2f}, {"topSpeed", 168.4f}, {"live", live}};
+            for (Object[] f : set) {
+                java.lang.reflect.Field fd = sc.getDeclaredField((String) f[0]);
+                fd.setAccessible(true);
+                fd.set(snap, f[1]);
+            }
+            java.lang.reflect.Method show = LiveActivity.class.getDeclaredMethod("show", sc);
+            show.setAccessible(true);
+            show.invoke(a, snap);
             ShadowLooper.idleMainLooper();
             View root = a.getWindow().getDecorView();
             List<TextView> shown = new ArrayList<>();
             collect(root, shown);
             if (!shows(shown, Words.t("live_title"))) fail(scene + ": the page title was squeezed out");
-            if (!shows(shown, "✓ " + Words.t("live_mini_home"))) fail(scene + ": no Home screen only chip");
-            if (!shows(shown, Words.t("live_mini_on"))) fail(scene + ": no Mini on pill");
+            if (shows(shown, Words.t("live_mini_home")) || shows(shown, Words.t("live_dash"))) {
+                fail(scene + ": settings still across the top with the box closed");
+            }
+            for (String f : new String[]{"168", "390", "148"}) {
+                boolean found = false;
+                for (TextView t : shown) if (t.getText().toString().equals(f)) found = true;
+                if (!found) fail(scene + ": this drive's figure " + f + " is missing");
+            }
+            if (!shows(shown, Words.t("live_top")) || !shows(shown, Words.t("live_peak"))) fail(scene + ": the peak labels are missing");
             textFits(scene, shown);
+            snapshot(root, scene);
+
+            java.lang.reflect.Method open = LiveActivity.class.getDeclaredMethod("settings", boolean.class);
+            open.setAccessible(true);
+            open.invoke(a, true);
+            ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+            shown = new ArrayList<>();
+            collect(root, shown);
+            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash"}) {
+                boolean found = false;
+                for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t(w))) found = true;
+                if (!found) fail(scene + ": settings box has no " + w);
+            }
+            textFits(scene + "-settings", shown);
+            snapshot(root, scene + "-settings");
             if (!problems.isEmpty()) fail(String.join("\n", problems));
         } finally {
+            synchronized (Live.drive) {
+                Live.drive.reset();
+            }
             app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        }
+    }
+
+    private static void snapshot(View root, String name) throws Exception {
+        Bitmap b = Bitmap.createBitmap(Math.max(1, root.getWidth()), Math.max(1, root.getHeight()), Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(b));
+        File dir = new File(System.getProperty("screens.out", "build/screens"));
+        dir.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
         }
     }
 

@@ -638,6 +638,8 @@
     <string name="live_top">"Maks."</string>
     <string name="live_mini_home">"Tylko ekran główny"</string>
     <string name="live_mini_solid">"Tło"</string>
+    <!-- The button (and the box it opens) on the Live page with the mini window and Show on dash switches. -->
+    <string name="live_settings">"Ustawienia"</string>
     <string name="live_ps_unit">"KM"</string>
     <string name="live_peak">"Szczyt"</string>
     <string name="live_mini">"Małe okno"</string>
