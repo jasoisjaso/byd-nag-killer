@@ -192,6 +192,15 @@ final class CarReport {
         top.append("  DMS keep off switches off                ")
                 .append(NagService.dmsMode == DmsMode.DISTRACTION ? "distraction only (1/1/0)" : "everything (0/0/0)")
                 .append('\n');
+        // Live on the dash (#53): is the picture up and by which kind of window, and the two
+        // things the dash goes by, both kept by the car where any app can read them: which map
+        // has the dash (0 none, 1 BYD's, 2 CarPlay, 3 Android Auto) and its navigation display.
+        int nav = android.provider.Settings.Global.getInt(c.getContentResolver(), Live.NAV_MODE_KEY, Integer.MIN_VALUE);
+        String navWord = Live.navWord(nav);
+        top.append(String.format(Locale.US, "  %-40s %s%n", "Live on the dash", NagService.dashState(c)));
+        top.append(String.format(Locale.US, "  %-40s %s / %s%s%n", "dash: map shown / navigation display",
+                ans(android.provider.Settings.Global.getInt(c.getContentResolver(), NagService.FOCUS_KEY, Integer.MIN_VALUE)),
+                ans(nav), navWord.isEmpty() ? "" : " (" + navWord + ")"));
         synchronized (NagService.wifiNotes) {
             if (!NagService.wifiNotes.isEmpty()) {
                 top.append("  Keep Wi-Fi on, last looks:\n");
