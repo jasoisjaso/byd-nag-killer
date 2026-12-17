@@ -18,6 +18,10 @@ jobs:
           python-version: '3.12'
       - name: Language files
         run: bash app/tools/check-lang.sh
+      - name: adb key for AdbLocalTest
+        # AdbLocalTest checks our key encoding against a key made by real adb (~/.android/adbkey).
+        # The runner has adb but no key, so make a throwaway one.
+        run: mkdir -p ~/.android && "$ANDROID_HOME/platform-tools/adb" keygen ~/.android/adbkey
       - name: Unit tests
         run: bash app/test/run.sh
       - name: Release build
