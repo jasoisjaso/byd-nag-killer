@@ -48,6 +48,8 @@ final class Live {
         static final long GAP_MS = 5_000, NEW_DRIVE_MS = 10 * 60_000L;
         double outKwh, inKwh, km;
         float peakOut, peakIn;
+        /** This drive's top speed in km/h (Pama's ask on #53). 0 until it moves. */
+        float topSpeed;
         long last = -1, lastMove = -1;
         final Stats stats;
 
@@ -74,11 +76,12 @@ final class Live {
             if (moving) lastMove = now;
             if (kw > peakOut) peakOut = kw;
             if (-kw > peakIn) peakIn = -kw;
+            if (!Float.isNaN(speed) && speed < SPEED_MAX && speed > topSpeed) topSpeed = speed;
         }
 
         synchronized void reset() {
             outKwh = inKwh = km = 0;
-            peakOut = peakIn = 0;
+            peakOut = peakIn = topSpeed = 0;
             last = -1;
         }
 
@@ -86,6 +89,40 @@ final class Live {
         synchronized int backPct() {
             return Live.backPct(outKwh, inKwh);
         }
+    }
+
+    /** Above this a speed reading is the car's "no data" filler, not a speed. */
+    static final float SPEED_MAX = 300;
+
+    // ---- kW or PS (#53). The car gives kW; PS is metric horsepower, 1 kW = 1.35962 PS.
+    static final String KEY_PS = "live_ps";
+    static final double PS_PER_KW = 1.35962;
+
+    /** A power figure in the unit the owner picked. NaN stays NaN. */
+    static float power(float kw, boolean ps) {
+        return ps ? (float) (kw * PS_PER_KW) : kw;
+    }
+
+    /** psWord: PS (KM in Polish), from the strings. */
+    static String powerUnit(boolean ps, String psWord) {
+        return ps ? psWord : "kW";
+    }
+
+    /** "Top 128 km/h  ·  Peak 142 kW  ·  Regen 45 kW" for this drive, "" before it has moved. */
+    static String peaks(float topSpeed, float peakOut, float peakIn, boolean ps, String psWord, String top, String peak, String regen) {
+        if (topSpeed < 1 && peakOut < 1) return "";
+        StringBuilder b = new StringBuilder();
+        if (topSpeed >= 1) b.append(top).append(' ').append(Math.round(topSpeed)).append(" km/h");
+        String u = powerUnit(ps, psWord);
+        if (peakOut >= 1) {
+            if (b.length() > 0) b.append("  ·  ");
+            b.append(peak).append(' ').append(Math.round(power(peakOut, ps))).append(' ').append(u);
+        }
+        if (peakIn >= 1) {
+            if (b.length() > 0) b.append("  ·  ");
+            b.append(regen).append(' ').append(Math.round(power(peakIn, ps))).append(' ').append(u);
+        }
+        return b.toString();
     }
 
     static int backPct(double out, double in) {

@@ -848,7 +848,86 @@ public class NagService extends Service implements DmsClient.Listener {
         Live.stats.load(getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_LIVE_STATS, null));
         h.postDelayed(energyLoop, 5_000);
         if (dashWanted(this)) h.postDelayed(dashLoop, 3_000);
+        if (miniWanted(this)) h.postDelayed(miniLoop, 3_000);
     }
+
+    // ---- The mini window (#53): see LiveMini. Twice a second while it's wanted.
+    static final String KEY_LIVE_MINI = "live_mini";
+    private static final long MINI_MS = 500;
+    private LiveMini mini;
+    private int miniTicks;
+    private float[] miniCharge;
+    private float miniRecent = Float.NaN;
+    private boolean miniFailed;
+
+    static boolean miniWanted(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_LIVE_MINI, false);
+    }
+
+    static void setMini(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_LIVE_MINI, on).apply();
+        Log.w(TAG, "mini window: " + (on ? "wanted" : "not wanted"));
+        NagService s = self;
+        if (s != null) {
+            s.h.removeCallbacks(s.miniLoop);
+            s.h.post(s.miniLoop);
+        } else if (on) {
+            sync(c);
+        }
+    }
+
+    private final Runnable miniLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            if (!miniWanted(NagService.this)) {
+                mainH.post(() -> {
+                    if (mini != null) mini.hide();
+                });
+                return;
+            }
+            final LiveMini.Data d = new LiveMini.Data();
+            d.ps = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(Live.KEY_PS, false);
+            try {
+                if (adas.isReady()) {
+                    d.kw = Live.drive(adas.power());
+                    if (miniTicks++ % 4 == 0 || miniCharge == null) {
+                        miniCharge = adas.readCharge();
+                        float[] l = adas.readLive();
+                        miniRecent = l == null ? Float.NaN : l[2];
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "mini read: " + t);
+            }
+            float[] ch = miniCharge;
+            d.charging = ch != null && Live.charging((int) ch[0]);
+            if (ch != null && d.charging && (int) ch[3] == 1) d.chargeKw = ch[1];
+            if (ch != null) d.rest = (int) ch[2];
+            Trips.Reading r = live;
+            d.soc = r == null ? -1 : r.soc;
+            d.real = r == null ? -1 : realRangeKm(NagService.this);
+            float drive100;
+            synchronized (Live.drive) {
+                drive100 = Live.per100(Live.drive.km, Live.drive.outKwh, Live.drive.inKwh);
+            }
+            // this drive's use once it has a kilometre behind it, the car's recent use before that
+            d.per100 = drive100 >= 0 ? drive100 : miniRecent;
+            d.perHour = Float.isNaN(d.chargeKw) ? -1 : Live.kmPerHour(d.chargeKw, miniRecent);
+            mainH.post(() -> {
+                if (!running) return;
+                if (mini == null) mini = new LiveMini(NagService.this);
+                if (!mini.showing() && !mini.show()) {
+                    if (!miniFailed) event(NagService.this, "mini window: " + mini.why);
+                    miniFailed = true;
+                    return;
+                }
+                miniFailed = false;
+                mini.update(d);
+            });
+            h.postDelayed(this, MINI_MS);
+        }
+    };
 
     // ---- Live on the dash (#53, test): see LiveDash. Four readings a second while it's wanted;
     // it comes down by itself when the car stops answering for 10 s, and goes back up after.
@@ -3271,6 +3350,7 @@ public class NagService extends Service implements DmsClient.Listener {
         self = null;
         connected = false;
         if (dash != null) dash.close();
+        if (mini != null) mini.hide();
         quick.hide();
         if (drivers != null) drivers.hide();
         try {

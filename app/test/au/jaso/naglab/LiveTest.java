@@ -150,6 +150,22 @@ public final class LiveTest {
             check(k.mode(1) != k.mode(0) && k.mode(2) != k.mode(0) && k.mode(3) != k.mode(0) && k.mode(1) != k.mode(3),
                     "dash by " + by + ": each drive mode keeps a colour of its own");
         }
+        // #53: kW or PS, this drive's top speed and peaks.
+        check(Math.round(Live.power(100, true)) == 136 && Live.power(100, false) == 100 && Float.isNaN(Live.power(Float.NaN, true)),
+                "100 kW is 136 PS; kW stays kW; no reading stays no reading");
+        check(Live.powerUnit(true, "KM").equals("KM") && Live.powerUnit(false, "PS").equals("kW"), "unit word");
+        check(Live.peaks(0, 0, 0, false, "PS", "Top", "Peak", "Regen").isEmpty(), "nothing before the drive moves");
+        check(Live.peaks(128.4f, 142.2f, 45f, false, "PS", "Top", "Peak", "Regen").equals("Top 128 km/h  ·  Peak 142 kW  ·  Regen 45 kW"),
+                "peaks line in kW: " + Live.peaks(128.4f, 142.2f, 45f, false, "PS", "Top", "Peak", "Regen"));
+        check(Live.peaks(60, 100, 0, true, "PS", "Top", "Peak", "Regen").equals("Top 60 km/h  ·  Peak 136 PS"), "peaks line in PS");
+        Live.Energy te = new Live.Energy(null);
+        te.add(20, 50, 1, 1, 1000);
+        te.add(20, 112, 1, 1, 2000);
+        te.add(20, 655.35f, 1, 1, 3000);   // filler, not a speed
+        te.add(20, Float.NaN, 1, 1, 4000);
+        check(te.topSpeed == 112, "top speed is the highest real reading: " + te.topSpeed);
+        te.reset();
+        check(te.topSpeed == 0, "a new drive starts its top speed again");
         // The picture needs the dash's navigation display at Full. Asked for when Live on the dash
         // is switched on and once per start, with the message the car's own Instrument settings
         // page sends; put back when it is switched off.

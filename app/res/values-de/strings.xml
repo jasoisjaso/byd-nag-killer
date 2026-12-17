@@ -442,6 +442,12 @@
     <string name="live_recent">"Letzter Verbrauch"</string>
     <string name="live_dash">"Im Kombiinstrument zeigen"</string>
     <string name="live_dash_on">"Im Kombiinstrument"</string>
+    <string name="live_top">"Max."</string>
+    <string name="live_ps_unit">"PS"</string>
+    <string name="live_peak">"Spitze"</string>
+    <string name="live_mini">"Mini-Fenster"</string>
+    <string name="live_mini_on">"Mini an"</string>
+    <string name="live_ps_hint">"Leistungsanzeige antippen: kW oder PS"</string>
     <string name="live_dash_after1">"Erscheint nach der ersten Strecke"</string>
     <string name="live_dash_same">"Wie zuletzt"</string>
     <string name="live_dash_under">"%1$s unter zuletzt"</string>

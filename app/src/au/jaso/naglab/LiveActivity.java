@@ -47,7 +47,9 @@ public class LiveActivity extends Activity {
 
     private LiveDial speedDial, powerDial;
     private LiveViews.TyreCar car;
-    private TextView tabDrive, tabModes, tyreLabel, rawLine, dashBtn;
+    private TextView tabDrive, tabModes, tyreLabel, rawLine, dashBtn, miniBtn, peaksLine;
+    /** Power in PS instead of kW (#53): a tap on the power dial switches. */
+    private boolean ps;
     private final TextView[] aNum = new TextView[3], aUnit = new TextView[3], aLabel = new TextView[3];
     private View drivePanel;
     private LinearLayout modesPanel;
@@ -127,6 +129,7 @@ public class LiveActivity extends Activity {
             s.inKwh = Live.drive.inKwh;
             s.peakOut = Live.drive.peakOut;
             s.peakIn = Live.drive.peakIn;
+            s.topSpeed = Live.drive.topSpeed;
         }
         s.back = Live.drive.backPct();
         Trips.Reading r = NagService.live;
@@ -140,7 +143,7 @@ public class LiveActivity extends Activity {
 
     private static final class Snap {
         boolean ok;
-        float speed = Float.NaN, kw = Float.NaN, peakOut, peakIn;
+        float speed = Float.NaN, kw = Float.NaN, peakOut, peakIn, topSpeed;
         double outKwh, inKwh;
         int gear = -1, plug = -1, rest = -1, state = -1, soc = -1, range = -1, real = -1, back = -1;
         int mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE, driveConfig = Integer.MIN_VALUE;
@@ -197,6 +200,7 @@ public class LiveActivity extends Activity {
             powerDial.look(MainActivity.ACCENT, false);
             powerDial.value(on ? s.kw : Float.NaN, Float.NaN, Float.NaN);
             powerDial.centre(on ? one(s.kw) : NONE, "kW", Words.t("live_charging"), MainActivity.ACCENT_TEXT);
+            peaksLine.setText("");
             powerDial.top(mk == null ? "" : Words.t(mk), mc, "", SUB, false);
             int add = on ? Live.kmPerHour(s.kw, per100) : -1;
             powerDial.bottom(add >= 0 ? "+" + add + " km" : NONE, MainActivity.ACCENT_TEXT, Words.t("live_per_hour"));
@@ -214,11 +218,15 @@ public class LiveActivity extends Activity {
 
             float d = Live.drive(v[0]);
             float driveMax = Live.driveDialMax(awd, d, s.peakOut);
-            powerDial.scale(-100, driveMax, 0, 10, 50, driveMax * 0.85f);
+            // In PS the whole dial is PS (scale, needle, peaks), not only the figure in it.
+            powerDial.scale(Live.power(-100, ps), Live.power(driveMax, ps), 0, Live.power(10, ps), 50,
+                    Live.power(driveMax * 0.85f, ps));
             powerDial.look(mc, high);
-            powerDial.value(d, s.peakOut > 1 ? s.peakOut : Float.NaN, s.peakIn > 1 ? -s.peakIn : Float.NaN);
+            powerDial.value(Live.power(d, ps), s.peakOut > 1 ? Live.power(s.peakOut, ps) : Float.NaN,
+                    s.peakIn > 1 ? -Live.power(s.peakIn, ps) : Float.NaN);
             boolean rg = !Float.isNaN(d) && d < -0.5f;
-            powerDial.centre(Float.isNaN(d) ? NONE : String.valueOf(Math.round(Math.abs(d))), "kW",
+            powerDial.centre(Float.isNaN(d) ? NONE : String.valueOf(Math.round(Math.abs(Live.power(d, ps)))),
+                    Live.powerUnit(ps, Words.t("live_ps_unit")),
                     Words.t(rg ? "live_regen" : "live_power"), rg ? MainActivity.ACCENT_TEXT : SUB);
             powerDial.top(mk == null ? "" : Words.t(mk), mc, regenText, high ? MainActivity.ACCENT : SUB, high);
             powerDial.bottom(s.soc >= 0 ? s.soc + " %" : NONE, TEXT, recent);
@@ -228,6 +236,8 @@ public class LiveActivity extends Activity {
             a(0, some ? kwh(s.outKwh) : NONE, "kWh", Words.t("live_used"), mc);
             a(1, some ? kwh(s.inKwh) : NONE, "kWh", Words.t("live_recovered"), MainActivity.ACCENT_TEXT);
             a(2, s.back >= 0 ? String.valueOf(s.back) : NONE, "%", Words.t("live_back"), TEXT);
+            peaksLine.setText(Live.peaks(s.topSpeed, s.peakOut, s.peakIn, ps, Words.t("live_ps_unit"),
+                    Words.t("live_top"), Words.t("live_peak"), Words.t("live_regen")));
         }
 
         car.set(new String[]{Live.tyreText(v[3]), Live.tyreText(v[4]), Live.tyreText(v[5]), Live.tyreText(v[6])},
@@ -301,6 +311,13 @@ public class LiveActivity extends Activity {
         TextView e = text(Words.t(shown == 0 ? "live_modes_empty" : "live_modes_note"), 13, SUB);
         e.setPadding(0, dp(12), 0, 0);
         modesPanel.addView(e);
+    }
+
+    private void miniLook() {
+        boolean on = NagService.miniWanted(this);
+        miniBtn.setText(Words.t(on ? "live_mini_on" : "live_mini"));
+        miniBtn.setTextColor(on ? BG : TEXT);
+        miniBtn.setBackground(pill(on ? TEXT : MainActivity.RAISED));
     }
 
     private void dashLook() {
@@ -386,12 +403,33 @@ public class LiveActivity extends Activity {
             NagService.setDash(this, !NagService.dashWanted(this));
             dashLook();
         });
+        // #53: a small window over the other apps with the key figures (LiveMini).
+        miniBtn = text(Words.t("live_mini"), 16, TEXT);
+        miniBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        miniBtn.setGravity(Gravity.CENTER);
+        miniBtn.setPadding(dp(22), 0, dp(22), 0);
+        miniBtn.setClickable(true);
+        miniBtn.setOnClickListener(x -> {
+            NagService.setMini(this, !NagService.miniWanted(this));
+            miniLook();
+        });
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, dp(48));
+        mlp.rightMargin = dp(12);
+        top.addView(miniBtn, mlp);
         top.addView(dashBtn, new LinearLayout.LayoutParams(-2, dp(48)));
         dashLook();
+        miniLook();
         root.addView(top);
 
         speedDial = new LiveDial(this);
         powerDial = new LiveDial(this);
+        ps = getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getBoolean(Live.KEY_PS, false);
+        powerDial.setClickable(true);
+        powerDial.setContentDescription(Words.t("live_ps_hint"));
+        powerDial.setOnClickListener(x -> {
+            ps = !ps;
+            getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putBoolean(Live.KEY_PS, ps).apply();
+        });
 
         // the middle: car, then this drive / by mode
         LinearLayout centre = new LinearLayout(this);
@@ -417,8 +455,17 @@ public class LiveActivity extends Activity {
         LinearLayout lower = new LinearLayout(this);
         lower.setOrientation(LinearLayout.VERTICAL);
         LinearLayout figs = figures(aNum, aUnit, aLabel, 3, 30);
-        drivePanel = figs;
-        lower.addView(figs, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout dp0 = new LinearLayout(this);
+        dp0.setOrientation(LinearLayout.VERTICAL);
+        dp0.addView(figs, new LinearLayout.LayoutParams(-1, -2));
+        peaksLine = text("", 14, SUB);
+        peaksLine.setGravity(Gravity.CENTER_HORIZONTAL);
+        peaksLine.setSingleLine(true);
+        peaksLine.setEllipsize(TextUtils.TruncateAt.END);
+        peaksLine.setPadding(0, dp(10), 0, 0);
+        dp0.addView(peaksLine, new LinearLayout.LayoutParams(-1, -2));
+        drivePanel = dp0;
+        lower.addView(dp0, new LinearLayout.LayoutParams(-1, -2));
         modesPanel = new LinearLayout(this);
         modesPanel.setOrientation(LinearLayout.VERTICAL);
         modesPanel.setPadding(0, dp(4), 0, 0);

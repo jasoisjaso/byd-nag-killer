@@ -1,0 +1,254 @@
+package au.jaso.naglab;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/**
+ * The mini window (#53, pama84-spec's ask): the key figures in one small card over whatever is
+ * on the screen (maps, CarPlay, music). Driving: power, this drive's kWh/100 km, the range at
+ * your driving and the battery. Plugged in: charging power, battery, time to full and range
+ * added an hour. Read-only. Hold and drag to move it; a tap opens the Live page. Owned by
+ * NagService (main thread), like LiveDash; it needs "display over other apps", which the
+ * installer already gives the quick button.
+ */
+final class LiveMini {
+    static final String KEY_X = "live_mini_x", KEY_Y = "live_mini_y";
+    private static final String NONE = "–";
+    private static final long HOLD_MS = 400;
+
+    private final Context c;
+    private final WindowManager wm;
+    private LinearLayout card;
+    private WindowManager.LayoutParams lp;
+    private TextView head, headUnit, headLabel;
+    private final TextView[] num = new TextView[3], label = new TextView[3];
+    /** Why the last show() failed, null when it worked. */
+    volatile String why;
+
+    /** Main thread. */
+    LiveMini(Context c) {
+        this.c = c.getApplicationContext();
+        wm = this.c.getSystemService(WindowManager.class);
+    }
+
+    boolean showing() {
+        return card != null;
+    }
+
+    /** What the card shows. NaN / -1 = the car didn't give it. */
+    static final class Data {
+        boolean charging, ps;
+        float kw = Float.NaN, chargeKw = Float.NaN, per100 = Float.NaN;
+        int soc = -1, real = -1, rest = -1, perHour = -1;
+    }
+
+    /** Main thread. False when the window was refused (no overlay permission). */
+    boolean show() {
+        if (card != null) return true;
+        if (!android.provider.Settings.canDrawOverlays(c)) {
+            why = "no overlay permission";
+            return false;
+        }
+        build();
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        android.content.SharedPreferences p = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE);
+        lp = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                android.graphics.PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = Math.max(0, Math.min(p.getInt(KEY_X, Math.round(24 * dm.density)), dm.widthPixels - dp(200)));
+        lp.y = DriverKeys.floatY(p.getInt(KEY_Y, (int) (dm.heightPixels * 0.62f)), dp(150), dm.heightPixels,
+                QuickButton.topStrip(c));
+        lp.setTitle("NagKillerMini");
+        try {
+            wm.addView(card, lp);
+            why = null;
+            return true;
+        } catch (RuntimeException e) {
+            why = "window refused (" + e.getClass().getSimpleName() + ")";
+            card = null;
+            return false;
+        }
+    }
+
+    /** Main thread. */
+    void hide() {
+        if (card == null) return;
+        try {
+            wm.removeViewImmediate(card);
+        } catch (RuntimeException ignored) {
+        }
+        card = null;
+    }
+
+    /** Main thread. */
+    void update(Data d) {
+        if (card == null) return;
+        String psWord = Words.t("live_ps_unit");
+        if (d.charging) {
+            head.setText(Float.isNaN(d.chargeKw) ? NONE : String.format(java.util.Locale.US, "%.1f", d.chargeKw));
+            head.setTextColor(MainActivity.ACCENT_TEXT);
+            headUnit.setText("kW");
+            headLabel.setText(Words.t("live_charging"));
+            set(0, d.soc >= 0 ? d.soc + " %" : NONE, Words.t("live_battery"));
+            set(1, d.rest >= 0 ? (d.rest / 60) + ":" + String.format(java.util.Locale.US, "%02d", d.rest % 60) : NONE,
+                    Words.t("live_to_full"));
+            set(2, d.perHour >= 0 ? "+" + d.perHour + " km" : NONE, Words.t("live_per_hour"));
+        } else {
+            boolean rg = !Float.isNaN(d.kw) && d.kw < -0.5f;
+            head.setText(Float.isNaN(d.kw) ? NONE : String.valueOf(Math.round(Math.abs(Live.power(d.kw, d.ps)))));
+            head.setTextColor(rg ? MainActivity.ACCENT_TEXT : MainActivity.TEXT);
+            headUnit.setText(Live.powerUnit(d.ps, psWord));
+            headLabel.setText(Words.t(rg ? "live_regen" : "live_power"));
+            set(0, Live.consumptionOk(d.per100) ? String.format(java.util.Locale.US, "%.1f", d.per100) : NONE,
+                    "kWh/100 · " + Words.t("live_tab_drive"));
+            set(1, d.real >= 0 ? "~" + d.real + " km" : NONE, Words.t("live_your_range"));
+            set(2, d.soc >= 0 ? d.soc + " %" : NONE, Words.t("live_battery"));
+        }
+    }
+
+    private void set(int i, String n, String l) {
+        num[i].setText(n);
+        num[i].setTextColor(NONE.equals(n) ? MainActivity.SUB : MainActivity.TEXT);
+        label[i].setText(l);
+    }
+
+    private void build() {
+        card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(12), dp(18), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xF0101114);
+        bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(1), 0x33FFFFFF);
+        card.setBackground(bg);
+
+        LinearLayout top = new LinearLayout(c);
+        top.setGravity(Gravity.BOTTOM);
+        head = text(NONE, 40, MainActivity.TEXT);
+        head.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        head.setIncludeFontPadding(false);
+        top.addView(head);
+        headUnit = text("kW", 15, MainActivity.SUB);
+        headUnit.setPadding(dp(6), 0, dp(14), dp(4));
+        top.addView(headUnit);
+        headLabel = text("", 14, MainActivity.SUB);
+        headLabel.setPadding(0, 0, 0, dp(5));
+        top.addView(headLabel);
+        card.addView(top);
+
+        LinearLayout row = new LinearLayout(c);
+        row.setPadding(0, dp(8), 0, 0);
+        for (int i = 0; i < 3; i++) {
+            LinearLayout cell = new LinearLayout(c);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            num[i] = text(NONE, 22, MainActivity.TEXT);
+            num[i].setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+            num[i].setSingleLine(true);
+            cell.addView(num[i]);
+            label[i] = text("", 12, MainActivity.SUB);
+            label[i].setSingleLine(true);
+            cell.addView(label[i]);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+            if (i < 2) cl.rightMargin = dp(22);
+            row.addView(cell, cl);
+        }
+        card.addView(row);
+        card.setOnTouchListener(new Drag());
+    }
+
+    private TextView text(String s, float sp, int color) {
+        TextView t = new TextView(c);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        return t;
+    }
+
+    private int dp(float v) {
+        return Math.round(v * c.getResources().getDisplayMetrics().density);
+    }
+
+    private void open() {
+        try {
+            c.startActivity(new Intent(c, LiveActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    /** Same feel as the quick button: tap opens Live, hold then move drags, a quick swipe that
+     *  starts on the card does nothing. */
+    private final class Drag implements View.OnTouchListener {
+        private final int slop = Math.max(ViewConfiguration.get(c).getScaledTouchSlop(), dp(12));
+        private float downX, downY;
+        private int startX, startY;
+        private boolean held, dragging, swiped;
+        private final Runnable arm = () -> held = true;
+
+        @Override
+        public boolean onTouch(View v, MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getRawX();
+                    downY = e.getRawY();
+                    startX = lp.x;
+                    startY = lp.y;
+                    held = dragging = swiped = false;
+                    v.postDelayed(arm, HOLD_MS);
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    boolean moved = Math.abs(e.getRawX() - downX) > slop || Math.abs(e.getRawY() - downY) > slop;
+                    if (!dragging && moved) {
+                        v.removeCallbacks(arm);
+                        if (held && !swiped) {
+                            dragging = true;
+                            v.setAlpha(0.7f);
+                        } else {
+                            swiped = true;
+                        }
+                    }
+                    if (dragging) {
+                        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+                        lp.x = Math.max(0, Math.min(startX + Math.round(e.getRawX() - downX), dm.widthPixels - v.getWidth()));
+                        lp.y = DriverKeys.floatY(startY + Math.round(e.getRawY() - downY), v.getHeight(),
+                                dm.heightPixels, QuickButton.topStrip(c));
+                        try {
+                            wm.updateViewLayout(v, lp);
+                        } catch (RuntimeException ignored) {
+                        }
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                    v.removeCallbacks(arm);
+                    if (dragging) {
+                        dragging = false;
+                        v.setAlpha(1f);
+                        c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                                .putInt(KEY_X, lp.x).putInt(KEY_Y, lp.y).apply();
+                    } else if (!swiped) {
+                        open();
+                    }
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    v.removeCallbacks(arm);
+                    dragging = false;
+                    v.setAlpha(1f);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+    }
+}
