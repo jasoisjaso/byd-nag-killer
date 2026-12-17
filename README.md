@@ -17,9 +17,9 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
-**New: Live on the dash (test build).** Your own live stats on the driver's display, where BYD's
+**New in 0.10.16: Live on the dash.** Your own live stats on the driver's display, where BYD's
 map goes: a power meter under the speed, this drive's usage, and the range you'll actually get
-the way you drive. ▶ [Watch it on the car](https://youtu.be/D5rr6Uig6mQ) · [How to turn it on](#live-on-the-dash-test)
+the way you drive. ▶ [Watch it on the car](https://youtu.be/D5rr6Uig6mQ) · [How to turn it on](#live-on-the-dash)
 
 **Got a Shark 6 or a Tang?** I'm looking for owners to help test it on theirs. [Here's how to help](https://github.com/jasoisjaso/byd-nag-killer/discussions/57).
 
@@ -133,17 +133,19 @@ has the version, updates and the car report.
   Drive mode, regen, steering feel and brake feel for both drivers are in **Edit drivers >
   Driving feel**.
 * **Hot day start:** on Start-up. Pick the temperature it kicks in at (28°C to start with).
+* **Live:** the round dial at the top of the menu. Speed, power and regen, this drive's use and
+  the range you'll actually get. Shows all-wheel or rear-wheel drive when the car says which.
 * **Battery test:** on Health. Start it at 10% or less and charge to 100% on AC without driving.
 
-### Live on the dash (test)
+### Live on the dash
 
-In 0.10.16-exp3 and later test builds. Nothing is written to the car: it only reads, and draws
+From 0.10.16. Nothing is written to the car: it only reads, and draws
 its own picture where BYD's map sits on the driver's display.
 
 ![Live on the dash](https://img.youtube.com/vi/D5rr6Uig6mQ/hqdefault.jpg)
 
-1. **Get the test build:** About > turn on **Include pre-releases** > **Check for update**
-   (debugging on in the car, as for any update).
+1. **Update to 0.10.16 or later:** About > **Check for update** (debugging on in the car, as
+   for any update).
 2. **Put the map on the dash:** in the car's settings, under the instrument (dash) settings, set
    the navigation display on the dash to **Full**. If it's set to off, there's no map area for
    Nag Killer to use.
@@ -162,10 +164,9 @@ been driving, and your recent use.
   back when you switch to the map view again. To switch it off for good, tap **On dash** on the
   Live page.
 * It stays on until you turn it off, including after the car restarts. It comes down by itself
-  when the car goes to sleep. Before 0.10.16-exp5 it could end up behind BYD's map after a night
-  parked, or after switching the dash view away and back, until you tapped it off and on.
-  0.10.16-exp5 puts it up as a window BYD's map can't cover.
-* **Day and night:** from 0.10.16-exp5 it has day colours for when the dash is light (the same
+  when the car goes to sleep, and comes back by itself on the next start, after a night parked
+  too. Switching the dash view away and back doesn't bury it under BYD's map.
+* **Day and night:** it has day colours for when the dash is light (the same
   picture on light grey) and stays black at night. It goes by the car's own day and night
   setting, the one the screens and the dash follow.
 * **CarPlay and Android Auto:** while they're connected but not navigating, the Live dash stays.
@@ -323,6 +324,8 @@ no code needed. Want the app in your language? See [Translations](CONTRIBUTING.m
   app once.
 * **Background helper won't start:** the app still works, it just comes back a little slower.
   Make a car report and post it in an issue.
+* **Sending a car report:** About > Car report > **Send it**. You get a six-letter code; post
+  that in your issue or discussion instead of attaching a file.
 * **A nag shows "Back on" or "Can't read":** tap Switch off now. If it keeps happening, post a
   car report.
 * **Remove the app:** run the remover (see Taking it off, above). By hand: turn the Keep off
