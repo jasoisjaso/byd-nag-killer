@@ -1,26 +1,40 @@
 name: Translation fix
-description: A wrong or clumsy word in the app in your language, or a new language
+description: A wrong or clumsy word in the app, the installer or the install page in your language, or a new language
 labels: [translation]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping. You don't need to know any code. Tell us what the app says and what it should say.
+        Thanks for helping. You don't need to know any code. Tell us what it says and what it should say. You can write in your own language.
         Before posting a photo of the screen, check it doesn't show your VIN, number plate or location.
   - type: dropdown
     id: language
     attributes:
       label: Language
       options:
-        - Polski
         - Deutsch
+        - Español
+        - Français
+        - Bahasa Melayu
+        - Polski
+        - ไทย (Thai)
         - A new language (say which below)
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where is it
+      options:
+        - The app in the car
+        - The installer or remover (the window on the computer)
+        - The install page (jasoisjaso.github.io/byd-nag-killer)
     validations:
       required: true
   - type: input
     id: where
     attributes:
-      label: Where in the app
+      label: Which screen or step
       placeholder: Trips page, the line under Record trips
     validations:
       required: true
@@ -53,4 +67,4 @@ body:
     attributes:
       label: Nag Killer version
       description: Shown in About.
-      placeholder: "0.10.6"
+      placeholder: "0.10.17"
