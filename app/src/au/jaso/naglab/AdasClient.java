@@ -387,6 +387,10 @@ final class AdasClient {
      *  setOperationMode. The car has no "drive_mode" service; this is where it lives (car test
      *  9 Dec 2026). The reply is always 0: read driveMode() back instead. */
     void setDriveMode(int write) {
+        if (!Trips.CAR.driveModes) {
+            Log.w(TAG, "drive mode: not sent, " + Trips.CAR + " numbers its modes differently");
+            return;
+        }
         Codes c = Codes.get();
         int w = call(body, BODY_DESC, c.code(c.body, "setOperationMode"), "setOperationMode", write);
         Log.w(TAG, "drive mode: setOperationMode(" + write + ") reply " + w);

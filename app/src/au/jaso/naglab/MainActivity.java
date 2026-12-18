@@ -578,8 +578,13 @@ public class MainActivity extends Activity {
     }
 
     /** The keys in the Driving feel table, top to bottom. */
-    private static final String[] FEEL_KEYS = {NagService.KEY_DRIVE_MODE, NagService.KEY_REGEN,
+    private static final String[] FEEL_ALL = {NagService.KEY_DRIVE_MODE, NagService.KEY_REGEN,
             NagService.KEY_STEER_FEEL, NagService.KEY_BRAKE_FEEL};
+
+    /** FEEL_ALL less drive mode on a car whose modes are numbered differently (CarModel.driveModes). */
+    private static String[] feelKeys() {
+        return Trips.CAR.driveModes ? FEEL_ALL : java.util.Arrays.copyOfRange(FEEL_ALL, 1, FEEL_ALL.length);
+    }
 
     private static String[] feelWords(String key) {
         if (NagService.KEY_DRIVE_MODE.equals(key)) return driveWords();
@@ -629,9 +634,10 @@ public class MainActivity extends Activity {
     void drivingFeelSheet() {
         final Sheet sh = new Sheet(this, Words.t("main_driving_feel"));
         sh.note(Words.t("main_drive_pick_note"));
-        final int[][] picks = new int[FEEL_KEYS.length][2];
-        for (int k = 0; k < FEEL_KEYS.length; k++) {
-            for (int n = 1; n <= 2; n++) picks[k][n - 1] = Drivers.drivePick(this, n, FEEL_KEYS[k]);
+        final String[] keys = feelKeys();
+        final int[][] picks = new int[keys.length][2];
+        for (int k = 0; k < keys.length; k++) {
+            for (int n = 1; n <= 2; n++) picks[k][n - 1] = Drivers.drivePick(this, n, keys[k]);
         }
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -645,8 +651,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
         hp.topMargin = dp(4);
         sh.body().addView(head, hp);
-        for (int k = 0; k < FEEL_KEYS.length; k++) {
-            final String key = FEEL_KEYS[k], label = feelLabel(key);
+        for (int k = 0; k < keys.length; k++) {
+            final String key = keys[k], label = feelLabel(key);
             final String[] words = feelWords(key);
             final int[] row = picks[k];
             LinearLayout r = new LinearLayout(this);
@@ -688,8 +694,8 @@ public class MainActivity extends Activity {
         sh.button(Words.t("btn_cancel"), false, null);
         sh.button(Words.t("btn_save"), true, () -> {
             boolean mine = false;
-            for (int k = 0; k < FEEL_KEYS.length; k++) {
-                for (int n = 1; n <= 2; n++) mine |= Drivers.setDrivePick(this, n, FEEL_KEYS[k], picks[k][n - 1]);
+            for (int k = 0; k < keys.length; k++) {
+                for (int n = 1; n <= 2; n++) mine |= Drivers.setDrivePick(this, n, keys[k], picks[k][n - 1]);
             }
             if (mine) NagService.drivePicksSaved();
         }).show();

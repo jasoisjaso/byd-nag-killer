@@ -24,6 +24,7 @@ final class Live {
 
     /** Drive mode as getOperationMode reads it: 0 Normal, 1 Eco, 2 Sport, 3 Snow. Null = unknown. */
     static String modeKey(int m) {
+        if (!Trips.CAR.driveModes) return null;   // another car's numbers (CarModel.driveModes)
         switch (m) {
             case 0: return "pure_drive_normal";
             case 1: return "pure_drive_eco";

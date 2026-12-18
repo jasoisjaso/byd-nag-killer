@@ -344,6 +344,11 @@ public class ScreensTest {
             // No seat memory on a Shark: the Start-up page doesn't offer to move the seat.
             List<TextView> start = check("shark-startup", MainActivity.TAB_START);
             if (shows(start, "Move the driver's seat")) fail("shark-startup: seat memory offered on a car without it");
+            // Its drive modes are numbered differently (#57): no drive-mode row to set per driver.
+            twoDrivers();
+            List<TextView> feel = sheet("shark-driving-feel-sheet", MainActivity.TAB_NAGS, "drivingFeelSheet");
+            if (shows(feel, "Drive mode")) fail("shark-driving-feel-sheet: drive mode offered on a Shark");
+            if (!shows(feel, "Regen") || !shows(feel, "Brake feel")) fail("shark-driving-feel-sheet: rows missing");
         } finally {
             Trips.setCar(CarModel.SEALION_7);
         }

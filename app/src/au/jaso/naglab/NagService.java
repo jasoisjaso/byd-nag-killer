@@ -2394,7 +2394,7 @@ public class NagService extends Service implements DmsClient.Listener {
      */
     private boolean applyDriveInPark(String why) {
         boolean two = Drivers.two(this);
-        int mode = drivePick(this, KEY_DRIVE_MODE), regen = drivePick(this, KEY_REGEN),
+        int mode = Trips.CAR.driveModes ? drivePick(this, KEY_DRIVE_MODE) : DriverKeys.LEAVE, regen = drivePick(this, KEY_REGEN),
                 steer = drivePick(this, KEY_STEER_FEEL), brake = drivePick(this, KEY_BRAKE_FEEL);
         if (!two || (mode == DriverKeys.LEAVE && regen == DriverKeys.LEAVE && steer == DriverKeys.LEAVE
                 && brake == DriverKeys.LEAVE)) return true;

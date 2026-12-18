@@ -1010,6 +1010,8 @@ public class TripsTest {
                     "Shark 6: getRemainingBatteryPower isn't kept as kWh");
             check(CarModel.SHARK_6.hybrid && !CarModel.SHARK_6.seatMemory && CarModel.SEALION_7.seatMemory,
                     "Shark 6: no seat memory, the Sealion 7 has it");
+            check(!CarModel.SHARK_6.driveModes && CarModel.SEALION_7.driveModes,
+                    "Shark 6: drive modes aren't the Sealion 7's numbers");
             // Fuel: what the Shark gave (17% / 137 / 231) passes; a car with no tank's "no data"
             // (255 / 2046 / 2047) doesn't, and without the figures there's no fuel line.
             check(Trips.Reading.fuelPct(17) == 17 && Trips.Reading.fuelKm(137) == 137 && Trips.Reading.fuelKm(231) == 231,
