@@ -142,6 +142,7 @@ public class SettingsBackup extends BroadcastReceiver {
     }
 
     static synchronized SettingsFile.Data restore(Context c, SettingsFile.Data d) throws Exception {
+        NagService.settingsRestored(c);   // before the settings land: not a car start
         for (Map.Entry<String, Map<String, Object>> p : d.prefs.entrySet()) {
             SharedPreferences sp = c.getSharedPreferences(p.getKey(), Context.MODE_PRIVATE);
             SharedPreferences.Editor e = sp.edit();

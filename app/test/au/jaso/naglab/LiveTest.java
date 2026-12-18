@@ -193,6 +193,13 @@ public final class LiveTest {
                 && java.util.Arrays.equals(Live.navMessage(4), new int[]{3, 3, 30, 4})
                 && java.util.Arrays.equals(Live.navMessage(1), new int[]{3, 3, 30, 1}),
                 "the navigation display message, as the car's Instrument settings page sends it");
+        // The read-back, as NagService.navStep walks it on a dash that never changes: three
+        // sends a look apart, then it keeps looking until 30 s are up (it used to stop one look
+        // after the third send, at 4.5 s).
+        int navSends = 0, navLook = 0;
+        while (!Live.navGiveUp(++navLook)) if (Live.navSend(navSends)) navSends++;
+        check(navSends == 3 && navLook == 21 && (navLook - 1) * 1500 == 30_000,
+                "a dash that doesn't answer: 3 sends, 30 s of looking (" + navSends + " sends, gave up at look " + navLook + ")");
 
         if (fails > 0) {
             System.out.println(fails + " FAILED");

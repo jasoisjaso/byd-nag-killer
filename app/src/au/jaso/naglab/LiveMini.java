@@ -75,8 +75,12 @@ final class LiveMini {
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 android.graphics.PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        lp.x = Math.max(0, Math.min(p.getInt(KEY_X, Math.round(24 * dm.density)), dm.widthPixels - dp(200)));
-        lp.y = DriverKeys.floatY(p.getInt(KEY_Y, (int) (dm.heightPixels * 0.62f)), dp(150), dm.heightPixels,
+        // The card's real size (about 430 x 110 dp), so a place saved with the screen on its side
+        // isn't mostly off the edge when it comes up with the screen upright.
+        card.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        lp.x = Math.max(0, Math.min(p.getInt(KEY_X, Math.round(24 * dm.density)), dm.widthPixels - card.getMeasuredWidth()));
+        lp.y = DriverKeys.floatY(p.getInt(KEY_Y, (int) (dm.heightPixels * 0.62f)), card.getMeasuredHeight(), dm.heightPixels,
                 QuickButton.topStrip(c));
         lp.setTitle("NagKillerMini");
         try {
@@ -103,6 +107,7 @@ final class LiveMini {
     /** Main thread. */
     void update(Data d) {
         if (card == null) return;
+        keepOnScreen();
         int sv = Math.max(SOLID_MIN, Math.min(100, c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
                 .getInt(KEY_SOLID, SOLID_DEFAULT)));
         if (sv != solid) {
@@ -130,6 +135,23 @@ final class LiveMini {
                     "kWh/100 · " + Words.t("live_tab_drive"));
             set(1, d.real >= 0 ? "~" + d.real + " km" : NONE, Words.t("live_your_range"));
             set(2, d.soc >= 0 ? d.soc + " %" : NONE, Words.t("live_battery"));
+        }
+    }
+
+    /** The screen was turned while the card was up: pull it back inside the new edges (it sat
+     *  wholly off the side after a turn to upright). The saved place is left as it is. */
+    private void keepOnScreen() {
+        int w = card.getWidth(), ht = card.getHeight();
+        if (w == 0 || ht == 0) return;   // not laid out yet
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        int x = Math.max(0, Math.min(lp.x, dm.widthPixels - w));
+        int y = DriverKeys.floatY(lp.y, ht, dm.heightPixels, QuickButton.topStrip(c));
+        if (x == lp.x && y == lp.y) return;
+        lp.x = x;
+        lp.y = y;
+        try {
+            wm.updateViewLayout(card, lp);
+        } catch (RuntimeException ignored) {
         }
     }
 

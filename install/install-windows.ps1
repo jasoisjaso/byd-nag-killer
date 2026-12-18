@@ -680,13 +680,43 @@ if ($restore) {
     Write-Host (T restoring)
     $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($restore.FullName))
     $parts = [int][Math]::Max(1, [Math]::Ceiling($b64.Length / 20000))
-    $got = ""
-    for ($p = 0; $p -lt $parts; $p++) {
-        $piece = $b64.Substring($p * 20000, [Math]::Min(20000, $b64.Length - $p * 20000))
-        $r = @(Adb shell am broadcast -f 32 -n "$Pkg/.SettingsBackup" -a "$Pkg.RESTORE_SETTINGS" --ei part $p --ei parts $parts --es data $piece) -join ""
+    # (the app's last answer)
+    function Send-Settings {
         $got = ""
-        if ($r -match 'data="([^"]*)"') { $got = $Matches[1] }
-        if ($got -ne "got $p") { break }
+        for ($p = 0; $p -lt $parts; $p++) {
+            $piece = $b64.Substring($p * 20000, [Math]::Min(20000, $b64.Length - $p * 20000))
+            $r = @(Adb shell am broadcast -f 32 -n "$Pkg/.SettingsBackup" -a "$Pkg.RESTORE_SETTINGS" --ei part $p --ei parts $parts --es data $piece) -join ""
+            $got = ""
+            if ($r -match 'data="([^"]*)"') { $got = $Matches[1] }
+            if ($got -ne "got $p") { break }
+        }
+        return $got
+    }
+    $got = Send-Settings
+    if (-not $got) {
+        # No answer: the latest release is older than the version that made this copy (a test
+        # version) and can't take it. The remover saved that version's app file next to the copy:
+        # put it on over the release (same key, newer, so it installs as an update) and ask again.
+        # Without this a wiped car could never get a test version's settings back: the next run
+        # finds the app installed and doesn't offer them.
+        # (The file of the very version named in the copy; failing that, the newest one saved.)
+        $savedApk = $null
+        $madeBy = Get-Content -Path $restore.FullName -Encoding UTF8 | Where-Object { $_ -match '^app\t([0-9A-Za-z._-]+)$' } | Select-Object -First 1
+        if ($madeBy -match '^app\t([0-9A-Za-z._-]+)$') {
+            $exact = Join-Path $restore.DirectoryName ("naglab-" + $Matches[1] + ".apk")
+            if (Test-Path $exact) { $savedApk = Get-Item $exact }
+        }
+        if (-not $savedApk) {
+            $savedApk = Get-ChildItem -Path $restore.DirectoryName -Filter "naglab-*.apk" -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        }
+        if ($savedApk) {
+            Write-Host (T newer_back $savedApk.Name)
+            if (((Adb install -r $savedApk.FullName) -join "`n") -match "Success") {
+                Adb shell am start -n "$Pkg/.MainActivity" | Out-Null
+                $got = Send-Settings
+            }
+        }
     }
     if ($got.StartsWith("restored")) {
         Write-Host (T restored)

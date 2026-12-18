@@ -662,13 +662,41 @@ if [ -n "$RESTORE" ]; then
   note "$(t restoring)"
   B64="$(base64 < "$RESTORE" | tr -d '\r\n')"
   PARTS=$(( (${#B64} + 19999) / 20000 ))
-  PART=0; GOT=""
-  while [ "$PART" -lt "$PARTS" ]; do
-    GOT="$(A shell am broadcast -f 32 -n "$PKG/.SettingsBackup" -a "$PKG.RESTORE_SETTINGS" --ei part "$PART" \
-      --ei parts "$PARTS" --es data "${B64:$((PART * 20000)):20000}" 2>/dev/null | tr -d '\r' | sed -n 's/.*data="\([^"]*\)".*/\1/p')"
-    [ "$GOT" = "got $PART" ] || break
-    PART=$((PART + 1))
-  done
+  send_settings() {   # leaves the app's last answer in GOT
+    PART=0; GOT=""
+    while [ "$PART" -lt "$PARTS" ]; do
+      GOT="$(A shell am broadcast -f 32 -n "$PKG/.SettingsBackup" -a "$PKG.RESTORE_SETTINGS" --ei part "$PART" \
+        --ei parts "$PARTS" --es data "${B64:$((PART * 20000)):20000}" 2>/dev/null | tr -d '\r' | sed -n 's/.*data="\([^"]*\)".*/\1/p')"
+      [ "$GOT" = "got $PART" ] || break
+      PART=$((PART + 1))
+    done
+  }
+  send_settings
+  if [ -z "$GOT" ]; then
+    # No answer: the latest release is older than the version that made this copy (a test
+    # version) and can't take it. The remover saved that version's app file next to the copy:
+    # put it on over the release (same key, newer, so it installs as an update) and ask again.
+    # Without this a wiped car could never get a test version's settings back: the next run
+    # finds the app installed and doesn't offer them.
+    # (The file of the very version named in the copy; failing that, the newest one saved.)
+    SAVED=""
+    MADE_BY="$(awk -F'\t' '$1 == "app" {print $2; exit}' "$RESTORE" | tr -cd '0-9A-Za-z._-')"
+    if [ -n "$MADE_BY" ] && [ -f "$(dirname "$RESTORE")/naglab-$MADE_BY.apk" ]; then
+      SAVED="$(dirname "$RESTORE")/naglab-$MADE_BY.apk"
+    else
+      for f in "$(dirname "$RESTORE")"/naglab-*.apk; do
+        [ -f "$f" ] || continue
+        if [ -z "$SAVED" ] || [ "$f" -nt "$SAVED" ]; then SAVED="$f"; fi
+      done
+    fi
+    if [ -n "$SAVED" ]; then
+      t newer_back "$(basename "$SAVED")"; echo
+      if A install -r "$SAVED" 2>&1 | grep -q Success; then
+        A shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
+        send_settings
+      fi
+    fi
+  fi
   case "$GOT" in
     restored*) t restored; echo
       sleep 2

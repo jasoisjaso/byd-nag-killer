@@ -308,6 +308,22 @@ final class Live {
         return nav == NAV_FULL && was >= NAV_OFF && was < NAV_FULL ? was : 0;
     }
 
+    /** After an ask for a size the app reads the setting back every 1.5 s (the command gets no
+     *  answer). It sends up to NAV_SENDS times, a look apart, and keeps looking for NAV_LOOKS
+     *  looks (30 s) before it gives up: a car can take longer to move the setting than the
+     *  sends take to go out (9CR8SX: not moved after 13 s). */
+    static final int NAV_SENDS = 3, NAV_LOOKS = 20;
+
+    /** Send the size (again) at this look? sends = how many have gone out. */
+    static boolean navSend(int sends) {
+        return sends < NAV_SENDS;
+    }
+
+    /** Stop waiting for the dash? look = this look's number, from 1. */
+    static boolean navGiveUp(int look) {
+        return look > NAV_LOOKS;
+    }
+
     /** The message for a navigation display size, as the car's own Instrument settings page sends
      *  it to the cluster service (BYDAutoInstrumentDevice.setInsNaviDisplayMode): navigation,
      *  "set mode", data type 30, the size. Keys and values in step. */

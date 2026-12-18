@@ -421,7 +421,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 || sunshadePick(c) != Sunshade.OFF || hotOn(c)
                 || p.getInt(KEY_HOT_MASK, 0) != 0
                 || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c)
-                || p.getBoolean(KEY_LIVE_DASH, false);
+                || p.getBoolean(KEY_LIVE_DASH, false) || p.getBoolean(KEY_LIVE_MINI, false);
     }
 
     // ---- Trips: copies of the car's own trip counters (see Trips). No extra polling: one
@@ -1062,8 +1062,8 @@ public class NagService extends Service implements DmsClient.Listener {
     // the driver asked), and puts back what it found when Live on the dash is switched off. At
     // no other time: the steering-wheel button is the driver's, and a size picked there stays.
     static final String KEY_NAV_WAS = "live_dash_nav_was";
-    // Up to 30 s to read back: on one Polish car (9CR8SX) the setting hadn't moved after 13 s.
-    private static final int NAV_SENDS = 3, NAV_LOOKS = 20;
+    // Up to 30 s to read back (Live.NAV_LOOKS): on one Polish car (9CR8SX) the setting hadn't
+    // moved after 13 s.
     /** When an ask for Full went unconfirmed (wall ms), to tell a screen restart after it. */
     static final String KEY_NAV_FAIL_AT = "live_dash_nav_fail_at";
     private static final long NAV_CHECK_MS = 1_500;
@@ -1147,7 +1147,9 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     /** Sends the size, then reads back what the car says the dash is at (the command itself
-     *  gets no answer). Sent again while it reads something else, three times at most. */
+     *  gets no answer). Sent again while it reads something else, three times at most; after
+     *  the last send it keeps looking until the 30 s are up (it used to give up one look after
+     *  the third send, 4.5 s in, whatever NAV_LOOKS said). */
     private final Runnable navStep = new Runnable() {
         @Override
         public void run() {
@@ -1159,14 +1161,14 @@ public class NagService extends Service implements DmsClient.Listener {
                 cluster.disconnect();
                 return;
             }
-            if (navSends >= NAV_SENDS || ++navLooks > NAV_LOOKS) {
+            if (Live.navGiveUp(++navLooks)) {
                 event(NagService.this, "live dash: asked the dash for navigation display " + navTarget + " " + navSends
                         + " time(s), it reads " + nav);
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong(KEY_NAV_FAIL_AT, System.currentTimeMillis()).apply();
                 cluster.disconnect();
                 return;
             }
-            if (cluster.isReady() && cluster.navMode(navTarget)) navSends++;
+            if (Live.navSend(navSends) && cluster.isReady() && cluster.navMode(navTarget)) navSends++;
             h.postDelayed(this, NAV_CHECK_MS);
         }
     };
@@ -2078,6 +2080,10 @@ public class NagService extends Service implements DmsClient.Listener {
                 carOff(power);
             } else if (!was) {
                 Log.w(TAG, "power reads " + power + ": waiting " + PowerGate.OFF_MS / 1000 + " s before treating the car as off");
+                // Look every 2 s while it waits (the poll picks its next turn after this tick):
+                // on the parked cadence the second look came up to a minute later, so "held for
+                // 8 s" was two reads with nothing in between, and a real off took as long.
+                wakeUntil = Math.max(wakeUntil, SystemClock.elapsedRealtime() + PowerGate.OFF_MS + 2 * WAKE_POLL_MS);
             }
             return;
         }
@@ -2858,6 +2864,20 @@ public class NagService extends Service implements DmsClient.Listener {
      *  at ACC off, so the next start is a new process that finds the install already seen. */
     private static Boolean updateProcess;
     static final String KEY_UPDATE_SEEN = "update_seen_at";
+
+    /**
+     * The owner's settings are being put back (SettingsBackup) with the car already on: neither
+     * this process in its last second nor the one that starts after it may take that for a car
+     * start, or the seats, sunshade, Hot day start and Open at start would all run in the
+     * garage. This process counts as "just updated" from now, and the install is forgotten as
+     * seen, so the next process counts too, like the one after any install.
+     */
+    static void settingsRestored(Context c) {
+        synchronized (NagService.class) {
+            updateProcess = true;
+            c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_UPDATE_SEEN).commit();
+        }
+    }
 
     private static boolean firstProcessAfterUpdate(Context c) {
         try {
