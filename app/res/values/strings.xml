@@ -600,6 +600,7 @@
     <string name="live_dash_on">"On dash"</string>
     <string name="live_top">"Top"</string>
     <string name="live_mini_home">"Home screen only"</string>
+    <string name="live_dash_nav_wake">"Open BYD navigation at start"</string>
     <string name="live_mini_solid">"Background"</string>
     <!-- The button (and the box it opens) on the Live page with the mini window and Show on dash switches. -->
     <string name="live_settings">"Settings"</string>

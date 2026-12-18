@@ -54,7 +54,8 @@ public class LiveActivity extends Activity {
      *  window and its two settings, and Show on dash, behind one button in the top bar. */
     private View settingsBtn, settingsScrim;
     private LinearLayout settingsCard, miniMore;
-    private Toggle miniTg, homeTg, dashTg;
+    private Toggle miniTg, homeTg, dashTg, navWakeTg;
+    private View navWakeRow;
     private android.widget.SeekBar solidBar;
     private final TextView[] aNum = new TextView[3], aUnit = new TextView[3], aLabel = new TextView[3];
     /** This drive's top speed, peak power and peak regen (#53), as figures under the first row. */
@@ -334,7 +335,10 @@ public class LiveActivity extends Activity {
         miniTg.setOn(mini, true);
         miniMore.setVisibility(mini ? View.VISIBLE : View.GONE);
         homeTg.setOn(NagService.miniHomeOnly(this), true);
-        dashTg.setOn(NagService.dashWanted(this), true);
+        boolean dash = NagService.dashWanted(this);
+        dashTg.setOn(dash, true);
+        navWakeTg.setOn(NagService.navWakeOn(this), true);
+        navWakeRow.setVisibility(dash ? View.VISIBLE : View.GONE);
     }
 
     private void settings(boolean open) {
@@ -434,7 +438,15 @@ public class LiveActivity extends Activity {
         lp.bottomMargin = dp(4);
         card.addView(line, lp);
         dashTg = new Toggle(this);
-        card.addView(switchRow(Words.t("live_dash"), dashTg, on -> NagService.setDash(this, on)));
+        card.addView(switchRow(Words.t("live_dash"), dashTg, on -> {
+            NagService.setDash(this, on);
+            navWakeRow.setVisibility(on ? View.VISIBLE : View.GONE);
+        }));
+        // only matters with Live on the dash (#53)
+        navWakeTg = new Toggle(this);
+        navWakeRow = switchRow(Words.t("live_dash_nav_wake"), navWakeTg, on -> NagService.setNavWake(this, on));
+        navWakeRow.setPadding(dp(20), 0, 0, 0);
+        card.addView(navWakeRow);
         settingsCard = card;
         return card;
     }

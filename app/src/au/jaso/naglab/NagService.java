@@ -1037,6 +1037,65 @@ public class NagService extends Service implements DmsClient.Listener {
     /** Written on the main thread (where the window lives), read by the loop. */
     private volatile long dashTriedAt = -DASH_RETRY_MS;
 
+    /** #53: on two EU cars the dash's map area stays empty until BYD's navigation has been
+     *  opened on the screen once, though it's running and the display is on Full (car report
+     *  EGPQ5R, 18 Dec). With this on, each start opens it for a moment and goes back. Off by
+     *  default: the owner's car doesn't need it. */
+    static final String KEY_NAV_WAKE = "live_dash_open_nav";   // not live_dash_nav_*: SettingsFile skips those
+    /** BYD navigation's own screen (as Open at start picks it on the EU cars). */
+    static final String BYD_NAV_MAIN = "com.neusoft.na.navigation/com.neusoft.na.mots.MainActivity";
+    static final long NAV_WAKE_AFTER_MS = 4_000, NAV_WAKE_SHOWN_MS = 3_000;
+
+    static boolean navWakeOn(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_NAV_WAKE, false);
+    }
+
+    static void setNavWake(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_NAV_WAKE, on).apply();
+        Log.w(TAG, "dash: open BYD navigation at start " + on);
+    }
+
+    /** Open BYD navigation for a moment, then put back what was in front. Steps back for
+     *  CarPlay / Android Auto and when the map's already up. Not on the main thread. */
+    static void navWake(Context c) {
+        AdbLocal a = null;
+        String what;
+        try {
+            a = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(c.getApplicationContext()), "naglab@sealion7", 3000,
+                    false, 10_000, () -> { });
+            String before = a.shell(AutoOpen.RESUMED);
+            String prev = AutoOpen.resumedComponent(before);
+            if (AutoOpen.phoneOnScreen(before)) {
+                what = "left it, CarPlay / Android Auto on screen";
+            } else if (prev != null && prev.startsWith(BYD_NAV + "/")) {
+                what = "already in front";
+            } else if (AutoOpen.amFailed(a.shell(AutoOpen.start(BYD_NAV_MAIN, AutoOpen.FULLSCREEN)))) {
+                what = "the car didn't open it";
+            } else {
+                Thread.sleep(NAV_WAKE_SHOWN_MS);
+                String now = AutoOpen.resumedComponent(a.shell(AutoOpen.RESUMED));
+                if (now != null && !now.startsWith(BYD_NAV + "/")) {
+                    what = "opened, " + now + " came up over it";   // Open at start got there first
+                } else if (prev != null && !AutoOpen.amFailed(a.shell(AutoOpen.start(prev, AutoOpen.FULLSCREEN)))) {
+                    what = "opened, back to " + prev;
+                } else {
+                    a.shell(AutoOpen.HOME);
+                    what = "opened, back to the home screen";
+                }
+            }
+        } catch (Throwable t) {
+            what = "couldn't (" + t.getClass().getSimpleName() + ")";
+        } finally {
+            if (a != null) {
+                try {
+                    a.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        event(c, "dash at start: BYD navigation " + what);
+    }
+
     static boolean dashWanted(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_LIVE_DASH, false);
     }
@@ -2117,6 +2176,9 @@ public class NagService extends Service implements DmsClient.Listener {
         // #53: on two EU cars the picture only shows once BYD's navigation has been opened.
         // Whether it was running a little into each start goes in the event log (car report).
         final Context app = getApplicationContext();
+        if (navWakeOn(this) && !justUpdated(this)) {
+            h.postDelayed(() -> new Thread(() -> navWake(app), "naglab-navwake").start(), NAV_WAKE_AFTER_MS);
+        }
         h.postDelayed(() -> new Thread(() -> event(app, "dash at start: BYD navigation " + bydNavState(app)
                 + ", map shown " + android.provider.Settings.Global.getInt(app.getContentResolver(), FOCUS_KEY, Integer.MIN_VALUE)
                 + ", navigation display " + navNowOf(app)), "naglab-navcheck").start(), 8_000);

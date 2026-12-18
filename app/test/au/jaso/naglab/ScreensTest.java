@@ -2854,13 +2854,14 @@ public class ScreensTest {
             textFits(scene, shown);
             snapshot(root, scene);
 
+            app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(NagService.KEY_LIVE_DASH, true).commit();
             java.lang.reflect.Method open = LiveActivity.class.getDeclaredMethod("settings", boolean.class);
             open.setAccessible(true);
             open.invoke(a, true);
             ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
             shown = new ArrayList<>();
             collect(root, shown);
-            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash"}) {
+            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake"}) {
                 boolean found = false;
                 for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t(w))) found = true;
                 if (!found) fail(scene + ": settings box has no " + w);

@@ -76,6 +76,18 @@ final class AutoOpen {
 
     static final String RESUMED = "dumpsys activity activities | grep -m1 -E 'mResumedActivity|ResumedActivity'";
 
+    /** "pkg/cls" from a RESUMED line ("mResumedActivity: ActivityRecord{2764ccc u0
+     *  com.byd.tunein/com.android.car.media.MediaActivity t274}"), a ".Cls" made whole; null if
+     *  there's none or it isn't a name the shell can take. */
+    static String resumedComponent(String line) {
+        if (line == null) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\su\\d+\\s+([A-Za-z0-9_.]+)/([A-Za-z0-9_.$]+)").matcher(line);
+        if (!m.find()) return null;
+        String cls = m.group(2).startsWith(".") ? m.group(1) + m.group(2) : m.group(2);
+        String c = m.group(1) + "/" + cls;
+        return validComponent(c) ? c : null;
+    }
+
     /** CarPlay or Android Auto is what's on screen: a phone just connected, leave it be. */
     static boolean phoneOnScreen(String resumedLine) {
         if (resumedLine == null) return false;

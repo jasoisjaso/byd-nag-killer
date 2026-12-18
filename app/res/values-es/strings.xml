@@ -392,6 +392,7 @@
     <string name="live_dash_on">"En el cuadro"</string>
     <string name="live_top">"Máx"</string>
     <string name="live_mini_home">"Solo en la pantalla de inicio"</string>
+    <string name="live_dash_nav_wake">"Abrir la navegación BYD al arrancar"</string>
     <string name="live_mini_solid">"Fondo"</string>
     <!-- The button (and the box it opens) on the Live page with the mini window and Show on dash switches. -->
     <string name="live_settings">"Ajustes"</string>

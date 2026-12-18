@@ -30,6 +30,7 @@ public class SettingsFileTest {
     }
 
     public static void main(String[] args) {
+        check(!SettingsFile.skipKey("live_dash_open_nav"), "open BYD navigation at start is a choice: backed up");
         SettingsFile.Data d = new SettingsFile.Data();
         d.app = "0.10.17-exp5";
         d.made = 1766000000123L;
