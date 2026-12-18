@@ -673,7 +673,7 @@
     <string name="daily_sub_on">"On until %1$s"</string>
     <string name="daily_sub_last">"On until %1$s · last code %2$s"</string>
     <string name="daily_ask_title">"Help test this version?"</string>
-    <string name="daily_ask_body">"Send a car report up to 4 times a day while you drive, for the next 7 days. It's the same report as Car report > Send it, so the developer can see how this test version does on your car."</string>
+    <string name="daily_ask_body">"Send a car report up to 4 times a day while you drive or charge, for the next 7 days. It's the same report as Car report > Send it, so the developer can see how this test version does on your car."</string>
     <string name="daily_ask_note">"Only the developer can read the reports. They're deleted after 90 days and have no VIN or location. It stops by itself after the week, or turn it off any time under Car report."</string>
     <string name="daily_ask_no">"No thanks"</string>
     <string name="daily_ask_yes">"Yes, for 7 days"</string>

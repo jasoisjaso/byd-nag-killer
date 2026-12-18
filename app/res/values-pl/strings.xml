@@ -716,7 +716,7 @@
     <string name="daily_sub_on">"Włączone do %1$s"</string>
     <string name="daily_sub_last">"Włączone do %1$s · ostatni kod %2$s"</string>
     <string name="daily_ask_title">"Pomożesz testować tę wersję?"</string>
-    <string name="daily_ask_body">"Wysyłaj raport auta do 4 razy dziennie podczas jazdy przez najbliższe 7 dni. To ten sam raport co Raport auta > Wyślij, żeby twórca widział, jak ta wersja testowa działa w twoim aucie."</string>
+    <string name="daily_ask_body">"Wysyłaj raport auta do 4 razy dziennie podczas jazdy lub ładowania przez najbliższe 7 dni. To ten sam raport co Raport auta > Wyślij, żeby twórca widział, jak ta wersja testowa działa w twoim aucie."</string>
     <string name="daily_ask_note">"Tylko twórca może czytać raporty. Są usuwane po 90 dniach i nie zawierają VIN ani lokalizacji. Samo się wyłącza po tygodniu, albo wyłącz w każdej chwili w Raport auta."</string>
     <string name="daily_ask_no">"Nie, dziękuję"</string>
     <string name="daily_ask_yes">"Tak, na 7 dni"</string>

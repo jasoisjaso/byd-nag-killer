@@ -454,7 +454,7 @@
     <string name="daily_sub_on">"Activado hasta el %1$s"</string>
     <string name="daily_sub_last">"Activado hasta el %1$s · último código %2$s"</string>
     <string name="daily_ask_title">"¿Ayudas a probar esta versión?"</string>
-    <string name="daily_ask_body">"Enviar un informe del coche hasta 4 veces al día mientras conduces, durante los próximos 7 días. Es el mismo informe que Informe del coche > Enviarlo, para que el desarrollador vea cómo va esta versión de prueba en tu coche."</string>
+    <string name="daily_ask_body">"Enviar un informe del coche hasta 4 veces al día mientras conduces o cargas, durante los próximos 7 días. Es el mismo informe que Informe del coche > Enviarlo, para que el desarrollador vea cómo va esta versión de prueba en tu coche."</string>
     <string name="daily_ask_note">"Solo el desarrollador puede leer los informes. Se borran a los 90 días y no incluyen el VIN ni la ubicación. Se apaga solo tras la semana, o desactívalo cuando quieras en Informe del coche."</string>
     <string name="daily_ask_no">"No, gracias"</string>
     <string name="daily_ask_yes">"Sí, 7 días"</string>

@@ -295,8 +295,8 @@ Everything stays on the car, with these exceptions:
   Only the developer can open it, and it's deleted after 90 days.
 * **A daily car report, if you turn it on** (Car report > Send up to 4 a day for a week). Off
   unless you switch it on. Test builds ask you once, and nothing is sent if you say no. When
-  it's on, the same report goes up to 4 times a day, only while the car is being driven and at
-  least 2 hours apart, with a random tester number (so the week's reports can be read
+  it's on, the same report goes up to 4 times a day, only while the car is being driven or
+  charging and at least 2 hours apart, with a random tester number (so the week's reports can be read
   together). It switches itself off after 7 days. Same server, same 90 days. If you said yes
   to an earlier test build's "once a day", it stays once a day until you switch it on again.
 * **An installer log you choose to send**, only if the installer or remover stops and you type

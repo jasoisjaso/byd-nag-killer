@@ -454,7 +454,7 @@
     <string name="daily_sub_on">"Activé jusqu'au %1$s"</string>
     <string name="daily_sub_last">"Activé jusqu'au %1$s · dernier code %2$s"</string>
     <string name="daily_ask_title">"Aider à tester cette version ?"</string>
-    <string name="daily_ask_body">"Envoyer un rapport voiture jusqu'à 4 fois par jour pendant que vous roulez, pendant les 7 prochains jours. C'est le même rapport que Rapport voiture > L'envoyer, pour que le développeur voie comment cette version de test se comporte sur votre voiture."</string>
+    <string name="daily_ask_body">"Envoyer un rapport voiture jusqu'à 4 fois par jour pendant que vous roulez ou chargez, pendant les 7 prochains jours. C'est le même rapport que Rapport voiture > L'envoyer, pour que le développeur voie comment cette version de test se comporte sur votre voiture."</string>
     <string name="daily_ask_note">"Seul le développeur peut lire les rapports. Ils sont supprimés après 90 jours et ne contiennent ni VIN ni position. Ça s'arrête tout seul après la semaine, ou désactivez-le à tout moment dans Rapport voiture."</string>
     <string name="daily_ask_no">"Non merci"</string>
     <string name="daily_ask_yes">"Oui, 7 jours"</string>

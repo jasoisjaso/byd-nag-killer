@@ -513,7 +513,7 @@
     <string name="daily_sub_on">"An bis %1$s"</string>
     <string name="daily_sub_last">"An bis %1$s · letzter Code %2$s"</string>
     <string name="daily_ask_title">"Hilfst du beim Testen?"</string>
-    <string name="daily_ask_body">"Sende die nächsten 7 Tage bis zu 4-mal am Tag während der Fahrt einen Fahrzeugbericht. Es ist derselbe Bericht wie unter Fahrzeugbericht > Senden, damit der Entwickler sieht, wie diese Testversion in deinem Auto läuft."</string>
+    <string name="daily_ask_body">"Sende die nächsten 7 Tage bis zu 4-mal am Tag während der Fahrt oder beim Laden einen Fahrzeugbericht. Es ist derselbe Bericht wie unter Fahrzeugbericht > Senden, damit der Entwickler sieht, wie diese Testversion in deinem Auto läuft."</string>
     <string name="daily_ask_note">"Nur der Entwickler kann die Berichte lesen. Sie werden nach 90 Tagen gelöscht und enthalten weder FIN noch Standort. Endet nach der Woche von selbst, oder schalte es jederzeit unter Fahrzeugbericht aus."</string>
     <string name="daily_ask_no">"Nein, danke"</string>
     <string name="daily_ask_yes">"Ja, 7 Tage"</string>

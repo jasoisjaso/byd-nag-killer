@@ -454,7 +454,7 @@
     <string name="daily_sub_on">"Hidup hingga %1$s"</string>
     <string name="daily_sub_last">"Hidup hingga %1$s · kod terakhir %2$s"</string>
     <string name="daily_ask_title">"Bantu uji versi ini?"</string>
-    <string name="daily_ask_body">"Hantar laporan kereta hingga 4 kali sehari semasa memandu untuk 7 hari akan datang. Ia laporan yang sama seperti Laporan kereta > Hantar, supaya pembangun dapat melihat prestasi versi ujian ini dalam kereta anda."</string>
+    <string name="daily_ask_body">"Hantar laporan kereta hingga 4 kali sehari semasa memandu atau mengecas untuk 7 hari akan datang. Ia laporan yang sama seperti Laporan kereta > Hantar, supaya pembangun dapat melihat prestasi versi ujian ini dalam kereta anda."</string>
     <string name="daily_ask_note">"Hanya pembangun boleh membaca laporan. Ia dipadam selepas 90 hari dan tiada VIN atau lokasi. Ia berhenti sendiri selepas seminggu, atau matikan bila-bila masa di Laporan kereta."</string>
     <string name="daily_ask_no">"Tidak, terima kasih"</string>
     <string name="daily_ask_yes">"Ya, 7 hari"</string>
