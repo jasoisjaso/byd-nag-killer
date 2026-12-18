@@ -668,12 +668,12 @@
     <string name="main_report_send_offline">"Couldn't reach the server. The car needs Wi-Fi or its own data: try again in a minute."</string>
     <!-- Daily car report (testers, #57): off unless the owner turns it on. %1$s = a date, %2$s = a six-letter code. -->
     <string name="daily_title">"Daily car report"</string>
-    <string name="daily_switch">"Send one every day for a week"</string>
+    <string name="daily_switch">"Send up to 4 a day for a week"</string>
     <string name="daily_sub_off">"Off. Helps the developer see how the app does on your car. Stops by itself after 7 days."</string>
     <string name="daily_sub_on">"On until %1$s"</string>
     <string name="daily_sub_last">"On until %1$s · last code %2$s"</string>
     <string name="daily_ask_title">"Help test this version?"</string>
-    <string name="daily_ask_body">"Send a car report once a day for the next 7 days. It's the same report as Car report > Send it, so the developer can see how this test version does on your car."</string>
+    <string name="daily_ask_body">"Send a car report up to 4 times a day while you drive, for the next 7 days. It's the same report as Car report > Send it, so the developer can see how this test version does on your car."</string>
     <string name="daily_ask_note">"Only the developer can read the reports. They're deleted after 90 days and have no VIN or location. It stops by itself after the week, or turn it off any time under Car report."</string>
     <string name="daily_ask_no">"No thanks"</string>
     <string name="daily_ask_yes">"Yes, for 7 days"</string>

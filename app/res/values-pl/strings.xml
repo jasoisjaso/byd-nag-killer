@@ -711,12 +711,12 @@
     <string name="main_report_sent_note">"Opublikuj ten kod ze swoim pytaniem na GitHubie lub Facebooku. Tylko twórca może otworzyć raport."</string>
     <string name="main_report_send_offline">"Nie można połączyć się z serwerem. Auto potrzebuje Wi-Fi lub własnych danych: spróbuj ponownie za minutę."</string>
     <string name="daily_title">"Codzienny raport auta"</string>
-    <string name="daily_switch">"Wysyłaj codziennie przez tydzień"</string>
+    <string name="daily_switch">"Do 4 dziennie przez tydzień"</string>
     <string name="daily_sub_off">"Wyłączone. Pomaga twórcy zobaczyć, jak aplikacja działa w twoim aucie. Samo się wyłącza po 7 dniach."</string>
     <string name="daily_sub_on">"Włączone do %1$s"</string>
     <string name="daily_sub_last">"Włączone do %1$s · ostatni kod %2$s"</string>
     <string name="daily_ask_title">"Pomożesz testować tę wersję?"</string>
-    <string name="daily_ask_body">"Wysyłaj raport auta raz dziennie przez najbliższe 7 dni. To ten sam raport co Raport auta > Wyślij, żeby twórca widział, jak ta wersja testowa działa w twoim aucie."</string>
+    <string name="daily_ask_body">"Wysyłaj raport auta do 4 razy dziennie podczas jazdy przez najbliższe 7 dni. To ten sam raport co Raport auta > Wyślij, żeby twórca widział, jak ta wersja testowa działa w twoim aucie."</string>
     <string name="daily_ask_note">"Tylko twórca może czytać raporty. Są usuwane po 90 dniach i nie zawierają VIN ani lokalizacji. Samo się wyłącza po tygodniu, albo wyłącz w każdej chwili w Raport auta."</string>
     <string name="daily_ask_no">"Nie, dziękuję"</string>
     <string name="daily_ask_yes">"Tak, na 7 dni"</string>

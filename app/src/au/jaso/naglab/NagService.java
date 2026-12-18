@@ -504,7 +504,7 @@ public class NagService extends Service implements DmsClient.Listener {
     /** On the handler thread. */
     private void tripTick() {
         ShareClient.tick(this);   // a finished battery test waiting to be shared (does nothing otherwise)
-        ShareClient.dailyTick(this);   // today's car report, only if the owner turned that on
+        ShareClient.dailyTick(this);   // a tester's car report while driving, only if the owner turned that on
         if (!tripsOn(this) || !adas.isReady()) return;
         if (!trackerLoaded) {
             trackerLoaded = true;
@@ -1332,6 +1332,8 @@ public class NagService extends Service implements DmsClient.Listener {
     static final String KEY_LIVE_STATS = "live_stats";
     private static final long ENERGY_DRIVING_MS = 1_000, ENERGY_PARKED_MS = 10_000, ENERGY_SAVE_MS = 15_000;
     private int energyMode = Integer.MIN_VALUE, energyRegen = Integer.MIN_VALUE, energyTicks;
+    /** elapsedRealtime the car was last seen in D or R or moving; 0 not this run (DailyReport). */
+    static volatile long drivenAt;
     private long energySavedAt;
 
     private final Runnable energyLoop = new Runnable() {
@@ -1345,6 +1347,7 @@ public class NagService extends Service implements DmsClient.Listener {
                     int gear = adas.gear();
                     boolean driving = gear == 2 || gear == 4 || (!Float.isNaN(speed) && speed >= 1);
                     if (driving) {
+                        drivenAt = now;
                         if (energyTicks++ % 5 == 0) {
                             energyMode = adas.driveMode();
                             energyRegen = adas.regenLevel();

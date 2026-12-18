@@ -293,10 +293,12 @@ Everything stays on the car, with these exceptions:
   never by itself. It's the report you've just seen on screen (no VIN, serial numbers, addresses
   or names), it goes to our own server, and you get a short code to post with your question.
   Only the developer can open it, and it's deleted after 90 days.
-* **A daily car report, if you turn it on** (Car report > Send one every day for a week). Off
+* **A daily car report, if you turn it on** (Car report > Send up to 4 a day for a week). Off
   unless you switch it on. Test builds ask you once, and nothing is sent if you say no. When
-  it's on, the same report goes once a day with a random tester number (so the week's reports
-  can be read together), and it switches itself off after 7 days. Same server, same 90 days.
+  it's on, the same report goes up to 4 times a day, only while the car is being driven and at
+  least 2 hours apart, with a random tester number (so the week's reports can be read
+  together). It switches itself off after 7 days. Same server, same 90 days. If you said yes
+  to an earlier test build's "once a day", it stays once a day until you switch it on again.
 * **An installer log you choose to send**, only if the installer or remover stops and you type
   `y` when it asks. It's what the window showed (the Wi-Fi addresses it tried and what the car
   answered), with your home folder replaced by `~` and Windows' computer and user name left

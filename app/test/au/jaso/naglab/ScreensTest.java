@@ -414,9 +414,21 @@ public class ScreensTest {
     }
 
     @Test
+    @Config(qualifiers = "th-w1280dp-h604dp-land-hdpi")
+    public void dailyAskTh() throws Exception {
+        sheet("daily-ask-th", MainActivity.TAB_NAGS, "askDaily");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void dailyBoxOffPlUpright() throws Exception {
+        sheet("daily-box-off-pl-upright", MainActivity.TAB_NAGS, "dailyBox");
+    }
+
+    @Test
     public void dailyBoxOff() throws Exception {
         List<TextView> shown = sheet("daily-box-off", MainActivity.TAB_NAGS, "dailyBox");
-        if (!shows(shown, "Send one every day for a week")) fail("daily-box-off: no switch");
+        if (!shows(shown, "Send up to 4 a day for a week")) fail("daily-box-off: no switch");
     }
 
     @Test
