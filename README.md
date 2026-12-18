@@ -17,7 +17,12 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
-**New in 0.10.16: Live on the dash.** Your own live stats on the driver's display, where BYD's
+**New in 0.10.17:** a mini window with your live figures over maps and CarPlay, power in kW or
+PS, the app in French, Spanish, Malay and Thai, and a remover that saves all your settings before
+a service visit so the installer can put them back.
+[What's new](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
+
+**Live on the dash.** Your own live stats on the driver's display, where BYD's
 map goes: a power meter under the speed, this drive's usage, and the range you'll actually get
 the way you drive. ▶ [Watch it on the car](https://youtu.be/D5rr6Uig6mQ) · [How to turn it on](#live-on-the-dash)
 
@@ -53,6 +58,10 @@ in Park the front windows drop a little to let the hot air out, then close.
 **Open at start.** Your apps open by themselves when the car comes on, two side by side if you
 like, or one playing in the background.
 
+**Live, and a mini window.** Speed and power dials, this drive's use, top speed and peaks, and
+the range you'll actually get. The mini window keeps the key figures in a small card over maps,
+CarPlay or music, and Live on the dash puts them on the driver's display.
+
 **Trips, charging and battery health.** Every drive and charge with what it cost, savings
 against petrol, and a battery health figure from a proper full-charge test. Your data stays on
 the car.
@@ -65,7 +74,7 @@ the car.
 
 ## Install
 
-**Easiest: the install page, in English, German and Polish:
+**Easiest: the install page, in seven languages:
 [jasoisjaso.github.io/byd-nag-killer](https://jasoisjaso.github.io/byd-nag-killer/)**
 
 You need a Mac or Windows computer on the same Wi-Fi as the car for a few minutes. The car
@@ -115,6 +124,7 @@ When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. T
        adb install -r naglab.apk
        adb shell cmd notification allow_listener au.jaso.naglab/au.jaso.naglab.NagListener
        adb shell appops set au.jaso.naglab SYSTEM_ALERT_WINDOW allow
+       adb shell appops set au.jaso.naglab GET_USAGE_STATS allow
 
 4. Open Nag Killer in the car. If Background helper isn't running, tap Start, then Allow.
 
@@ -126,10 +136,11 @@ When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. T
 way as the installer: the same line with `uninstall-` in place of `install-`, or
 `uninstall-mac.command` / `uninstall-windows.bat` from the installer zip. It asks whether to keep your settings and trips on the car, so they're
 back when you install again, or to remove everything. Either way it first saves a copy of the app,
-your trip log and (from 0.10.17-exp5) all your settings, drivers and trip history on your computer,
+your trip log and (from 0.10.17) all your settings, drivers and trip history on your computer,
 in a `nag-killer-backup` folder. If the service wipes the car anyway, run the installer from the same
-folder afterwards: it asks to put the saved settings back. It's new: tried on plain Android 11 and a
-pretend car so far, not yet on a real one, so post an issue if it trips up.
+folder afterwards: it asks to put the saved settings back. The app on the car has to be 0.10.17 or
+newer for its settings to be saved, so update it before you run the remover. It's new: tried on
+plain Android 11 and a pretend car so far, not yet on a real one, so post an issue if it trips up.
 
 ## Using it
 
@@ -147,26 +158,38 @@ has the version, updates and the car report.
   Drive mode, regen, steering feel and brake feel for both drivers are in **Edit drivers >
   Driving feel**.
 * **Hot day start:** on Start-up. Pick the temperature it kicks in at (28°C to start with).
-* **Live:** the round dial at the top of the menu. Speed, power and regen, this drive's use and
-  the range you'll actually get. Shows all-wheel or rear-wheel drive when the car says which.
+* **Live:** the round dial at the top of the menu. Speed, power and regen, this drive's use, top
+  speed and peaks, and the range you'll actually get. Shows all-wheel or rear-wheel drive when
+  the car says which. Tap the power dial to switch between kW and PS (KM in Polish). The
+  settings button at the top right has the mini window and Show on dash.
+* **Mini window:** Live > settings button > **Mini window**. A small card with power, this
+  drive's kWh/100 km, your range and the battery; plugged in, it shows charging power, battery,
+  time to full and range added per hour. Hold and drag to move it, tap it to open Live. **Home
+  screen only** (on to start with) keeps it off other apps; switch that off to have it over
+  CarPlay and maps too. **Background** sets how see-through the card is.
 * **Battery test:** on Health. Start it at 10% or less and charge to 100% on AC without driving.
 
 ### Live on the dash
 
-From 0.10.16. Nothing is written to the car: it only reads, and draws
-its own picture where BYD's map sits on the driver's display.
+From 0.10.16. It reads the car and draws its own picture where BYD's map sits on the driver's
+display. The one thing it sets on the car (from 0.10.17) is the size of the dash's navigation
+display, the same way the car's own Instrument settings page does.
 
 ![Live on the dash](https://img.youtube.com/vi/D5rr6Uig6mQ/hqdefault.jpg)
 
 1. **Update to 0.10.16 or later:** About > **Check for update** (debugging on in the car, as
    for any update).
-2. **Put the map on the dash:** in the car's settings, under the instrument (dash) settings, set
-   the navigation display on the dash to **Full**. If it's set to off, there's no map area for
-   Nag Killer to use.
-3. **Show the map view on the dash:** press the button on the **right of the steering wheel**
+2. **Show the map view on the dash:** press the button on the **right of the steering wheel**
    that switches what the dash shows, until BYD's map is on it.
-4. **Turn it on:** open **Live** (the small round dial at the top of the menu) and tap **Show on
-   dash**. It changes to **On dash**, and the map area turns into the Live dash within a second.
+3. **Turn it on:** open **Live** (the small round dial at the top of the menu), tap the settings
+   button at the top right and switch on **Show on dash**. The map area turns into the Live dash
+   within a second.
+
+The picture needs the dash's navigation display at **Full**. From 0.10.17 the app sets that by
+itself when you switch Show on dash on, and once at each start while the car is in Park. When you
+switch Show on dash off it goes back to the size you had, unless you've changed it yourself since.
+If the dash doesn't change within half a minute, set it by hand: in the car's settings, under the
+instrument (dash) settings, set the navigation display to Full.
 
 What it shows: a power meter right under BYD's speed (drive to the right in your drive mode's
 colour, regen to the left in orange, this drive's peaks marked) with your drive mode in the
@@ -175,8 +198,8 @@ distance and how much regen won back. On the right, the range you'll actually ge
 been driving, and your recent use.
 
 * **Back to BYD's normal dash:** press the same right steering wheel button. Your stats come
-  back when you switch to the map view again. To switch it off for good, tap **On dash** on the
-  Live page.
+  back when you switch to the map view again. To switch it off for good, switch **Show on dash**
+  off in Live's settings.
 * It stays on until you turn it off, including after the car restarts. It comes down by itself
   when the car goes to sleep, and comes back by itself on the next start, after a night parked
   too. Switching the dash view away and back doesn't bury it under BYD's map.
@@ -187,8 +210,13 @@ been driving, and your recent use.
   Once they start navigating, their map takes over the dash. With CarPlay it doesn't hand
   back when the route ends (a BYD bug); it comes back when CarPlay disconnects or you start a
   route on BYD's own map.
-* **BYD's own navigation:** the Live dash covers BYD's map, turn-by-turn included. Tap **On
-  dash** to switch it off while you follow a route.
+* **BYD's own navigation:** the Live dash covers BYD's map, turn-by-turn included. Switch
+  **Show on dash** off while you follow a route.
+* **kW or PS:** the dash follows the choice on the Live page.
+* **Only shows after BYD's navigation has been opened?** Seen on two European all-wheel-drive
+  cars and not solved yet. Send a car report right after a start, before you open navigation
+  (About > Car report > Send it), and post the code on
+  [#53](https://github.com/jasoisjaso/byd-nag-killer/issues/53).
 * Tested on an Australian Sealion 7 RWD. If it looks wrong on yours, a photo of the dash in
   [#53](https://github.com/jasoisjaso/byd-nag-killer/issues/53) helps.
 
@@ -209,7 +237,7 @@ seats, the wheel, prices, battery test, sharing, updates. Switching changes nags
 once; the seat moves in Park, or at the next Park. At each start a strip says "Driving: Jaso"
 with a Change button. It's orange if that driver keeps a safety system off. Or switch on "Who's
 driving box at start" in the driver box: the driver tiles come up at each start instead, one tap
-to switch.
+to switch, and you pick how long the box waits for a tap (10, 20, 30 or 60 seconds).
 
 **Seats.** Off, Fan low/high, Heat low/high or Auto per seat. Auto puts heat on below your "Heat
 below" temperature and the fan on above "Fan above". Set once per start; turn one off mid-drive
@@ -272,6 +300,12 @@ Everything stays on the car, with these exceptions:
 * **Battery test results** are shared so owners can compare batteries at similar distances. On
   by default, shown clearly on the Health page, and off with one tap (your result is then
   deleted).
+
+Two things that never leave your hands but are worth knowing about. The remover copies your
+settings and trips to your own computer (the `nag-killer-backup` folder), and the app keeps the
+same copy in its own folder on the car (`settings-backup.txt`, next to `trips.csv`, refreshed
+when you leave its screen). And the mini window's Home screen only uses Android's own record of
+which app is in front. It's read on the car and goes nowhere.
 
 <details>
 <summary>Exactly what a shared battery result contains</summary>

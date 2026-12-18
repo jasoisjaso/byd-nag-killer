@@ -122,6 +122,83 @@ and ambient light have no fall-back: on a car whose list can't be read, or that 
 name, nothing is sent. `DexConstsTest` checks those names against an AU and an EU jar. The DMS
 numbers are used as they are.
 
+## The dash's navigation display
+
+Live on the dash needs the dash's navigation display at Full, and the app sets it (`ClusterClient`,
+`NagService.navTo`). Bind `com.ts.appservice.cluster/.service.ClusterCoreService`
+(`com.ts.lib.cluster.common.IClusterCommService`) and call `sendCommand(16, bundle)` one-way, with
+`msgType` 3, `subtype` 3, `DataType` 30 and `mode` 1 off, 2 simple, 3 small, 4 full. That's what
+BYD's Instrument settings page sends. `sendCommand`'s number is looked up by name and has no
+fall-back.
+
+The service doesn't answer, so the app reads the setting back from `Settings.Global`
+(`moet_extension_navi_display_mode`, same 1 to 4) every 1.5 s. It sends up to three times and
+gives up after 30 s with a line in the event log (`Live.navSend`, `Live.navGiveUp`). It asks when
+Show on dash is switched on and once per start in Park. The size it found first is kept in
+`live_dash_nav_was` and put back when Show on dash goes off, if the dash still reads full.
+
+## When the car counts as off
+
+"Off" re-arms everything done once per start, so one odd power read mid-drive must not count.
+`PowerGate` takes each power read: unreadable is unknown, and anything that isn't "on" only counts
+as off once it has held for 8 s with no "on" read in between and the car not moving. The first
+such read puts the poll on its 2 s cadence until that's settled, so the 8 s is several reads.
+`carOff` then re-arms the lot. A fresh process is armed too, because BYD force-stops the app at
+every power-off.
+
+## The mini window
+
+`LiveMini` is a `TYPE_APPLICATION_OVERLAY` card owned by `NagService`, refreshed twice a second
+while it's wanted (`miniLoop`). It hides while the app's own screens are up.
+
+* **Home screen only** needs to know which app is in front. `Foreground` reads that from
+  Android's app-use events (`UsageStatsManager.queryEvents`), which needs the `GET_USAGE_STATS`
+  app-op. The installers and the helper's grants give it; failing that the app asks the car's
+  shell for it over its own adb connection, three tries at most. Without it the card shows
+  everywhere.
+* **A tap opens Live through the car's shell** (`am start` over the local adb connection).
+  Android holds back an app that starts a screen from the background for 5 s after Home is
+  pressed; the shell isn't held back. With debugging off it's started the normal way.
+
+## Settings backup
+
+For a service visit: the remover saves everything the owner set up, and the installer puts it
+back on a wiped car. `SettingsFile` is the format (pure Java, `SettingsFileTest`), one
+tab-separated line per thing:
+
+    nag-killer-settings 1
+    app     0.10.17
+    made    1766000000000
+    pref    naglab  b  keep_wifi_on  true      (b i l f s = boolean int long float string)
+    pref    naglab  S  some_set  one  two      (S = string set)
+    file    trips.tsv  base64...
+    end                                        (missing = the copy was cut short)
+
+It holds every `naglab*` settings file plus `trips.tsv` and `battery-test.tsv`. Left out: the
+app's adb key, and settings that describe this moment on this car (`helper_ping_*`,
+`helper_last_error`, `boot_receiver_fixed`, `update_seen_at`, `live_dash_nav_*`).
+
+Android 11 keeps adb out of the app's folders, so the file travels inside broadcasts, as base64
+in pieces of 20,000 characters. `SettingsBackup` is an exported receiver that needs
+`android.permission.DUMP`, which the adb shell has and ordinary apps can't get:
+
+    am broadcast -f 32 -n au.jaso.naglab/.SettingsBackup -a au.jaso.naglab.SAVE_SETTINGS --ei part N
+        result data: "N/TOTAL BASE64PIECE" (part 0 takes the snapshot)
+    am broadcast -f 32 -n au.jaso.naglab/.SettingsBackup -a au.jaso.naglab.RESTORE_SETTINGS
+            --ei part N --ei parts TOTAL --es data BASE64PIECE
+        result data: "got N", then "restored SETTINGS FILES" or "failed WHY" after the last piece
+
+A piece out of order throws the staged ones away. Nothing is written until the whole file has
+been read and checked. After a restore the process ends a second later and the installer opens
+the app again; that start counts as "just updated", not as a car start
+(`NagService.settingsRestored`), so the seats, sunshade and Open at start don't run in the garage.
+
+The installers install the latest release. If that release is older than the version that made
+the copy and doesn't answer, they install the app file the remover saved next to it
+(`nag-killer-backup/naglab-<version>.apk`) and ask again. The app also writes the same file to
+its external files folder (`settings-backup.txt`) each time its screen is left, for cars where a
+computer can read that folder.
+
 ## Adding a nag
 
 One row in `Nag.java` (name, the line under it, Keep off key, and for a safety system the text
