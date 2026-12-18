@@ -506,6 +506,16 @@
     <string name="main_report_sent_body">"Dein Code:"</string>
     <string name="main_report_sent_note">"Poste diesen Code mit deiner Frage auf GitHub oder Facebook. Nur der Entwickler kann den Bericht öffnen."</string>
     <string name="main_report_send_offline">"Server nicht erreichbar. Das Auto braucht WLAN oder seine eigenen Daten: in einer Minute nochmal versuchen."</string>
+    <string name="daily_title">"Täglicher Fahrzeugbericht"</string>
+    <string name="daily_switch">"Eine Woche lang täglich senden"</string>
+    <string name="daily_sub_off">"Aus. Hilft dem Entwickler zu sehen, wie die App in deinem Auto läuft. Endet nach 7 Tagen von selbst."</string>
+    <string name="daily_sub_on">"An bis %1$s"</string>
+    <string name="daily_sub_last">"An bis %1$s · letzter Code %2$s"</string>
+    <string name="daily_ask_title">"Hilfst du beim Testen?"</string>
+    <string name="daily_ask_body">"Sende die nächsten 7 Tage einmal am Tag einen Fahrzeugbericht. Es ist derselbe Bericht wie unter Fahrzeugbericht > Senden, damit der Entwickler sieht, wie diese Testversion in deinem Auto läuft."</string>
+    <string name="daily_ask_note">"Nur der Entwickler kann die Berichte lesen. Sie werden nach 90 Tagen gelöscht und enthalten weder FIN noch Standort. Endet nach der Woche von selbst, oder schalte es jederzeit unter Fahrzeugbericht aus."</string>
+    <string name="daily_ask_no">"Nein, danke"</string>
+    <string name="daily_ask_yes">"Ja, 7 Tage"</string>
     <string name="main_report_send_refused">"Der Server hat den Bericht nicht angenommen. Poste stattdessen ein Foto davon."</string>
 
     <!-- ##################### Start-up page ##################### -->

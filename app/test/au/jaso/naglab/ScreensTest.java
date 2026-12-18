@@ -51,6 +51,9 @@ public class ScreensTest {
 
     @Before
     public void clean() throws Exception {
+        // the one-time daily-report question (test builds) would pop up over every scene
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(DailyReport.KEY_ASKED, true).commit();
         batteryTest(null);
         NagService.live = null;
         NagService.tripNow = null;
@@ -379,6 +382,47 @@ public class ScreensTest {
     @Config(qualifiers = "es-w720dp-h1164dp-port-hdpi")
     public void sharkMenuEsUpright() throws Exception {
         sharkMenu("shark-menu-es-upright");
+    }
+
+    /** The once-only daily-report question on a test build, and the switch on its own. */
+    @Test
+    public void dailyAsk() throws Exception {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(DailyReport.KEY_ASKED, false).commit();
+        List<TextView> shown = sheet("daily-ask", MainActivity.TAB_NAGS, "askDaily");
+        if (!shows(shown, "Yes, for 7 days") || !shows(shown, "No thanks")) fail("daily-ask: an answer button is missing");
+        if (!app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getBoolean(DailyReport.KEY_ASKED, false)) {
+            fail("daily-ask: asking didn't mark it asked");
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w1280dp-h604dp-land-hdpi")
+    public void dailyAskFr() throws Exception {
+        sheet("daily-ask-fr", MainActivity.TAB_NAGS, "askDaily");
+    }
+
+    @Test
+    @Config(qualifiers = "es-w720dp-h1164dp-port-hdpi")
+    public void dailyAskEsUpright() throws Exception {
+        sheet("daily-ask-es-upright", MainActivity.TAB_NAGS, "askDaily");
+    }
+
+    @Test
+    public void dailyBoxOff() throws Exception {
+        List<TextView> shown = sheet("daily-box-off", MainActivity.TAB_NAGS, "dailyBox");
+        if (!shows(shown, "Send one every day for a week")) fail("daily-box-off: no switch");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void dailyBoxOnDe() throws Exception {
+        long now = System.currentTimeMillis();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putLong(DailyReport.KEY_START, now).putLong(DailyReport.KEY_UNTIL, now + 6 * DailyReport.DAY_MS)
+                .putString(DailyReport.KEY_CODES, "ABC234,DEF567").commit();
+        List<TextView> shown = sheet("daily-box-on-de", MainActivity.TAB_NAGS, "dailyBox");
+        if (!shows(shown, "DEF567")) fail("daily-box-on-de: the last code isn't shown");
     }
 
     private void sharkMenu(String name) throws Exception {

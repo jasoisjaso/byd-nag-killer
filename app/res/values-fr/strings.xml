@@ -447,6 +447,16 @@
     <string name="main_report_sent_body">"Votre code :"</string>
     <string name="main_report_sent_note">"Publiez ce code avec votre question sur GitHub ou Facebook. Seul le développeur peut ouvrir le rapport."</string>
     <string name="main_report_send_offline">"Serveur injoignable. La voiture a besoin du Wi-Fi ou de ses propres données : réessayez dans une minute."</string>
+    <string name="daily_title">"Rapport quotidien"</string>
+    <string name="daily_switch">"En envoyer un par jour pendant une semaine"</string>
+    <string name="daily_sub_off">"Désactivé. Aide le développeur à voir comment l'app se comporte sur votre voiture. S'arrête tout seul après 7 jours."</string>
+    <string name="daily_sub_on">"Activé jusqu'au %1$s"</string>
+    <string name="daily_sub_last">"Activé jusqu'au %1$s · dernier code %2$s"</string>
+    <string name="daily_ask_title">"Aider à tester cette version ?"</string>
+    <string name="daily_ask_body">"Envoyer un rapport voiture une fois par jour pendant les 7 prochains jours. C'est le même rapport que Rapport voiture > L'envoyer, pour que le développeur voie comment cette version de test se comporte sur votre voiture."</string>
+    <string name="daily_ask_note">"Seul le développeur peut lire les rapports. Ils sont supprimés après 90 jours et ne contiennent ni VIN ni position. Ça s'arrête tout seul après la semaine, ou désactivez-le à tout moment dans Rapport voiture."</string>
+    <string name="daily_ask_no">"Non merci"</string>
+    <string name="daily_ask_yes">"Oui, 7 jours"</string>
     <string name="main_report_send_refused">"Le serveur n'a pas accepté le rapport. Publiez-en plutôt une photo."</string>
     <string name="start_eyebrow">"DÉMARRAGE"</string>
     <string name="start_headline">"Fait pour vous à chaque démarrage"</string>

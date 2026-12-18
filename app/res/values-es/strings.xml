@@ -447,6 +447,16 @@
     <string name="main_report_sent_body">"Tu código:"</string>
     <string name="main_report_sent_note">"Publica este código con tu pregunta en GitHub o Facebook. Solo el desarrollador puede abrir el informe."</string>
     <string name="main_report_send_offline">"No se pudo llegar al servidor. El coche necesita Wi-Fi o sus propios datos: inténtalo dentro de un minuto."</string>
+    <string name="daily_title">"Informe diario"</string>
+    <string name="daily_switch">"Enviar uno al día durante una semana"</string>
+    <string name="daily_sub_off">"Desactivado. Ayuda al desarrollador a ver cómo va la app en tu coche. Se apaga solo tras 7 días."</string>
+    <string name="daily_sub_on">"Activado hasta el %1$s"</string>
+    <string name="daily_sub_last">"Activado hasta el %1$s · último código %2$s"</string>
+    <string name="daily_ask_title">"¿Ayudas a probar esta versión?"</string>
+    <string name="daily_ask_body">"Enviar un informe del coche una vez al día durante los próximos 7 días. Es el mismo informe que Informe del coche > Enviarlo, para que el desarrollador vea cómo va esta versión de prueba en tu coche."</string>
+    <string name="daily_ask_note">"Solo el desarrollador puede leer los informes. Se borran a los 90 días y no incluyen el VIN ni la ubicación. Se apaga solo tras la semana, o desactívalo cuando quieras en Informe del coche."</string>
+    <string name="daily_ask_no">"No, gracias"</string>
+    <string name="daily_ask_yes">"Sí, 7 días"</string>
     <string name="main_report_send_refused">"El servidor no aceptó el informe. Publica una foto de él en su lugar."</string>
     <string name="start_eyebrow">"ARRANQUE"</string>
     <string name="start_headline">"Hecho por ti en cada arranque"</string>

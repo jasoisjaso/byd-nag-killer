@@ -421,7 +421,8 @@ public class NagService extends Service implements DmsClient.Listener {
                 || sunshadePick(c) != Sunshade.OFF || hotOn(c)
                 || p.getInt(KEY_HOT_MASK, 0) != 0
                 || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c)
-                || p.getBoolean(KEY_LIVE_DASH, false) || p.getBoolean(KEY_LIVE_MINI, false);
+                || p.getBoolean(KEY_LIVE_DASH, false) || p.getBoolean(KEY_LIVE_MINI, false)
+                || ShareClient.dailyOn(c);
     }
 
     // ---- Trips: copies of the car's own trip counters (see Trips). No extra polling: one
@@ -503,6 +504,7 @@ public class NagService extends Service implements DmsClient.Listener {
     /** On the handler thread. */
     private void tripTick() {
         ShareClient.tick(this);   // a finished battery test waiting to be shared (does nothing otherwise)
+        ShareClient.dailyTick(this);   // today's car report, only if the owner turned that on
         if (!tripsOn(this) || !adas.isReady()) return;
         if (!trackerLoaded) {
             trackerLoaded = true;

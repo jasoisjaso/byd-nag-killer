@@ -1732,10 +1732,55 @@ public class MainActivity extends Activity {
                 t.setText(r[0] + "\n" + Words.f("main_report_saved", r[1], "adb pull " + r[1]));
                 t.setPadding(0, 0, 0, 0);
                 final String full = r.length > 2 ? r[2] : r[0];
-                new Sheet(this, Words.t("main_car_report")).view(t).button(Words.t("btn_close"), false, null)
+                Sheet sh = new Sheet(this, Words.t("main_car_report"));
+                sh.body().addView(dailySwitch(), new LinearLayout.LayoutParams(-1, -2));
+                sh.view(t).button(Words.t("btn_close"), false, null)
                         .button(Words.t("main_report_send"), true, () -> confirmSendReport(full)).show();
             });
         }, "naglab-report").start();
+    }
+
+    /** Daily car report (DailyReport): the switch, above the report. Off unless the owner turns
+     *  it on; then one report a day for a week, and it turns itself off. */
+    View dailySwitch() {
+        Object[] st = ShareClient.dailyState(this);
+        long until = (Long) st[0];
+        String last = (String) st[1];
+        boolean on = DailyReport.on(until, System.currentTimeMillis());
+        String when = on ? Trips.dateShown(until, java.util.Calendar.getInstance()) : null;
+        String sub = !on ? Words.t("daily_sub_off")
+                : last == null ? Words.f("daily_sub_on", when) : Words.f("daily_sub_last", when, last);
+        return aboutSwitch(Words.t("daily_switch"), sub, on, v -> ShareClient.setDaily(this, v));
+    }
+
+    /** The daily switch on its own, without making a report first
+     *  (adb shell am start -n au.jaso.naglab/.MainActivity --ez daily true). */
+    void dailyBox() {
+        Sheet sh = new Sheet(this, Words.t("daily_title"));
+        sh.body().addView(dailySwitch(), new LinearLayout.LayoutParams(-1, -2));
+        sh.note(Words.t("daily_ask_note")).button(Words.t("btn_close"), true, null).show();
+    }
+
+    /** Asked once, on a test build, when the app is opened parked: would they send a report a
+     *  day for a week? Nothing is sent unless they say yes. */
+    void askDaily() {
+        android.content.SharedPreferences p = getSharedPreferences(NagService.PREFS, MODE_PRIVATE);
+        p.edit().putBoolean(DailyReport.KEY_ASKED, true).apply();
+        new Sheet(this, Words.t("daily_ask_title")).text(Words.t("daily_ask_body"))
+                .note(Words.t("daily_ask_note"))
+                .button(Words.t("daily_ask_no"), false, () -> android.util.Log.w(DmsClient.TAG, "daily report: owner said no"))
+                .button(Words.t("daily_ask_yes"), true, () -> ShareClient.setDaily(this, true)).show();
+    }
+
+    private void maybeAskDaily() {
+        android.content.SharedPreferences p = getSharedPreferences(NagService.PREFS, MODE_PRIVATE);
+        if (!DailyReport.ask(version(), p.getBoolean(DailyReport.KEY_ASKED, false))) return;
+        ui.postDelayed(() -> {
+            if (!resumed || isFinishing() || isDestroyed()) return;
+            Trips.Reading r = NagService.live;
+            if (r != null && r.moving()) return;   // not while driving: asked another time
+            askDaily();
+        }, 2500);
     }
 
     /** Send the report the owner has just been shown, on their say-so: it is never sent by itself. */
@@ -1807,6 +1852,10 @@ public class MainActivity extends Activity {
             i.removeExtra("report");
             runReport();   // adb shell am start -n au.jaso.naglab/.MainActivity --ez report true
         }
+        if (i != null && i.getBooleanExtra("daily", false)) {   // only shows the box: the owner taps
+            i.removeExtra("daily");
+            dailyBox();
+        }
         if (i != null && i.getBooleanExtra(Updater.EXTRA_UPDATE_PROMPT, false)) {
             i.removeExtra(Updater.EXTRA_UPDATE_PROMPT);
             if (Updater.pendingTag != null && Updater.pendingUrl != null) {
@@ -1836,6 +1885,7 @@ public class MainActivity extends Activity {
         connectingSince = 0;
         NagService.sync(this);   // live car states while the screen is open
         ui.post(refresh);
+        maybeAskDaily();
         // Opening the app after a screen reboot: try to bring the helper back by itself.
         if (!autoTried && NagService.shouldRun(this) && !HelperPing.isAlive(this)) {
             autoTried = true;

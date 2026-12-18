@@ -447,6 +447,16 @@
     <string name="main_report_sent_body">"รหัสของคุณ:"</string>
     <string name="main_report_sent_note">"โพสต์รหัสนี้พร้อมคำถามบน GitHub หรือ Facebook มีแค่ผู้พัฒนาที่เปิดรายงานได้"</string>
     <string name="main_report_send_offline">"ติดต่อเซิร์ฟเวอร์ไม่ได้ รถต้องมี Wi-Fi หรือเน็ตของรถเอง: ลองอีกครั้งในอีกหนึ่งนาที"</string>
+    <string name="daily_title">"รายงานรถรายวัน"</string>
+    <string name="daily_switch">"ส่งทุกวันเป็นเวลาหนึ่งสัปดาห์"</string>
+    <string name="daily_sub_off">"ปิดอยู่ ช่วยให้ผู้พัฒนาเห็นว่าแอปทำงานกับรถของคุณอย่างไร หยุดเองหลัง 7 วัน"</string>
+    <string name="daily_sub_on">"เปิดถึง %1$s"</string>
+    <string name="daily_sub_last">"เปิดถึง %1$s · รหัสล่าสุด %2$s"</string>
+    <string name="daily_ask_title">"ช่วยทดสอบเวอร์ชันนี้ไหม"</string>
+    <string name="daily_ask_body">"ส่งรายงานรถวันละครั้งใน 7 วันข้างหน้า เป็นรายงานเดียวกับ รายงานรถ > ส่ง เพื่อให้ผู้พัฒนาเห็นว่าเวอร์ชันทดสอบนี้ทำงานกับรถของคุณอย่างไร"</string>
+    <string name="daily_ask_note">"มีแค่ผู้พัฒนาที่อ่านรายงานได้ รายงานจะถูกลบหลัง 90 วัน และไม่มีเลข VIN หรือตำแหน่ง หยุดเองหลังหนึ่งสัปดาห์ หรือปิดได้ทุกเมื่อที่ รายงานรถ"</string>
+    <string name="daily_ask_no">"ไม่ ขอบคุณ"</string>
+    <string name="daily_ask_yes">"ได้ 7 วัน"</string>
     <string name="main_report_send_refused">"เซิร์ฟเวอร์ไม่รับรายงาน โพสต์รูปถ่ายของรายงานแทน"</string>
     <string name="start_eyebrow">"ตอนสตาร์ท"</string>
     <string name="start_headline">"ทำให้คุณทุกครั้งที่สตาร์ท"</string>
