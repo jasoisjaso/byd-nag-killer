@@ -189,6 +189,11 @@ final class CarReport {
             int[] bt = adas.batteryTempRaw();
             top.append(String.format(Locale.US, "  %-40s %s / %s / %s / %s%n", "battery temp: charge/limit/control/hvac",
                     bt[0], bt[1], bt[2], bt[3]));
+            // issue #69: everything battery / temperature / heating the car will answer (reads only).
+            // Compare a report sent while the battery preheats or charges with one sent cold.
+            top.append(String.format(Locale.US, "  battery probe (#69), %s%n",
+                    NagService.plugged ? "plugged in" : "not plugged in"));
+            for (String l : adas.batteryProbe()) top.append("    ").append(l).append('\n');
             // issue #53: which wheels drive. 3 on the owner's rear-drive car; what an all-wheel-drive
             // car answers is not known yet, and its Live page goes by it
             int dc = adas.driveConfig();

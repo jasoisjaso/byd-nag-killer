@@ -274,7 +274,8 @@ final class ShareClient {
         final long now = System.currentTimeMillis();
         final java.util.TimeZone tz = java.util.TimeZone.getDefault();
         long drivenAt = NagService.drivenAt;
-        boolean driven = drivenAt != 0 && up - drivenAt <= DailyReport.DRIVEN_MS;
+        // driven, or charging: when the battery heats for a charge is what #69 wants to see
+        boolean driven = (drivenAt != 0 && up - drivenAt <= DailyReport.DRIVEN_MS) || NagService.plugged;
         final int day = p.getInt(DailyReport.KEY_DAY, 0), count = p.getInt(DailyReport.KEY_COUNT, 0);
         final long last = p.getLong(DailyReport.KEY_LAST, 0);
         if (!DailyReport.due(p.getLong(DailyReport.KEY_UNTIL, 0), day, count, last,

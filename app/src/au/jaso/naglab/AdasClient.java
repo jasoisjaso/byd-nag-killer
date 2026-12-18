@@ -123,6 +123,8 @@ final class AdasClient {
 
     private final Context ctx;
     private volatile IBinder assist, setting, body, general, cabin, sensor, hvac, selfstudy;
+    /** The car adapter itself, for looking up other services by name (BatteryProbe). */
+    private volatile IBinder adapterRoot;
     private volatile int driveConfigKnown;
     private boolean bound;
     /** Bumped by disconnect(): an attach thread from an older binding must not publish. */
@@ -225,6 +227,7 @@ final class AdasClient {
         synchronized (this) {
             if (gen != generation) return;      // disconnect() ran meanwhile
             if (b != null) {
+                adapterRoot = adapter;
                 assist = b;
                 setting = st;
                 body = bo;
@@ -748,6 +751,64 @@ final class AdasClient {
                 call(body, BODY_DESC, c.code(c.body, "getChargeBatteryLimitTemp"), "getChargeBatteryLimitTemp", null),
                 call(body, BODY_DESC, c.code(c.body, "getChargeTempCtlState"), "getChargeTempCtlState", null),
                 hvacCall("getAcSubBatteryTemperature", null)};
+    }
+
+    /** #69: every battery / temperature / heating getter of every car adapter service in the
+     *  car's ts-framework.jar, read once, as report lines. Reads only (BatteryProbe.wanted). */
+    java.util.List<String> batteryProbe() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        IBinder root = adapterRoot;
+        java.io.File jar = new java.io.File(Codes.JAR);
+        java.util.Map<String, IBinder> known = new java.util.HashMap<>();
+        known.put("assist", assist);
+        known.put("setting", setting);
+        known.put("body", body);
+        known.put("general", general);
+        known.put("cabin", cabin);
+        known.put("sensor", sensor);
+        known.put("hvac", hvac);
+        known.put("selfstudy", selfstudy);
+        java.util.Set<String> stubs = new java.util.LinkedHashSet<>();
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(jar)) {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = z.entries();
+            while (en.hasMoreElements()) {
+                java.util.zip.ZipEntry e = en.nextElement();
+                if (!e.getName().startsWith("classes") || !e.getName().endsWith(".dex")) continue;
+                try (java.io.InputStream in = z.getInputStream(e)) {
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[65536];
+                    for (int n; (n = in.read(buf)) > 0; ) bo.write(buf, 0, n);
+                    stubs.addAll(BatteryProbe.stubs(bo.toByteArray()));
+                }
+            }
+        } catch (Throwable t) {
+            out.add("can't read " + Codes.JAR + ": " + t);
+            return out;
+        }
+        int calls = 0;
+        for (String stub : stubs) {
+            String name = BatteryProbe.subName(stub), desc = BatteryProbe.iface(stub);
+            java.util.Map<String, Integer> getters;
+            try {
+                getters = BatteryProbe.getters(DexConsts.read(jar, stub));
+            } catch (Throwable t) {
+                out.add(name + ": can't read its numbers (" + t.getClass().getSimpleName() + ")");
+                continue;
+            }
+            IBinder b = known.containsKey(name) ? known.get(name) : root == null ? null : sub(root, name);
+            out.add(String.format(java.util.Locale.US, "%s (%s): %s, %d getters", name, desc,
+                    b == null ? "no binder" : "attached", getters.size()));
+            if (b == null) continue;
+            for (java.util.Map.Entry<String, Integer> g : getters.entrySet()) {
+                if (calls++ >= BatteryProbe.MAX_CALLS) {
+                    out.add("  ... stopped at " + BatteryProbe.MAX_CALLS + " reads");
+                    return out;
+                }
+                out.add(String.format(java.util.Locale.US, "  %-44s %s", g.getKey(),
+                        BatteryProbe.show(call(b, desc, g.getValue(), g.getKey(), null))));
+            }
+        }
+        return out;
     }
 
     int lockRaw() {
