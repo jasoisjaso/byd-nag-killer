@@ -155,6 +155,13 @@ final class CarReport {
                     adas.readSetting("getSteerAssisSupported")));
             top.append(String.format(Locale.US, "  %-40s %s (0 Comfort, 1 Sport)%n", "brake feel (getBrakePedalMode)",
                     adas.readSetting("getBrakePedalMode")));
+            // Seats on other models (#57): what the front seats' own heat and fan readers answer.
+            // The Sealion 7 gives 1 off / 2 low / 3 high; 0 or no answer = not fitted or not
+            // these numbers. Read-only.
+            top.append(String.format(Locale.US, "  %-40s %s / %s%n", "front seat heat drv/pass (1 off, 2 low, 3 high)",
+                    ans(adas.readSetting("getSeatHeatingStateDriver")), ans(adas.readSetting("getSeatHeatingNotL1PState"))));
+            top.append(String.format(Locale.US, "  %-40s %s / %s%n", "front seat fan drv/pass (1 off, 2 low, 3 high)",
+                    ans(adas.readSetting("getSeatVentilatingState")), ans(adas.readSetting("getSeatVentilatingNotL1PState"))));
             top.append(String.format(Locale.US, "  %-40s %s / %s / %s%n", "someone sitting? pass/RL/RR (75/76/77)",
                     adas.seatTakenRaw(Seats.SEAT_PASSENGER), adas.seatTakenRaw(Seats.SEAT_REAR_LEFT),
                     adas.seatTakenRaw(Seats.SEAT_REAR_RIGHT)));

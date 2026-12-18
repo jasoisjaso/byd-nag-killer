@@ -325,18 +325,69 @@ public class ScreensTest {
             l.add(trip(0, 8, 0, 55, 48.9f, 12.5f, 99, 56, 5103f));    // charged 57 -> 99
             for (Trips.Trip t : l) t.batStart = t.batEnd = 131.07f;    // as 0.10.13 stored it: the car's "no data"
             store(l);
-            NagService.live = car(false, 0f, 0, 0f, 55, 37, 5152f, Float.NaN);
-            NagService.live.bat = Trips.Reading.bat(131.07f);
+            sharkLive();
             for (int tab : new int[]{MainActivity.TAB_BATTERY, MainActivity.TAB_TRIPS}) {
                 String name = tab == MainActivity.TAB_BATTERY ? "shark-charging" : "shark-trips";
                 List<TextView> shown = check(name, tab);
                 if (!shows(shown, "about 12.4 kWh")) fail(name + ": 57% to 99% isn't about 12.4 kWh");
                 if (shows(shown, "34.7") || shows(shown, "57.8")) fail(name + ": a charge worked out from the Sealion 7's battery");
                 if (shows(shown, "km real")) fail(name + ": a real range without the battery's kWh");
+                // the fuel side beside the battery, as pvandenh's car gave it (#57, 18 Dec)
+                if (!shows(shown, "Fuel 17% · 231 km in all")) fail(name + ": no fuel line in the menu");
             }
             // Health isn't built for the Shark yet (no battery kWh from the car, so the battery
             // test can't start): only that the page draws.
             check("shark-health", MainActivity.TAB_HEALTH);
+            // No seat memory on a Shark: the Start-up page doesn't offer to move the seat.
+            List<TextView> start = check("shark-startup", MainActivity.TAB_START);
+            if (shows(start, "Move the driver's seat")) fail("shark-startup: seat memory offered on a car without it");
+        } finally {
+            Trips.setCar(CarModel.SEALION_7);
+        }
+    }
+
+    /** Parked Shark 6 as its car reports gave it: 55%, 37 km on battery, 17% fuel, 231 km in all. */
+    private static void sharkLive() {
+        NagService.live = car(false, 0f, 0, 0f, 55, 37, 5152f, Float.NaN);
+        NagService.live.bat = Trips.Reading.bat(131.07f);
+        NagService.live.grid = Trips.Reading.grid(98.8f);
+        NagService.live.fuelKm = Trips.Reading.fuelKm(137);
+        NagService.live.fuelPct = Trips.Reading.fuelPct(17);
+        NagService.live.allKm = Trips.Reading.fuelKm(231);
+    }
+
+    /** The fuel line has to fit beside the battery in the longest languages, both ways up. */
+    @Test
+    @Config(qualifiers = "es-w1280dp-h604dp-land-hdpi")
+    public void sharkMenuEs() throws Exception {
+        sharkMenu("shark-menu-es");
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w1280dp-h604dp-land-hdpi")
+    public void sharkMenuFr() throws Exception {
+        sharkMenu("shark-menu-fr");
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w720dp-h1164dp-port-hdpi")
+    public void sharkMenuFrUpright() throws Exception {
+        sharkMenu("shark-menu-fr-upright");
+    }
+
+    @Test
+    @Config(qualifiers = "es-w720dp-h1164dp-port-hdpi")
+    public void sharkMenuEsUpright() throws Exception {
+        sharkMenu("shark-menu-es-upright");
+    }
+
+    private void sharkMenu(String name) throws Exception {
+        Trips.setCar(CarModel.SHARK_6);
+        try {
+            store(new ArrayList<>());
+            sharkLive();
+            List<TextView> shown = check(name, MainActivity.TAB_NAGS);
+            if (!shows(shown, "231")) fail(name + ": no fuel line in the menu");
         } finally {
             Trips.setCar(CarModel.SEALION_7);
         }

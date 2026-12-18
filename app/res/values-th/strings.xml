@@ -551,6 +551,7 @@
     <string name="batt_days_ago">"%1$d วันที่แล้ว"</string>
     <string name="batt_range">"ระยะวิ่ง %1$d km"</string>
     <string name="batt_range_real">"~%1$d km จริง"</string>
+    <string name="batt_fuel_line">"น้ำมัน %1$d%% · รวม %2$d km"</string>
     <string name="batt_charge_complete">"ชาร์จเสร็จแล้ว"</string>
     <string name="batt_plugged_not_charging">"เสียบอยู่ ไม่ได้ชาร์จ"</string>
     <string name="batt_test_running_see">"กำลังทดสอบแบตเตอรี่ (ดู สุขภาพ)"</string>

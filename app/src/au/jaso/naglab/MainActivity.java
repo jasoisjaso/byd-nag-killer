@@ -1916,9 +1916,12 @@ public class MainActivity extends Activity {
         menuPct.setText(soc < 0 ? "–" : soc + "%");
         // The car's own figure on the % row; the from-your-driving figure (#51) on its own line.
         menuRange.setText(r != null && r.range >= 0 ? r.range + " " + Words.t("unit_km") : "");
-        int realKm = r == null ? -1 : NagService.realRangeKm(this);
-        menuReal.setText(realKm >= 0 ? Words.f("batt_range_real", realKm) : "");
-        menuReal.setVisibility(realKm >= 0 ? View.VISIBLE : View.GONE);
+        // A plug-in hybrid (Shark 6, #57) has no real-range figure; its line is the fuel side.
+        String fuel = r == null ? null : r.fuelLine();
+        int realKm = r == null || fuel != null ? -1 : NagService.realRangeKm(this);
+        String second = fuel != null ? fuel : realKm >= 0 ? Words.f("batt_range_real", realKm) : "";
+        menuReal.setText(second);
+        menuReal.setVisibility(second.isEmpty() ? View.GONE : View.VISIBLE);
         if (menuBar != null) {
             menuBar.setLow(soc >= 0 && soc <= BatteryScreen.LOW_PCT);
             menuBar.set(-1, Math.max(0, soc), false);

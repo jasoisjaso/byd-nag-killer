@@ -551,6 +551,7 @@
     <string name="batt_days_ago">"hace %1$d días"</string>
     <string name="batt_range">"%1$d km autonomía"</string>
     <string name="batt_range_real">"~%1$d km reales"</string>
+    <string name="batt_fuel_line">"Gasolina %1$d%% · %2$d km total"</string>
     <string name="batt_charge_complete">"Carga completa"</string>
     <string name="batt_plugged_not_charging">"Enchufado, sin cargar"</string>
     <string name="batt_test_running_see">"Prueba de batería en marcha (ver Salud)"</string>

@@ -790,8 +790,15 @@ final class AdasClient {
                 c.code(c.general, "getElecDrivingRangeValue"), "getElecDrivingRangeValue", null)));
         r.bat = Trips.Reading.bat(callFloat(general, GENERAL_DESC,
                 c.code(c.general, "getEvRemainingBatteryPower"), "getEvRemainingBatteryPower"));
-        r.grid = Trips.Reading.bat(callFloat(general, GENERAL_DESC,
+        r.grid = Trips.Reading.grid(callFloat(general, GENERAL_DESC,
                 c.code(c.general, "getRemainingBatteryPower"), "getRemainingBatteryPower"));
+        if (Trips.CAR.hybrid) {
+            // Three more reads, on plug-in hybrids only: the fuel side of the range (#57).
+            int[] fu = fuelRaw();
+            r.fuelKm = Trips.Reading.fuelKm(fu[0]);
+            r.fuelPct = Trips.Reading.fuelPct(fu[1]);
+            r.allKm = Trips.Reading.fuelKm(fu[2]);
+        }
         float life = callFloat(general, GENERAL_DESC, c.code(c.general, "getTotalElecConValue"), "getTotalElecConValue");
         r.life = life > 0 && life < 100_000 ? life : Float.NaN;   // 104857.5 = no data
         r.life100 = Trips.Reading.life100(callFloat(general, GENERAL_DESC,

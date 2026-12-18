@@ -904,6 +904,7 @@
     <string name="batt_range">"%1$d km zasięgu"</string>
     <!-- first go: needs checking -->
     <string name="batt_range_real">"~%1$d km realnie"</string>
+    <string name="batt_fuel_line">"Paliwo %1$d%% · %2$d km razem"</string>
     <string name="batt_charge_complete">"Ładowanie zakończone"</string>
     <string name="batt_plugged_not_charging">"Podłączono, brak ładowania"</string>
     <string name="batt_test_running_see">"Test akumulatora w toku (zobacz zakładkę Kondycja)"</string>

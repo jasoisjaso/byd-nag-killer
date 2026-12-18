@@ -116,9 +116,11 @@ final class StartupScreen {
         er.setVisibility(View.GONE);
         extrasRow = er;
         seats.addView(er);
-        seats.addView(a.linkRow(Words.t("start_move_seat"), a.text(Drivers.two(a)
-                ? Words.f("start_two_seats", a.seatName(1), a.seatName(2)) : Words.t("start_positions_both"), 15, MainActivity.SUB, false),
-                this::memoryDialog));
+        if (Trips.CAR.seatMemory) {
+            seats.addView(a.linkRow(Words.t("start_move_seat"), a.text(Drivers.two(a)
+                    ? Words.f("start_two_seats", a.seatName(1), a.seatName(2)) : Words.t("start_positions_both"), 15, MainActivity.SUB, false),
+                    this::memoryDialog));
+        }
         sunshadeValue = a.text("", 15, MainActivity.SUB, false);
         sunshadeRow = a.linkRow(Words.t("start_sunshade"), sunshadeValue, this::sunshadeDialog);
         seats.addView(sunshadeRow);

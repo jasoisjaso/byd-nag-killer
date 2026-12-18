@@ -1004,6 +1004,21 @@ public class TripsTest {
             check(Trips.realRangeKm(done, live) == -1, "Shark 6: no real-range figure instead of ~501 km (got " + Trips.realRangeKm(done, live) + ")");
             check(Float.isNaN(Trips.Reading.bat(40f)) && Trips.Reading.bat(16.3f) == 16.3f,
                     "Shark 6: more than its battery can hold is no reading");
+            // The other remaining-energy figure reads like a percent on a Shark (22.6 at ~25%,
+            // 98.8 after a full charge: car reports 2Q7CUT / WCP6ZN): never kept as kWh there.
+            check(Float.isNaN(Trips.Reading.grid(22.6f)) && Float.isNaN(Trips.Reading.grid(98.8f)),
+                    "Shark 6: getRemainingBatteryPower isn't kept as kWh");
+            check(CarModel.SHARK_6.hybrid && !CarModel.SHARK_6.seatMemory && CarModel.SEALION_7.seatMemory,
+                    "Shark 6: no seat memory, the Sealion 7 has it");
+            // Fuel: what the Shark gave (17% / 137 / 231) passes; a car with no tank's "no data"
+            // (255 / 2046 / 2047) doesn't, and without the figures there's no fuel line.
+            check(Trips.Reading.fuelPct(17) == 17 && Trips.Reading.fuelKm(137) == 137 && Trips.Reading.fuelKm(231) == 231,
+                    "Shark 6: its fuel figures are kept");
+            check(Trips.Reading.fuelPct(255) == -1 && Trips.Reading.fuelKm(2046) == -1 && Trips.Reading.fuelKm(2047) == -1,
+                    "no tank: 255 / 2046 / 2047 are no reading");
+            Trips.Reading nofuel = new Trips.Reading();
+            nofuel.fuelPct = 17;
+            check(nofuel.fuelLine() == null, "Shark 6: no fuel line without the km in all");
 
             // A plug-in hybrid's engine can charge the battery on the move, or hold it level: those
             // drives stay as the car gave them, and no charge is made up after them.
@@ -1019,6 +1034,11 @@ public class TripsTest {
             Trips.setCar(CarModel.SEALION_7);
         }
         check(Trips.CAR == CarModel.SEALION_7 && Trips.PACK_KWH == Trips.PACK_STD, "back on the Sealion 7: 82.56 kWh");
+        check(Trips.Reading.grid(50.1f) == 50.1f, "Sealion 7: getRemainingBatteryPower still kept");
+        Trips.Reading sf = new Trips.Reading();
+        sf.fuelPct = 17;
+        sf.allKm = 231;
+        check(sf.fuelLine() == null, "Sealion 7: never a fuel line");
         String repS = Trips.report(Trips.load(f), null, null, Float.NaN, null, 5152f, Float.NaN, Float.NaN, "0.10.16-exp4", now, CAL);
         check(repS.contains("BYD Sealion 7") && repS.contains("82.56 kWh battery") && repS.contains("91.3 kWh battery"),
                 "Sealion 7: the battery report still names it and both battery sizes");

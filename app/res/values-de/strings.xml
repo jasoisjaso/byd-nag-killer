@@ -634,6 +634,7 @@
     <string name="batt_days_ago">"vor %1$d Tagen"</string>
     <string name="batt_range">"%1$d km Reichweite"</string>
     <string name="batt_range_real">"~%1$d km real"</string>
+    <string name="batt_fuel_line">"Tank %1$d%% · %2$d km gesamt"</string>
     <string name="batt_charge_complete">"Laden fertig"</string>
     <string name="batt_plugged_not_charging">"Angesteckt, lädt nicht"</string>
     <string name="batt_test_running_see">"Akkutest läuft (siehe Zustand)"</string>

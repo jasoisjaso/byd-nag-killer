@@ -551,6 +551,7 @@
     <string name="batt_days_ago">"%1$d hari lalu"</string>
     <string name="batt_range">"Jarak %1$d km"</string>
     <string name="batt_range_real">"~%1$d km sebenar"</string>
+    <string name="batt_fuel_line">"Minyak %1$d%% · %2$d km semua"</string>
     <string name="batt_charge_complete">"Cas selesai"</string>
     <string name="batt_plugged_not_charging">"Dipasang, tidak mengecas"</string>
     <string name="batt_test_running_see">"Ujian bateri sedang berjalan (lihat Kesihatan)"</string>

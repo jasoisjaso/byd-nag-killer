@@ -847,6 +847,8 @@
     <string name="batt_range">"%1$d km range"</string>
     <!-- %1$d = the range worked out from the owner's own recent driving. -->
     <string name="batt_range_real">"~%1$d km real"</string>
+    <!-- Plug-in hybrids only (Shark 6), beside the battery %. %1$d = fuel tank percent, %2$d = km on battery and fuel together. Short. -->
+    <string name="batt_fuel_line">"Fuel %1$d%% · %2$d km in all"</string>
     <string name="batt_charge_complete">"Charge complete"</string>
     <string name="batt_plugged_not_charging">"Plugged in, not charging"</string>
     <string name="batt_test_running_see">"Battery test running (see Health)"</string>

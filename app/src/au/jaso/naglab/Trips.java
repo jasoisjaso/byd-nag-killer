@@ -51,6 +51,32 @@ final class Trips {
          *  steps): the figure the dash and the BYD app show as the accumulated average. */
         float life100 = Float.NaN;
         int min = -1, soc = -1, range = -1, gear = -1;
+        /** Plug-in hybrids only (read only there): fuel tank percent, km on fuel, and km on
+         *  battery and fuel together, as the car's own dash gives them. -1 = no data (a car
+         *  with no tank answers 255 / 2046 / 2047). Shark 6, discussion #57: 17% / 137 / 231. */
+        int fuelPct = -1, fuelKm = -1, allKm = -1;
+
+        static int fuelPct(int v) {
+            return v >= 0 && v <= 100 ? v : -1;
+        }
+
+        static int fuelKm(int v) {
+            return v >= 0 && v < 2000 ? v : -1;
+        }
+
+        /** The car's other remaining-energy figure (Reading.grid). Not kWh on a plug-in hybrid:
+         *  the Shark 6 gives 22.6 at about 25% battery and 98.8 after a full charge, which reads
+         *  like a percent (car reports 2Q7CUT, WCP6ZN, 18 Dec), so it isn't kept there. */
+        static float grid(float v) {
+            return CAR.hybrid ? Float.NaN : bat(v);
+        }
+
+        /** The menu's fuel line on a plug-in hybrid: percent and km on fuel and battery
+         *  together, or null when the car hasn't given them (or isn't a hybrid). */
+        String fuelLine() {
+            if (!CAR.hybrid || fuelPct < 0 || allKm < 0) return null;
+            return Words.f("batt_fuel_line", fuelPct, allKm);
+        }
 
         /** 102.3 (all ones) = no data; 0 = not read. Anything outside 5-60 isn't a real average. */
         static float life100(float v) {
@@ -238,8 +264,8 @@ final class Trips {
                     // the Shark 6's "no data" figure here as if it were kWh (see Reading.bat).
                     t.batStart = Reading.bat(Float.parseFloat(f[9]));
                     t.batEnd = Reading.bat(Float.parseFloat(f[10]));
-                    t.gridStart = Reading.bat(Float.parseFloat(f[11]));
-                    t.gridEnd = Reading.bat(Float.parseFloat(f[12]));
+                    t.gridStart = Reading.grid(Float.parseFloat(f[11]));
+                    t.gridEnd = Reading.grid(Float.parseFloat(f[12]));
                     if (f.length >= 14) t.rise = Long.parseLong(f[13]);
                     if (f.length >= 15) t.driver = Integer.parseInt(f[14]);
                 }
