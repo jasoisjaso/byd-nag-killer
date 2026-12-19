@@ -300,16 +300,20 @@ final class TripsScreen {
 
         LinearLayout l = new LinearLayout(a);
         l.setOrientation(LinearLayout.VERTICAL);
-        String startClock = Trips.clock(t.start, cal);
-        String endClock = (!current && t.end > t.start) ? Trips.clock(t.end, cal) : "";
-        String when = Trips.day(t.start, now, cal) + "  " + startClock
-                + (!endClock.isEmpty() && !endClock.equals(startClock) ? " → " + endClock : "");
-        TextView whenView = a.text(current ? when + "  ·  " + Words.t("trips_now") : when, 22, MainActivity.TEXT, true);
+        // Put day on line 1 and time range on line 2 so 12-hour "9:57 pm → 10:57 pm" never wraps mid-time.
+        String day = Trips.day(t.start, now, cal);
+        String startClock = Trips.clock(t.start, cal).replace(' ', '\u00A0');
+        String endClock = (!current && t.end > t.start) ? Trips.clock(t.end, cal).replace(' ', '\u00A0') : "";
+        boolean hasRange = !endClock.isEmpty() && !endClock.equals(startClock);
+        String range = hasRange ? startClock + " → " + endClock : startClock;
+        String when = current ? day + "  " + range + "  ·  " + Words.t("trips_now")
+                : (hasRange ? day + "\n" + range : day + "  " + range);
+        TextView whenView = a.text(when, 20, MainActivity.TEXT, true);
         if (t.driver > 0 && Drivers.two(a)) {
-            // Who drove: a small badge in their colour after the time.
+            // Who drove: a small badge in their colour before the time so long 12-hour timestamps
+            // wrapping to two lines can never push the badge off the right edge (#71).
             LinearLayout top = new LinearLayout(a);
             top.setGravity(Gravity.CENTER_VERTICAL);
-            top.addView(whenView);
             TextView tag = a.text(Drivers.initials(a, t.driver), 13, 0xFFFFFFFF, true);
             tag.setGravity(Gravity.CENTER);
             tag.setSingleLine(true);
@@ -321,14 +325,15 @@ final class TripsScreen {
             tag.setMinWidth(a.dp(22));
             tag.setContentDescription(Words.f("trips_driven_by", Drivers.name(a, t.driver)));
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, a.dp(22));
-            tl.leftMargin = a.dp(12);
+            tl.rightMargin = a.dp(10);
             top.addView(tag, tl);
+            top.addView(whenView, new LinearLayout.LayoutParams(0, -2, 1f));
             l.addView(top);
         } else {
             l.addView(whenView);
         }
         String sub = Trips.duration(t.min);
-        if (t.socStart >= 0 && t.socEnd >= 0) sub += "  ·  " + t.socStart + "% → " + t.socEnd + "%";
+        if (t.socStart >= 0 && t.socEnd >= 0) sub += "  ·  " + t.socStart + "%\u00A0→\u00A0" + t.socEnd + "%";
         TextView s = a.text(sub, 18, MainActivity.SUB, false);
         s.setPadding(0, a.dp(4), 0, 0);
         l.addView(s);
