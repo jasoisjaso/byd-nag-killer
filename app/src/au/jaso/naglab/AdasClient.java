@@ -771,6 +771,15 @@ final class AdasClient {
     /** #69: every battery / temperature / heating getter of every car adapter service in the
      *  car's ts-framework.jar, read once, as report lines. Reads only (BatteryProbe.wanted). */
     java.util.List<String> batteryProbe() {
+        return probe(BatteryProbe::wanted, BatteryProbe.MAX_CALLS);
+    }
+
+    /** #57: the terrain / road-surface getters, the same way. Reads only (BatteryProbe.terrain). */
+    java.util.List<String> terrainProbe() {
+        return probe(BatteryProbe::terrain, BatteryProbe.MAX_TERRAIN_CALLS);
+    }
+
+    private java.util.List<String> probe(java.util.function.Predicate<String> keep, int max) {
         java.util.List<String> out = new java.util.ArrayList<>();
         IBinder root = adapterRoot;
         java.io.File jar = new java.io.File(Codes.JAR);
@@ -805,18 +814,19 @@ final class AdasClient {
             String name = BatteryProbe.subName(stub), desc = BatteryProbe.iface(stub);
             java.util.Map<String, Integer> getters;
             try {
-                getters = BatteryProbe.getters(DexConsts.read(jar, stub));
+                getters = BatteryProbe.getters(DexConsts.read(jar, stub), keep);
             } catch (Throwable t) {
                 out.add(name + ": can't read its numbers (" + t.getClass().getSimpleName() + ")");
                 continue;
             }
             IBinder b = known.containsKey(name) ? known.get(name) : root == null ? null : sub(root, name);
+            if (getters.isEmpty()) continue;   // callbacks and services with nothing on the topic
             out.add(String.format(java.util.Locale.US, "%s (%s): %s, %d getters", name, desc,
                     b == null ? "no binder" : "attached", getters.size()));
             if (b == null) continue;
             for (java.util.Map.Entry<String, Integer> g : getters.entrySet()) {
-                if (calls++ >= BatteryProbe.MAX_CALLS) {
-                    out.add("  ... stopped at " + BatteryProbe.MAX_CALLS + " reads");
+                if (calls++ >= max) {
+                    out.add("  ... stopped at " + max + " reads");
                     return out;
                 }
                 out.add(String.format(java.util.Locale.US, "  %-44s %s", g.getKey(),

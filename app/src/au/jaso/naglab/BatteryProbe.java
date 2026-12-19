@@ -41,6 +41,32 @@ final class BatteryProbe {
                 && !NOT.matcher(method).matches();
     }
 
+    /** #57 (Shark 6): the four terrain modes (Sand, Snow, Mud, Mountain) all read 0 from the
+     *  drive-mode getter. A getter list from the Shark (pvandenh, 19 Dec) points at road-surface,
+     *  goal-road, sand-ABS, wading, traction and climbing getters; read those too, reads only. */
+    static final int MAX_TERRAIN_CALLS = 60;
+    private static final Pattern TERRAIN = Pattern.compile(
+            "(?i).*(roadsurface|goalroad|sandabs|wading|terrain|offroad|tractionscene|climbingscene"
+                    + "|supportdrivingmode|drivemode|drivingmode|dynamicsuspension|snow|mud|mountain).*");
+
+    /** A getter about terrain / road surface modes, and only a read. */
+    static boolean terrain(String method) {
+        return method != null && READ.matcher(method).matches() && TERRAIN.matcher(method).matches()
+                && !NOT.matcher(method).matches();
+    }
+
+    /** TRANSACTION_getX -> getX, those `keep` takes, sorted. */
+    static Map<String, Integer> getters(Map<String, Integer> consts, java.util.function.Predicate<String> keep) {
+        Map<String, Integer> out = new TreeMap<>();
+        for (Map.Entry<String, Integer> e : consts.entrySet()) {
+            String k = e.getKey();
+            if (!k.startsWith("TRANSACTION_")) continue;
+            String name = k.substring("TRANSACTION_".length());
+            if (keep.test(name)) out.put(name, e.getValue());
+        }
+        return out;
+    }
+
     /** "Lcom/ts/lib/caradapter/body/ICarBodyService$Stub;" in the dex's strings, every one once. */
     static List<String> stubs(byte[] dex) {
         Set<String> out = new LinkedHashSet<>();
@@ -63,14 +89,7 @@ final class BatteryProbe {
 
     /** TRANSACTION_getX -> getX, the wanted ones only, sorted. */
     static Map<String, Integer> getters(Map<String, Integer> consts) {
-        Map<String, Integer> out = new TreeMap<>();
-        for (Map.Entry<String, Integer> e : consts.entrySet()) {
-            String k = e.getKey();
-            if (!k.startsWith("TRANSACTION_")) continue;
-            String name = k.substring("TRANSACTION_".length());
-            if (wanted(name)) out.put(name, e.getValue());
-        }
-        return out;
+        return getters(consts, BatteryProbe::wanted);
     }
 
     /** A raw int answer as text: "-" no answer, and the float it would be when it looks like one. */

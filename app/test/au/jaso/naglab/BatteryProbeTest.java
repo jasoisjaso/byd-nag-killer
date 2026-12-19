@@ -22,6 +22,14 @@ public class BatteryProbeTest {
         check(!BatteryProbe.wanted("getSeatHeatingStateDriver") && !BatteryProbe.wanted("getSteeringWheelHeatingState")
                 && !BatteryProbe.wanted("getMirrorHeatState") && !BatteryProbe.wanted("getRearWindowHeat"),
                 "seat, wheel, mirror, glass heat left out");
+        check(BatteryProbe.terrain("getRoadSurfaceMode") && BatteryProbe.terrain("getRoadSurfaceModeNormal")
+                && BatteryProbe.terrain("getGoalRoadMode") && BatteryProbe.terrain("getSandAbsModeState")
+                && BatteryProbe.terrain("getWadingPatternStateTips") && BatteryProbe.terrain("getSupportDrivingMode")
+                && BatteryProbe.terrain("getDriveMode") && BatteryProbe.terrain("getTractionSceneConfig"),
+                "terrain getters are read (#57)");
+        check(!BatteryProbe.terrain("setRoadSurfaceMode") && !BatteryProbe.terrain("setDriveMode")
+                && !BatteryProbe.terrain("getChargeBatteryTemp") && !BatteryProbe.terrain(null),
+                "terrain probe: reads only, nothing else");
         check(!BatteryProbe.wanted("getLaneAssistType") && !BatteryProbe.wanted("get") && !BatteryProbe.wanted(null)
                 && !BatteryProbe.wanted("getter"), "unrelated getters left out");
 
