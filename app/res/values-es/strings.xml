@@ -422,6 +422,7 @@
     <string name="live_ps_hint">"Toca el dial de potencia para kW o CV"</string>
     <string name="live_dash_after1">"Aparece tras el primer tramo"</string>
     <string name="live_dash_same">"Igual que lo reciente"</string>
+    <string name="live_dash_vs">"Frente a lo reciente"</string>
     <string name="live_dash_under">"%1$s por debajo de lo reciente"</string>
     <string name="live_dash_over">"%1$s por encima de lo reciente"</string>
     <string name="live_tab_drive">"Este trayecto"</string>

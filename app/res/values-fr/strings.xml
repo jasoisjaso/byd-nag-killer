@@ -422,6 +422,7 @@
     <string name="live_ps_hint">"Touchez le cadran de puissance pour kW ou ch"</string>
     <string name="live_dash_after1">"S'affiche après le premier tronçon"</string>
     <string name="live_dash_same">"Comme récemment"</string>
+    <string name="live_dash_vs">"Par rapport à récemment"</string>
     <string name="live_dash_under">"%1$s sous la conso récente"</string>
     <string name="live_dash_over">"%1$s au-dessus de la conso récente"</string>
     <string name="live_tab_drive">"Ce trajet"</string>

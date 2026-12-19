@@ -667,6 +667,7 @@
     <string name="live_ps_hint">"Dotknij zegara mocy: kW albo KM"</string>
     <string name="live_dash_after1">"Pojawi się po pierwszym odcinku"</string>
     <string name="live_dash_same">"Tak jak ostatnio"</string>
+    <string name="live_dash_vs">"W porównaniu z ostatnimi"</string>
     <string name="live_dash_under">"%1$s mniej niż ostatnio"</string>
     <string name="live_dash_over">"%1$s więcej niż ostatnio"</string>
     <string name="live_tab_drive">"Ta jazda"</string>

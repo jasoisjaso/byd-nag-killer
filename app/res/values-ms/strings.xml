@@ -422,6 +422,7 @@
     <string name="live_ps_hint">"Ketik dail kuasa untuk kW atau PS"</string>
     <string name="live_dash_after1">"Dipaparkan selepas regangan pertama"</string>
     <string name="live_dash_same">"Sama seperti terkini"</string>
+    <string name="live_dash_vs">"Berbanding baru-baru ini"</string>
     <string name="live_dash_under">"%1$s bawah terkini"</string>
     <string name="live_dash_over">"%1$s atas terkini"</string>
     <string name="live_tab_drive">"Pemanduan ini"</string>

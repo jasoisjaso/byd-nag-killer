@@ -630,6 +630,7 @@
     <string name="live_ps_hint">"Tap the power dial for kW or PS"</string>
     <string name="live_dash_after1">"Shows after the first stretch"</string>
     <string name="live_dash_same">"Same as recent"</string>
+    <string name="live_dash_vs">"Compared with recent"</string>
     <string name="live_dash_under">"%1$s under recent"</string>
     <string name="live_dash_over">"%1$s over recent"</string>
     <string name="live_tab_drive">"This drive"</string>

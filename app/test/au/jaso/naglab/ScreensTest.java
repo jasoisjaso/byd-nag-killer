@@ -2709,6 +2709,25 @@ public class ScreensTest {
         dashPicture("live-dash-start", 1, 2, 0f, 0, 0, 0, Float.NaN);
     }
 
+    /** The round instrument (19 Dec), each drive mode, hard power, regen, by day, and AWD. */
+    @Test
+    @Config(qualifiers = "en")
+    public void liveGauge() throws Exception {
+        dashPicture("gauge-1-normal", 0, 2, 48f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("gauge-2-eco", 1, 2, 34f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("gauge-3-sport", 2, 2, 96f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("gauge-4-sport-hard", 2, 2, 214f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("gauge-5-regen", 0, 3, -84f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("gauge-6-snow", 3, 2, 22f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("gauge-7-sport-day", 2, 2, 140f, 12.6, 3.1, 0.82, 18.5f, true);
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    public void liveGaugeDe() throws Exception {
+        dashPicture("gauge-de-sport", 2, 2, 168f, 12.6, 3.1, 0.82, 18.5f);
+    }
+
     /** The looks to choose from (DashStyle): the bar layout, a fixed colour, green regen, and
      *  every side panel on each side, by night and day. */
     @Test
@@ -3154,6 +3173,7 @@ public class ScreensTest {
 
     private void dashPicture(String name, int mode, int regen, float kw, double km, double out, double in, float per100,
             boolean day) throws Exception {
+        Lang.apply(app());   // the words in this test's language, not the last one's
         LiveDash.Data d = new LiveDash.Data();
         d.ok = true;
         d.power = kw;

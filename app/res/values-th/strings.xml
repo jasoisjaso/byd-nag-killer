@@ -422,6 +422,7 @@
     <string name="live_ps_hint">"แตะหน้าปัดกำลังเพื่อสลับ kW หรือ PS"</string>
     <string name="live_dash_after1">"แสดงหลังช่วงแรก"</string>
     <string name="live_dash_same">"เท่ากับล่าสุด"</string>
+    <string name="live_dash_vs">"เทียบกับล่าสุด"</string>
     <string name="live_dash_under">"ต่ำกว่าล่าสุด %1$s"</string>
     <string name="live_dash_over">"สูงกว่าล่าสุด %1$s"</string>
     <string name="live_tab_drive">"การขับนี้"</string>
