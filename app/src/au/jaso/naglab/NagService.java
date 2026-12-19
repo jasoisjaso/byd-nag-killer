@@ -877,6 +877,8 @@ public class NagService extends Service implements DmsClient.Listener {
     private static final long MINI_MS = 500;
     private LiveMini mini;
     private int miniTicks;
+    /** The drive mode as the mini window last read it (every 2 s). */
+    private int miniMode = Integer.MIN_VALUE;
     private float[] miniCharge;
     private float miniRecent = Float.NaN;
     private boolean miniFailed;
@@ -957,13 +959,17 @@ public class NagService extends Service implements DmsClient.Listener {
             final LiveMini.Data d = new LiveMini.Data();
             d.ps = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(Live.KEY_PS, false);
             d.style = dashStyle(NagService.this);
-            d.mode = dashMode != Integer.MIN_VALUE ? dashMode : energyMode;
+            // its own reading: dashMode only moves while Live on the dash is on, and with the dash
+            // switched off it kept the last mode for good (pama84, #53, 19 Dec: always Sport)
+            d.mode = miniMode != Integer.MIN_VALUE ? miniMode : energyMode;
             d.awd = Live.awd(dashDrive, dashMotor, Live.drive.peakOut);
             try {
                 if (adas.isReady()) {
                     d.kw = Live.drive(adas.powerShared());
                     if (miniTicks++ % 4 == 0 || miniCharge == null) {
                         miniCharge = adas.readCharge();
+                        miniMode = adas.driveMode();
+                        d.mode = miniMode != Integer.MIN_VALUE ? miniMode : energyMode;
                         float[] l = adas.readLive();
                         miniRecent = l == null ? Float.NaN : l[2];
                     }
