@@ -741,7 +741,7 @@ public class MainActivity extends Activity {
     private View buildMenu() {
         LinearLayout m = new LinearLayout(this);
         m.setOrientation(LinearLayout.VERTICAL);
-        m.setPadding(dp(18), dp(18), dp(14), dp(10));
+        m.setPadding(dp(18), dp(18), dp(14), 0);
         m.addView(brand(), new LinearLayout.LayoutParams(-1, dp(40)));
 
         // The picture is a Sealion 7: on any other model (the Shark 6, discussion #57) there's
@@ -796,23 +796,45 @@ public class MainActivity extends Activity {
             m.addView(entry(i, false), ep);
         }
         m.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
+
+        // #73: the warning, the coffee line and About used to sit at the end of the same column,
+        // so with the three-line "Debugging is off" showing on a 604 dp screen About went off
+        // the bottom and couldn't be reached (the column didn't scroll). Now they are a footer
+        // that is always there, and the part above scrolls if it ever runs out of room.
+        LinearLayout foot = new LinearLayout(this);
+        foot.setOrientation(LinearLayout.VERTICAL);
+        foot.setPadding(dp(18), 0, dp(14), dp(10));
         helperLine = helperLine();
-        m.addView(helperLine, new LinearLayout.LayoutParams(-1, -2));
+        foot.addView(helperLine, new LinearLayout.LayoutParams(-1, -2));
         tipLine = text(Words.t("tip_button"), 15, SUB, false);
         tipLine.setGravity(Gravity.CENTER_VERTICAL);
         tipLine.setPadding(dp(15), 0, 0, 0);
         tipLine.setClickable(true);
         tipLine.setOnClickListener(v -> tip());
         tipLine.setVisibility(tipHidden(this) ? View.GONE : View.VISIBLE);
-        m.addView(tipLine, new LinearLayout.LayoutParams(-1, dp(40)));
+        foot.addView(tipLine, new LinearLayout.LayoutParams(-1, dp(40)));
         TextView ab = text(Words.f("main_version_about", version()), 15, SUB, false);
         ab.setGravity(Gravity.CENTER_VERTICAL);
         ab.setPadding(dp(15), 0, 0, 0);
         ab.setClickable(true);
         ab.setOnClickListener(v -> about());
-        m.addView(ab, new LinearLayout.LayoutParams(-1, dp(40)));
-        return m;
+        foot.addView(ab, new LinearLayout.LayoutParams(-1, dp(40)));
+        menuAbout = ab;
+
+        ScrollView top = new ScrollView(this);
+        top.setFillViewport(true);   // the spacer still pushes the footer down when there's room
+        top.setVerticalScrollBarEnabled(false);
+        top.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        top.addView(m, new FrameLayout.LayoutParams(-1, -2));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(top, new LinearLayout.LayoutParams(-1, 0, 1f));
+        col.addView(foot, new LinearLayout.LayoutParams(-1, -2));
+        return col;
     }
+
+    /** The menu's About line (package: the screen check finds it). */
+    TextView menuAbout;
 
     /** Upright: brand on the left, the battery on the right. */
     private View buildTopBar() {
@@ -1988,6 +2010,7 @@ public class MainActivity extends Activity {
         boolean alive = HelperPing.isAlive(this);
         if (alive) {
             helperLine.setVisibility(View.GONE);
+            if (tipLine != null) tipLine.setVisibility(tipHidden(this) ? View.GONE : View.VISIBLE);
             return;
         }
         boolean listener = listenerGranted();
@@ -1998,6 +2021,7 @@ public class MainActivity extends Activity {
         helperLine.setText(msg);
         helperLine.setTextColor(listener ? SUB : WARN);
         helperLine.setVisibility(View.VISIBLE);
+        if (tipLine != null) tipLine.setVisibility(View.GONE);   // the warning matters more (#73)
     }
 
     /** Headline and subline change with a short crossfade, so a state change is visible
