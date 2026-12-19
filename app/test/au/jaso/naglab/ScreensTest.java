@@ -2840,6 +2840,61 @@ public class ScreensTest {
         }
     }
 
+    /** The Live page's preheat button (#69) in each state: it fits the top bar (at most
+     *  360 dp, so the title keeps room even upright) and its words are there. */
+    @Test
+    @Config(qualifiers = "en-w1280dp-h604dp-land-hdpi")
+    public void preheatButton() throws Exception {
+        buttonStrip("preheat-button");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w720dp-h1164dp-port-hdpi")
+    public void preheatButtonDe() throws Exception {
+        buttonStrip("preheat-button-de");
+    }
+
+    @Test
+    @Config(qualifiers = "th-w1280dp-h604dp-land-hdpi")
+    public void preheatButtonTh() throws Exception {
+        buttonStrip("preheat-button-th");
+    }
+
+    private void buttonStrip(String name) throws Exception {
+        Lang.apply(app());
+        float dpx = app().getResources().getDisplayMetrics().density;
+        int[][] states = {{PreheatControl.OFFER, 0}, {PreheatControl.OFFER, 1}, {PreheatControl.WARMING, 0},
+                {PreheatControl.READY, 0}, {PreheatControl.NOT_NEEDED, 0}};
+        int rowH = Math.round(60 * dpx), w = Math.round(420 * dpx);
+        Bitmap strip = Bitmap.createBitmap(w, rowH * states.length, Bitmap.Config.ARGB_8888);
+        strip.eraseColor(0xFF0B0C0E);
+        Canvas sc = new Canvas(strip);
+        for (int i = 0; i < states.length; i++) {
+            PreheatButton b = new PreheatButton(app());
+            b.set(states[i][0], states[i][1] == 1, false);
+            b.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                    View.MeasureSpec.makeMeasureSpec(Math.round(48 * dpx), View.MeasureSpec.EXACTLY));
+            if (b.getMeasuredWidth() > 360 * dpx) fail(name + " state " + i + ": " + b.getMeasuredWidth() / dpx + " dp wide");
+            if (b.getVisibility() != View.VISIBLE) fail(name + " state " + i + ": not shown");
+            if (b.getContentDescription() == null || b.getContentDescription().toString().startsWith("preheat_")) {
+                fail(name + " state " + i + ": no words");
+            }
+            b.layout(0, 0, b.getMeasuredWidth(), b.getMeasuredHeight());
+            sc.save();
+            sc.translate(6 * dpx, i * rowH + 6 * dpx);
+            b.draw(sc);
+            sc.restore();
+        }
+        PreheatButton gone = new PreheatButton(app());
+        gone.set(PreheatControl.HIDDEN, false, false);
+        if (gone.getVisibility() != View.GONE) fail(name + ": shown on a car that can't preheat");
+        File dir = new File(System.getProperty("screens.out", "build/screens"));
+        dir.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
+            strip.compress(Bitmap.CompressFormat.PNG, 100, o);
+        }
+    }
+
     /** What dashPicture says about battery preheating. */
     private int preheat = Preheat.NONE;
 

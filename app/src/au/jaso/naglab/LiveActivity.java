@@ -30,6 +30,12 @@ public class LiveActivity extends Activity {
     // drive mode, regen level) every 2 s. Each reading is a call into the car, so fewer = snappier.
     private static final long TICK_MS = 250;
     private static final int SLOW_EVERY = 8;
+    /** Battery preheat (#69): the button, its two-tap logic, and a command on its way. */
+    private PreheatButton preBtn;
+    private final PreheatControl preCtl = new PreheatControl();
+    private volatile boolean preBusy;
+    private boolean preHas;
+    private int preAllow = Integer.MIN_VALUE, preState = Integer.MIN_VALUE;
     private float[] slowLive;
     private float[] slowCharge;
     private long lastTickMs;
@@ -124,6 +130,11 @@ public class LiveActivity extends Activity {
                     mode = adas.driveMode();
                     regen = adas.regenLevel();
                     driveConfig = adas.driveConfig();
+                    preHas = adas.hasPreheatSwitch();
+                    if (preHas) {
+                        preAllow = adas.preheatAllow();
+                        preState = adas.preheatState();
+                    }
                 } else {
                     float[] l = slowLive.clone();
                     l[0] = adas.power();
@@ -142,6 +153,7 @@ public class LiveActivity extends Activity {
         s.mode = mode;
         s.regen = regen;
         s.driveConfig = driveConfig;
+        s.preLook = PreheatControl.look(preHas, preAllow, preState);
         synchronized (Live.drive) {
             s.outKwh = Live.drive.outKwh;
             s.inKwh = Live.drive.inKwh;
@@ -165,6 +177,7 @@ public class LiveActivity extends Activity {
         double outKwh, inKwh;
         int gear = -1, plug = -1, rest = -1, state = -1, soc = -1, range = -1, real = -1, back = -1;
         int mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE, driveConfig = Integer.MIN_VALUE;
+        int preLook = PreheatControl.HIDDEN;
         float[] live;
     }
 
@@ -172,6 +185,7 @@ public class LiveActivity extends Activity {
 
     private void show(Snap s) {
         if (isFinishing()) return;
+        preBtn.set(s.preLook, preCtl.armed(SystemClock.elapsedRealtime()), preBusy);
         float[] v = s.live;
         if (v == null) {
             v = new float[8];
@@ -678,6 +692,12 @@ public class LiveActivity extends Activity {
         gear.setContentDescription(Words.t("live_settings"));
         gear.setOnClickListener(x -> settings(settingsCard.getVisibility() != View.VISIBLE));
         settingsBtn = gear;
+        // #69: battery preheat, as BYD's own settings switch; only when the car can do it
+        preBtn = new PreheatButton(this);
+        preBtn.setOnClickListener(x -> preheatTap());
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-2, dp(48));
+        pp.rightMargin = dp(10);
+        top.addView(preBtn, pp);
         top.addView(gear, new LinearLayout.LayoutParams(dp(56), dp(48)));
         root.addView(top);
 
@@ -766,6 +786,40 @@ public class LiveActivity extends Activity {
         frame.addView(buildSettings(), cp);
         settings(false);
         return frame;
+    }
+
+    /** A tap on the preheat button (PreheatControl.tap). */
+    private void preheatTap() {
+        if (preBusy) return;
+        long now = SystemClock.elapsedRealtime();
+        int look = preBtn.look(), action = preCtl.tap(look, now);
+        switch (action) {
+            case PreheatControl.ARM:
+                preBtn.set(look, true, false);
+                preBtn.postDelayed(() -> preBtn.set(preBtn.look(), preCtl.armed(SystemClock.elapsedRealtime()), preBusy),
+                        PreheatControl.ARM_MS + 50);
+                break;
+            case PreheatControl.SAY_NOT_NEEDED:
+                android.widget.Toast.makeText(this, Words.t("preheat_not_needed"), android.widget.Toast.LENGTH_LONG).show();
+                break;
+            case PreheatControl.SEND_ON:
+            case PreheatControl.SEND_OFF:
+                preBusy = true;
+                preBtn.set(look, false, true);
+                NagService.sendPreheat(this, action, ok -> {
+                    preBusy = false;
+                    if (isFinishing()) return;
+                    if (!ok && action == PreheatControl.SEND_ON) {
+                        android.widget.Toast.makeText(this, Words.t("preheat_refused"), android.widget.Toast.LENGTH_LONG).show();
+                    } else if (ok && action == PreheatControl.SEND_OFF) {
+                        android.widget.Toast.makeText(this, Words.t("preheat_stopped"), android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                    ticks = 0;   // read the car again at the next tick, not in two seconds
+                });
+                break;
+            default:
+                break;
+        }
     }
 
     private void b(int i, String num, String unit, String label, int color) {

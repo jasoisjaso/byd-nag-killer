@@ -399,6 +399,33 @@ final class AdasClient {
         Log.w(TAG, "drive mode: setOperationMode(" + write + ") reply " + w);
     }
 
+    /** Battery preheat (#69, PreheatControl): does this car have BYD's settings switch
+     *  (setChargePreheatState on ICarBodyService, numbers read from the car, writes allowed)? */
+    boolean hasPreheatSwitch() {
+        Codes c = Codes.get();
+        return body != null && c.code(c.body, "setChargePreheatState") > 0;
+    }
+
+    /** getChargePreheatAllow: 0 preheating may be switched on, 1 not needed (BYD's words). */
+    int preheatAllow() {
+        return readBody("getChargePreheatAllow");
+    }
+
+    /** getChargePreheatState: 1 heating, 2 done, 0 / 3 off. */
+    int preheatState() {
+        return readBody("getChargePreheatState");
+    }
+
+    /** setChargePreheatState: 1 on, 2 off, what BYD's own settings switch sends. Nothing else
+     *  is ever sent. The reply means nothing: read preheatState() back. */
+    int setPreheat(int v) {
+        if (v != 1 && v != 2) return Integer.MIN_VALUE;
+        Codes c = Codes.get();
+        int r = call(body, BODY_DESC, c.code(c.body, "setChargePreheatState"), "setChargePreheatState", v);
+        Log.w(TAG, "preheat: setChargePreheatState(" + v + ") reply " + r);
+        return r;
+    }
+
     /** getEnginePower alone (one call), drive +, regen -. NaN when not given. */
     /** One power reading shared by the dash, the mini window and the energy count (all on the
      *  service's handler thread), so they don't each ask the car: about 4 calls a second with

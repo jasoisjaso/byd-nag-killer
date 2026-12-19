@@ -423,6 +423,12 @@
     <string name="live_dash_after1">"S'affiche après le premier tronçon"</string>
     <string name="preheat_warming">"Batterie en préchauffage"</string>
     <string name="preheat_ready">"Batterie prête"</string>
+    <string name="preheat_btn">"Préchauffer la batterie"</string>
+    <string name="preheat_confirm">"Touchez à nouveau pour lancer"</string>
+    <string name="preheat_stop_hint">"Préchauffage en cours. Touchez pour arrêter"</string>
+    <string name="preheat_not_needed">"Pas de préchauffage nécessaire : la batterie est assez chaude pour charger vite"</string>
+    <string name="preheat_refused">"La voiture n\'a pas lancé le préchauffage"</string>
+    <string name="preheat_stopped">"Préchauffage arrêté"</string>
     <string name="live_dash_same">"Comme récemment"</string>
     <string name="live_dash_vs">"Par rapport à récemment"</string>
     <string name="live_dash_under">"%1$s sous la conso récente"</string>

@@ -423,6 +423,12 @@
     <string name="live_dash_after1">"Aparece tras el primer tramo"</string>
     <string name="preheat_warming">"Batería precalentándose"</string>
     <string name="preheat_ready">"Batería lista"</string>
+    <string name="preheat_btn">"Precalentar batería"</string>
+    <string name="preheat_confirm">"Toca otra vez para empezar"</string>
+    <string name="preheat_stop_hint">"Precalentando batería. Toca para parar"</string>
+    <string name="preheat_not_needed">"No hace falta precalentar: la batería está lo bastante caliente para cargar rápido"</string>
+    <string name="preheat_refused">"El coche no ha iniciado el precalentamiento"</string>
+    <string name="preheat_stopped">"Precalentamiento detenido"</string>
     <string name="live_dash_same">"Igual que lo reciente"</string>
     <string name="live_dash_vs">"Frente a lo reciente"</string>
     <string name="live_dash_under">"%1$s por debajo de lo reciente"</string>

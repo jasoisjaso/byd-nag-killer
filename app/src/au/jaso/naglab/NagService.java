@@ -1390,7 +1390,9 @@ public class NagService extends Service implements DmsClient.Listener {
         int raw = s.preheatRaw;
         return (raw == Integer.MIN_VALUE ? "no answer" : String.valueOf(raw)) + " (BYD: 0/3 off, 1 heating, 2 done), dash shows "
                 + (s.preheatShown == Preheat.WARMING ? "warming" : s.preheatShown == Preheat.READY ? "ready" : "nothing")
-                + (s.chip != null && s.chip.why != null ? ", pill: " + s.chip.why : "");
+                + (s.chip != null && s.chip.why != null ? ", pill: " + s.chip.why : "")
+                + "; switch " + (s.adas.hasPreheatSwitch() ? "on this car" : "not on this car")
+                + ", needed reading " + s.adas.preheatAllow() + " (BYD: 0 may preheat, 1 not needed)";
     }
 
     private final Runnable preheatLoop = new Runnable() {
@@ -1423,6 +1425,41 @@ public class NagService extends Service implements DmsClient.Listener {
             h.postDelayed(this, PREHEAT_MS);
         }
     };
+
+    /** The Live page's preheat button (PreheatControl): sends BYD's switch value, then reads the
+     *  car back for up to CONFIRM_MS and puts what happened in the event log. Calls done() on
+     *  the main thread with whether it took. Not on the main thread itself. */
+    static void sendPreheat(Context c, int action, java.util.function.Consumer<Boolean> done) {
+        NagService s = self;
+        int v = PreheatControl.send(action);
+        if (s == null || v == 0 || !s.adas.isReady()) {
+            if (done != null) onMain(() -> done.accept(false));
+            return;
+        }
+        // its own thread: the read-back waits up to CONFIRM_MS, and the service's thread draws the dash
+        new Thread(() -> {
+            int allow = s.adas.preheatAllow(), before = s.adas.preheatState();
+            s.adas.setPreheat(v);
+            long t0 = SystemClock.elapsedRealtime();
+            int now = before;
+            while (SystemClock.elapsedRealtime() - t0 < PreheatControl.CONFIRM_MS) {
+                SystemClock.sleep(1_000);
+                now = s.adas.preheatState();
+                if (PreheatControl.took(action, now)) break;
+            }
+            boolean ok = PreheatControl.took(action, now);
+            event(s, "battery preheat " + (v == 1 ? "on" : "off") + " from the Live page: car read " + before + " (needed "
+                    + allow + "), now " + now + (ok ? "" : ", didn't take") + " after "
+                    + (SystemClock.elapsedRealtime() - t0) / 1000 + " s");
+            s.h.removeCallbacks(s.preheatLoop);
+            s.h.post(s.preheatLoop);   // the dash sign at once, not at the next read
+            if (done != null) s.mainH.post(() -> done.accept(ok));
+        }, "naglab-preheat").start();
+    }
+
+    private static void onMain(Runnable r) {
+        new Handler(android.os.Looper.getMainLooper()).post(r);
+    }
 
     // ---- BYD's pull-down panel (#53, PanelCover)
     private final PanelCover panel = new PanelCover();

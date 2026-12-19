@@ -423,6 +423,12 @@
     <string name="live_dash_after1">"แสดงหลังช่วงแรก"</string>
     <string name="preheat_warming">"กำลังอุ่นแบตเตอรี่"</string>
     <string name="preheat_ready">"แบตเตอรี่พร้อมแล้ว"</string>
+    <string name="preheat_btn">"อุ่นแบตเตอรี่"</string>
+    <string name="preheat_confirm">"แตะอีกครั้งเพื่อเริ่ม"</string>
+    <string name="preheat_stop_hint">"กำลังอุ่นแบตเตอรี่ แตะเพื่อหยุด"</string>
+    <string name="preheat_not_needed">"ไม่ต้องอุ่น แบตเตอรี่อุ่นพอสำหรับชาร์จเร็วแล้ว"</string>
+    <string name="preheat_refused">"รถไม่ได้เริ่มอุ่นแบตเตอรี่"</string>
+    <string name="preheat_stopped">"หยุดอุ่นแล้ว"</string>
     <string name="live_dash_same">"เท่ากับล่าสุด"</string>
     <string name="live_dash_vs">"เทียบกับล่าสุด"</string>
     <string name="live_dash_under">"ต่ำกว่าล่าสุด %1$s"</string>

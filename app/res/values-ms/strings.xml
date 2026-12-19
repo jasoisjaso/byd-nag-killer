@@ -423,6 +423,12 @@
     <string name="live_dash_after1">"Dipaparkan selepas regangan pertama"</string>
     <string name="preheat_warming">"Bateri sedang dipanaskan"</string>
     <string name="preheat_ready">"Bateri sedia"</string>
+    <string name="preheat_btn">"Panaskan bateri"</string>
+    <string name="preheat_confirm">"Ketik sekali lagi untuk mula"</string>
+    <string name="preheat_stop_hint">"Bateri sedang dipanaskan. Ketik untuk henti"</string>
+    <string name="preheat_not_needed">"Pemanasan tidak perlu: bateri cukup panas untuk cas pantas"</string>
+    <string name="preheat_refused">"Kereta tidak memulakan pemanasan"</string>
+    <string name="preheat_stopped">"Pemanasan dihentikan"</string>
     <string name="live_dash_same">"Sama seperti terkini"</string>
     <string name="live_dash_vs">"Berbanding baru-baru ini"</string>
     <string name="live_dash_under">"%1$s bawah terkini"</string>

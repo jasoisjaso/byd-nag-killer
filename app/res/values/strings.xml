@@ -631,6 +631,12 @@
     <string name="live_dash_after1">"Shows after the first stretch"</string>
     <string name="preheat_warming">"Battery warming"</string>
     <string name="preheat_ready">"Battery ready"</string>
+    <string name="preheat_btn">"Preheat battery"</string>
+    <string name="preheat_confirm">"Tap again to start"</string>
+    <string name="preheat_stop_hint">"Battery warming. Tap to stop"</string>
+    <string name="preheat_not_needed">"No preheating needed: the battery is warm enough to charge quickly"</string>
+    <string name="preheat_refused">"The car didn\'t start preheating"</string>
+    <string name="preheat_stopped">"Preheating stopped"</string>
     <string name="live_dash_same">"Same as recent"</string>
     <string name="live_dash_vs">"Compared with recent"</string>
     <string name="live_dash_under">"%1$s under recent"</string>
