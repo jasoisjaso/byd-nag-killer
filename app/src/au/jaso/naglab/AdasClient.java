@@ -819,11 +819,22 @@ final class AdasClient {
                 out.add(name + ": can't read its numbers (" + t.getClass().getSimpleName() + ")");
                 continue;
             }
-            IBinder b = known.containsKey(name) ? known.get(name) : root == null ? null : sub(root, name);
             if (getters.isEmpty()) continue;   // callbacks and services with nothing on the topic
+            IBinder b = known.containsKey(name) ? known.get(name) : root == null ? null : sub(root, name);
+            String as = name;
+            // the folder name isn't always the name the adapter knows it by ("drivemode" on the
+            // Sealion 7 gave nothing, 19 Dec): try the usual other spellings once
+            for (String alt : new String[]{camel(name), name.toUpperCase(java.util.Locale.US), name + "service"}) {
+                if (b != null || root == null || alt.equals(name)) break;
+                b = sub(root, alt);
+                if (b != null) as = alt;
+            }
             out.add(String.format(java.util.Locale.US, "%s (%s): %s, %d getters", name, desc,
-                    b == null ? "no binder" : "attached", getters.size()));
-            if (b == null) continue;
+                    b == null ? "no binder" : as.equals(name) ? "attached" : "attached as " + as, getters.size()));
+            if (b == null) {   // at least the names, so we know what's there
+                out.add("  not read: " + String.join(", ", getters.keySet()));
+                continue;
+            }
             for (java.util.Map.Entry<String, Integer> g : getters.entrySet()) {
                 if (calls++ >= max) {
                     out.add("  ... stopped at " + max + " reads");
@@ -834,6 +845,12 @@ final class AdasClient {
             }
         }
         return out;
+    }
+
+    /** "drivemode" -> "driveMode": the camel-case guess for a service folder name. */
+    static String camel(String n) {
+        int i = n.indexOf("mode");
+        return i > 0 ? n.substring(0, i) + "Mode" + n.substring(i + 4) : n;
     }
 
     int lockRaw() {
