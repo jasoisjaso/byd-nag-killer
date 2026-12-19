@@ -194,6 +194,10 @@ final class CarReport {
             top.append(String.format(Locale.US, "  battery probe (#69), %s%n",
                     NagService.plugged ? "plugged in" : "not plugged in"));
             for (String l : adas.batteryProbe()) top.append("    ").append(l).append('\n');
+            // #69: the car's update service, the one place another app finds the average battery
+            // temperature (getBatteryTemp(0)). Reads only, never starts the service.
+            top.append("  battery temp, update service (#69)\n");
+            for (String l : OtaRead.lines(c)) top.append("    ").append(l).append('\n');
             // #57: the Shark's terrain modes all read 0 as a drive mode. Send one report in each
             // (Normal, Sand, Snow, Mud, Mountain) and compare these (reads only).
             top.append(String.format(Locale.US, "  terrain probe (#57), drive mode %s%n", adas.driveMode()));

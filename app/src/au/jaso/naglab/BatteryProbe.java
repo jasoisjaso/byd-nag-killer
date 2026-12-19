@@ -35,6 +35,11 @@ final class BatteryProbe {
     private static final Pattern NOT = Pattern.compile(
             "(?i).*(seat|steer|wheel|mirror|window|glass|defrost|demist|wiper|rearview|perfume|fragrance).*");
 
+    /** Only a read: get.. / is.. */
+    static boolean READ_OK(String method) {
+        return method != null && READ.matcher(method).matches();
+    }
+
     /** A getter worth reading: about the battery or heat, and only a read. */
     static boolean wanted(String method) {
         return method != null && READ.matcher(method).matches() && ABOUT.matcher(method).matches()
@@ -45,6 +50,15 @@ final class BatteryProbe {
      *  drive-mode getter. A getter list from the Shark (pvandenh, 19 Dec) points at road-surface,
      *  goal-road, sand-ABS, wading, traction and climbing getters; read those too, reads only. */
     static final int MAX_TERRAIN_CALLS = 60;
+
+    /** #69, OtaRead: {getter, argument or null} on the car's update service. Only these, and
+     *  only getters (BatteryProbeTest checks). The 12 V voltage and charge level are known
+     *  values, there to show the reads work at all. */
+    static final Object[][] OTA_READS = {
+            {"getBatteryTemp", 0}, {"getBatteryTemp", 1}, {"getBatteryTemp", 2},
+            {"getBatteryVoltage", 0}, {"getBatteryVoltage", 1}, {"getSocValue", null},
+            {"getAcSubBatteryTemperature", null},
+    };
     private static final Pattern TERRAIN = Pattern.compile(
             "(?i).*(roadsurface|goalroad|sandabs|wading|terrain|offroad|tractionscene|climbingscene"
                     + "|supportdrivingmode|drivemode|drivingmode|dynamicsuspension|snow|mud|mountain).*");

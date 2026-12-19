@@ -30,6 +30,12 @@ public class BatteryProbeTest {
         check(!BatteryProbe.terrain("setRoadSurfaceMode") && !BatteryProbe.terrain("setDriveMode")
                 && !BatteryProbe.terrain("getChargeBatteryTemp") && !BatteryProbe.terrain(null),
                 "terrain probe: reads only, nothing else");
+        boolean onlyGets = BatteryProbe.OTA_READS.length > 0;
+        for (Object[] r : BatteryProbe.OTA_READS) {
+            String m = (String) r[0];
+            onlyGets &= BatteryProbe.READ_OK(m) && (r[1] == null || r[1] instanceof Integer);
+        }
+        check(onlyGets, "update service (#69): nothing but getters");
         check(!BatteryProbe.wanted("getLaneAssistType") && !BatteryProbe.wanted("get") && !BatteryProbe.wanted(null)
                 && !BatteryProbe.wanted("getter"), "unrelated getters left out");
 
