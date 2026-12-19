@@ -37,6 +37,9 @@ final class KeepWifi {
     /** Wi-Fi off with no phone in sight: keep looking this long for one before leaving it off
      *  (the car can switch Wi-Fi off a moment before the phone link shows). */
     static final long LOOK_MS = 2 * 60_000L;
+    /** For the first QUICK_FOR_MS of that look, look every QUICK_MS: Android Auto's link can show
+     *  a few seconds after the car drops Wi-Fi, and a 15 s wait then felt long (#53, Germany). */
+    static final long QUICK_MS = 3_000L, QUICK_FOR_MS = 30_000L;
 
     /** Open connections between the car and a phone on the car's own hotspot or a direct link
      *  (asked through the car's debugging). Measured on the owner's car (16 Dec): wireless
@@ -161,7 +164,8 @@ final class KeepWifi {
             return RESTORE;
         }
         if (lookSince == 0) lookSince = now;
-        return now - lookSince < LOOK_MS ? POLL_MS : IDLE;
+        long looked = now - lookSince;
+        return looked < QUICK_FOR_MS ? QUICK_MS : looked < LOOK_MS ? POLL_MS : IDLE;
     }
 
     /** Wi-Fi was seen on: nothing is owed. */

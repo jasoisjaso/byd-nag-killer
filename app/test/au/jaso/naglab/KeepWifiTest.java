@@ -44,25 +44,27 @@ public final class KeepWifiTest {
         check(d.decide(t + 100_000, true) == KeepWifi.POLL_MS, "phone back inside the settle time: still waiting");
         check(d.decide(t + 115_000, false) == KeepWifi.SETTLE_MS, "gone again: the settle time starts again");
         check(d.decide(t + 125_000, false) == KeepWifi.RESTORE, "gone for the settle time: switch Wi-Fi back on");
-        check(d.decide(t + 140_000, false) == KeepWifi.POLL_MS, "off again afterwards with no phone: just look, owe nothing");
+        check(d.decide(t + 140_000, false) == KeepWifi.QUICK_MS, "off again afterwards with no phone: just look, owe nothing");
 
         KeepWifi m = new KeepWifi();
-        check(m.decide(t, false) == KeepWifi.POLL_MS, "off with no phone: look for one for a while");
+        check(m.decide(t, false) == KeepWifi.QUICK_MS, "off with no phone: look for one for a while");
+        check(m.decide(t + 10_000, false) == KeepWifi.QUICK_MS, "still early in the look: every 3 s");
+        check(m.decide(t + KeepWifi.QUICK_FOR_MS, false) == KeepWifi.POLL_MS, "after 30 s of looking: every 15 s");
         check(m.decide(t + KeepWifi.LOOK_MS, false) == KeepWifi.IDLE, "no phone for two minutes: switched off by hand, leave it");
         m.wifiOn();
-        check(m.decide(t + 10 * 60_000L, false) == KeepWifi.POLL_MS, "a later off starts the look again");
+        check(m.decide(t + 10 * 60_000L, false) == KeepWifi.QUICK_MS, "a later off starts the look again");
 
         KeepWifi late = new KeepWifi();
-        check(late.decide(t, false) == KeepWifi.POLL_MS, "car switched Wi-Fi off just before the phone showed");
+        check(late.decide(t, false) == KeepWifi.QUICK_MS, "car switched Wi-Fi off just before the phone showed");
         check(late.decide(t + 15_000, true) == KeepWifi.GO, "phone shows a moment later: switch on");
         late.switchedOn(t + 15_000);
         late.wifiOn();
-        check(late.decide(t + 60 * 60_000L, false) == KeepWifi.POLL_MS, "Wi-Fi was seen on since: nothing owed after");
+        check(late.decide(t + 60 * 60_000L, false) == KeepWifi.QUICK_MS, "Wi-Fi was seen on since: nothing owed after");
 
         KeepWifi r = new KeepWifi();
         r.decide(t, true);
         r.reset();
-        check(r.decide(t + 1_000, false) == KeepWifi.POLL_MS, "car off clears what was owed");
+        check(r.decide(t + 1_000, false) == KeepWifi.QUICK_MS, "car off clears what was owed");
 
         check(!KeepWifi.PROBE.contains("ip neigh"), "never the neighbour table (keeps a phone 30 min)");
         check(!KeepWifi.PROBE.contains("head"), "the connection list is never cut short (CarPlay's come last)");
