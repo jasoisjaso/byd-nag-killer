@@ -952,6 +952,9 @@ public class NagService extends Service implements DmsClient.Listener {
             }
             final LiveMini.Data d = new LiveMini.Data();
             d.ps = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(Live.KEY_PS, false);
+            d.style = dashStyle(NagService.this);
+            d.mode = dashMode != Integer.MIN_VALUE ? dashMode : energyMode;
+            d.awd = Live.awd(dashDrive, dashMotor, Live.drive.peakOut);
             try {
                 if (adas.isReady()) {
                     d.kw = Live.drive(adas.powerShared());
@@ -1094,6 +1097,14 @@ public class NagService extends Service implements DmsClient.Listener {
             }
         }
         event(c, "dash at start: BYD navigation " + what);
+    }
+
+    /** The owner's look for the dash and the mini window (DashStyle), from the settings. */
+    static DashStyle dashStyle(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        DashStyle d = DashStyle.DEFAULT;
+        return DashStyle.of(p.getInt(DashStyle.KEY_LAYOUT, d.layout), p.getInt(DashStyle.KEY_COLOUR, d.colour),
+                p.getInt(DashStyle.KEY_REGEN, d.regen), p.getInt(DashStyle.KEY_LEFT, d.left), p.getInt(DashStyle.KEY_RIGHT, d.right));
     }
 
     static boolean dashWanted(Context c) {
@@ -1301,6 +1312,7 @@ public class NagService extends Service implements DmsClient.Listener {
             }
             d.awd = Live.awd(dashDrive, dashMotor, d.peakOut);
             d.ps = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(Live.KEY_PS, false);
+            d.style = dashStyle(NagService.this);
             d.back = Live.drive.backPct();
             final boolean up = dashCarOk && dashFocus <= 1;
             final boolean retry = now - dashTriedAt >= DASH_RETRY_MS;

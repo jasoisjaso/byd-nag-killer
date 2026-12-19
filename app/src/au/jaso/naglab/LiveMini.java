@@ -2,45 +2,55 @@ package au.jaso.naglab;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 /**
  * The mini window (#53, pama84-spec's ask): the key figures in one small card over whatever is
- * on the screen (maps, CarPlay, music). Driving: power, this drive's kWh/100 km, the range at
- * your driving and the battery. Plugged in: charging power, battery, time to full and range
- * added an hour. Read-only. Hold and drag to move it; a tap opens the Live page. Owned by
- * NagService (main thread), like LiveDash; it needs "display over other apps", which the
- * installer already gives the quick button.
+ * on the screen (maps, CarPlay, music). Read-only. Hold and drag to move it; a tap opens the
+ * Live page. Owned by NagService (main thread), like LiveDash; it needs "display over other
+ * apps", which the installer already gives the quick button.
+ *
+ * 19 Dec rebuild (owner: "should look like a Taycan / Audi / Mercedes / Tesla, like our dash"):
+ * one drawn card in the dash's own language instead of a column of text boxes. A thin power
+ * meter like the dash's bar layout (regen left of zero, drive right, a lit tip) under one large
+ * figure; battery as a small gauge; range and this drive's use in quiet type. Figures stay
+ * white during regen, only the meter takes the regen colour (pama84-spec, 18 Dec: the colour
+ * change was distracting). Smaller than before (328 x 118 dp, was about 430 x 110; "a lot of
+ * empty space on the right", same day). Fixed size and drawn by hand, so a changing figure never
+ * makes the window lay itself out again. The meter eases like the dash's needle.
+ *
+ * Driving: power, battery, range at your driving, this drive's kWh/100 km, drive mode.
+ * Plugged in: charging power, battery (the meter becomes the battery filling), time to full,
+ * range added an hour.
  */
 final class LiveMini {
     static final String KEY_X = "live_mini_x", KEY_Y = "live_mini_y";
     /** How solid the card's background is, 20..100 (%). The figures stay fully solid. */
     static final String KEY_SOLID = "live_mini_solid";
     static final int SOLID_MIN = 20, SOLID_DEFAULT = 80;
+    /** The card's size, dp. */
+    static final int W_DP = 328, H_DP = 118;
     /** A second tap within this is the same tap (each one used to open Live again). */
     private static final long TAP_GAP_MS = 2_500;
     private long openedAt = -TAP_GAP_MS;
-    private GradientDrawable bg;
-    private int solid = -1;
     private static final String NONE = "–";
     private static final long HOLD_MS = 400;
 
     private final Context c;
     private final WindowManager wm;
-    LinearLayout card;   // package: the screen check measures it
+    /** The card (package: the screen check draws it). */
+    Face card;
     private WindowManager.LayoutParams lp;
-    TextView head, headUnit, headLabel;
-    final TextView[] num = new TextView[3], label = new TextView[3];
     /** Why the last show() failed, null when it worked. */
     volatile String why;
 
@@ -56,9 +66,10 @@ final class LiveMini {
 
     /** What the card shows. NaN / -1 = the car didn't give it. */
     static final class Data {
-        boolean charging, ps;
+        boolean charging, ps, awd;
         float kw = Float.NaN, chargeKw = Float.NaN, per100 = Float.NaN;
-        int soc = -1, real = -1, rest = -1, perHour = -1;
+        int soc = -1, real = -1, rest = -1, perHour = -1, mode = Integer.MIN_VALUE;
+        DashStyle style = DashStyle.DEFAULT;
     }
 
     /** Main thread. False when the window was refused (no overlay permission). */
@@ -68,23 +79,26 @@ final class LiveMini {
             why = "no overlay permission";
             return false;
         }
-        build();
+        card = new Face(c);
+        card.setOnTouchListener(new Drag());
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
         android.content.SharedPreferences p = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE);
-        lp = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        int w = dp(W_DP), h = dp(H_DP);
+        lp = new WindowManager.LayoutParams(w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                        | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 android.graphics.PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        // The card's real size (about 430 x 110 dp), so a place saved with the screen on its side
-        // isn't mostly off the edge when it comes up with the screen upright.
-        card.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        lp.x = Math.max(0, Math.min(p.getInt(KEY_X, Math.round(24 * dm.density)), dm.widthPixels - card.getMeasuredWidth()));
-        lp.y = DriverKeys.floatY(p.getInt(KEY_Y, (int) (dm.heightPixels * 0.62f)), card.getMeasuredHeight(), dm.heightPixels,
+        // A place saved with the screen on its side isn't mostly off the edge when it comes up
+        // with the screen upright.
+        lp.x = Math.max(0, Math.min(p.getInt(KEY_X, Math.round(24 * dm.density)), dm.widthPixels - w));
+        lp.y = DriverKeys.floatY(p.getInt(KEY_Y, (int) (dm.heightPixels * 0.62f)), h, dm.heightPixels,
                 QuickButton.topStrip(c));
         lp.setTitle("NagKillerMini");
         try {
             wm.addView(card, lp);
+            card.setAlpha(0f);
+            card.animate().alpha(1f).setDuration(220).start();   // in, not a pop
             why = null;
             return true;
         } catch (RuntimeException e) {
@@ -110,32 +124,7 @@ final class LiveMini {
         keepOnScreen();
         int sv = Math.max(SOLID_MIN, Math.min(100, c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
                 .getInt(KEY_SOLID, SOLID_DEFAULT)));
-        if (sv != solid) {
-            solid = sv;
-            bg.setColor(Live.miniBg(sv));
-            bg.setStroke(dp(1), sv < 50 ? 0x55FFFFFF : 0x33FFFFFF);
-        }
-        String psWord = Words.t("live_ps_unit");
-        if (d.charging) {
-            head.setText(Float.isNaN(d.chargeKw) ? NONE : String.format(java.util.Locale.US, "%.1f", d.chargeKw));
-            head.setTextColor(MainActivity.ACCENT_TEXT);
-            headUnit.setText("kW");
-            headLabel.setText(Words.t("live_charging"));
-            set(0, d.soc >= 0 ? d.soc + " %" : NONE, Words.t("live_battery"));
-            set(1, d.rest >= 0 ? (d.rest / 60) + ":" + String.format(java.util.Locale.US, "%02d", d.rest % 60) : NONE,
-                    Words.t("live_to_full"));
-            set(2, d.perHour >= 0 ? "+" + d.perHour + " km" : NONE, Words.t("live_per_hour"));
-        } else {
-            boolean rg = !Float.isNaN(d.kw) && d.kw < -0.5f;
-            head.setText(Float.isNaN(d.kw) ? NONE : String.valueOf(Math.round(Math.abs(Live.power(d.kw, d.ps)))));
-            head.setTextColor(rg ? MainActivity.ACCENT_TEXT : MainActivity.TEXT);
-            headUnit.setText(Live.powerUnit(d.ps, psWord));
-            headLabel.setText(Words.t(rg ? "live_regen" : "live_power"));
-            set(0, Live.consumptionOk(d.per100) ? String.format(java.util.Locale.US, "%.1f", d.per100) : NONE,
-                    "kWh/100 · " + Words.t("live_tab_drive"));
-            set(1, d.real >= 0 ? "~" + d.real + " km" : NONE, Words.t("live_your_range"));
-            set(2, d.soc >= 0 ? d.soc + " %" : NONE, Words.t("live_battery"));
-        }
+        card.set(d, sv);
     }
 
     /** The screen was turned while the card was up: pull it back inside the new edges (it sat
@@ -155,71 +144,236 @@ final class LiveMini {
         }
     }
 
-    private void set(int i, String n, String l) {
-        num[i].setText(n);
-        num[i].setTextColor(NONE.equals(n) ? MainActivity.SUB : MainActivity.TEXT);
-        label[i].setText(l);
-    }
-
-    private void build() {
-        card = new LinearLayout(c);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(18), dp(12), dp(18), dp(14));
-        bg = new GradientDrawable();
-        solid = -1;
-        bg.setColor(Live.miniBg(SOLID_DEFAULT));
-        bg.setCornerRadius(dp(18));
-        bg.setStroke(dp(1), 0x33FFFFFF);
-        card.setBackground(bg);
-
-        LinearLayout top = new LinearLayout(c);
-        top.setGravity(Gravity.BOTTOM);
-        head = text(NONE, 40, MainActivity.TEXT);
-        head.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-        head.setIncludeFontPadding(false);
-        top.addView(head);
-        headUnit = text("kW", 15, MainActivity.SUB);
-        headUnit.setPadding(dp(6), 0, dp(14), dp(4));
-        top.addView(headUnit);
-        headLabel = text("", 14, MainActivity.SUB);
-        headLabel.setPadding(0, 0, 0, dp(5));
-        top.addView(headLabel);
-        card.addView(top);
-
-        LinearLayout row = new LinearLayout(c);
-        row.setPadding(0, dp(8), 0, 0);
-        for (int i = 0; i < 3; i++) {
-            LinearLayout cell = new LinearLayout(c);
-            cell.setOrientation(LinearLayout.VERTICAL);
-            num[i] = text(NONE, 22, MainActivity.TEXT);
-            num[i].setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-            num[i].setSingleLine(true);
-            cell.addView(num[i]);
-            num[i].setEllipsize(null);
-            label[i] = text("", 12, MainActivity.SUB);
-            label[i].setSingleLine(true);
-            label[i].setEllipsize(android.text.TextUtils.TruncateAt.END);
-            cell.addView(label[i]);
-            // Fixed widths: the card keeps its size as the figures change, and "100 %" or
-            // "~485 km" always fit (a card sized to its first figures cut the % off, #53).
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(dp(i == 0 ? 128 : 112), -2);
-            if (i < 2) cl.rightMargin = dp(22);   // clear air between the figures (#53)
-            row.addView(cell, cl);
-        }
-        card.addView(row);
-        card.setOnTouchListener(new Drag());
-    }
-
-    private TextView text(String s, float sp, int color) {
-        TextView t = new TextView(c);
-        t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        t.setTextColor(color);
-        return t;
-    }
-
     private int dp(float v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
+    }
+
+    /** The card, drawn in dp. */
+    static final class Face extends View {
+        private final float dn;
+        private final Paint big = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
+        private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        private Data d = new Data();
+        private int solid = SOLID_DEFAULT;
+        private float shown;
+        private long drawnAt = -1;
+        /** Texts that didn't fit their place in the last frame, for the screen check. */
+        final java.util.List<String> over = new java.util.ArrayList<>();
+        private static final float EASE_MS = 160;
+
+        Face(Context c) {
+            super(c);
+            dn = c.getResources().getDisplayMetrics().density;
+            line.setStyle(Paint.Style.STROKE);
+            line.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        void set(Data n, int solidPct) {
+            d = n;
+            solid = solidPct;
+            invalidate();
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            setMeasuredDimension(Math.round(W_DP * dn), Math.round(H_DP * dn));
+        }
+
+        private float p(float v) {
+            return v * dn;
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            over.clear();
+            Data v = d;
+            DashStyle st = v.style == null ? DashStyle.DEFAULT : v.style;
+            float W = getWidth(), pad = p(18), in0 = pad, in1 = W - pad;
+            // the card: dark glass, a hairline edge
+            r.set(p(0.5f), p(0.5f), W - p(0.5f), getHeight() - p(0.5f));
+            fill.setColor(Live.miniBg(solid));
+            c.drawRoundRect(r, p(22), p(22), fill);
+            line.setStrokeWidth(Math.max(1, p(1)));
+            line.setColor(solid < 50 ? 0x55FFFFFF : 0x2EFFFFFF);
+            c.drawRoundRect(r, p(22), p(22), line);
+
+            int mc = st.drive(false, Live.modeKey(v.mode) == null ? MainActivity.TEXT : Live.modeColor(v.mode));
+            int rc = DashStyle.regenColour(st.regen, false, MainActivity.ACCENT);
+
+            // eased, as on the dash
+            float target = v.charging ? (Float.isNaN(v.chargeKw) ? 0 : v.chargeKw) : (Float.isNaN(v.kw) ? 0 : v.kw);
+            long now = SystemClock.uptimeMillis();
+            long dt = drawnAt < 0 ? 1000 : Math.max(16, Math.min(100, now - drawnAt));
+            drawnAt = now;
+            shown += (target - shown) * (1f - (float) Math.exp(-dt / EASE_MS));
+            boolean anim = Math.abs(target - shown) > 0.3f;
+            if (!anim) shown = target;
+
+            // ---- top line: what the big figure is (small caps), battery gauge on the right
+            boolean rg = !v.charging && !Float.isNaN(v.kw) && v.kw < -0.5f;
+            String what = Words.t(v.charging ? "live_charging" : rg ? "live_regen" : "live_power").toUpperCase();
+            caps(c, what, in0, p(26), Paint.Align.LEFT, MainActivity.SUB);
+            battery(c, v.soc, in1, p(14), v.charging ? MainActivity.ACCENT_TEXT : 0);
+
+            // ---- the big figure
+            String num, unit;
+            if (v.charging) {
+                num = Float.isNaN(v.chargeKw) ? NONE : String.format(java.util.Locale.US, "%.1f", Math.abs(shown));
+                unit = "kW";
+            } else {
+                num = Float.isNaN(v.kw) ? NONE : String.valueOf(Math.round(Math.abs(Live.power(shown, v.ps))));
+                unit = Live.powerUnit(v.ps, Words.t("live_ps_unit"));
+            }
+            big.setTypeface(light);
+            big.setTextSize(p(40));
+            big.setTextAlign(Paint.Align.LEFT);
+            big.setColor(NONE.equals(num) ? MainActivity.SUB : MainActivity.TEXT);
+            float base = p(70);
+            c.drawText(num, in0 - p(2), base, big);
+            float nw = big.measureText(num);
+            small.setTypeface(Typeface.DEFAULT);
+            small.setTextSize(p(14));
+            small.setTextAlign(Paint.Align.LEFT);
+            small.setColor(MainActivity.SUB);
+            c.drawText(unit, in0 + nw + p(5), base, small);
+            fit("power " + num + " " + unit, nw + p(5) + small.measureText(unit), (in1 - in0) * 0.55f);
+
+            // right of it: range at your driving, or range added an hour while charging
+            String rv = v.charging ? (v.perHour >= 0 ? "+" + v.perHour : NONE) : (v.real >= 0 ? "~" + v.real : NONE);
+            String ru = v.charging ? "km/h" : "km";
+            rightFigure(c, rv, ru, in1, base, (in1 - in0) * 0.42f);
+
+            // ---- the meter
+            float my = p(86);
+            line.setStrokeWidth(p(3));
+            line.setColor(0x33FFFFFF);
+            c.drawLine(in0, my, in1, my, line);
+            if (v.charging) {
+                float at = v.soc >= 0 ? Math.min(1f, v.soc / 100f) : 0;
+                if (at > 0) {
+                    line.setStrokeWidth(p(5));
+                    line.setColor(MainActivity.ACCENT_TEXT);
+                    c.drawLine(in0, my, in0 + (in1 - in0) * at, my, line);
+                    tip(c, in0 + (in1 - in0) * at, my, MainActivity.ACCENT_TEXT);
+                }
+            } else {
+                float dMax = Live.driveDialMax(v.awd, shown, 0), rMax = Live.regenDialMax(v.ps);
+                float x0 = in0 + (in1 - in0) * DashStyle.BAR_ZERO;
+                float x = in0 + (in1 - in0) * DashStyle.barAt(shown, dMax, rMax);
+                if (Math.abs(x - x0) > p(1)) {
+                    int col = x > x0 ? mc : rc;
+                    line.setStrokeWidth(p(5));
+                    line.setColor(col);
+                    c.drawLine(Math.min(x, x0), my, Math.max(x, x0), my, line);
+                    tip(c, x, my, col);
+                }
+                line.setStrokeCap(Paint.Cap.BUTT);
+                line.setStrokeWidth(p(1.5f));
+                line.setColor(MainActivity.TEXT);
+                c.drawLine(x0, my - p(5), x0, my + p(5), line);   // zero
+                line.setStrokeCap(Paint.Cap.ROUND);
+            }
+
+            // ---- bottom line: this drive's use (or time to full), and the drive mode
+            float by = p(106);
+            if (v.charging) {
+                String t = v.rest >= 0 ? (v.rest / 60) + ":" + String.format(java.util.Locale.US, "%02d", v.rest % 60) : NONE;
+                pair(c, t, Words.t("live_to_full").toLowerCase(), in0, by, (in1 - in0) * 0.6f);
+            } else {
+                String u = Live.consumptionOk(v.per100) ? String.format(java.util.Locale.US, "%.1f", v.per100) : NONE;
+                pair(c, u, "kWh/100", in0, by, (in1 - in0) * 0.6f);
+                String mk = Live.modeKey(v.mode);
+                if (mk != null) caps(c, Words.t(mk).toUpperCase(), in1, by, Paint.Align.RIGHT, mc);
+            }
+            if (anim) postInvalidateOnAnimation();
+        }
+
+        private void fit(String what, float need, float room) {
+            if (need > room + 0.5f) over.add(what + " needs " + Math.round(need) + " px, has " + Math.round(room));
+        }
+
+        private void caps(Canvas c, String s, float x, float y, Paint.Align a, int color) {
+            small.setTypeface(medium);
+            small.setTextSize(p(11));
+            small.setLetterSpacing(0.14f);
+            small.setTextAlign(a);
+            small.setColor(color);
+            c.drawText(s, x, y, small);
+            small.setLetterSpacing(0);
+            small.setTextAlign(Paint.Align.LEFT);
+        }
+
+        /** A figure with its unit, ending at x. */
+        private void rightFigure(Canvas c, String num, String unit, float x, float y, float room) {
+            big.setTypeface(light);
+            big.setTextSize(p(22));
+            big.setTextAlign(Paint.Align.LEFT);
+            small.setTypeface(Typeface.DEFAULT);
+            small.setTextSize(p(13));
+            small.setTextAlign(Paint.Align.LEFT);
+            float uw = small.measureText(unit), nw = big.measureText(num);
+            big.setColor(NONE.equals(num) ? MainActivity.SUB : MainActivity.TEXT);
+            c.drawText(num, x - uw - p(4) - nw, y, big);
+            small.setColor(MainActivity.SUB);
+            c.drawText(unit, x - uw, y, small);
+            fit("right " + num + " " + unit, nw + p(4) + uw, room);
+        }
+
+        /** A small figure and its unit, starting at x. */
+        private void pair(Canvas c, String num, String unit, float x, float y, float room) {
+            small.setTypeface(Typeface.DEFAULT);
+            small.setTextSize(p(15));
+            small.setTextAlign(Paint.Align.LEFT);
+            small.setColor(NONE.equals(num) ? MainActivity.SUB : MainActivity.TEXT);
+            c.drawText(num, x, y, small);
+            float nw = small.measureText(num);
+            small.setTextSize(p(12));
+            small.setColor(MainActivity.SUB);
+            c.drawText(unit, x + nw + p(5), y, small);
+            fit("bottom " + num + " " + unit, nw + p(5) + small.measureText(unit), room);
+        }
+
+        /** A battery as a small gauge with its % to the left, right edge at x. charge != 0: its colour. */
+        private void battery(Canvas c, int soc, float x, float top, int charge) {
+            float w = p(26), h = p(13), nub = p(2.5f);
+            float bx = x - nub - w;
+            r.set(bx, top, bx + w, top + h);
+            line.setStrokeCap(Paint.Cap.BUTT);
+            line.setStrokeWidth(Math.max(1, p(1.2f)));
+            line.setColor(0x99FFFFFF);
+            c.drawRoundRect(r, p(3), p(3), line);
+            fill.setColor(0x99FFFFFF);
+            c.drawRect(bx + w, top + h * 0.3f, bx + w + nub, top + h * 0.7f, fill);
+            if (soc >= 0) {
+                int col = charge != 0 ? charge : soc <= 15 ? 0xFFFF4D3D : MainActivity.TEXT;
+                fill.setColor(col);
+                float gi = p(2);
+                r.set(bx + gi, top + gi, bx + gi + (w - 2 * gi) * Math.min(1f, soc / 100f), top + h - gi);
+                c.drawRoundRect(r, p(1.5f), p(1.5f), fill);
+            }
+            line.setStrokeCap(Paint.Cap.ROUND);
+            String t = soc >= 0 ? soc + " %" : NONE;
+            small.setTypeface(Typeface.DEFAULT);
+            small.setTextSize(p(15));
+            small.setTextAlign(Paint.Align.RIGHT);
+            small.setColor(soc >= 0 ? MainActivity.TEXT : MainActivity.SUB);
+            c.drawText(t, bx - p(7), top + h - p(1), small);
+            small.setTextAlign(Paint.Align.LEFT);
+        }
+
+        /** The lit end of the meter: a soft dot and a white bar across. */
+        private void tip(Canvas c, float x, float y, int color) {
+            fill.setColor((color & 0x00FFFFFF) | 0x55000000);
+            c.drawCircle(x, y, p(7), fill);
+            line.setStrokeCap(Paint.Cap.BUTT);
+            line.setStrokeWidth(p(2));
+            line.setColor(0xFFFFFFFF);
+            c.drawLine(x, y - p(6), x, y + p(6), line);
+            line.setStrokeCap(Paint.Cap.ROUND);
+        }
     }
 
     /**

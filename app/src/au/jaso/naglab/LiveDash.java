@@ -201,6 +201,8 @@ final class LiveDash {
         float per100 = Float.NaN;
         double km;
         double outKwh, inKwh;
+        /** The owner's layout, colours and side panels (DashStyle). */
+        DashStyle style = DashStyle.DEFAULT;
     }
 
     /** The picture. Drawn in the dash display's own pixels (1920x720), scaled if it differs. */
@@ -282,6 +284,14 @@ final class LiveDash {
             invalidate();
         }
 
+        // ---- the bar layout (DashStyle.BAR): a straight power meter like the Taycan's, zero a
+        // third of the way along, regen to the left, drive to the right, one large figure over it.
+        private static final float BX0 = 580, BX1 = 1340, BY = 500;
+
+        private static float barX(float at) {
+            return BX0 + (BX1 - BX0) * at;
+        }
+
         @Override
         protected void onDraw(Canvas c) {
             Live.DashLook k = look;
@@ -290,13 +300,12 @@ final class LiveDash {
             c.save();
             c.scale(s, s);
             Data v = d;
-            int mc = Live.modeKey(v.mode) == null ? k.text : k.mode(v.mode);
+            DashStyle st = v.style == null ? DashStyle.DEFAULT : v.style;
+            int mc = st.drive(k.day, Live.modeKey(v.mode) == null ? k.text : k.mode(v.mode));
+            int rc = DashStyle.regenColour(st.regen, k.day, k.accent);
+            int rcText = st.regen == DashStyle.R_ORANGE ? k.accentText : rc;
             boolean anim = false;
 
-            // ---- the power meter, drawn the way a modern European cluster does it: a hairline
-            // track, a smooth fill that gathers light towards its tip, a lit marker at the tip,
-            // fine graduations with small kW figures outside. Zero at the bottom; drive to the
-            // right in the mode colour, regen to the left in orange.
             float target = Float.isNaN(v.power) ? 0 : v.power;
             long nowMs = SystemClock.uptimeMillis();
             long dt = drawnAt < 0 ? 16 : Math.max(16, Math.min(100, nowMs - drawnAt));
@@ -315,18 +324,64 @@ final class LiveDash {
             float f = v.ps ? (float) Live.PS_PER_KW : 1f;   // kW -> the unit shown
             float redAt = driveMax * 0.85f;
 
-            // the track, graduations, figures and labels: from the picture drawn once
-            String key = System.identityHashCode(k) + ":" + driveMax + "/" + regenMax + "/" + v.ps + "/" + Words.t("live_tab_drive")
-                    + Words.t("live_your_range") + Words.t("live_recent");
+            // the track, graduations and figures: from the picture drawn once
+            String key = System.identityHashCode(k) + ":" + driveMax + "/" + regenMax + "/" + v.ps + "/" + st.key();
             if (still == null || !key.equals(stillKey)) {
                 if (still == null) still = android.graphics.Bitmap.createBitmap(1920, 720, android.graphics.Bitmap.Config.ARGB_8888);
                 still.eraseColor(0);
-                drawStill(new Canvas(still), k, driveMax, regenMax, f, redAt);
+                Canvas sc = new Canvas(still);
+                if (st.layout == DashStyle.BAR) drawStillBar(sc, k, driveMax, regenMax, f, redAt, rc);
+                else drawStill(sc, k, driveMax, regenMax, f, redAt, st, rc);
                 stillKey = key;
             }
             c.drawBitmap(still, 0, 0, null);
 
-            // the fill
+            if (st.layout == DashStyle.BAR) anim |= drawBar(c, k, v, driveMax, regenMax, redAt, mc, rc);
+            else anim |= drawArc(c, k, v, driveMax, regenMax, redAt, mc, rc);
+
+            // ---- the drive mode, and the power figure
+            String mk = Live.modeKey(v.mode);
+            String mode = mk == null ? "" : Words.t(mk).toUpperCase();
+            boolean barL = st.layout == DashStyle.BAR;
+            small.setTypeface(medium);
+            small.setTextSize(barL ? 36 : 46);
+            small.setLetterSpacing(0.22f);
+            small.setTextAlign(Paint.Align.CENTER);
+            small.setColor(mc);
+            if (sweepAt >= 0) {
+                float t = (SystemClock.uptimeMillis() - sweepAt) / 700f;
+                small.setAlpha(Math.round(255 * Math.min(1f, 0.25f + t)));
+            }
+            c.drawText(mode, CX, barL ? 312 : 336, small);
+            small.setAlpha(255);
+            small.setLetterSpacing(0);
+
+            boolean rg = !Float.isNaN(v.power) && v.power < -0.5f;
+            String num = !v.ok || Float.isNaN(v.power) ? "–" : String.valueOf(Math.round(Math.abs(shown * f)));
+            big.setTypeface(light);
+            big.setTextSize(barL ? 124 : 76);
+            big.setTextAlign(Paint.Align.CENTER);
+            big.setColor(rg ? rcText : k.text);
+            float ny = barL ? 448 : 438;
+            c.drawText(num, CX, ny, big);
+            float nw = big.measureText(num);
+            small.setTypeface(Typeface.DEFAULT);
+            small.setTextSize(barL ? 30 : 26);
+            small.setTextAlign(Paint.Align.LEFT);
+            small.setColor(rg ? rcText : k.sub);
+            c.drawText(Live.powerUnit(v.ps, Words.t("live_ps_unit")), CX + nw / 2 + 12, ny, small);
+
+            // ---- the side panels, as picked
+            tile(c, st.left, 110, Paint.Align.LEFT, v, k, mc, rcText, f);
+            tile(c, st.right, 1810, Paint.Align.RIGHT, v, k, mc, rcText, f);
+
+            c.restore();
+            if (anim) postInvalidateOnAnimation();
+        }
+
+        /** The arc's moving parts. True while something is still moving. */
+        private boolean drawArc(Canvas c, Live.DashLook k, Data v, float driveMax, float regenMax, float redAt, int mc, int rc) {
+            boolean anim = false;
             float aOut = shown > 0 ? Math.min(1f, shown / driveMax) * HALF : 0;
             float aIn = shown < 0 ? Math.min(1f, -shown / regenMax) * HALF : 0;
             int driveCol = shown >= redAt ? k.red : mc;
@@ -339,26 +394,23 @@ final class LiveDash {
             }
             if (aIn > 0.2f) {
                 bar.setShader(new android.graphics.SweepGradient(CX, CY,
-                        new int[]{alpha(k.accent, 40), k.accent},
-                        new float[]{90 / 360f, (90 + aIn) / 360f}));
+                        new int[]{alpha(rc, 40), rc}, new float[]{90 / 360f, (90 + aIn) / 360f}));
                 c.drawArc(oval, 90, aIn, false, bar);
                 bar.setShader(null);
-                tip(c, 90 + aIn, k.accent);
+                tip(c, 90 + aIn, rc);
             }
-            // regen High: the regen side of the track carries a warm tint
+            // regen High: the regen side of the track carries a tint
             if (v.regen == 3) {
                 line.setStrokeWidth(3);
-                line.setColor(k.regenHigh);
+                line.setColor(rc == k.accent ? k.regenHigh : alpha(rc, 110));
                 c.drawArc(oval, 90, HALF, false, line);
             }
-
             // zero: a short notch across the track, in the colour of the figures
             radial(c, 90, R - 16, R + 16, 3, k.text, 255);
             // this drive's peaks: a small dot just outside the track
             if (v.peakOut > 1) dot(c, 90 - Math.min(1f, v.peakOut / driveMax) * HALF, R + 14, 5,
                     v.peakOut >= redAt ? k.red : k.text);
-            if (v.peakIn > 1) dot(c, 90 + Math.min(1f, v.peakIn / regenMax) * HALF, R + 14, 5, k.accent);
-
+            if (v.peakIn > 1) dot(c, 90 + Math.min(1f, v.peakIn / regenMax) * HALF, R + 14, 5, rc);
             // a mode or regen change: a soft light runs along the track once, left to right
             if (sweepAt >= 0) {
                 float t = (SystemClock.uptimeMillis() - sweepAt) / 900f;
@@ -366,7 +418,7 @@ final class LiveDash {
                     sweepAt = -1;
                 } else {
                     anim = true;
-                    int sweepColor = sweepMode == REGEN ? k.accent : k.mode(sweepMode);
+                    int sweepColor = sweepColour(k, rc);
                     float e = 1 - (1 - t) * (1 - t);                // ease out
                     float pos = 90 + HALF - e * HALF * 2;
                     halo.setColor(sweepColor);
@@ -377,94 +429,200 @@ final class LiveDash {
                     c.drawArc(oval, pos - 3, 6, false, line);
                 }
             }
-
-            // ---- the middle: the drive mode is the headline (BYD shows it as a small icon);
-            // kW sits small under it, since BYD's own power bar is right below. Regen level is on
-            // BYD's dash already: here it only deepens the regen side of the arc when High.
-            String mk = Live.modeKey(v.mode);
-            String mode = mk == null ? "" : Words.t(mk).toUpperCase();
-            small.setTypeface(medium);
-            small.setTextSize(46);
-            small.setLetterSpacing(0.22f);
-            small.setTextAlign(Paint.Align.CENTER);
-            small.setColor(mc);
-            if (sweepAt >= 0) {
-                float t = (SystemClock.uptimeMillis() - sweepAt) / 700f;
-                small.setAlpha(Math.round(255 * Math.min(1f, 0.25f + t)));
-            }
-            c.drawText(mode, CX, 336, small);
-            small.setAlpha(255);
-            small.setLetterSpacing(0);
-
-            boolean rg = !Float.isNaN(v.power) && v.power < -0.5f;
-            String num = !v.ok || Float.isNaN(v.power) ? "–" : String.valueOf(Math.round(Math.abs(shown * f)));
-            big.setTypeface(light);
-            big.setTextSize(76);
-            big.setTextAlign(Paint.Align.CENTER);
-            big.setColor(rg ? k.accentText : k.text);
-            c.drawText(num, CX, 438, big);
-            float nw = big.measureText(num);
-            small.setTypeface(Typeface.DEFAULT);
-            small.setTextSize(26);
-            small.setTextAlign(Paint.Align.LEFT);
-            small.setColor(rg ? k.accentText : k.sub);
-            c.drawText(Live.powerUnit(v.ps, Words.t("live_ps_unit")), CX + nw / 2 + 10, 438, small);
-
-            // ---- left: this drive: its kWh/100 (headline), how it compares with recent use, then
-            // distance and how much regen won back
-            float lx = 110, rx = 1810;
-            boolean recentOk = Live.consumptionOk(v.per100);
-            float mine = Live.per100(v.km, v.outKwh, v.inKwh);
-            figure(c, mine >= 0 ? one(mine) : "–", "kWh/100", lx, 392, 92, Paint.Align.LEFT, mc);
-            String vs;
-            int vsColor = k.sub;
-            if (mine < 0) {
-                vs = Words.t("live_dash_after1");
-            } else if (!recentOk) {
-                vs = "";
-            } else if (Math.abs(mine - v.per100) < 0.5f) {
-                vs = Words.t("live_dash_same");
-            } else if (mine < v.per100) {
-                vs = "▼ " + String.format(Words.t("live_dash_under"), one(v.per100 - mine));
-                vsColor = k.text;
-            } else {
-                vs = "▲ " + String.format(Words.t("live_dash_over"), one(mine - v.per100));
-            }
-            small.setTypeface(Typeface.DEFAULT);
-            small.setTextSize(26);
-            small.setLetterSpacing(0);
-            small.setTextAlign(Paint.Align.LEFT);
-            small.setColor(vsColor);
-            c.drawText(vs, lx, 440, small);
-            // distance · won back
-            String km = v.km < 10 ? String.format(java.util.Locale.US, "%.1f", v.km) : String.valueOf(Math.round(v.km));
-            String back = v.back >= 0 ? v.back + " %" : "–";
-            big.setTypeface(light);
-            big.setTextSize(58);
-            big.setTextAlign(Paint.Align.LEFT);
-            small.setTextSize(24);
-            float x = lx;
-            big.setColor(k.text);
-            c.drawText(km, x, 524, big);
-            x += big.measureText(km);
-            small.setColor(k.sub);
-            c.drawText(" km", x, 524, small);
-            x += small.measureText(" km") + 36;
-            big.setColor(v.back >= 0 ? k.accentText : k.sub);
-            c.drawText(back, x, 524, big);
-            x += big.measureText(back);
-            c.drawText(" " + Words.t("live_back").toLowerCase(), x, 524, small);
-
-            // ---- right: range at your driving (headline), recent use
-            figure(c, v.real >= 0 ? "~" + v.real : "–", "km", rx, 392, 92, Paint.Align.RIGHT, k.text);
-            figure(c, recentOk ? one(v.per100) : "–", "kWh/100", rx, 524, 58, Paint.Align.RIGHT, k.text);
-
-            c.restore();
-            if (anim) postInvalidateOnAnimation();
+            return anim;
         }
 
-        /** Everything that doesn't move: drawn into a bitmap once per look, scale and language. */
-        private void drawStill(Canvas c, Live.DashLook k, float driveMax, float regenMax, float f, float redAt) {
+        private int sweepColour(Live.DashLook k, int rc) {
+            if (sweepMode == REGEN) return rc;
+            DashStyle st = d.style == null ? DashStyle.DEFAULT : d.style;
+            return st.drive(k.day, Live.modeKey(sweepMode) == null ? k.text : k.mode(sweepMode));
+        }
+
+        /** The bar's moving parts. True while something is still moving. */
+        private boolean drawBar(Canvas c, Live.DashLook k, Data v, float driveMax, float regenMax, float redAt, int mc, int rc) {
+            boolean anim = false;
+            float x0 = barX(DashStyle.BAR_ZERO), x = barX(DashStyle.barAt(shown, driveMax, regenMax));
+            int driveCol = shown >= redAt ? k.red : mc;
+            bar.setStrokeWidth(12);
+            if (x - x0 > 1) {
+                bar.setColor(alpha(driveCol, 255));
+                c.drawLine(x0, BY, x, BY, bar);
+                barTip(c, x, driveCol);
+            } else if (x0 - x > 1) {
+                bar.setColor(rc);
+                c.drawLine(x, BY, x0, BY, bar);
+                barTip(c, x, rc);
+            }
+            bar.setStrokeWidth(14);
+            if (v.regen == 3) {
+                line.setStrokeWidth(4);
+                line.setColor(rc == k.accent ? k.regenHigh : alpha(rc, 110));
+                c.drawLine(BX0, BY, x0, BY, line);
+            }
+            if (v.peakOut > 1) {
+                fill.setColor(v.peakOut >= redAt ? k.red : k.text);
+                c.drawCircle(barX(DashStyle.barAt(v.peakOut, driveMax, regenMax)), BY - 22, 5, fill);
+            }
+            if (v.peakIn > 1) {
+                fill.setColor(rc);
+                c.drawCircle(barX(DashStyle.barAt(-v.peakIn, driveMax, regenMax)), BY - 22, 5, fill);
+            }
+            if (sweepAt >= 0) {
+                float t = (SystemClock.uptimeMillis() - sweepAt) / 900f;
+                if (t >= 1) {
+                    sweepAt = -1;
+                } else {
+                    anim = true;
+                    int col = sweepColour(k, rc);
+                    float e = 1 - (1 - t) * (1 - t);
+                    float px = BX0 + (BX1 - BX0) * e;
+                    halo.setColor(col);
+                    halo.setAlpha(Math.round(170 * (1 - t)));
+                    c.drawLine(px - 30, BY, px + 30, BY, halo);
+                    line.setStrokeWidth(6);
+                    line.setColor(alpha(col, Math.round(255 * (1 - t))));
+                    c.drawLine(px - 16, BY, px + 16, BY, line);
+                }
+            }
+            return anim;
+        }
+
+        /** The lit marker at the end of the bar's fill. */
+        private void barTip(Canvas c, float x, int color) {
+            glowAt(c, x, BY, color);
+            line.setStrokeWidth(4);
+            line.setColor(look.marker);
+            c.drawLine(x, BY - 16, x, BY + 16, line);
+        }
+
+        /** The bar's track, graduations and figures, drawn once. */
+        private void drawStillBar(Canvas c, Live.DashLook k, float driveMax, float regenMax, float f, float redAt, int rc) {
+            float x0 = barX(DashStyle.BAR_ZERO);
+            line.setStrokeCap(Paint.Cap.ROUND);
+            line.setStrokeWidth(4);
+            line.setColor(k.track);
+            c.drawLine(BX0, BY, BX1, BY, line);
+            line.setColor(k.redZone);
+            c.drawLine(barX(DashStyle.barAt(redAt, driveMax, regenMax)), BY, BX1, BY, line);
+            line.setStrokeCap(Paint.Cap.BUTT);
+            small.setTypeface(Typeface.DEFAULT);
+            small.setTextSize(19);
+            small.setLetterSpacing(0);
+            small.setTextAlign(Paint.Align.CENTER);
+            float uMax = driveMax * f, uRed = redAt * f, rMax = regenMax * f;
+            for (int u = 25; u <= (int) uMax; u += 25) {
+                boolean major = u % 50 == 0 && (uMax <= 300 || u % 100 == 0);
+                float x = barX(DashStyle.barAt(u / f, driveMax, regenMax));
+                int col = u >= uRed ? k.red : k.dim;
+                line.setStrokeWidth(major ? 2.5f : 1.5f);
+                line.setColor(col);
+                c.drawLine(x, BY + 12, x, BY + (major ? 28 : 20), line);
+                if (major) {
+                    small.setColor(u >= uRed ? k.redFigure : k.sub);
+                    c.drawText(String.valueOf(u), x, BY + 56, small);
+                }
+            }
+            int rTick = rc == k.accent ? k.regenTick : alpha(rc, 150), rFig = rc == k.accent ? k.regenFigure : alpha(rc, 200);
+            for (int u = 25; u <= Math.round(rMax); u += 25) {
+                boolean major = u % 50 == 0;
+                float x = barX(DashStyle.barAt(-u / f, driveMax, regenMax));
+                line.setStrokeWidth(major ? 2.5f : 1.5f);
+                line.setColor(rTick);
+                c.drawLine(x, BY + 12, x, BY + (major ? 28 : 20), line);
+                if (major) {
+                    small.setColor(rFig);
+                    c.drawText(String.valueOf(u), x, BY + 56, small);
+                }
+            }
+            // zero
+            line.setStrokeWidth(3);
+            line.setColor(k.text);
+            c.drawLine(x0, BY - 18, x0, BY + 18, line);
+            small.setColor(k.sub);
+            c.drawText("0", x0, BY + 56, small);
+        }
+
+        /** One side panel: a label, a headline figure, and a second line under it. */
+        private void tile(Canvas c, int id, float x, Paint.Align a, Data v, Live.DashLook k, int mc, int rcText, float f) {
+            if (id == DashStyle.T_NONE) return;
+            boolean recentOk = Live.consumptionOk(v.per100);
+            String unit = Live.powerUnit(v.ps, Words.t("live_ps_unit"));
+            label(c, Words.t(DashStyle.tileWord(id)), x, 300, a, k.sub);
+            switch (id) {
+                case DashStyle.T_RANGE:
+                    figure(c, v.real >= 0 ? "~" + v.real : "–", "km", x, 392, 92, a, k.text);
+                    label(c, Words.t("live_recent"), x, 458, a, k.sub);
+                    figure(c, recentOk ? one(v.per100) : "–", "kWh/100", x, 524, 58, a, k.text);
+                    break;
+                case DashStyle.T_BATTERY:
+                    figure(c, v.soc >= 0 ? String.valueOf(v.soc) : "–", "%", x, 392, 92, a, mc);
+                    label(c, Words.t("live_your_range"), x, 458, a, k.sub);
+                    figure(c, v.real >= 0 ? "~" + v.real : "–", "km", x, 524, 58, a, k.text);
+                    break;
+                case DashStyle.T_TRIP:
+                    figure(c, kmText(v.km), "km", x, 392, 92, a, k.text);
+                    label(c, Words.t("live_back"), x, 458, a, k.sub);
+                    figure(c, v.back >= 0 ? String.valueOf(v.back) : "–", "%", x, 524, 58, a, v.back >= 0 ? rcText : k.text);
+                    break;
+                case DashStyle.T_PEAK:
+                    figure(c, v.peakOut > 1 ? String.valueOf(Math.round(v.peakOut * f)) : "–", unit, x, 392, 92, a, k.text);
+                    label(c, Words.t("live_regen"), x, 458, a, k.sub);
+                    figure(c, v.peakIn > 1 ? String.valueOf(Math.round(v.peakIn * f)) : "–", unit, x, 524, 58, a, rcText);
+                    break;
+                default: {   // T_DRIVE: this drive's kWh/100, against recent use, then distance and won back
+                    float mine = Live.per100(v.km, v.outKwh, v.inKwh);
+                    figure(c, mine >= 0 ? one(mine) : "–", "kWh/100", x, 392, 92, a, mc);
+                    String vs;
+                    int vsColor = k.sub;
+                    if (mine < 0) {
+                        vs = Words.t("live_dash_after1");
+                    } else if (!recentOk) {
+                        vs = "";
+                    } else if (Math.abs(mine - v.per100) < 0.5f) {
+                        vs = Words.t("live_dash_same");
+                    } else if (mine < v.per100) {
+                        vs = "▼ " + String.format(Words.t("live_dash_under"), one(v.per100 - mine));
+                        vsColor = k.text;
+                    } else {
+                        vs = "▲ " + String.format(Words.t("live_dash_over"), one(mine - v.per100));
+                    }
+                    small.setTypeface(Typeface.DEFAULT);
+                    small.setTextSize(26);
+                    small.setLetterSpacing(0);
+                    small.setTextAlign(a);
+                    small.setColor(vsColor);
+                    c.drawText(vs, x, 440, small);
+                    small.setTextAlign(Paint.Align.LEFT);
+                    // distance · won back, as one line
+                    String km = kmText(v.km), back = v.back >= 0 ? v.back + " %" : "–";
+                    String kmU = " km", backU = " " + Words.t("live_back").toLowerCase();
+                    big.setTypeface(light);
+                    big.setTextSize(58);
+                    big.setTextAlign(Paint.Align.LEFT);
+                    small.setTextSize(24);
+                    float w = big.measureText(km) + small.measureText(kmU) + 36 + big.measureText(back) + small.measureText(backU);
+                    float px = a == Paint.Align.RIGHT ? x - w : x;
+                    big.setColor(k.text);
+                    c.drawText(km, px, 524, big);
+                    px += big.measureText(km);
+                    small.setColor(k.sub);
+                    c.drawText(kmU, px, 524, small);
+                    px += small.measureText(kmU) + 36;
+                    big.setColor(v.back >= 0 ? rcText : k.sub);
+                    c.drawText(back, px, 524, big);
+                    px += big.measureText(back);
+                    c.drawText(backU, px, 524, small);
+                }
+            }
+        }
+
+        private static String kmText(double km) {
+            return km < 10 ? String.format(java.util.Locale.US, "%.1f", km) : String.valueOf(Math.round(km));
+        }
+
+        /** Everything of the arc that doesn't move: drawn into a bitmap once per look, scale and style. */
+        private void drawStill(Canvas c, Live.DashLook k, float driveMax, float regenMax, float f, float redAt,
+                               DashStyle st, int rc) {
             // track: hairline, with a faint inner ring for depth
             line.setStrokeWidth(3);
             line.setColor(k.track);
@@ -490,18 +648,14 @@ final class LiveDash {
                 tick(c, a, major, u >= uRed ? k.red : k.dim);
                 if (major) figureAt(c, a, String.valueOf(u), u >= uRed ? k.redFigure : k.sub);
             }
+            int rTick = rc == k.accent ? k.regenTick : alpha(rc, 150), rFig = rc == k.accent ? k.regenFigure : alpha(rc, 200);
             float rMax = regenMax * f;
             for (int u = 25; u <= Math.round(rMax); u += 25) {
                 boolean major = u % 50 == 0;
                 float a = 90 + Math.min(1f, u / rMax) * HALF;
-                tick(c, a, major, k.regenTick);
-                if (major) figureAt(c, a, String.valueOf(u), k.regenFigure);
+                tick(c, a, major, rTick);
+                if (major) figureAt(c, a, String.valueOf(u), rFig);
             }
-
-            // the labels over the figures
-            label(c, Words.t("live_tab_drive"), 110, 300, Paint.Align.LEFT, k.sub);
-            label(c, Words.t("live_your_range"), 1810, 300, Paint.Align.RIGHT, k.sub);
-            label(c, Words.t("live_recent"), 1810, 458, Paint.Align.RIGHT, k.sub);
         }
 
         private static int alpha(int color, int a) {
@@ -541,8 +695,13 @@ final class LiveDash {
         /** The lit marker at the tip of the fill: a soft glow and a bar across the track (white
          *  on black, the colour of the figures by day). */
         private void tip(Canvas c, float deg, int color) {
-            // a soft glow from a gradient made once per colour (a blur filter every frame was the
-            // costliest thing in the picture)
+            glowAt(c, px(deg, R), py(deg, R), color);
+            radial(c, deg, R - 15, R + 15, 4, look.marker, 255);
+        }
+
+        /** A soft glow from a gradient made once per colour (a blur filter every frame was the
+         *  costliest thing in the picture). */
+        private void glowAt(Canvas c, float x, float y, int color) {
             int gc = alpha(color, look.glow);
             android.graphics.RadialGradient g = glows.get(gc);
             if (g == null) {
@@ -550,15 +709,13 @@ final class LiveDash {
                         new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP);
                 glows.put(gc, g);
             }
-            at.setTranslate(px(deg, R), py(deg, R));
+            at.setTranslate(x, y);
             g.setLocalMatrix(at);
             fill.setColor(0xFFFFFFFF);
             fill.setShader(g);
-            c.drawCircle(px(deg, R), py(deg, R), 36, fill);
+            c.drawCircle(x, y, 36, fill);
             fill.setShader(null);
-            radial(c, deg, R - 15, R + 15, 4, look.marker, 255);
         }
-
 
         private void label(Canvas c, String s, float x, float y, Paint.Align a, int color) {
             small.setTypeface(medium);

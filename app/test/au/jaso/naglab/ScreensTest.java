@@ -2709,6 +2709,53 @@ public class ScreensTest {
         dashPicture("live-dash-start", 1, 2, 0f, 0, 0, 0, Float.NaN);
     }
 
+    /** The looks to choose from (DashStyle): the bar layout, a fixed colour, green regen, and
+     *  every side panel on each side, by night and day. */
+    @Test
+    public void liveDashLooks() throws Exception {
+        DashStyle bar = DashStyle.of(DashStyle.BAR, DashStyle.BY_MODE, DashStyle.R_ORANGE, DashStyle.T_DRIVE, DashStyle.T_RANGE);
+        DashStyle red = DashStyle.of(DashStyle.BAR, DashStyle.RED, DashStyle.R_GREEN, DashStyle.T_BATTERY, DashStyle.T_PEAK);
+        DashStyle arcRed = DashStyle.of(DashStyle.ARC, DashStyle.RED, DashStyle.R_GREEN, DashStyle.T_TRIP, DashStyle.T_BATTERY);
+        DashStyle clean = DashStyle.of(DashStyle.BAR, DashStyle.WHITE, DashStyle.R_BLUE, DashStyle.T_NONE, DashStyle.T_NONE);
+        look = bar;
+        dashPicture("live-look-bar", 0, 3, 142f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("live-look-bar-regen", 2, 3, -68f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("live-look-bar-day", 1, 3, 96f, 31.4, 6.9, 1.4, 19.1f, true);
+        look = red;
+        dashPicture("live-look-red-bar", 1, 3, 288f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("live-look-red-bar-regen", 1, 3, -96f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("live-look-red-bar-day", 1, 3, 96f, 31.4, 6.9, 1.4, 19.1f, true);
+        look = arcRed;
+        dashPicture("live-look-red-arc", 1, 3, 142f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("live-look-red-arc-regen", 1, 3, -68f, 12.6, 3.1, 0.82, 18.5f);
+        look = clean;
+        dashPicture("live-look-clean", 0, 3, 64f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("live-look-clean-regen", 0, 3, -40f, 12.6, 3.1, 0.82, 18.5f);
+        // every panel, both sides, both layouts: draws without trouble
+        for (int lay = 0; lay < DashStyle.LAYOUTS; lay++) {
+            for (int t = 0; t < DashStyle.TILES; t++) {
+                look = DashStyle.of(lay, DashStyle.BY_MODE, DashStyle.R_ORANGE, t, (t + 1) % DashStyle.TILES);
+                dashPicture("live-look-panels-" + lay + "-" + t, 0, 3, 42f, 128.6, 30.1, 8.2, 18.5f);
+            }
+        }
+        look = DashStyle.DEFAULT;
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    public void liveDashLooksDe() throws Exception {
+        for (int lay = 0; lay < DashStyle.LAYOUTS; lay++) {
+            look = DashStyle.of(lay, DashStyle.BY_MODE, DashStyle.R_ORANGE, DashStyle.T_DRIVE, DashStyle.T_RANGE);
+            dashPicture("live-look-de-" + lay, 0, 3, -68f, 12.6, 3.1, 0.82, 18.5f);
+            look = DashStyle.of(lay, DashStyle.BY_MODE, DashStyle.R_ORANGE, DashStyle.T_TRIP, DashStyle.T_PEAK);
+            dashPicture("live-look-de-b" + lay, 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f);
+        }
+        look = DashStyle.DEFAULT;
+    }
+
+    /** The look dashPicture draws in. */
+    private DashStyle look = DashStyle.DEFAULT;
+
     /** The Shark 6's own mode numbers (#57): 3 is Normal there, 0 any terrain mode. */
     @Test
     public void liveDashShark() throws Exception {
@@ -2885,19 +2932,68 @@ public class ScreensTest {
             ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
             shown = new ArrayList<>();
             collect(root, shown);
-            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake"}) {
+            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake", "live_look"}) {
                 boolean found = false;
                 for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t(w))) found = true;
                 if (!found) fail(scene + ": settings box has no " + w);
             }
             textFits(scene + "-settings", shown);
+            boxInside(scene + "-settings", a, root);
             snapshot(root, scene + "-settings");
+
+            // the look page, with its longest choices showing
+            app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                    .putInt(DashStyle.KEY_LAYOUT, DashStyle.BAR).putInt(DashStyle.KEY_COLOUR, DashStyle.BY_MODE)
+                    .putInt(DashStyle.KEY_REGEN, DashStyle.R_ORANGE).putInt(DashStyle.KEY_LEFT, DashStyle.T_RANGE)
+                    .putInt(DashStyle.KEY_RIGHT, DashStyle.T_TRIP).commit();
+            java.lang.reflect.Method page = LiveActivity.class.getDeclaredMethod("lookPage", boolean.class);
+            page.setAccessible(true);
+            page.invoke(a, true);
+            ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+            shown = new ArrayList<>();
+            collect(root, shown);
+            for (String w : new String[]{"live_look_layout", "live_look_colour", "live_look_regen", "live_look_left",
+                    "live_look_right", "live_look_bar", "live_look_by_mode", "live_look_orange", "live_your_range",
+                    "live_look_distance"}) {
+                boolean found = false;
+                for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t(w))) found = true;
+                if (!found) fail(scene + ": look page has no " + w);
+            }
+            if (shows(shown, Words.t("live_mini_home"))) fail(scene + ": look page still shows the switches");
+            textFits(scene + "-look", shown);
+            boxInside(scene + "-look", a, root);
+            snapshot(root, scene + "-look");
+            // a tap on Power colour moves it on, and it's saved
+            java.lang.reflect.Method next = LiveActivity.class.getDeclaredMethod("lookNext", int.class);
+            next.setAccessible(true);
+            next.invoke(a, 1);
+            if (NagService.dashStyle(app()).colour != DashStyle.WHITE) fail(scene + ": a tap on the colour didn't move it on");
+            java.lang.reflect.Method back = LiveActivity.class.getDeclaredMethod("onBackPressed");
+            back.invoke(a);
+            ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+            shown = new ArrayList<>();
+            collect(root, shown);
+            if (!shows(shown, Words.t("live_mini_home"))) fail(scene + ": back from the look page didn't go back to the switches");
             if (!problems.isEmpty()) fail(String.join("\n", problems));
         } finally {
             synchronized (Live.drive) {
                 Live.drive.reset();
             }
             app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        }
+    }
+
+    /** The Live page's settings box ends inside the screen (no row lost below the edge). */
+    private void boxInside(String scene, LiveActivity a, View root) throws Exception {
+        java.lang.reflect.Field f = LiveActivity.class.getDeclaredField("settingsCard");
+        f.setAccessible(true);
+        View box = (View) f.get(a);
+        if (box == null) return;
+        int[] at = new int[2];
+        box.getLocationInWindow(at);
+        if (at[1] + box.getHeight() > root.getHeight()) {
+            problems.add(scene + ": the settings box runs " + (at[1] + box.getHeight() - root.getHeight())
+                    + " px off the bottom");
         }
     }
 
@@ -2928,26 +3024,43 @@ public class ScreensTest {
             charge.soc = 100;
             charge.rest = 599;
             charge.perHour = 1250;
+            drive.mode = 2;
+            drive.awd = true;
+            LiveMini.Data regen = new LiveMini.Data();
+            regen.kw = -96f;
+            regen.per100 = 16.4f;
+            regen.real = 312;
+            regen.soc = 9;
+            regen.mode = 1;
+            regen.style = DashStyle.of(DashStyle.BAR, DashStyle.RED, DashStyle.R_GREEN, DashStyle.T_DRIVE, DashStyle.T_RANGE);
+            LiveMini.Data power = new LiveMini.Data();
+            power.kw = 288f;
+            power.per100 = 24.1f;
+            power.real = 268;
+            power.soc = 64;
+            power.mode = 2;
+            power.awd = true;
+            String[] tag = {"-drive", "-charge", "-regen", "-power"};
             int i = 0;
-            for (LiveMini.Data d : new LiveMini.Data[]{drive, charge}) {
+            for (LiveMini.Data d : new LiveMini.Data[]{drive, charge, regen, power}) {
                 m.update(d);
-                View v = m.card;
+                LiveMini.Face v = m.card;
                 v.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
                 v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
-                for (TextView t : m.num) {
-                    float need = t.getPaint().measureText(t.getText().toString());
-                    if (need > t.getWidth() - t.getPaddingLeft() - t.getPaddingRight() + 0.5f) {
-                        fail("mini " + name + ": \"" + t.getText() + "\" needs " + need + " px, has " + t.getWidth());
-                    }
+                float dn = app().getResources().getDisplayMetrics().density;
+                if (Math.abs(v.getWidth() - LiveMini.W_DP * dn) > 1 || Math.abs(v.getHeight() - LiveMini.H_DP * dn) > 1) {
+                    fail("mini " + name + ": " + v.getWidth() + " x " + v.getHeight() + " px, not its fixed size");
                 }
                 Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);
+                for (int f = 0; f < 120; f++) v.draw(new Canvas(b));   // let the eased meter settle (16 ms a frame)
                 Canvas c = new Canvas(b);
                 c.drawColor(0xFF3A6EA5);   // something behind it, to see the see-through
                 v.draw(c);
+                if (!v.over.isEmpty()) fail("mini " + name + tag[i] + ": " + v.over);
                 File dir = new File(System.getProperty("screens.out", "build/screens"));
                 dir.mkdirs();
-                try (FileOutputStream o = new FileOutputStream(new File(dir, name + (i++ == 0 ? "-drive" : "-charge") + ".png"))) {
+                try (FileOutputStream o = new FileOutputStream(new File(dir, name + tag[i++] + ".png"))) {
                     b.compress(Bitmap.CompressFormat.PNG, 100, o);
                 }
             }
@@ -3054,6 +3167,8 @@ public class ScreensTest {
         d.back = Live.backPct(out, in);
         d.peakOut = Math.max(0, kw) + 60;
         d.peakIn = 30;
+        d.style = look;
+        d.soc = 72;
         LiveDash.Face f = new LiveDash.Face(app());
         f.look(day);
         f.set(d);

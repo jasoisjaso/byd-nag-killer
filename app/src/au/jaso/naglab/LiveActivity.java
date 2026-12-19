@@ -56,6 +56,12 @@ public class LiveActivity extends Activity {
     private LinearLayout settingsCard, miniMore;
     private Toggle miniTg, homeTg, dashTg, navWakeTg;
     private View navWakeRow;
+    /** The settings box's two pages: the switches, and the look (DashStyle). */
+    private LinearLayout settingsMain, settingsLookPage;
+    private TextView lookSummary;
+    /** The look page's rows: their current value, and its colour dot (null: no dot). */
+    private final TextView[] lookVal = new TextView[5];
+    private final View[] lookDot = new View[5];
     private android.widget.SeekBar solidBar;
     private final TextView[] aNum = new TextView[3], aUnit = new TextView[3], aLabel = new TextView[3];
     /** This drive's top speed, peak power and peak regen (#53), as figures under the first row. */
@@ -339,10 +345,84 @@ public class LiveActivity extends Activity {
         dashTg.setOn(dash, true);
         navWakeTg.setOn(NagService.navWakeOn(this), true);
         navWakeRow.setVisibility(dash ? View.VISIBLE : View.GONE);
+        lookShow();
+    }
+
+    /** The look page's values as saved. */
+    private void lookShow() {
+        DashStyle s = NagService.dashStyle(this);
+        String[] w = {Words.t(DashStyle.layoutWord(s.layout)), Words.t(DashStyle.colourWord(s.colour)),
+                Words.t(DashStyle.regenWord(s.regen)), Words.t(DashStyle.tileWord(s.left)),
+                Words.t(DashStyle.tileWord(s.right))};
+        for (int i = 0; i < 5; i++) lookVal[i].setText(w[i]);
+        int fixed = DashStyle.fixed(s.colour, false);
+        dot(lookDot[1], fixed);
+        dot(lookDot[2], DashStyle.regenColour(s.regen, false, MainActivity.ACCENT));
+        lookSummary.setText(w[0] + " · " + w[1]);
+    }
+
+    private void dot(View d, int color) {
+        d.setVisibility(color == 0 ? View.GONE : View.VISIBLE);
+        if (color != 0) d.setBackground(MainActivity.round(color, dp(8)));
+    }
+
+    /** Which page of the settings box shows. */
+    private void lookPage(boolean look) {
+        settingsMain.setVisibility(look ? View.GONE : View.VISIBLE);
+        settingsLookPage.setVisibility(look ? View.VISIBLE : View.GONE);
+        if (look) {
+            lookShow();
+            settingsLookPage.setAlpha(0f);
+            settingsLookPage.setTranslationX(dp(24));
+            settingsLookPage.animate().alpha(1f).translationX(0).setDuration(160).start();
+        }
+    }
+
+    /** A tap on look row i: the next choice, saved; the dash and mini pick it up on their next frame. */
+    private void lookNext(int i) {
+        DashStyle s = NagService.dashStyle(this);
+        String[] keys = {DashStyle.KEY_LAYOUT, DashStyle.KEY_COLOUR, DashStyle.KEY_REGEN, DashStyle.KEY_LEFT,
+                DashStyle.KEY_RIGHT};
+        int[] v = {s.layout, s.colour, s.regen, s.left, s.right};
+        int[] n = {DashStyle.LAYOUTS, DashStyle.COLOURS, DashStyle.REGENS, DashStyle.TILES, DashStyle.TILES};
+        getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putInt(keys[i], DashStyle.next(v[i], n[i])).apply();
+        lookShow();
+    }
+
+    /** One line of the look page: its name, then its value and a chevron. A tap moves to the next value. */
+    private LinearLayout choiceRow(String name, int i) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(64));
+        TextView n = text(name, 19, TEXT);
+        n.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1f);
+        np.rightMargin = dp(16);
+        row.addView(n, np);
+        View d = new View(this);
+        d.setVisibility(View.GONE);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(16), dp(16));
+        dl.rightMargin = dp(10);
+        row.addView(d, dl);
+        lookDot[i] = d;
+        TextView v = text("", 19, MainActivity.ACCENT_TEXT);
+        v.setSingleLine(true);
+        row.addView(v);
+        lookVal[i] = v;
+        TextView ch = text("›", 24, SUB);
+        ch.setPadding(dp(12), 0, 0, dp(3));
+        row.addView(ch);
+        row.setClickable(true);
+        row.setContentDescription(name);
+        row.setOnClickListener(x -> lookNext(i));
+        return row;
     }
 
     private void settings(boolean open) {
-        if (open) settingsLook();
+        if (open) {
+            settingsLook();
+            lookPage(false);
+        }
         settingsCard.setVisibility(open ? View.VISIBLE : View.GONE);
         settingsScrim.setVisibility(open ? View.VISIBLE : View.GONE);
         if (open) {
@@ -354,7 +434,8 @@ public class LiveActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (settingsCard != null && settingsCard.getVisibility() == View.VISIBLE) settings(false);
+        if (settingsLookPage != null && settingsLookPage.getVisibility() == View.VISIBLE) lookPage(false);
+        else if (settingsCard != null && settingsCard.getVisibility() == View.VISIBLE) settings(false);
         else super.onBackPressed();
     }
 
@@ -389,8 +470,10 @@ public class LiveActivity extends Activity {
         eb.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         eb.setPadding(0, 0, 0, dp(6));
         card.addView(eb);
+        LinearLayout main = new LinearLayout(this);
+        main.setOrientation(LinearLayout.VERTICAL);
         miniTg = new Toggle(this);
-        card.addView(switchRow(Words.t("live_mini"), miniTg, on -> {
+        main.addView(switchRow(Words.t("live_mini"), miniTg, on -> {
             NagService.setMini(this, on);
             miniMore.setVisibility(on ? View.VISIBLE : View.GONE);
         }));
@@ -430,15 +513,15 @@ public class LiveActivity extends Activity {
         bp.leftMargin = dp(8);
         solid.addView(solidBar, bp);
         miniMore.addView(solid);
-        card.addView(miniMore);
+        main.addView(miniMore);
         View line = new View(this);
         line.setBackgroundColor(MainActivity.RAISED);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
         lp.topMargin = dp(4);
         lp.bottomMargin = dp(4);
-        card.addView(line, lp);
+        main.addView(line, lp);
         dashTg = new Toggle(this);
-        card.addView(switchRow(Words.t("live_dash"), dashTg, on -> {
+        main.addView(switchRow(Words.t("live_dash"), dashTg, on -> {
             NagService.setDash(this, on);
             navWakeRow.setVisibility(on ? View.VISIBLE : View.GONE);
         }));
@@ -446,7 +529,50 @@ public class LiveActivity extends Activity {
         navWakeTg = new Toggle(this);
         navWakeRow = switchRow(Words.t("live_dash_nav_wake"), navWakeTg, on -> NagService.setNavWake(this, on));
         navWakeRow.setPadding(dp(20), 0, 0, 0);
-        card.addView(navWakeRow);
+        main.addView(navWakeRow);
+        View line2 = new View(this);
+        line2.setBackgroundColor(MainActivity.RAISED);
+        main.addView(line2, new LinearLayout.LayoutParams(lp));
+        // the look: its own page in the same box, so the box doesn't outgrow the screen
+        LinearLayout look = new LinearLayout(this);
+        look.setGravity(Gravity.CENTER_VERTICAL);
+        look.setMinimumHeight(dp(64));
+        TextView ln = text(Words.t("live_look"), 19, TEXT);
+        ln.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams lnp = new LinearLayout.LayoutParams(0, -2, 1f);
+        lnp.rightMargin = dp(16);
+        look.addView(ln, lnp);
+        lookSummary = text("", 17, SUB);
+        lookSummary.setSingleLine(true);
+        look.addView(lookSummary);
+        TextView lch = text("›", 24, SUB);
+        lch.setPadding(dp(12), 0, 0, dp(3));
+        look.addView(lch);
+        look.setClickable(true);
+        look.setContentDescription(Words.t("live_look"));
+        look.setOnClickListener(x -> lookPage(true));
+        main.addView(look);
+        card.addView(main);
+
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setVisibility(View.GONE);
+        TextView back = text("‹  " + Words.t("live_look"), 19, TEXT);
+        back.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        back.setGravity(Gravity.CENTER_VERTICAL);
+        back.setMinHeight(dp(56));
+        back.setClickable(true);
+        back.setContentDescription(Words.t("live_settings"));
+        back.setOnClickListener(x -> lookPage(false));
+        page.addView(back);
+        String[] names = {"live_look_layout", "live_look_colour", "live_look_regen", "live_look_left", "live_look_right"};
+        for (int i = 0; i < 5; i++) page.addView(choiceRow(Words.t(names[i]), i));
+        TextView note = text(Words.t("live_look_note"), 14, SUB);
+        note.setPadding(0, dp(6), 0, 0);
+        page.addView(note);
+        settingsLookPage = page;
+        settingsMain = main;
+        card.addView(page);
         settingsCard = card;
         return card;
     }
