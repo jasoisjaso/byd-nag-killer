@@ -2901,6 +2901,63 @@ public class ScreensTest {
         }
     }
 
+    /** The Live page's settings box ends inside the screen (no row lost below the edge). */
+    private void boxInside(String scene, LiveActivity a, View root) throws Exception {
+        java.lang.reflect.Field f = LiveActivity.class.getDeclaredField("settingsCard");
+        f.setAccessible(true);
+        View box = (View) f.get(a);
+        if (box == null) return;
+        int[] at = new int[2];
+        box.getLocationInWindow(at);
+        if (at[1] + box.getHeight() > root.getHeight()) {
+            problems.add(scene + ": the settings box runs " + (at[1] + box.getHeight() - root.getHeight())
+                    + " px off the bottom");
+        }
+    }
+
+    /** #73: with "Debugging is off" showing in the side menu, About went off the bottom of the
+     *  1280 x 604 window and the menu didn't scroll. About must stay fully on screen. */
+    @Test
+    public void aboutReachableHelperOff() throws Exception { aboutReachable("about-helper-off"); }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void aboutReachableHelperOffDe() throws Exception { aboutReachable("about-helper-off-de"); }
+
+    private void aboutReachable(String scene) throws Exception {
+        Lang.apply(app());
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .remove(HelperPing.KEY_PING).remove(HelperPing.KEY_BOOT).commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        java.lang.reflect.Field msg = MainActivity.class.getDeclaredField("helperMsg");
+        msg.setAccessible(true);
+        msg.set(a, Words.t("svc_helper_debug_off"));
+        java.lang.reflect.Method r = MainActivity.class.getDeclaredMethod("renderShell");
+        r.setAccessible(true);
+        r.invoke(a);
+        ShadowLooper.idleMainLooper();
+        View root = a.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(root.getHeight(), View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, root.getWidth(), root.getHeight());
+        snapshot(root, scene);
+        java.lang.reflect.Field f = MainActivity.class.getDeclaredField("menuAbout");
+        f.setAccessible(true);
+        TextView ab = (TextView) f.get(a);
+        if (ab == null) { fail(scene + ": no About line in the menu"); return; }
+        java.lang.reflect.Field h = MainActivity.class.getDeclaredField("helperLine");
+        h.setAccessible(true);
+        TextView line = (TextView) h.get(a);
+        if (line.getVisibility() != View.VISIBLE) fail(scene + ": the debugging line isn't showing");
+        int[] at = new int[2];
+        ab.getLocationInWindow(at);
+        if (ab.getVisibility() != View.VISIBLE || ab.getHeight() == 0 || at[1] + ab.getHeight() > root.getHeight()) {
+            fail(scene + ": About runs " + (at[1] + ab.getHeight() - root.getHeight()) + " px off the bottom");
+        }
+        line.getLocationInWindow(at);
+        if (at[1] + line.getHeight() > root.getHeight()) fail(scene + ": the debugging line is cut off");
+    }
+
     private static void snapshot(View root, String name) throws Exception {
         Bitmap b = Bitmap.createBitmap(Math.max(1, root.getWidth()), Math.max(1, root.getHeight()), Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(b));
