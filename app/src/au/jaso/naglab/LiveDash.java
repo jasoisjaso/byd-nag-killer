@@ -222,6 +222,13 @@ final class LiveDash {
         private static final float R_BEZ = 204, R_FACE = 199, R_BAND = 190, R_HUB = 100, R_FIG = 128;
         /** Zero at the top; each side sweeps this far (the gap at the bottom holds the badge). */
         private static final float ZERO = 270, SWEEP = 140;
+        /** The whole instrument drawn this much bigger round its centre (owner in the car, 19 Dec:
+         *  "too small"). The ring then runs just under BYD's speed at the top and the very bottom
+         *  edge; the band, figures, hub and badge all stay inside y 180..600. */
+        static final float GS = 1.12f;
+        /** BYD shows its own drive-mode card over the middle of the dash for about this long, so
+         *  the light round the band waits until it's gone. */
+        private static final long SWEEP_DELAY_MS = 2600;
         private static final int SEGS = 40;
         private static final float PITCH = SWEEP / SEGS, GAPDEG = 0.9f;
         private static final int REGEN = -1;
@@ -287,7 +294,7 @@ final class LiveDash {
 
         void set(Data n) {
             if (n.mode != Integer.MIN_VALUE && lastMode != Integer.MIN_VALUE && n.mode != lastMode) {
-                sweepAt = SystemClock.uptimeMillis();   // a light runs round the band once
+                sweepAt = SystemClock.uptimeMillis() + SWEEP_DELAY_MS;   // a light runs round the band once, after BYD's card
             }
             if (n.mode != Integer.MIN_VALUE) lastMode = n.mode;
             d = n;
@@ -349,6 +356,8 @@ final class LiveDash {
             }
             c.drawBitmap(still, 0, 0, null);
 
+            c.save();
+            c.scale(GS, GS, GX, GY);
             // ---- the band: lit segments up to the reading
             boolean regen = shown < 0;
             float frac = Math.min(1f, Math.abs(shown) / (regen ? regenMax : driveMax));
@@ -406,7 +415,9 @@ final class LiveDash {
             }
 
             // ---- a new drive mode: a light runs once round the band in its colour
-            if (sweepAt >= 0) {
+            if (sweepAt >= 0 && nowMs < sweepAt) {
+                postInvalidateDelayed(sweepAt - nowMs);
+            } else if (sweepAt >= 0) {
                 float t = (nowMs - sweepAt) / 900f;
                 if (t >= 1) {
                     sweepAt = -1;
@@ -430,6 +441,7 @@ final class LiveDash {
             if (w > 176) big.setTextSize(84 * 176 / w);
             big.setColor(regen ? REGEN_COL : 0xFFF4F5F7);
             c.drawText(num, GX, GY + 28, big);
+            c.restore();
 
             // ---- the side figures
             drawSides(c, k, v, acc);
@@ -543,6 +555,8 @@ final class LiveDash {
                 c.drawCircle(GX, GY, 640, fill);
                 fill.setShader(null);
             }
+            c.save();
+            c.scale(GS, GS, GX, GY);
             // brackets either side of the instrument, with fine ticks
             line.setStrokeWidth(2);
             int brk = k.day ? 0xFFA9AEB4 : 0xFF2C2F34;
@@ -690,6 +704,8 @@ final class LiveDash {
                 small.setLetterSpacing(0);
             }
 
+            c.restore();
+
             // the side columns' fixed parts: headers with a rule, units, row lines and labels
             int text = k.text, sub = k.sub, rule = k.day ? 0xFFB4B9BF : 0xFF2A2C31;
             wing(c, k, false, acc);
@@ -727,7 +743,7 @@ final class LiveDash {
          *  the instrument, a short arm across to it at its middle, and a faint glass panel inside. */
         private void wing(Canvas c, Live.DashLook k, boolean right, int acc) {
             float m = right ? -1 : 1, o = right ? 1920 : 0;
-            float xEdge = o + m * 70, xTurn = o + m * 590, xIn = o + m * 690;
+            float xEdge = o + m * 70, xTurn = o + m * 568, xIn = o + m * 646;
             float yTop = 192, yBot = 594, yTopIn = 262, yBotIn = 524;
             android.graphics.Path p = new android.graphics.Path();
             p.moveTo(xEdge, yTop);
@@ -755,7 +771,7 @@ final class LiveDash {
             c.drawLine(xTurn, yTop, xIn, yTopIn, line);
             c.drawLine(xTurn, yBot, xIn, yBotIn, line);
             // the arm across to the instrument's bracket, with a lit end
-            float xArm0 = right ? RX0 - 20 : LX1 + 20, xArm1 = GX - m * 240;
+            float xArm0 = right ? RX0 - 20 : LX1 + 20, xArm1 = GX - m * 240 * GS;
             line.setShader(new android.graphics.LinearGradient(xArm0, 0, xArm1, 0,
                     new int[]{alpha(edge, 0), edge}, null, android.graphics.Shader.TileMode.CLAMP));
             c.drawLine(xArm0, GY, xArm1, GY, line);
