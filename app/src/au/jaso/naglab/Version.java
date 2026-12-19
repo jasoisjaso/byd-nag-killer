@@ -62,6 +62,30 @@ final class Version {
         return best;
     }
 
+    private static final java.util.regex.Pattern TAG_LINK = java.util.regex.Pattern
+            .compile("/releases/tag/([A-Za-z0-9._-]+)");
+
+    /** GitHub's feed only lists the newest 10 releases: after 10 test builds the full release
+     *  drops out of it, and someone on an older full release was offered nothing (19 Dec,
+     *  0.10.18-exp10). True when the feed still has a full release in it. */
+    static boolean hasFullRelease(String feed) {
+        java.util.regex.Matcher m = TAG_LINK.matcher(feed == null ? "" : feed);
+        while (m.find()) if (!m.group(1).contains("-")) return true;
+        return false;
+    }
+
+    /** The tag in a ".../releases/tag/v0.10.17" address (where /releases/latest leads), or null. */
+    static String tagOf(String url) {
+        java.util.regex.Matcher m = TAG_LINK.matcher(url == null ? "" : url);
+        return m.find() ? m.group(1) : null;
+    }
+
+    /** The feed with one more release in it, read the same way as the rest. */
+    static String withRelease(String feed, String tag) {
+        if (tag == null) return feed;
+        return (feed == null ? "" : feed) + "\n<link rel=\"alternate\" href=\"/releases/tag/" + tag + "\"/>";
+    }
+
     /** {numbers, suffix} of "v0.9.0-exp2" = {"0.9.0", "exp2"}. */
     private static String[] split(String v) {
         v = v == null ? "" : v.trim();

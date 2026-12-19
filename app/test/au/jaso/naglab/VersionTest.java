@@ -64,6 +64,20 @@ public class VersionTest {
         String full = later.replace("</feed>", "") + "<entry><link rel=\"alternate\" type=\"text/html\" href=\"https://github.com/jasoisjaso/byd-nag-killer/releases/tag/v0.9.0\"/></entry></feed>";
         check("v0.9.0".equals(Version.newest(full, "0.9.0-exp1", false)), "and the full release is offered when it comes");
 
+        // 10 test builds push the full release out of GitHub's feed (19 Dec, exp10)
+        StringBuilder ten = new StringBuilder("<feed>");
+        for (int i = 10; i >= 1; i--)
+            ten.append("<entry><link rel=\"alternate\" type=\"text/html\" href=\"https://github.com/jasoisjaso/byd-nag-killer/releases/tag/v0.10.18-exp").append(i).append("\"/></entry>");
+        String tenF = ten.append("</feed>").toString();
+        check(!Version.hasFullRelease(tenF) && Version.hasFullRelease(full), "a feed of only test builds has no full release");
+        check(Version.newest(tenF, "0.10.16", false) == null, "the bug: an older full release is offered nothing");
+        String tag = Version.tagOf("https://github.com/jasoisjaso/byd-nag-killer/releases/tag/v0.10.17");
+        check("v0.10.17".equals(tag) && Version.tagOf("https://github.com/jasoisjaso/byd-nag-killer/releases") == null, "the tag from where /releases/latest leads");
+        check("v0.10.17".equals(Version.newest(Version.withRelease(tenF, tag), "0.10.16", false)), "the fix: the latest full release is offered");
+        check(Version.newest(Version.withRelease(tenF, tag), "0.10.17", false) == null, "not offered again to someone already on it");
+        check("v0.10.18-exp10".equals(Version.newest(Version.withRelease(tenF, tag), "0.10.18-exp9", true)), "test builds still offered the newest test build");
+        check(Version.withRelease(tenF, null).equals(tenF), "no latest found: feed unchanged");
+
         if (fails > 0) {
             System.out.println(fails + " FAILED");
             System.exit(1);

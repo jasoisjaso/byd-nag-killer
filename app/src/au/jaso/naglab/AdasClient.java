@@ -407,6 +407,31 @@ final class AdasClient {
     private float powerLast = Float.NaN;
     private long powerAt = Long.MIN_VALUE;
 
+    // #dash lag (19 Dec): the car moves getEnginePower about once a second. These might come
+    // quicker; the car report measures them (PowerCadence). Reads only.
+    private static final String CLOUD_DESC = "com.ts.lib.caradapter.cloud.ICarCloudService";
+    private volatile IBinder cloud;
+    private volatile java.util.Map<String, Integer> cloudCodes;
+
+    int readCloud(String getter) {
+        if (cloudCodes == null) {
+            try {
+                cloudCodes = DexConsts.read(new java.io.File(Codes.JAR), "Lcom/ts/lib/caradapter/cloud/ICarCloudService$Stub;");
+            } catch (Throwable t) {
+                cloudCodes = new java.util.HashMap<>();
+            }
+        }
+        IBinder root = adapterRoot;
+        if (cloud == null && root != null) cloud = sub(root, "cloud");
+        Integer code = cloudCodes.get("TRANSACTION_" + getter);
+        return code == null || !BatteryProbe.READ_OK(getter) ? Integer.MIN_VALUE : call(cloud, CLOUD_DESC, code, getter, null);
+    }
+
+    int readBody(String getter) {
+        Codes c = Codes.get();
+        return BatteryProbe.READ_OK(getter) ? call(body, BODY_DESC, c.code(c.body, getter), getter, null) : Integer.MIN_VALUE;
+    }
+
     float powerShared() {
         long now = android.os.SystemClock.elapsedRealtime();
         if (powerAt != Long.MIN_VALUE && now - powerAt < POWER_FRESH_MS) return powerLast;

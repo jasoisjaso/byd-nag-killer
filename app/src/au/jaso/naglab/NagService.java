@@ -1274,7 +1274,12 @@ public class NagService extends Service implements DmsClient.Listener {
             try {
                 if (adas.isReady()) {
                     d.power = Live.drive(adas.powerShared());
-                    PowerCadence.DASH.record(SystemClock.elapsedRealtime(), d.power);   // how often the car moves it
+                    long tNow = SystemClock.elapsedRealtime();
+                    PowerCadence.DASH.record(tNow, d.power);   // how often the car moves it
+                    PowerCadence.TORQUE.record(tNow, PowerCadence.of(adas.readCloud("getDriverMotorTorque")));
+                    PowerCadence.MOTOR_RPM.record(tNow, PowerCadence.of(adas.readCloud("getDriverMotorSpeed")));
+                    PowerCadence.CURRENT.record(tNow, PowerCadence.of(adas.readCloud("getMotorMCUGeneratrixCurrent")));
+                    PowerCadence.BODY_RPM.record(tNow, PowerCadence.of(adas.readBody("getEngineSpeed")));
                     if (dashTicks++ % 20 == 0) {   // every 2 s
                         dashMode = adas.driveMode();
                         dashRegen = adas.regenLevel();

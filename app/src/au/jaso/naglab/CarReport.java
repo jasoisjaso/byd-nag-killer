@@ -241,6 +241,10 @@ final class CarReport {
                 fr, sl, fr == 0 ? "-" : Math.round(100f * sl / fr) + "%", LiveDash.Face.worstMs));
         // how often the car really changes its power number while moving (the dash asks 10x a second)
         top.append(String.format(Locale.US, "  %-40s %s%n", "dash power reading", PowerCadence.DASH.line()));
+        top.append(String.format(Locale.US, "  %-40s %s%n", "  motor torque (cloud)", PowerCadence.TORQUE.line()));
+        top.append(String.format(Locale.US, "  %-40s %s%n", "  motor speed (cloud)", PowerCadence.MOTOR_RPM.line()));
+        top.append(String.format(Locale.US, "  %-40s %s%n", "  motor current (cloud)", PowerCadence.CURRENT.line()));
+        top.append(String.format(Locale.US, "  %-40s %s%n", "  motor speed (body getEngineSpeed)", PowerCadence.BODY_RPM.line()));
         top.append(String.format(Locale.US, "  %-40s %s / %s%s%n", "dash: map shown / navigation display",
                 ans(android.provider.Settings.Global.getInt(c.getContentResolver(), NagService.FOCUS_KEY, Integer.MIN_VALUE)),
                 ans(nav), navWord.isEmpty() ? "" : " (" + navWord + ")"));

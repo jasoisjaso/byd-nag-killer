@@ -40,9 +40,17 @@ final class PowerCadence {
 
     synchronized String line() {
         long per = msPerChange();
-        return String.format(Locale.US, "%d reads, %d changes (%s), longest unchanged %d ms",
-                reads, changes, per < 0 ? "not enough yet" : "one every " + per + " ms", longestSame);
+        return String.format(Locale.US, "%d reads, %d changes (%s), longest unchanged %d ms, last %s",
+                reads, changes, per < 0 ? "not enough yet" : "one every " + per + " ms", longestSame,
+                Float.isNaN(last) ? "-" : String.valueOf(Math.round(last)));
     }
 
     static final PowerCadence DASH = new PowerCadence();
+    /** Other readings that might move quicker than the power figure (cloud / body). */
+    static final PowerCadence TORQUE = new PowerCadence(), MOTOR_RPM = new PowerCadence(),
+            CURRENT = new PowerCadence(), BODY_RPM = new PowerCadence();
+
+    static float of(int v) {
+        return v == Integer.MIN_VALUE ? Float.NaN : v;
+    }
 }

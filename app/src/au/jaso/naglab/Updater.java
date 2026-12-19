@@ -121,7 +121,7 @@ final class Updater {
         final boolean includePre = prereleases(app);
         new Thread(() -> {
             try {
-                String tag = Version.newest(new String(get(FEED, 1 << 20), StandardCharsets.UTF_8), installed, includePre);
+                String tag = Version.newest(feed(), installed, includePre);
                 checkedThisRun = true;
                 if (tag != null) {
                     String url = REPO + "/releases/download/" + tag + "/naglab.apk";
@@ -183,7 +183,7 @@ final class Updater {
         final boolean includePre = prereleases(ctx);
         new Thread(() -> {
             try {
-                String tag = Version.newest(new String(get(FEED, 1 << 20), StandardCharsets.UTF_8), installed, includePre);
+                String tag = Version.newest(feed(), installed, includePre);
                 if (tag == null) {
                     cb.result(null, null, null, null);
                 } else {
@@ -315,6 +315,35 @@ final class Updater {
         String last = "";
         for (String c : HelperScript.uploadBytes(apk, apkPath, logPath)) last = adb.shell(c);
         return last.trim();
+    }
+
+    /** The release feed, plus the latest full release when 10 test builds have pushed it out
+     *  of the feed (Version.hasFullRelease). */
+    private static String feed() throws Exception {
+        String f = new String(get(FEED, 1 << 20), StandardCharsets.UTF_8);
+        if (Version.hasFullRelease(f)) return f;
+        try {
+            return Version.withRelease(f, Version.tagOf(finalUrl(REPO + "/releases/latest")));
+        } catch (Throwable t) {
+            Log.w(TAG, "latest full release: " + t.getMessage());
+            return f;
+        }
+    }
+
+    /** Where an address leads after GitHub's redirects. */
+    private static String finalUrl(String url) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(10_000);
+        c.setReadTimeout(20_000);
+        c.setInstanceFollowRedirects(true);
+        c.setRequestProperty("User-Agent", "NagKiller");
+        try {
+            int code = c.getResponseCode();
+            if (code != 200) throw new Exception("HTTP " + code);
+            return c.getURL().toString();
+        } finally {
+            c.disconnect();
+        }
     }
 
     private static byte[] get(String url, int max) throws Exception {
