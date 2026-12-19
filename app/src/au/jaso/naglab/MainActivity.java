@@ -1880,6 +1880,10 @@ public class MainActivity extends Activity {
             i.removeExtra("report");
             runReport();   // adb shell am start -n au.jaso.naglab/.MainActivity --ez report true
         }
+        if (i != null && i.hasExtra("preheat")) {   // adb shell am start ... --ei preheat 1 (or 2): the dash sign for 60 s
+            NagService.previewPreheat(i.getIntExtra("preheat", 0));
+            i.removeExtra("preheat");
+        }
         if (i != null && i.getBooleanExtra("daily", false)) {   // only shows the box: the owner taps
             i.removeExtra("daily");
             dailyBox();

@@ -189,6 +189,7 @@ final class CarReport {
             int[] bt = adas.batteryTempRaw();
             top.append(String.format(Locale.US, "  %-40s %s / %s / %s / %s%n", "battery temp: charge/limit/control/hvac",
                     bt[0], bt[1], bt[2], bt[3]));
+            top.append(String.format(Locale.US, "  %-40s %s%n", "battery preheating (#69)", NagService.preheatLine()));
             // issue #69: everything battery / temperature / heating the car will answer (reads only).
             // Compare a report sent while the battery preheats or charges with one sent cold.
             top.append(String.format(Locale.US, "  battery probe (#69), %s%n",

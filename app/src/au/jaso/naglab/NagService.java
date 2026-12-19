@@ -836,6 +836,8 @@ public class NagService extends Service implements DmsClient.Listener {
         f.addAction(Intent.ACTION_SCREEN_OFF);
         f.addAction(android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION);
         registerReceiver(wake, f);
+        // BYD's pull-down panel (PanelCover): the mini window steps aside while it's down
+        registerReceiver(panelRx, new IntentFilter(PanelCover.ACTION), null, h);
 
         quick = new QuickButton(this, new QuickButton.Action() {
             @Override
@@ -855,6 +857,7 @@ public class NagService extends Service implements DmsClient.Listener {
         h.postDelayed(energyLoop, 5_000);
         if (dashWanted(this)) h.postDelayed(dashLoop, 3_000);
         if (miniWanted(this)) h.postDelayed(miniLoop, 3_000);
+        h.postDelayed(preheatLoop, 4_000);
         h.post(this::navAfterRestart);
     }
 
@@ -995,7 +998,7 @@ public class NagService extends Service implements DmsClient.Listener {
             // from the main screen to Live doesn't flash it up in between.
             long nowEl = SystemClock.elapsedRealtime();
             if (uiOpen || liveOpen) appSeenAt = nowEl;
-            boolean off = nowEl - appSeenAt < 1_000;
+            boolean off = nowEl - appSeenAt < 1_000 || panel.down(nowEl);
             if (!off && miniHomeOnly(NagService.this)) {
                 if (foreground == null) foreground = new Foreground(NagService.this);
                 if (!foreground.allowed()) askUsage();
@@ -1330,6 +1333,7 @@ public class NagService extends Service implements DmsClient.Listener {
             d.ps = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(Live.KEY_PS, false);
             d.style = dashStyle(NagService.this);
             d.back = Live.drive.backPct();
+            d.preheat = preheatShown;
             final boolean up = dashCarOk && dashFocus <= 1;
             final boolean retry = now - dashTriedAt >= DASH_RETRY_MS;
             mainH.post(() -> {
@@ -1352,6 +1356,86 @@ public class NagService extends Service implements DmsClient.Listener {
                 }
             });
             h.postDelayed(this, DASH_MS);
+        }
+    };
+
+    // ---- Battery preheating on the dash (#69, Preheat): read every 2 s whenever the service
+    // runs. In the instrument when Live on the dash is up, else a pill of its own (PreheatChip),
+    // and only while it's warming or just done.
+    private static final long PREHEAT_MS = 2_000;
+    private final Preheat preheat = new Preheat();
+    private volatile int preheatShown = Preheat.NONE;
+    private int preheatRaw = Integer.MIN_VALUE;
+    private PreheatChip chip;
+    /** A look at the sign on the dash without warming the battery (tester, see previewPreheat). */
+    private static volatile int previewState = Preheat.NONE;
+    private static volatile long previewUntil;
+
+    /** Shows the sign for 60 s as if the car said so (MainActivity extra "preheat": 1 warming,
+     *  2 ready), so it can be checked on the dash parked. Shows only: nothing goes to the car. */
+    static void previewPreheat(int state) {
+        previewState = state == Preheat.WARMING || state == Preheat.READY ? state : Preheat.NONE;
+        previewUntil = SystemClock.elapsedRealtime() + 60_000;
+        NagService s = self;
+        if (s != null) {
+            s.h.removeCallbacks(s.preheatLoop);
+            s.h.post(s.preheatLoop);
+        }
+    }
+
+    /** For the car report: the raw reading and what the dash shows. */
+    static String preheatLine() {
+        NagService s = self;
+        if (s == null) return "service not running";
+        int raw = s.preheatRaw;
+        return (raw == Integer.MIN_VALUE ? "no answer" : String.valueOf(raw)) + " (BYD: 0/3 off, 1 heating, 2 done), dash shows "
+                + (s.preheatShown == Preheat.WARMING ? "warming" : s.preheatShown == Preheat.READY ? "ready" : "nothing")
+                + (s.chip != null && s.chip.why != null ? ", pill: " + s.chip.why : "");
+    }
+
+    private final Runnable preheatLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            int raw = Integer.MIN_VALUE;
+            try {
+                if (adas.isReady()) raw = adas.readBody("getChargePreheatState");
+            } catch (Throwable t) {
+                Log.w(TAG, "preheat read: " + t);
+            }
+            long now = SystemClock.elapsedRealtime();
+            if (raw != preheatRaw) Log.w(TAG, "preheat: car reads " + raw);
+            preheatRaw = raw;
+            int s = preheat.update(raw, now);
+            if (now < previewUntil) s = previewState;
+            if (s != preheatShown) {
+                event(NagService.this, "battery preheat on the dash: "
+                        + (s == Preheat.WARMING ? "warming" : s == Preheat.READY ? "ready" : "gone") + " (car reads " + raw + ")");
+            }
+            preheatShown = s;
+            final int show = s;
+            mainH.post(() -> {
+                if (!running) return;
+                boolean inGauge = dash != null && dash.showing();
+                if (chip == null) chip = new PreheatChip(NagService.this);
+                chip.set(inGauge ? Preheat.NONE : show);
+            });
+            h.postDelayed(this, PREHEAT_MS);
+        }
+    };
+
+    // ---- BYD's pull-down panel (#53, PanelCover)
+    private final PanelCover panel = new PanelCover();
+    private final android.content.BroadcastReceiver panelRx = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            boolean open = i.getBooleanExtra(PanelCover.EXPANDED, false);
+            panel.panel(open, SystemClock.elapsedRealtime());
+            Log.w(TAG, "BYD panel " + (open ? "down" : "up"));
+            if (miniWanted(NagService.this)) {   // at once, not at the next half-second tick
+                h.removeCallbacks(miniLoop);
+                h.post(miniLoop);
+            }
         }
     };
 
@@ -3588,8 +3672,10 @@ public class NagService extends Service implements DmsClient.Listener {
         if (mini != null) mini.hide();
         quick.hide();
         if (drivers != null) drivers.hide();
+        if (chip != null) chip.hide();
         try {
             unregisterReceiver(wake);
+            unregisterReceiver(panelRx);
         } catch (Throwable ignored) {
         }
         h.removeCallbacksAndMessages(null);

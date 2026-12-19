@@ -421,6 +421,8 @@
     <string name="live_mini_on">"Mini hidup"</string>
     <string name="live_ps_hint">"Ketik dail kuasa untuk kW atau PS"</string>
     <string name="live_dash_after1">"Dipaparkan selepas regangan pertama"</string>
+    <string name="preheat_warming">"Bateri sedang dipanaskan"</string>
+    <string name="preheat_ready">"Bateri sedia"</string>
     <string name="live_dash_same">"Sama seperti terkini"</string>
     <string name="live_dash_vs">"Berbanding baru-baru ini"</string>
     <string name="live_dash_under">"%1$s bawah terkini"</string>

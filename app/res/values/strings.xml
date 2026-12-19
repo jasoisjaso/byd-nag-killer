@@ -629,6 +629,8 @@
     <string name="live_mini_on">"Mini on"</string>
     <string name="live_ps_hint">"Tap the power dial for kW or PS"</string>
     <string name="live_dash_after1">"Shows after the first stretch"</string>
+    <string name="preheat_warming">"Battery warming"</string>
+    <string name="preheat_ready">"Battery ready"</string>
     <string name="live_dash_same">"Same as recent"</string>
     <string name="live_dash_vs">"Compared with recent"</string>
     <string name="live_dash_under">"%1$s under recent"</string>

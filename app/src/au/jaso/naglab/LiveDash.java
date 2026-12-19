@@ -203,6 +203,8 @@ final class LiveDash {
         double outKwh, inKwh;
         /** The owner's layout, colours and side panels (DashStyle). */
         DashStyle style = DashStyle.DEFAULT;
+        /** Battery preheating (Preheat.NONE / WARMING / READY): shown in the hub (#69). */
+        int preheat = Preheat.NONE;
     }
 
     /**
@@ -347,11 +349,12 @@ final class LiveDash {
             boolean sp = sport(v.mode);
 
             String key = System.identityHashCode(k) + ":" + driveMax + "/" + regenMax + "/" + v.ps + "/"
-                    + (Live.modeKey(v.mode) == null ? "x" : Live.modeKey(v.mode)) + "/" + Words.locale();
+                    + (Live.modeKey(v.mode) == null ? "x" : Live.modeKey(v.mode)) + "/" + Words.locale()
+                    + "/" + (v.preheat != Preheat.NONE);
             if (still == null || !key.equals(stillKey)) {
                 if (still == null) still = android.graphics.Bitmap.createBitmap(1920, 720, android.graphics.Bitmap.Config.ARGB_8888);
                 still.eraseColor(0);
-                drawStill(new Canvas(still), k, v.mode, driveMax, regenMax, f);
+                drawStill(new Canvas(still), k, v.mode, driveMax, regenMax, f, v.preheat != Preheat.NONE);
                 stillKey = key;
             }
             c.drawBitmap(still, 0, 0, null);
@@ -441,6 +444,7 @@ final class LiveDash {
             if (w > 176) big.setTextSize(84 * 176 / w);
             big.setColor(regen ? REGEN_COL : 0xFFF4F5F7);
             c.drawText(num, GX, GY + 28, big);
+            if (v.preheat != Preheat.NONE) drawPreheat(c, v.preheat, nowMs);
             c.restore();
 
             // ---- the side figures
@@ -448,6 +452,31 @@ final class LiveDash {
 
             c.restore();
             if (anim) postInvalidateOnAnimation();
+        }
+
+        /** Battery preheating (#69), in the hub where the BYD name is: the sign and its word,
+         *  and while warming the fine ring inside the bezel breathes amber. In the instrument's
+         *  own scale (GS). */
+        private void drawPreheat(Canvas c, int state, long nowMs) {
+            boolean warm = state == Preheat.WARMING;
+            float b = PreheatChip.breath(nowMs);
+            if (warm) {
+                line.setStrokeWidth(3);
+                line.setColor(alpha(PreheatChip.AMBER, Math.round(70 + 150 * b)));
+                c.drawCircle(GX, GY, R_BEZ - 8, line);
+            }
+            PreheatChip.sign(c, line, fill, GX, GY - 72, 22, state, b);
+            line.setStyle(Paint.Style.STROKE);
+            String w = Words.t(Preheat.word(state)).toUpperCase(Words.locale());
+            small.setTypeface(bold);
+            small.setTextSize(17);
+            small.setLetterSpacing(0.06f);
+            small.setTextAlign(Paint.Align.CENTER);
+            float tw = small.measureText(w);
+            if (tw > 172) small.setTextSize(17 * 172 / tw);   // the hub is about 180 wide at this height
+            small.setColor(warm ? PreheatChip.AMBER : PreheatChip.READY_COL);
+            c.drawText(w, GX, GY - 42, small);
+            small.setLetterSpacing(0);
         }
 
         /** A segment's colour along the band: deeper at the start, full at the end; in Sport the
@@ -545,7 +574,7 @@ final class LiveDash {
         }
 
         /** Everything that doesn't move, once per look, scale, mode and language. */
-        private void drawStill(Canvas c, Live.DashLook k, int mode, float driveMax, float regenMax, float f) {
+        private void drawStill(Canvas c, Live.DashLook k, int mode, float driveMax, float regenMax, float f, boolean preheat) {
             int acc = accent(mode);
             boolean sp = sport(mode);
             // a soft stage light behind the instrument (night only: by day it would be a smudge)
@@ -671,7 +700,7 @@ final class LiveDash {
             small.setLetterSpacing(0.55f);
             small.setTextAlign(Paint.Align.CENTER);
             small.setColor(0xFF8E939A);
-            c.drawText("BYD", GX + 4, GY - 50, small);
+            if (!preheat) c.drawText("BYD", GX + 4, GY - 50, small);   // the preheat sign takes its place
             small.setTypeface(regular);
             small.setTextSize(20);
             small.setLetterSpacing(0.1f);

@@ -666,6 +666,8 @@
     <string name="live_mini_on">"Małe okno wł."</string>
     <string name="live_ps_hint">"Dotknij zegara mocy: kW albo KM"</string>
     <string name="live_dash_after1">"Pojawi się po pierwszym odcinku"</string>
+    <string name="preheat_warming">"Bateria się nagrzewa"</string>
+    <string name="preheat_ready">"Bateria gotowa"</string>
     <string name="live_dash_same">"Tak jak ostatnio"</string>
     <string name="live_dash_vs">"W porównaniu z ostatnimi"</string>
     <string name="live_dash_under">"%1$s mniej niż ostatnio"</string>

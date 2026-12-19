@@ -2772,6 +2772,77 @@ public class ScreensTest {
         look = DashStyle.DEFAULT;
     }
 
+    /** Battery preheating (#69) in the instrument: the sign and word in the hub instead of the
+     *  BYD name, parked and on the way to a charger; and the pill used when Live on the dash
+     *  is off, its word inside the pill in the longest languages. */
+    @Test
+    @Config(qualifiers = "en")
+    public void preheat() throws Exception {
+        preheat = Preheat.WARMING;
+        dashPicture("preheat-gauge-warming", 0, 2, 0f, 0, 0, 0, 18.5f);
+        dashPicture("preheat-gauge-warming-driving", 2, 2, 64f, 12.6, 3.1, 0.82, 18.5f);
+        dashPicture("preheat-gauge-warming-day", 0, 2, 0f, 0, 0, 0, 18.5f, true);
+        preheat = Preheat.READY;
+        dashPicture("preheat-gauge-ready", 0, 2, 0f, 0, 0, 0, 18.5f);
+        preheat = Preheat.NONE;
+        pillPicture("preheat-pill-warming", Preheat.WARMING);
+        pillPicture("preheat-pill-ready", Preheat.READY);
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    public void preheatDe() throws Exception {
+        preheat = Preheat.WARMING;
+        dashPicture("preheat-gauge-de", 0, 2, 0f, 0, 0, 0, 18.5f);
+        preheat = Preheat.NONE;
+        pillPicture("preheat-pill-de", Preheat.WARMING);
+        pillPicture("preheat-pill-de-ready", Preheat.READY);
+    }
+
+    @Test
+    @Config(qualifiers = "fr")
+    public void preheatFr() throws Exception {
+        pillPicture("preheat-pill-fr", Preheat.WARMING);
+    }
+
+    @Test
+    @Config(qualifiers = "th")
+    public void preheatTh() throws Exception {
+        preheat = Preheat.WARMING;
+        dashPicture("preheat-gauge-th", 0, 2, 0f, 0, 0, 0, 18.5f);
+        preheat = Preheat.NONE;
+        pillPicture("preheat-pill-th", Preheat.WARMING);
+    }
+
+    /** The pill on a stand-in for BYD's day map, so its glass edge shows in the picture. */
+    private void pillPicture(String name, int state) throws Exception {
+        Lang.apply(app());
+        PreheatChip.Pill p = new PreheatChip.Pill(app());
+        p.state(state);
+        p.measure(View.MeasureSpec.makeMeasureSpec(PreheatChip.W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(PreheatChip.H, View.MeasureSpec.EXACTLY));
+        p.layout(0, 0, PreheatChip.W, PreheatChip.H);
+        Bitmap b = Bitmap.createBitmap(PreheatChip.W, PreheatChip.H, Bitmap.Config.ARGB_8888);
+        b.eraseColor(0xFFD9DCDF);
+        p.draw(new Canvas(b));
+        // the word fits inside the pill: nothing light on the glass in the last 30 px before its end
+        for (int x = PreheatChip.W - 40; x < PreheatChip.W - 12; x++) {
+            for (int y = 20; y < PreheatChip.H - 20; y++) {
+                int c = b.getPixel(x, y);
+                if (((c >> 16) & 255) > 120 && ((c >> 8) & 255) > 120) fail(name + ": the word runs to the end of the pill (" + x + "," + y + ")");
+            }
+        }
+        if (Words.t(Preheat.word(state)).startsWith("preheat_")) fail(name + ": no words for " + Preheat.word(state));
+        File dir = new File(System.getProperty("screens.out", "build/screens"));
+        dir.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        }
+    }
+
+    /** What dashPicture says about battery preheating. */
+    private int preheat = Preheat.NONE;
+
     /** The look dashPicture draws in. */
     private DashStyle look = DashStyle.DEFAULT;
 
@@ -3199,6 +3270,7 @@ public class ScreensTest {
         d.peakIn = 30;
         d.style = look;
         d.soc = 72;
+        d.preheat = preheat;
         LiveDash.Face f = new LiveDash.Face(app());
         f.look(day);
         f.set(d);
