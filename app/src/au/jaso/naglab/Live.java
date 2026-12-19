@@ -24,14 +24,36 @@ final class Live {
 
     /** Drive mode as getOperationMode reads it: 0 Normal, 1 Eco, 2 Sport, 3 Snow. Null = unknown. */
     static String modeKey(int m) {
-        if (!Trips.CAR.driveModes) return null;   // another car's numbers (CarModel.driveModes)
-        switch (m) {
+        switch (modeCanon(m)) {
             case 0: return "pure_drive_normal";
             case 1: return "pure_drive_eco";
             case 2: return "pure_drive_sport";
             case 3: return "live_drive_snow";
+            case TERRAIN: return "live_drive_terrain";
             default: return null;
         }
+    }
+
+    /** The Shark 6's terrain modes (Sand, Snow, Mountain, Mud): all read 0 there. */
+    static final int TERRAIN = 4;
+
+    /** getOperationMode in the Sealion 7's numbers (0 Normal, 1 Eco, 2 Sport, 3 Snow), or TERRAIN.
+     *  The Shark 6 reads 1 Eco, 2 Sport, 3 Normal and 0 for every terrain mode (pvandenh switched
+     *  through them parked and sent a report in each, #57, 19 Dec: P5TVHU Sand, TTSHER Snow,
+     *  BJ4W7P Mountain, SXVRDH Mud). Only for names and colours: nothing is ever written to a
+     *  car whose numbers aren't the Sealion's (CarModel.driveModes). MIN_VALUE = unknown. */
+    static int modeCanon(int raw) {
+        if (Trips.CAR == CarModel.SHARK_6) {
+            switch (raw) {
+                case 0: return TERRAIN;
+                case 1: return 1;
+                case 2: return 2;
+                case 3: return 0;
+                default: return Integer.MIN_VALUE;
+            }
+        }
+        if (!Trips.CAR.driveModes) return Integer.MIN_VALUE;   // another car's numbers
+        return raw >= 0 && raw <= 3 ? raw : Integer.MIN_VALUE;
     }
 
     /** Regen level as getEnergyFeedback reads it: 2 Standard, 3 High. Null = unknown. */
@@ -381,10 +403,11 @@ final class Live {
 
     /** Colour of each drive mode: Normal white, Eco a cool green, Sport red, Snow ice blue. */
     static int modeColor(int mode) {
-        switch (mode) {
+        switch (modeCanon(mode)) {
             case 1: return 0xFF5ED6A9;
             case 2: return 0xFFFF4D3D;
             case 3: return 0xFF7CC8FF;
+            case TERRAIN: return 0xFFE8B45A;
             default: return 0xFFF2F2F2;
         }
     }
@@ -451,10 +474,11 @@ final class Live {
          *  blue (modeColor). Day: Normal is the ink, the other three darkened for the grey. */
         int mode(int mode) {
             if (!day) return modeColor(mode);
-            switch (mode) {
+            switch (modeCanon(mode)) {
                 case 1: return 0xFF0B7552;   // 4.3:1
                 case 2: return 0xFFCF2217;   // 4.1:1
                 case 3: return 0xFF1670B8;   // 4.0:1
+                case TERRAIN: return 0xFF8A5600;
                 default: return text;
             }
         }

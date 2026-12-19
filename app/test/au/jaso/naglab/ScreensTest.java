@@ -2709,6 +2709,18 @@ public class ScreensTest {
         dashPicture("live-dash-start", 1, 2, 0f, 0, 0, 0, Float.NaN);
     }
 
+    /** The Shark 6's own mode numbers (#57): 3 is Normal there, 0 any terrain mode. */
+    @Test
+    public void liveDashShark() throws Exception {
+        Trips.setCar(CarModel.SHARK_6);
+        try {
+            dashPicture("live-dash-shark-normal", 3, 2, 42f, 12.6, 3.1, 0.82, 18.5f);
+            dashPicture("live-dash-shark-terrain", 0, 2, 64f, 4.2, 1.9, 0.1, 18.5f);
+        } finally {
+            Trips.setCar(CarModel.SEALION_7);
+        }
+    }
+
     /** Live on the dash, the window itself: nothing without the dash display; an overlay first
      *  when the app may draw one, a presentation window when not; and when the dash display
      *  goes away the app knows its picture went with it (Android doesn't say), so it isn't
@@ -3049,7 +3061,7 @@ public class ScreensTest {
                 View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY));
         f.layout(0, 0, 1920, 720);
         Bitmap b = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888);
-        for (int i = 0; i < 40; i++) f.draw(new Canvas(b));   // let the eased power settle
+        for (int i = 0; i < 120; i++) f.draw(new Canvas(b));   // let the eased power settle (16 ms a frame)
         f.draw(new Canvas(b));
         // the ground is the look's own, corner to corner: black at night, BYD's day grey by day
         int want = Live.dashLook(day).bg;

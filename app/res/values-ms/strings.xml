@@ -380,6 +380,7 @@
     <string name="live_tyres">"Tayar, seperti di papan pemuka"</string>
     <string name="live_tyres_temp">"Tayar, seperti di papan pemuka · %1$d °C"</string>
     <string name="live_drive_snow">"Salji"</string>
+    <string name="live_drive_terrain">"Rupa bumi"</string>
     <string name="live_regen">"Regen"</string>
     <string name="live_power">"Kuasa"</string>
     <string name="live_session">"Sejak anda membuka Live"</string>

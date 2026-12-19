@@ -400,6 +400,21 @@ final class AdasClient {
     }
 
     /** getEnginePower alone (one call), drive +, regen -. NaN when not given. */
+    /** One power reading shared by the dash, the mini window and the energy count (all on the
+     *  service's handler thread), so they don't each ask the car: about 4 calls a second with
+     *  all of them on, not 7. A reading younger than POWER_FRESH_MS is reused. */
+    static final long POWER_FRESH_MS = 200;
+    private float powerLast = Float.NaN;
+    private long powerAt = Long.MIN_VALUE;
+
+    float powerShared() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (powerAt != Long.MIN_VALUE && now - powerAt < POWER_FRESH_MS) return powerLast;
+        powerLast = power();
+        powerAt = now;
+        return powerLast;
+    }
+
     float power() {
         Codes c = Codes.get();
         int p = call(body, BODY_DESC, c.code(c.body, "getEnginePower"), "getEnginePower", null);

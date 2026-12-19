@@ -435,6 +435,7 @@
     <string name="live_tyres">"Reifen, wie im Kombiinstrument"</string>
     <string name="live_tyres_temp">"Reifen, wie im Kombiinstrument · %1$d °C"</string>
     <string name="live_drive_snow">"Schnee"</string>
+    <string name="live_drive_terrain">"Gelände"</string>
     <string name="live_regen">"Rekuperation"</string>
     <string name="live_power">"Leistung"</string>
     <string name="live_session">"Seit Live geöffnet"</string>

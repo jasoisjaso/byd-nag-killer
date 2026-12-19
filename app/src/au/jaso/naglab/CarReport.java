@@ -227,6 +227,10 @@ final class CarReport {
         int nav = android.provider.Settings.Global.getInt(c.getContentResolver(), Live.NAV_MODE_KEY, Integer.MIN_VALUE);
         String navWord = Live.navWord(nav);
         top.append(String.format(Locale.US, "  %-40s %s%n", "Live on the dash", NagService.dashState(c)));
+        // how smoothly the head unit draws it: frames while the needle moved, and the late ones
+        int fr = LiveDash.Face.frames, sl = LiveDash.Face.slow;
+        top.append(String.format(Locale.US, "  %-40s %d moving, %d late (%s), worst %d ms%n", "dash frames since app start",
+                fr, sl, fr == 0 ? "-" : Math.round(100f * sl / fr) + "%", LiveDash.Face.worstMs));
         top.append(String.format(Locale.US, "  %-40s %s / %s%s%n", "dash: map shown / navigation display",
                 ans(android.provider.Settings.Global.getInt(c.getContentResolver(), NagService.FOCUS_KEY, Integer.MIN_VALUE)),
                 ans(nav), navWord.isEmpty() ? "" : " (" + navWord + ")"));

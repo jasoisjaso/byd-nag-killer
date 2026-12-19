@@ -380,6 +380,7 @@
     <string name="live_tyres">"Neumáticos, como en el cuadro"</string>
     <string name="live_tyres_temp">"Neumáticos, como en el cuadro · %1$d °C"</string>
     <string name="live_drive_snow">"Nieve"</string>
+    <string name="live_drive_terrain">"Todoterreno"</string>
     <string name="live_regen">"Regen."</string>
     <string name="live_power">"Potencia"</string>
     <string name="live_session">"Desde que abriste Live"</string>

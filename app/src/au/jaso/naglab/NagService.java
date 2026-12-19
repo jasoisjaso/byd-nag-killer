@@ -954,7 +954,7 @@ public class NagService extends Service implements DmsClient.Listener {
             d.ps = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(Live.KEY_PS, false);
             try {
                 if (adas.isReady()) {
-                    d.kw = Live.drive(adas.power());
+                    d.kw = Live.drive(adas.powerShared());
                     if (miniTicks++ % 4 == 0 || miniCharge == null) {
                         miniCharge = adas.readCharge();
                         float[] l = adas.readLive();
@@ -1258,7 +1258,7 @@ public class NagService extends Service implements DmsClient.Listener {
             final LiveDash.Data d = new LiveDash.Data();
             try {
                 if (adas.isReady()) {
-                    d.power = Live.drive(adas.power());
+                    d.power = Live.drive(adas.powerShared());
                     if (dashTicks++ % 8 == 0) {
                         dashMode = adas.driveMode();
                         dashRegen = adas.regenLevel();
@@ -1352,7 +1352,7 @@ public class NagService extends Service implements DmsClient.Listener {
                             energyMode = adas.driveMode();
                             energyRegen = adas.regenLevel();
                         }
-                        Live.drive.add(Live.drive(adas.power()), speed, energyMode, energyRegen, now);
+                        Live.drive.add(Live.drive(adas.powerShared()), speed, energyMode, energyRegen, now);
                         next = ENERGY_DRIVING_MS;
                     } else {
                         Live.drive.add(0f, 0f, energyMode, energyRegen, now);

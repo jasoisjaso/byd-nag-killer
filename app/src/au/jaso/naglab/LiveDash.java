@@ -223,6 +223,21 @@ final class LiveDash {
         private Live.DashLook look = Live.DashLook.NIGHT;
         private Data d = new Data();
         private float shown;                 // eased power
+        private long drawnAt = -1;           // uptimeMillis of the last frame, for the easing
+        /** Frames drawn while moving, and how many came late (over SLOW_MS after the one before):
+         *  how smoothly the head unit draws it, for the car report. */
+        static volatile int frames, slow;
+        static volatile long worstMs;
+        private static final long SLOW_MS = 34;
+        /** The needle follows the car's reading with this time constant: readings come every 250 ms,
+         *  so it keeps moving between them instead of jumping there and waiting (it used to close
+         *  35% of the gap every frame, about 100 ms, then sit still). */
+        private static final float EASE_MS = 160;
+        /** The parts that only change with the colours, the units or the scale, drawn once. */
+        private android.graphics.Bitmap still;
+        private String stillKey;
+        private final java.util.HashMap<Integer, android.graphics.RadialGradient> glows = new java.util.HashMap<>();
+        private final android.graphics.Matrix at = new android.graphics.Matrix();
         private int lastMode = Integer.MIN_VALUE, lastRegen = Integer.MIN_VALUE;
         private long sweepAt = -1;
         private int sweepMode;               // the drive mode it is for, or REGEN
@@ -283,44 +298,33 @@ final class LiveDash {
             // fine graduations with small kW figures outside. Zero at the bottom; drive to the
             // right in the mode colour, regen to the left in orange.
             float target = Float.isNaN(v.power) ? 0 : v.power;
-            shown += (target - shown) * 0.35f;
+            long nowMs = SystemClock.uptimeMillis();
+            long dt = drawnAt < 0 ? 16 : Math.max(16, Math.min(100, nowMs - drawnAt));
+            if (drawnAt >= 0 && Math.abs(target - shown) > 0.3f) {
+                frames++;
+                long gap = nowMs - drawnAt;
+                if (gap > SLOW_MS && gap < 1000) {
+                    slow++;
+                    if (gap > worstMs) worstMs = gap;
+                }
+            }
+            drawnAt = nowMs;
+            shown += (target - shown) * (1f - (float) Math.exp(-dt / EASE_MS));
             if (Math.abs(target - shown) > 0.3f) anim = true; else shown = target;
             float driveMax = Live.driveDialMax(v.awd, shown, v.peakOut), regenMax = Live.regenDialMax(v.ps);
             float f = v.ps ? (float) Live.PS_PER_KW : 1f;   // kW -> the unit shown
             float redAt = driveMax * 0.85f;
 
-            // track: hairline, with a faint inner ring for depth
-            line.setStrokeWidth(3);
-            line.setColor(k.track);
-            c.drawArc(oval, 90 - HALF, HALF * 2, false, line);
-            line.setStrokeWidth(2);
-            line.setColor(k.inner);
-            c.drawArc(inner, 90 - HALF, HALF * 2, false, line);
-            // red zone on the track, the last part of the drive side
-            line.setStrokeWidth(3);
-            line.setColor(k.redZone);
-            c.drawArc(oval, 90 - HALF, HALF * (1 - redAt / driveMax), false, line);
-
-            // graduations: every 25 kW, a longer one with its figure every 50
-            small.setTypeface(Typeface.DEFAULT);
-            small.setTextSize(19);
-            small.setLetterSpacing(0);
-            small.setTextAlign(Paint.Align.CENTER);
-            // (in the unit shown: kW, or PS with its own round figures)
-            float uMax = driveMax * f, uRed = redAt * f;
-            for (int u = 0; u <= (int) uMax; u += 25) {
-                boolean major = u % 50 == 0 && (uMax <= 300 || u % 100 == 0);
-                float a = 90 - u / uMax * HALF;
-                tick(c, a, major, u >= uRed ? k.red : k.dim);
-                if (major) figureAt(c, a, String.valueOf(u), u >= uRed ? k.redFigure : k.sub);
+            // the track, graduations, figures and labels: from the picture drawn once
+            String key = System.identityHashCode(k) + ":" + driveMax + "/" + regenMax + "/" + v.ps + "/" + Words.t("live_tab_drive")
+                    + Words.t("live_your_range") + Words.t("live_recent");
+            if (still == null || !key.equals(stillKey)) {
+                if (still == null) still = android.graphics.Bitmap.createBitmap(1920, 720, android.graphics.Bitmap.Config.ARGB_8888);
+                still.eraseColor(0);
+                drawStill(new Canvas(still), k, driveMax, regenMax, f, redAt);
+                stillKey = key;
             }
-            float rMax = regenMax * f;
-            for (int u = 25; u <= Math.round(rMax); u += 25) {
-                boolean major = u % 50 == 0;
-                float a = 90 + Math.min(1f, u / rMax) * HALF;
-                tick(c, a, major, k.regenTick);
-                if (major) figureAt(c, a, String.valueOf(u), k.regenFigure);
-            }
+            c.drawBitmap(still, 0, 0, null);
 
             // the fill
             float aOut = shown > 0 ? Math.min(1f, shown / driveMax) * HALF : 0;
@@ -410,7 +414,6 @@ final class LiveDash {
             // distance and how much regen won back
             float lx = 110, rx = 1810;
             boolean recentOk = Live.consumptionOk(v.per100);
-            label(c, Words.t("live_tab_drive"), lx, 300, Paint.Align.LEFT, k.sub);
             float mine = Live.per100(v.km, v.outKwh, v.inKwh);
             figure(c, mine >= 0 ? one(mine) : "–", "kWh/100", lx, 392, 92, Paint.Align.LEFT, mc);
             String vs;
@@ -453,13 +456,52 @@ final class LiveDash {
             c.drawText(" " + Words.t("live_back").toLowerCase(), x, 524, small);
 
             // ---- right: range at your driving (headline), recent use
-            label(c, Words.t("live_your_range"), rx, 300, Paint.Align.RIGHT, k.sub);
             figure(c, v.real >= 0 ? "~" + v.real : "–", "km", rx, 392, 92, Paint.Align.RIGHT, k.text);
-            label(c, Words.t("live_recent"), rx, 458, Paint.Align.RIGHT, k.sub);
             figure(c, recentOk ? one(v.per100) : "–", "kWh/100", rx, 524, 58, Paint.Align.RIGHT, k.text);
 
             c.restore();
             if (anim) postInvalidateOnAnimation();
+        }
+
+        /** Everything that doesn't move: drawn into a bitmap once per look, scale and language. */
+        private void drawStill(Canvas c, Live.DashLook k, float driveMax, float regenMax, float f, float redAt) {
+            // track: hairline, with a faint inner ring for depth
+            line.setStrokeWidth(3);
+            line.setColor(k.track);
+            c.drawArc(oval, 90 - HALF, HALF * 2, false, line);
+            line.setStrokeWidth(2);
+            line.setColor(k.inner);
+            c.drawArc(inner, 90 - HALF, HALF * 2, false, line);
+            // red zone on the track, the last part of the drive side
+            line.setStrokeWidth(3);
+            line.setColor(k.redZone);
+            c.drawArc(oval, 90 - HALF, HALF * (1 - redAt / driveMax), false, line);
+
+            // graduations: every 25 kW, a longer one with its figure every 50
+            small.setTypeface(Typeface.DEFAULT);
+            small.setTextSize(19);
+            small.setLetterSpacing(0);
+            small.setTextAlign(Paint.Align.CENTER);
+            // (in the unit shown: kW, or PS with its own round figures)
+            float uMax = driveMax * f, uRed = redAt * f;
+            for (int u = 0; u <= (int) uMax; u += 25) {
+                boolean major = u % 50 == 0 && (uMax <= 300 || u % 100 == 0);
+                float a = 90 - u / uMax * HALF;
+                tick(c, a, major, u >= uRed ? k.red : k.dim);
+                if (major) figureAt(c, a, String.valueOf(u), u >= uRed ? k.redFigure : k.sub);
+            }
+            float rMax = regenMax * f;
+            for (int u = 25; u <= Math.round(rMax); u += 25) {
+                boolean major = u % 50 == 0;
+                float a = 90 + Math.min(1f, u / rMax) * HALF;
+                tick(c, a, major, k.regenTick);
+                if (major) figureAt(c, a, String.valueOf(u), k.regenFigure);
+            }
+
+            // the labels over the figures
+            label(c, Words.t("live_tab_drive"), 110, 300, Paint.Align.LEFT, k.sub);
+            label(c, Words.t("live_your_range"), 1810, 300, Paint.Align.RIGHT, k.sub);
+            label(c, Words.t("live_recent"), 1810, 458, Paint.Align.RIGHT, k.sub);
         }
 
         private static int alpha(int color, int a) {
@@ -499,15 +541,24 @@ final class LiveDash {
         /** The lit marker at the tip of the fill: a soft glow and a bar across the track (white
          *  on black, the colour of the figures by day). */
         private void tip(Canvas c, float deg, int color) {
-            fill.setColor(alpha(color, look.glow));
-            fill.setMaskFilter(glowBlur);
-            c.drawCircle(px(deg, R), py(deg, R), 22, fill);
-            fill.setMaskFilter(null);
+            // a soft glow from a gradient made once per colour (a blur filter every frame was the
+            // costliest thing in the picture)
+            int gc = alpha(color, look.glow);
+            android.graphics.RadialGradient g = glows.get(gc);
+            if (g == null) {
+                g = new android.graphics.RadialGradient(0, 0, 36, new int[]{gc, alpha(gc, (gc >>> 24) / 2), 0},
+                        new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+                glows.put(gc, g);
+            }
+            at.setTranslate(px(deg, R), py(deg, R));
+            g.setLocalMatrix(at);
+            fill.setColor(0xFFFFFFFF);
+            fill.setShader(g);
+            c.drawCircle(px(deg, R), py(deg, R), 36, fill);
+            fill.setShader(null);
             radial(c, deg, R - 15, R + 15, 4, look.marker, 255);
         }
 
-        private final android.graphics.BlurMaskFilter glowBlur =
-                new android.graphics.BlurMaskFilter(14, android.graphics.BlurMaskFilter.Blur.NORMAL);
 
         private void label(Canvas c, String s, float x, float y, Paint.Align a, int color) {
             small.setTypeface(medium);
