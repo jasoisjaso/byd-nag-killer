@@ -1014,7 +1014,7 @@ public class NagService extends Service implements DmsClient.Listener {
     // ---- Live on the dash (#53, test): see LiveDash. Four readings a second while it's wanted;
     // it comes down by itself when the car stops answering for 10 s, and goes back up after.
     static final String KEY_LIVE_DASH = "live_dash";
-    private static final long DASH_MS = 250, DASH_LOST_MS = 10_000, DASH_RETRY_MS = 10_000;
+    private static final long DASH_MS = 100, DASH_LOST_MS = 10_000, DASH_RETRY_MS = 10_000;
     private LiveDash dash;
     private float dashPer100 = Float.NaN;
     /** Which map the dash is showing for navigation: 0 none (BYD's map, no route), 1 BYD's own
@@ -1270,7 +1270,7 @@ public class NagService extends Service implements DmsClient.Listener {
             try {
                 if (adas.isReady()) {
                     d.power = Live.drive(adas.powerShared());
-                    if (dashTicks++ % 8 == 0) {
+                    if (dashTicks++ % 20 == 0) {   // every 2 s
                         dashMode = adas.driveMode();
                         dashRegen = adas.regenLevel();
                         dashReal = live == null ? -1 : realRangeKm(NagService.this);
@@ -1284,7 +1284,7 @@ public class NagService extends Service implements DmsClient.Listener {
             } catch (Throwable t) {
                 Log.w(TAG, "dash read: " + t);
             }
-            if (dashTicks % 4 == 1) {
+            if (dashTicks % 10 == 1) {
                 int f = android.provider.Settings.Global.getInt(getContentResolver(), FOCUS_KEY, 0);
                 if (f != dashFocus) Log.w(TAG, "dash: map focus " + dashFocus + " -> " + f);
                 dashFocus = f;

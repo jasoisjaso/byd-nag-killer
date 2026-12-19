@@ -256,7 +256,7 @@ final class LiveDash {
         private static final long SLOW_MS = 34;
         /** The needle follows the car's reading with this time constant: readings come every
          *  250 ms, so it keeps moving between them instead of jumping there and waiting. */
-        private static final float EASE_MS = 160;
+        private static final float EASE_MS = 90;   // owner in the car 19 Dec: 160 felt laggy
         /** The highest point of the last moments, held 1.5 s, then faded over 0.4 s. */
         private float hold;
         private long holdAt = -1;

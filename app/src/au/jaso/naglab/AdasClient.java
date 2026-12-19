@@ -403,7 +403,7 @@ final class AdasClient {
     /** One power reading shared by the dash, the mini window and the energy count (all on the
      *  service's handler thread), so they don't each ask the car: about 4 calls a second with
      *  all of them on, not 7. A reading younger than POWER_FRESH_MS is reused. */
-    static final long POWER_FRESH_MS = 200;
+    static final long POWER_FRESH_MS = 80;
     private float powerLast = Float.NaN;
     private long powerAt = Long.MIN_VALUE;
 

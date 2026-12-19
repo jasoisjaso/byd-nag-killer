@@ -168,8 +168,11 @@ final class BatteryScreen {
     private LinearLayout stat(TextView val, TextView sub) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.addView(val);
-        c.addView(sub);
+        // wrap_content, not the vertical layout's default match_parent: with match_parent a
+        // TextView doesn't ask for a new layout when its text gets longer, so the box kept the
+        // old width and "10.4" lost its last digit once kWh used passed 10 (owner, 19 Dec)
+        c.addView(val, new LinearLayout.LayoutParams(-2, -2));
+        c.addView(sub, new LinearLayout.LayoutParams(-2, -2));
         return c;
     }
 
@@ -1034,7 +1037,13 @@ final class BatteryScreen {
             float ch = testCharger(run.endWall);
             final android.widget.EditText eK = field(sh.body(), Words.t("batt_charger_kwh"), Words.t("batt_charger_kwh_hint"),
                     Float.isNaN(ch) ? "" : Trips.one(ch), true);
-            if (ready) sh.button(Words.t("batt_test_new"), false, () -> startTest(run));
+            // Always a way to test again (owner, 19 Dec: above the start level there was only
+            // Save, so a done test looked like it could never be run again). Too full to start:
+            // the same "run it down to X%" sheet a first test gets.
+            sh.button(Words.t("batt_test_new"), false, () -> {
+                if (ready) startTest(run);
+                else newTestSheet(run, false, socNow, steps);
+            });
             sh.button(Words.t("btn_save"), true, () -> {
                 float v = toInt(eK, 10) / 10f;
                 android.content.SharedPreferences.Editor e = prefs(a).edit();
@@ -1045,6 +1054,13 @@ final class BatteryScreen {
                 render();
             }).show();
         } else {
+            newTestSheet(run, ready, socNow, steps);
+        }
+    }
+
+    /** How a test goes, and Start (low enough) or how low the battery has to be first. */
+    private void newTestSheet(final Trips.TestRun run, boolean ready, int socNow, String[] steps) {
+        {
             Sheet sh = new Sheet(a, Words.t("batt_test_title"));
             if (run.state == Trips.TestRun.FAILED) sh.text(Words.f("batt_test_last_stopped", run.reasonShown()));
             sh.text(Words.t("batt_test_intro"));
