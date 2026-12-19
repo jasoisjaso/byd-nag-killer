@@ -239,6 +239,8 @@ final class CarReport {
         int fr = LiveDash.Face.frames, sl = LiveDash.Face.slow;
         top.append(String.format(Locale.US, "  %-40s %d moving, %d late (%s), worst %d ms%n", "dash frames since app start",
                 fr, sl, fr == 0 ? "-" : Math.round(100f * sl / fr) + "%", LiveDash.Face.worstMs));
+        // how often the car really changes its power number while moving (the dash asks 10x a second)
+        top.append(String.format(Locale.US, "  %-40s %s%n", "dash power reading", PowerCadence.DASH.line()));
         top.append(String.format(Locale.US, "  %-40s %s / %s%s%n", "dash: map shown / navigation display",
                 ans(android.provider.Settings.Global.getInt(c.getContentResolver(), NagService.FOCUS_KEY, Integer.MIN_VALUE)),
                 ans(nav), navWord.isEmpty() ? "" : " (" + navWord + ")"));
