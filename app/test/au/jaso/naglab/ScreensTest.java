@@ -2951,7 +2951,7 @@ public class ScreensTest {
             ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
             shown = new ArrayList<>();
             collect(root, shown);
-            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake", "live_look"}) {
+            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake"}) {
                 boolean found = false;
                 for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t(w))) found = true;
                 if (!found) fail(scene + ": settings box has no " + w);
@@ -2960,39 +2960,6 @@ public class ScreensTest {
             boxInside(scene + "-settings", a, root);
             snapshot(root, scene + "-settings");
 
-            // the look page, with its longest choices showing
-            app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
-                    .putInt(DashStyle.KEY_LAYOUT, DashStyle.BAR).putInt(DashStyle.KEY_COLOUR, DashStyle.BY_MODE)
-                    .putInt(DashStyle.KEY_REGEN, DashStyle.R_ORANGE).putInt(DashStyle.KEY_LEFT, DashStyle.T_RANGE)
-                    .putInt(DashStyle.KEY_RIGHT, DashStyle.T_TRIP).commit();
-            java.lang.reflect.Method page = LiveActivity.class.getDeclaredMethod("lookPage", boolean.class);
-            page.setAccessible(true);
-            page.invoke(a, true);
-            ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
-            shown = new ArrayList<>();
-            collect(root, shown);
-            for (String w : new String[]{"live_look_layout", "live_look_colour", "live_look_regen", "live_look_left",
-                    "live_look_right", "live_look_bar", "live_look_by_mode", "live_look_orange", "live_your_range",
-                    "live_look_distance"}) {
-                boolean found = false;
-                for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t(w))) found = true;
-                if (!found) fail(scene + ": look page has no " + w);
-            }
-            if (shows(shown, Words.t("live_mini_home"))) fail(scene + ": look page still shows the switches");
-            textFits(scene + "-look", shown);
-            boxInside(scene + "-look", a, root);
-            snapshot(root, scene + "-look");
-            // a tap on Power colour moves it on, and it's saved
-            java.lang.reflect.Method next = LiveActivity.class.getDeclaredMethod("lookNext", int.class);
-            next.setAccessible(true);
-            next.invoke(a, 1);
-            if (NagService.dashStyle(app()).colour != DashStyle.WHITE) fail(scene + ": a tap on the colour didn't move it on");
-            java.lang.reflect.Method back = LiveActivity.class.getDeclaredMethod("onBackPressed");
-            back.invoke(a);
-            ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
-            shown = new ArrayList<>();
-            collect(root, shown);
-            if (!shows(shown, Words.t("live_mini_home"))) fail(scene + ": back from the look page didn't go back to the switches");
             if (!problems.isEmpty()) fail(String.join("\n", problems));
         } finally {
             synchronized (Live.drive) {

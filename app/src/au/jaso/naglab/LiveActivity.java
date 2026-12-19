@@ -532,7 +532,7 @@ public class LiveActivity extends Activity {
         main.addView(navWakeRow);
         View line2 = new View(this);
         line2.setBackgroundColor(MainActivity.RAISED);
-        main.addView(line2, new LinearLayout.LayoutParams(lp));
+        // (the Look page is kept but not offered: one gauge replaces the layouts, 19 Dec)
         // the look: its own page in the same box, so the box doesn't outgrow the screen
         LinearLayout look = new LinearLayout(this);
         look.setGravity(Gravity.CENTER_VERTICAL);
@@ -551,7 +551,6 @@ public class LiveActivity extends Activity {
         look.setClickable(true);
         look.setContentDescription(Words.t("live_look"));
         look.setOnClickListener(x -> lookPage(true));
-        main.addView(look);
         card.addView(main);
 
         LinearLayout page = new LinearLayout(this);
