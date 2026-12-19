@@ -36,6 +36,12 @@ public class BatteryProbeTest {
             onlyGets &= BatteryProbe.READ_OK(m) && (r[1] == null || r[1] instanceof Integer);
         }
         check(onlyGets, "update service (#69): nothing but getters");
+        check(!BatteryProbe.wanted("getAndResetBatteryHeatCount") && !BatteryProbe.wanted("getClearBatteryFaultResult")
+                && !BatteryProbe.wanted("getBatteryCalibrationStart") && !BatteryProbe.wanted("getBmsSohLearnState")
+                && !BatteryProbe.terrain("getResetDriveMode") && !BatteryProbe.terrain("getFactoryDriveMode"),
+                "a get whose name says it resets, clears, calibrates or learns is never called");
+        check(BatteryProbe.wanted("getRearSaveTemp") && BatteryProbe.wanted("getFridgeWorkSaveTemperature")
+                && BatteryProbe.wanted("getTotalBatteryCapacity"), "plain getters seen on cars are still read");
         check(!BatteryProbe.wanted("getLaneAssistType") && !BatteryProbe.wanted("get") && !BatteryProbe.wanted(null)
                 && !BatteryProbe.wanted("getter"), "unrelated getters left out");
 

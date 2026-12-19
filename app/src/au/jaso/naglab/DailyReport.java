@@ -68,6 +68,13 @@ final class DailyReport {
         return now < until;
     }
 
+    /** Being driven or charging right now: seen in D or R or moving, or seen charging, within
+     *  DRIVEN_MS (both as elapsedRealtime, 0 = not seen this run). Charging, not just plugged
+     *  in: a car left on the plug after its charge is parked, and a parked car sends nothing. */
+    static boolean active(long drivenAt, long chargingAt, long up) {
+        return (drivenAt != 0 && up - drivenAt <= DRIVEN_MS) || (chargingAt != 0 && up - chargingAt <= DRIVEN_MS);
+    }
+
     /** Reports already sent today (the count is for lastDay only). */
     static int sentToday(int lastDay, int count, long now, TimeZone tz) {
         return dayKey(now, tz) == lastDay ? count : 0;

@@ -489,6 +489,9 @@ public class NagService extends Service implements DmsClient.Listener {
     static volatile float chargeKw = Float.NaN;
     static volatile int chargeRestMin = -1;
     static volatile boolean chargeDone;
+    /** elapsedRealtime the car was last seen charging (plugged in and state 1); 0 not this run
+     *  (DailyReport). A time, not a flag: a flag would stay set after the car stops answering. */
+    static volatile long chargingAt;
     private int lastPlug;
     /** The last look was over what AC can do / over what the standard battery can take. */
     private boolean wasOverAc, wasBigKw;
@@ -543,6 +546,7 @@ public class NagService extends Service implements DmsClient.Listener {
         lastPlug = plugged ? plug : 0;
         if (!plugged) dcStamped = false;
         boolean chargingNow = plugged && ch[3] == 1;
+        if (chargingNow) chargingAt = SystemClock.elapsedRealtime();
         if (chargeWatch == null) {
             chargeWatch = Trips.ChargeWatch.load(getSharedPreferences(PREFS, MODE_PRIVATE)
                     .getString(Trips.KEY_CHARGES_SEEN, ""));
@@ -1099,12 +1103,12 @@ public class NagService extends Service implements DmsClient.Listener {
         event(c, "dash at start: BYD navigation " + what);
     }
 
-    /** The owner's look for the dash and the mini window (DashStyle), from the settings. */
+    /** The look for the dash and the mini window (DashStyle). The Look page isn't offered (one
+     *  gauge replaced the layouts, 19 Dec), so this is the one design whatever a setting saved
+     *  by an earlier trial build or carried in a settings backup says: with no page there'd be
+     *  no way to change it back. To offer Look again, read DashStyle.KEY_* here. */
     static DashStyle dashStyle(Context c) {
-        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
-        DashStyle d = DashStyle.DEFAULT;
-        return DashStyle.of(p.getInt(DashStyle.KEY_LAYOUT, d.layout), p.getInt(DashStyle.KEY_COLOUR, d.colour),
-                p.getInt(DashStyle.KEY_REGEN, d.regen), p.getInt(DashStyle.KEY_LEFT, d.left), p.getInt(DashStyle.KEY_RIGHT, d.right));
+        return DashStyle.DEFAULT;
     }
 
     static boolean dashWanted(Context c) {

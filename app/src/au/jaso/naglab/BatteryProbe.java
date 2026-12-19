@@ -37,13 +37,19 @@ final class BatteryProbe {
 
     /** Only a read: get.. / is.. */
     static boolean READ_OK(String method) {
-        return method != null && READ.matcher(method).matches();
+        return method != null && READ.matcher(method).matches() && !DOES.matcher(method).matches();
     }
+    /** Starts with "get" but the name says it does something: never called, on any car. The
+     *  probe goes by names it has never seen (other models, other firmware), and the house rule
+     *  is no resets, coding or clearing of anything. None of the 88 getters the probes read in
+     *  the car reports so far (19 Dec) has one of these words, so nothing known is lost. */
+    private static final Pattern DOES = Pattern.compile(
+            "(?i).*(reset|clear|calib|erase|delete|factory|upgrade|flash|coding|learn).*");
 
     /** A getter worth reading: about the battery or heat, and only a read. */
     static boolean wanted(String method) {
         return method != null && READ.matcher(method).matches() && ABOUT.matcher(method).matches()
-                && !NOT.matcher(method).matches();
+                && !NOT.matcher(method).matches() && !DOES.matcher(method).matches();
     }
 
     /** #57 (Shark 6): the four terrain modes (Sand, Snow, Mud, Mountain) all read 0 from the
@@ -66,7 +72,7 @@ final class BatteryProbe {
     /** A getter about terrain / road surface modes, and only a read. */
     static boolean terrain(String method) {
         return method != null && READ.matcher(method).matches() && TERRAIN.matcher(method).matches()
-                && !NOT.matcher(method).matches();
+                && !NOT.matcher(method).matches() && !DOES.matcher(method).matches();
     }
 
     /** TRANSACTION_getX -> getX, those `keep` takes, sorted. */

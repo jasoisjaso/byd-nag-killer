@@ -42,6 +42,13 @@ public class DailyReportTest {
         check(!DailyReport.due(until, 0, 0, 0, N, start + 60_000, bne, up, never, true, true), "not while one is on its way");
         check(!DailyReport.due(until, 0, 0, 0, N, start + 60_000, bne, up, DailyReport.RETRY_MS - 1, false, true), "offline: wait half an hour");
 
+        // driven or charging, seen in the last 5 minutes of this run
+        long el = 3_600_000L, w = DailyReport.DRIVEN_MS;
+        check(!DailyReport.active(0, 0, el), "never driven or charging this run (parked, or only plugged in): not active");
+        check(DailyReport.active(el - w, 0, el) && !DailyReport.active(el - w - 1, 0, el), "driven within 5 minutes: active, then not");
+        check(DailyReport.active(0, el - w, el) && !DailyReport.active(0, el - w - 1, el),
+                "charging within 5 minutes: active; a charge that ended (plug still in) isn't");
+
         // booked before sending: a restart straight after (5R3C4U then WDXZWS 3 min later) doesn't send again
         long s1 = at(ber, 18, 12, 56);
         long untilB = DailyReport.untilFor(s1, ber);

@@ -273,9 +273,10 @@ final class ShareClient {
         final SharedPreferences p = prefs(c);
         final long now = System.currentTimeMillis();
         final java.util.TimeZone tz = java.util.TimeZone.getDefault();
-        long drivenAt = NagService.drivenAt;
-        // driven, or charging: when the battery heats for a charge is what #69 wants to see
-        boolean driven = (drivenAt != 0 && up - drivenAt <= DailyReport.DRIVEN_MS) || NagService.plugged;
+        // driven, or charging: when the battery heats for a charge is what #69 wants to see.
+        // Charging as the car says it (state 1), not the plug alone: a car left plugged in
+        // after its charge, screen awake, was a parked car sending.
+        boolean driven = DailyReport.active(NagService.drivenAt, NagService.chargingAt, up);
         final int day = p.getInt(DailyReport.KEY_DAY, 0), count = p.getInt(DailyReport.KEY_COUNT, 0);
         final long last = p.getLong(DailyReport.KEY_LAST, 0);
         if (!DailyReport.due(p.getLong(DailyReport.KEY_UNTIL, 0), day, count, last,
