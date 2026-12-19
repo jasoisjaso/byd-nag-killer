@@ -2,7 +2,7 @@ package au.jaso.naglab;
 
 /**
  * How Live on the dash and the mini window look (owner's ask, 19 Dec: "like a Taycan, Audi,
- * Mercedes or Tesla, with some customisation"). Modelled on how those makers do it: a few
+ * Mercedes, with some customisation"). Modelled on how those makers do it: a few
  * finished looks to pick from (Mercedes' Classic / Sporty / Discreet, the Taycan's power
  * meter), plus choosing what sits in the side panels (the Taycan owners' top complaint was
  * not being able to). Not free-form: every combination is drawn by us and checked.

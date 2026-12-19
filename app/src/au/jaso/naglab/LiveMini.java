@@ -20,7 +20,7 @@ import android.view.WindowManager;
  * Live page. Owned by NagService (main thread), like LiveDash; it needs "display over other
  * apps", which the installer already gives the quick button.
  *
- * 19 Dec rebuild (owner: "should look like a Taycan / Audi / Mercedes / Tesla, like our dash"):
+ * 19 Dec rebuild (owner: "should look like a Taycan / Audi / Mercedes, like our dash"):
  * one drawn card in the dash's own language instead of a column of text boxes. A thin power
  * meter like the dash's bar layout (regen left of zero, drive right, a lit tip) under one large
  * figure; battery as a small gauge; range and this drive's use in quiet type. Figures stay
