@@ -427,10 +427,6 @@
     <string name="cam_test_running">"Test caméra…"</string>
     <string name="cam_test_done">"Terminé. Envoyez maintenant un rapport voiture pour transmettre le résultat au développeur."</string>
     <string name="cam_test_not_p">"Seulement en P : passez en P et réessayez."</string>
-    <string name="cam_show_button">"Montrer chaque caméra"</string>
-    <string name="cam_show_body">"Pendant environ 40 secondes, l\'écran central montre chaque caméra de la voiture à tour de rôle, 3 secondes chacune, avec une courte pause. Puis une caméra sur le tableau de bord pendant 3 secondes. Restez en P et notez quelle caméra apparaît à chaque fois (avant, arrière, gauche, droite ou autre)."</string>
-    <string name="cam_show_go">"Démarrer"</string>
-    <string name="cam_show_done">"Terminé. Envoyez maintenant un rapport voiture et dites quelle caméra est apparue à chaque fois (première, deuxième, troisième…) et si l\'une s\'est affichée sur le tableau de bord."</string>
     <string name="preheat_btn">"Préchauffer la batterie"</string>
     <string name="preheat_confirm">"Touchez à nouveau pour lancer"</string>
     <string name="preheat_stop_hint">"Préchauffage en cours. Touchez pour arrêter"</string>

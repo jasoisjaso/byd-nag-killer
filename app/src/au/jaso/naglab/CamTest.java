@@ -35,16 +35,6 @@ final class CamTest {
             + "echo \"viewer options: $(grep -ao '[[:print:]]\\{5,\\}' /vendor/bin/qcarcam_test 2>/dev/null | grep -iE 'usage|-config|-display|display_id|window|nodisplay|-[a-z_]+=' | sort -u | head -40 | tr '\\n' ';' | cut -c1-2500)\"; "
             + "echo \"rvc options: $(grep -ao '[[:print:]]\\{5,\\}' /vendor/bin/qcarcam_edrm_rvc 2>/dev/null | grep -iE 'usage|-config|display|window|-[a-z_]+=' | sort -u | head -20 | tr '\\n' ';' | cut -c1-1200)\"";
 
-
-    /**
-     * Run 3 (owner OK, 20 Dec): Qualcomm's own viewer (/vendor/bin/qcarcam_test), run as the
-     * shell user, shows each camera input in turn on the centre screen for 3 s, then input 0 on
-     * the dash (display 1), using Qualcomm's own one-camera config with only the input and
-     * display changed. Stopped with an interrupt after 3 s (killed a second later if it won't
-     * stop). The driver watches which camera appears each time. Parked (P) only.
-     */
-    static final String SHOW = "D=/data/local/tmp/naglab_cam; mkdir -p $D 2>/dev/null && : > $D/w 2>/dev/null || { D=/sdcard/Download/.naglab_cam; mkdir -p $D; }\necho \"1cam.xml: $(tr -s ' \\n\\t' ' ' < /vendor/bin/1cam.xml 2>&1 | cut -c1-1500)\"\necho \"8cam.xml: $(tr -s ' \\n\\t' ' ' < /vendor/bin/8cam.xml 2>&1 | cut -c1-2500)\"\nshow() {\n  sed -e \"s/input_id=\\\"[0-9]*\\\"/input_id=\\\"$1\\\"/\" -e \"s/display_id=\\\"[0-9]*\\\"/display_id=\\\"$2\\\"/\" /vendor/bin/1cam.xml > $D/c.xml\n  echo \"input $1 on display $2: starting\"\n  t0=$(date +%s%3N)\n  timeout -k 1 -s INT 3 /vendor/bin/qcarcam_test -config=$D/c.xml > $D/o.txt 2>&1; rc=$?\n  t1=$(date +%s%3N)\n  echo \"input $1 on display $2: rc $rc after $((t1-t0)) ms; $(grep -iE 'init|fail|error|open|frame|fps|start' $D/o.txt | head -8 | cut -c1-200 | tr '\\n' ';')\"\n  sleep 1\n}\nfor i in 0 1 2 3 4 5 8 9; do show $i 0; done\nshow 0 1\npkill -INT -f qcarcam_test 2>/dev/null\necho \"done\"";
-
     /** Runs the whole test on its own thread and calls done with a short summary. */
     static void start(Context c, java.util.function.Consumer<String> done) {
         final Context app = c.getApplicationContext();
@@ -95,39 +85,5 @@ final class CamTest {
             b.append("app may read ").append(dev).append(": ").append(f.canRead() ? "yes" : "no").append('\n');
         }
         return b.toString();
-    }
-
-    /** The camera show (SHOW), on its own thread; done gets the summary. P only. */
-    static void show(Context c, java.util.function.Consumer<String> done) {
-        final Context app = c.getApplicationContext();
-        new Thread(() -> {
-            StringBuilder b = new StringBuilder("camera show ");
-            b.append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new java.util.Date())).append('\n');
-            AdasClient adas = NagService.adasNow();
-            int gear = adas == null ? Integer.MIN_VALUE : adas.gear();
-            if (gear != Trips.GEAR_P) {
-                b.append("not run: only in P (gear reads ").append(gear).append(")");
-            } else {
-                AdbLocal a = null;
-                try {
-                    a = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app), "naglab@sealion7", 3000, false, 0, () -> { });
-                    String s = a.shell(SHOW);
-                    b.append(s == null ? "no answer" : s.trim());
-                } catch (Throwable t) {
-                    b.append("shell: ").append(t);
-                } finally {
-                    if (a != null) {
-                        try {
-                            a.close();
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                }
-            }
-            String prev = lastText;
-            lastText = (prev == null ? "" : prev.trim() + "\n") + b;
-            final String out = b.toString();
-            new Handler(android.os.Looper.getMainLooper()).post(() -> done.accept(out));
-        }, "naglab-camshow").start();
     }
 }

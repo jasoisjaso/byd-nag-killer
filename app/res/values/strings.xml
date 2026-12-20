@@ -635,10 +635,6 @@
     <string name="cam_test_running">"Camera test…"</string>
     <string name="cam_test_done">"Done. Now send a car report so the result reaches the developer."</string>
     <string name="cam_test_not_p">"Only in P: put the car in Park and try again."</string>
-    <string name="cam_show_button">"Show each camera"</string>
-    <string name="cam_show_body">"For about 40 seconds the centre screen shows each of the car\'s cameras in turn, 3 seconds each, with a short gap between them. Then one camera on the dash for 3 seconds. Keep the car in P and watch which camera comes up each time (front, back, left, right, or something else)."</string>
-    <string name="cam_show_go">"Start"</string>
-    <string name="cam_show_done">"Done. Now send a car report, and say which camera came up each time (first, second, third…), and whether one showed on the dash."</string>
     <string name="preheat_btn">"Preheat battery"</string>
     <string name="preheat_confirm">"Tap again to start"</string>
     <string name="preheat_stop_hint">"Battery warming. Tap to stop"</string>
