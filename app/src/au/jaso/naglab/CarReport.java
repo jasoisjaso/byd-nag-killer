@@ -246,6 +246,14 @@ final class CarReport {
         top.append(String.format(Locale.US, "  %-40s %s%n", "  motor speed (cloud)", PowerCadence.MOTOR_RPM.line()));
         top.append(String.format(Locale.US, "  %-40s %s%n", "  motor current (cloud)", PowerCadence.CURRENT.line()));
         top.append(String.format(Locale.US, "  %-40s %s%n", "  motor speed (body getEngineSpeed)", PowerCadence.BODY_RPM.line()));
+        // side camera on the dash: which indicator readings move, and is BYD's camera library here
+        top.append(String.format(Locale.US, "  %-40s %s%n", "indicators: state/left/right", TurnLog.DASH.line()));
+        StringBuilder cam = new StringBuilder();
+        for (String f : new String[]{"/system/framework/bmmcamera.jar", "/system_ext/framework/bmmcamera.jar",
+                "/system/lib64/libbmmcamera_jni.so", "/vendor/lib64/libbmmcamera_jni.so", "/vendor/lib64/libais_client.so"}) {
+            if (new java.io.File(f).exists()) cam.append(cam.length() == 0 ? "" : ", ").append(f);
+        }
+        top.append(String.format(Locale.US, "  %-40s %s%n", "side camera: BYD camera library", cam.length() == 0 ? "none found" : cam));
         top.append(String.format(Locale.US, "  %-40s %s / %s%s%n", "dash: map shown / navigation display",
                 ans(android.provider.Settings.Global.getInt(c.getContentResolver(), NagService.FOCUS_KEY, Integer.MIN_VALUE)),
                 ans(nav), navWord.isEmpty() ? "" : " (" + navWord + ")"));
