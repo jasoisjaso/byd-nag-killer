@@ -17,9 +17,9 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
-**New in 0.10.17:** a mini window with your live figures over maps and CarPlay, power in kW or
-PS, the app in French, Spanish, Malay and Thai, and a remover that saves all your settings before
-a service visit so the installer can put them back.
+**New in 0.10.18:** a new round gauge for Live on the dash that glides with the car's power,
+battery preheating shown on the dash and a Preheat battery button, a mini window that gets out
+of the way of BYD's pull-down panel, and Shark 6 drive modes by name.
 [What's new](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
 
 **Live on the dash.** Your own live stats on the driver's display, where BYD's
@@ -162,11 +162,14 @@ has the version, updates and the car report.
   speed and peaks, and the range you'll actually get. Shows all-wheel or rear-wheel drive when
   the car says which. Tap the power dial to switch between kW and PS (KM in Polish). The
   settings button at the top right has the mini window and Show on dash.
+* **Preheat battery:** the button next to Live's settings button, on cars that have BYD's
+  preheat switch. See [Battery preheating](#battery-preheating).
 * **Mini window:** Live > settings button > **Mini window**. A small card with power, this
   drive's kWh/100 km, your range and the battery; plugged in, it shows charging power, battery,
   time to full and range added per hour. Hold and drag to move it, tap it to open Live. **Home
   screen only** (on to start with) keeps it off other apps; switch that off to have it over
-  CarPlay and maps too. **Background** sets how see-through the card is.
+  CarPlay and maps too. **Background** sets how see-through the card is. It hides while BYD's
+  pull-down panel (Wi-Fi, Bluetooth, brightness) is open and comes back when it goes up.
 * **Battery test:** on Health. Start it at 10% or less and charge to 100% on AC without driving.
 
 ### Live on the dash
@@ -191,11 +194,17 @@ switch Show on dash off it goes back to the size you had, unless you've changed 
 If the dash doesn't change within half a minute, set it by hand: in the car's settings, under the
 instrument (dash) settings, set the navigation display to Full.
 
-What it shows: a power meter right under BYD's speed (drive to the right in your drive mode's
-colour, regen to the left in orange, this drive's peaks marked) with your drive mode in the
-middle. On the left, this drive: its kWh/100 km, how that compares with your recent use, the
-distance and how much regen won back. On the right, the range you'll actually get the way you've
-been driving, and your recent use.
+What it shows (from 0.10.18): one round gauge in the middle, under BYD's speed. Power fills the
+band clockwise from 0 at the top in your drive mode's colour, regen anticlockwise in orange, and
+the band gets deeper as power climbs. The power figure is in the middle, the drive mode is a badge
+at the bottom, and a thin mark holds your recent peak for a moment. Sport gets a carbon face and
+a red glow. When you change drive mode, a light runs once round the gauge after BYD's own mode
+card has gone. On the left, this drive: its kWh/100 km, a small scale comparing it with your recent
+use, the distance and how much regen won back. On the right, the range you'll actually get the way
+you've been driving, and your recent use.
+
+The car only updates its power figure about once a second, so the needle glides from one figure
+to the next over the time the car takes between them, instead of jumping and waiting.
 
 * **Back to BYD's normal dash:** press the same right steering wheel button. Your stats come
   back when you switch to the map view again. To switch it off for good, switch **Show on dash**
@@ -213,12 +222,40 @@ been driving, and your recent use.
 * **BYD's own navigation:** the Live dash covers BYD's map, turn-by-turn included. Switch
   **Show on dash** off while you follow a route.
 * **kW or PS:** the dash follows the choice on the Live page.
-* **Only shows after BYD's navigation has been opened?** Seen on two European all-wheel-drive
-  cars and not solved yet. Send a car report right after a start, before you open navigation
-  (About > Car report > Send it), and post the code on
+* **Only shows after BYD's navigation has been opened?** Seen on some European all-wheel-drive
+  cars. In Live's settings, with Show on dash on, switch on **Open BYD navigation at start**: at
+  each start it opens BYD's navigation for a moment, then goes back to what was on screen. Off by
+  default, and it steps aside if CarPlay or Android Auto is on screen. Still empty? Send a car
+  report (About > Car report > Send it) and post the code on
   [#53](https://github.com/jasoisjaso/byd-nag-killer/issues/53).
+* **Battery preheating** shows in the middle of the gauge while it's happening. See
+  [Battery preheating](#battery-preheating).
 * Tested on an Australian Sealion 7 RWD. If it looks wrong on yours, a photo of the dash in
   [#53](https://github.com/jasoisjaso/byd-nag-killer/issues/53) helps.
+
+### Battery preheating
+
+From 0.10.18. Before a fast charge in the cold, the car can warm its battery so it charges
+quicker. Nag Killer shows it in front of you and gives you the switch.
+
+* **On the dash:** while the battery warms, an amber battery with heat rising off it and
+  **Battery warming**. When the car says it's done, a white tick and **Battery ready** for
+  2 minutes (some cars may skip straight to off, and then the sign just goes). The rest of the
+  time nothing shows. With Live on the dash on, it sits in the middle
+  of the gauge; with it off, a small pill shows low on the dash, only while it's happening.
+* **Preheat battery button,** next to the settings button on the Live page. It does the same as
+  the switch in BYD's own settings: tap once, then **Tap again to start** within 5 seconds
+  (preheating uses battery energy). While it warms the button is amber; one tap stops it. If the
+  car says the battery is already warm enough, the button is grey and a tap only says so: nothing
+  is sent. It only shows on cars that have BYD's preheat switch.
+* It shows the car's own preheating state, not a temperature. The cell temperature isn't
+  available to apps on the car's screen (see
+  [#69](https://github.com/jasoisjaso/byd-nag-killer/issues/69)).
+* It's the one charging setting Nag Killer changes, and only when you tap the button. It sends
+  only BYD's own on and off, then checks the car's reading to see it took.
+* Checked so far on a warm Australian car (it says no preheating needed). Not yet seen on a cold
+  car: if it doesn't come on, or stays up after, send a car report and post the code on
+  [#69](https://github.com/jasoisjaso/byd-nag-killer/issues/69).
 
 <details>
 <summary>More detail on each feature</summary>
@@ -334,7 +371,7 @@ Never sent: VIN, location, trips, charges, your name. The code is in
 |---|---|
 | Sealion 7, Australia | Tested daily on the developer's car, now on BYD's V3.2.0 update |
 | Sealion 7, Europe | Confirmed by owners |
-| Shark 6 | Works, reported by an owner ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22)). Checking it feature by feature: [testers wanted](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) |
+| Shark 6 | Works, reported by an owner ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22)). From 0.10.18 the drive modes show by name (Eco, Sport, Normal, and Terrain for the four terrain modes), the fuel shows beside the battery, and the app never sets a Shark's drive mode. Checking it feature by feature: [testers wanted](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) |
 | Tang | Some may run the same software as the Sealion 7. Please don't install yet; [send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
 | Other BYDs | Unknown. [Send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
 | DiLink 3 (older Atto 3, Dolphin, Seal, Seal U / Sealion 6) | Won't work |
@@ -433,7 +470,10 @@ To hear about new versions: Watch > Custom > Releases.
 
 Built by [@jasoisjaso](https://github.com/jasoisjaso), with a lot of features from
 [@m1ckyb](https://github.com/m1ckyb) (auto seats, rear and wheel heat, sunshade, Keep Wi-Fi on,
-background app, steering feel) and testing from owners in Australia and Europe.
+background app, steering feel) and testing from owners in Australia and Europe. For 0.10.18:
+[@pama84-spec](https://github.com/pama84-spec) and [@syonius](https://github.com/syonius)
+(battery preheating, the mini window, the dash), [@pvandenh](https://github.com/pvandenh) (Shark 6
+drive modes) and [@m1ckyb](https://github.com/m1ckyb) (the Trips driver badge fix).
 
 Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
 

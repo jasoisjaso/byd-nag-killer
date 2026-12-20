@@ -137,6 +137,49 @@ gives up after 30 s with a line in the event log (`Live.navSend`, `Live.navGiveU
 Show on dash is switched on and once per start in Park. The size it found first is kept in
 `live_dash_nav_was` and put back when Show on dash goes off, if the dash still reads full.
 
+## Battery preheating
+
+`"body"` (`ICarBodyService`), all looked up by name with no fall-back:
+
+| | Read | Write |
+|---|---|---|
+| Preheat state | `getChargePreheatState`: 0 off, 1 heating, 2 done, 3 off (after a finished or stopped heat) | `setChargePreheatState`: 1 on, 2 off |
+| Needed? | `getChargePreheatAllow`: 0 may preheat, 1 not needed | |
+
+That's what BYD's own switch does (car settings, `ElectricityManageFragment`): it reads
+`getChargePreheatAllow` first and, unless it's 0, shows "no preheating is required" and sends
+nothing; on confirms before sending 1; off sends 2. `PreheatControl` is the same logic (pure Java,
+`PreheatControlTest`): the Live page's button only shows when the car has the setter and answers
+both reads, needs a second tap within 5 s to start, and after a send `NagService.sendPreheat`
+reads the state back for up to 10 s on its own thread and logs what happened. Nothing else ever
+sends it.
+
+The dash sign (`Preheat`, `PreheatChip`, `LiveDash` hub) reads the state every 2 s
+(`preheatLoop`): 1 shows Battery warming, 2 shows Battery ready for 2 minutes, 0 and 3 nothing, and
+10 s without an answer takes it down. Seen on cars so far: 0 then 1 when preheating was switched
+on, and 3 after a heat had switched itself off, so a car that goes from 1 straight to 3 never
+shows Ready (not settled yet, #69).
+For a parked look without heating: `am start -n au.jaso.naglab/.MainActivity --ei preheat 1` (or 2)
+shows the sign for 60 s.
+
+The cell temperature isn't available to apps. The update service's `getBatteryTemp(0/1)` are two
+environment temperatures, not the battery (checked against an OBD reader, #69).
+
+## BYD's pull-down panel
+
+BYD's SystemUI broadcasts `com.byd.action.panel.state.change` with a boolean extra `expanded`
+when its pull-down panel opens and closes (`StatusBar.sendBroadcastPanelState`). `PanelCover`
+hides the mini window while it's open, with a 2-minute fail-safe in case "closed" never comes.
+
+## The dash gauge
+
+The car only moves its power figure (`getEnginePower`) about once a second, however often it's
+asked (measured on several cars: one change every 1.1 to 1.8 s); motor torque, speed and current
+on the cloud service don't answer. The dash reads it every 100 ms and `Glide` (pure Java,
+`GlideTest`) turns each new figure into an ease-out glide that lasts about as long as the car's
+own gap between figures (learned, 150 ms to 1.2 s), starting from wherever the needle is. The car
+report's `dash power reading` line shows the pace on each car.
+
 ## When the car counts as off
 
 "Off" re-arms everything done once per start, so one odd power read mid-drive must not count.

@@ -46,9 +46,6 @@ final class PowerCadence {
     }
 
     static final PowerCadence DASH = new PowerCadence();
-    /** Other readings that might move quicker than the power figure (cloud / body). */
-    static final PowerCadence TORQUE = new PowerCadence(), MOTOR_RPM = new PowerCadence(),
-            CURRENT = new PowerCadence(), BODY_RPM = new PowerCadence();
 
     static float of(int v) {
         return v == Integer.MIN_VALUE ? Float.NaN : v;

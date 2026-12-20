@@ -1285,13 +1285,6 @@ public class NagService extends Service implements DmsClient.Listener {
                     d.power = Live.drive(adas.powerShared());
                     long tNow = SystemClock.elapsedRealtime();
                     PowerCadence.DASH.record(tNow, d.power);   // how often the car moves it
-                    if (dashTicks % 2 == 0) {   // side camera groundwork: which indicator readings move (5x a second)
-                        float sp = adas.speed();
-                        // QEDYPW: only getTurnLightState moves (1 off, 2 / 4 the two sides); the
-                        // left / right readings stay 0, so they're no longer asked
-                        TurnLog.DASH.record(tNow, adas.readBody("getTurnLightState"), Integer.MIN_VALUE,
-                                Integer.MIN_VALUE, Float.isNaN(sp) ? Integer.MIN_VALUE : Math.round(sp));
-                    }
                     if (dashTicks++ % 20 == 0) {   // every 2 s
                         dashMode = adas.driveMode();
                         dashRegen = adas.regenLevel();

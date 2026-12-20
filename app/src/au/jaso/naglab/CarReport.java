@@ -242,14 +242,6 @@ final class CarReport {
                 fr, sl, fr == 0 ? "-" : Math.round(100f * sl / fr) + "%", LiveDash.Face.worstMs));
         // how often the car really changes its power number while moving (the dash asks 10x a second)
         top.append(String.format(Locale.US, "  %-40s %s%n", "dash power reading", PowerCadence.DASH.line()));
-        // side camera on the dash: which indicator readings move, and is BYD's camera library here
-        top.append(String.format(Locale.US, "  %-40s %s%n", "indicators: state/left/right", TurnLog.DASH.line()));
-        StringBuilder cam = new StringBuilder();
-        for (String f : new String[]{"/system/framework/bmmcamera.jar", "/system_ext/framework/bmmcamera.jar",
-                "/system/lib64/libbmmcamera_jni.so", "/vendor/lib64/libbmmcamera_jni.so", "/vendor/lib64/libais_client.so"}) {
-            if (new java.io.File(f).exists()) cam.append(cam.length() == 0 ? "" : ", ").append(f);
-        }
-        top.append(String.format(Locale.US, "  %-40s %s%n", "side camera: BYD camera library", cam.length() == 0 ? "none found" : cam));
         top.append(String.format(Locale.US, "  %-40s %s / %s%s%n", "dash: map shown / navigation display",
                 ans(android.provider.Settings.Global.getInt(c.getContentResolver(), NagService.FOCUS_KEY, Integer.MIN_VALUE)),
                 ans(nav), navWord.isEmpty() ? "" : " (" + navWord + ")"));
