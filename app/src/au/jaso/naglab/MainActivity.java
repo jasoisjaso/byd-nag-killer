@@ -1740,6 +1740,23 @@ public class MainActivity extends Activity {
 
     private boolean reportBusy;
 
+    private boolean camBusy;
+
+    /** Side camera, parked test (CamTest): 2 s with the camera, then offers the car report. */
+    private void camTest() {
+        if (camBusy) return;
+        camBusy = true;
+        android.widget.Toast.makeText(this, Words.t("cam_test_running"), android.widget.Toast.LENGTH_SHORT).show();
+        CamTest.start(this, r -> {
+            camBusy = false;
+            if (isFinishing() || isDestroyed()) return;
+            boolean ran = !r.contains("not run: only in P");
+            Sheet sh = new Sheet(this, Words.t("cam_test_button")).text(Words.t(ran ? "cam_test_done" : "cam_test_not_p"));
+            if (ran) sh.button(Words.t("main_car_report"), true, this::runReport);
+            sh.button(Words.t("btn_close"), !ran, null).show();
+        });
+    }
+
     /** Builds the car report off the main thread, then shows it (people photograph it or
      *  adb pull the file and paste it into a GitHub issue). */
     private void runReport() {
@@ -1763,6 +1780,7 @@ public class MainActivity extends Activity {
                 Sheet sh = new Sheet(this, Words.t("main_car_report"));
                 sh.body().addView(dailySwitch(), new LinearLayout.LayoutParams(-1, -2));
                 sh.view(t).button(Words.t("btn_close"), false, null)
+                        .button(Words.t("cam_test_button"), false, this::camTest)   // side camera, parked
                         .button(Words.t("main_report_send"), true, () -> confirmSendReport(full)).show();
             });
         }, "naglab-report").start();

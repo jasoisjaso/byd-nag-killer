@@ -631,6 +631,10 @@
     <string name="live_dash_after1">"Shows after the first stretch"</string>
     <string name="preheat_warming">"Battery warming"</string>
     <string name="preheat_ready">"Battery ready"</string>
+    <string name="cam_test_button">"Camera test (parked)"</string>
+    <string name="cam_test_running">"Camera test: 2 seconds…"</string>
+    <string name="cam_test_done">"Done. Now send a car report so the result and a small copy of the picture reach the developer."</string>
+    <string name="cam_test_not_p">"Only in P: put the car in Park and try again."</string>
     <string name="preheat_btn">"Preheat battery"</string>
     <string name="preheat_confirm">"Tap again to start"</string>
     <string name="preheat_stop_hint">"Battery warming. Tap to stop"</string>

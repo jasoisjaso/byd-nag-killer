@@ -478,6 +478,10 @@
     <string name="live_dash_after1">"Erscheint nach der ersten Strecke"</string>
     <string name="preheat_warming">"Akku wird vorgewärmt"</string>
     <string name="preheat_ready">"Akku vorgewärmt"</string>
+    <string name="cam_test_button">"Kameratest (geparkt)"</string>
+    <string name="cam_test_running">"Kameratest: 2 Sekunden…"</string>
+    <string name="cam_test_done">"Fertig. Jetzt einen Fahrzeugbericht senden, damit das Ergebnis und ein kleines Bild beim Entwickler ankommen."</string>
+    <string name="cam_test_not_p">"Nur in P: Fahrzeug auf P stellen und erneut versuchen."</string>
     <string name="preheat_btn">"Akku vorwärmen"</string>
     <string name="preheat_confirm">"Zum Starten erneut tippen"</string>
     <string name="preheat_stop_hint">"Akku wird vorgewärmt. Zum Stoppen tippen"</string>

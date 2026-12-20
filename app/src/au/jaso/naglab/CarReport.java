@@ -116,6 +116,13 @@ final class CarReport {
         top.append("drivers  ").append(Drivers.count(c)).append(", driving: ")
                 .append(Drivers.current(c)).append('\n');
 
+        // side camera, parked test (About > Camera test): up here so the 96 KB cut can't drop it
+        String camText = CamTest.lastText, camPic = CamTest.lastPicture;
+        if (camText != null) {
+            top.append("\nCamera test (parked)\n  ").append(camText.trim().replace("\n", "\n  ")).append('\n');
+            if (camPic != null) top.append("  picture (base64 jpeg): ").append(camPic).append('\n');
+        }
+
         Codes codes = Codes.get();
         top.append("\nCommand numbers: ").append("car".equals(codes.source)
                 ? "read from this car (" + codes.assist.size() + " commands)"
