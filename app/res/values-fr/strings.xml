@@ -423,10 +423,6 @@
     <string name="live_dash_after1">"S'affiche après le premier tronçon"</string>
     <string name="preheat_warming">"Batterie en préchauffage"</string>
     <string name="preheat_ready">"Batterie prête"</string>
-    <string name="cam_test_button">"Test caméra (à l\'arrêt)"</string>
-    <string name="cam_test_running">"Test caméra : 2 secondes…"</string>
-    <string name="cam_test_done">"Terminé. Envoyez maintenant un rapport voiture pour transmettre le résultat et une petite image au développeur."</string>
-    <string name="cam_test_not_p">"Seulement en P : passez en P et réessayez."</string>
     <string name="preheat_btn">"Préchauffer la batterie"</string>
     <string name="preheat_confirm">"Touchez à nouveau pour lancer"</string>
     <string name="preheat_stop_hint">"Préchauffage en cours. Touchez pour arrêter"</string>

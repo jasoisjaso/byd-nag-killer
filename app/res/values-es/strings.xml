@@ -423,10 +423,6 @@
     <string name="live_dash_after1">"Aparece tras el primer tramo"</string>
     <string name="preheat_warming">"Batería precalentándose"</string>
     <string name="preheat_ready">"Batería lista"</string>
-    <string name="cam_test_button">"Prueba de cámara (aparcado)"</string>
-    <string name="cam_test_running">"Prueba de cámara: 2 segundos…"</string>
-    <string name="cam_test_done">"Listo. Ahora envía un informe del coche para que el resultado y una imagen pequeña lleguen al desarrollador."</string>
-    <string name="cam_test_not_p">"Solo en P: pon el coche en P y vuelve a probar."</string>
     <string name="preheat_btn">"Precalentar batería"</string>
     <string name="preheat_confirm">"Toca otra vez para empezar"</string>
     <string name="preheat_stop_hint">"Precalentando batería. Toca para parar"</string>

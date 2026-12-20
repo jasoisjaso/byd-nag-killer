@@ -423,10 +423,6 @@
     <string name="live_dash_after1">"แสดงหลังช่วงแรก"</string>
     <string name="preheat_warming">"กำลังอุ่นแบตเตอรี่"</string>
     <string name="preheat_ready">"แบตเตอรี่พร้อมแล้ว"</string>
-    <string name="cam_test_button">"ทดสอบกล้อง (จอดอยู่)"</string>
-    <string name="cam_test_running">"ทดสอบกล้อง: 2 วินาที…"</string>
-    <string name="cam_test_done">"เสร็จแล้ว ส่งรายงานรถตอนนี้ เพื่อให้ผลและภาพขนาดเล็กถึงผู้พัฒนา"</string>
-    <string name="cam_test_not_p">"ใช้ได้เฉพาะเกียร์ P: เข้าเกียร์ P แล้วลองอีกครั้ง"</string>
     <string name="preheat_btn">"อุ่นแบตเตอรี่"</string>
     <string name="preheat_confirm">"แตะอีกครั้งเพื่อเริ่ม"</string>
     <string name="preheat_stop_hint">"กำลังอุ่นแบตเตอรี่ แตะเพื่อหยุด"</string>
