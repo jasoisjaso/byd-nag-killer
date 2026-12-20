@@ -47,7 +47,7 @@ final class QuickButton {
         int y = prefs(c).getInt(KEY_Y, (int) (dm.heightPixels * 0.55f));
         // Saved from the old 64 dp button: keep the bigger one on screen.
         x = Math.max(0, Math.min(x, dm.widthPixels - size));
-        y = DriverKeys.floatY(y, size, dm.heightPixels, topStrip(c));   // also moves one left in the status bar (#37)
+        y = DriverKeys.floatY(y, size, QuickButton.floorY(c), topStrip(c));   // also moves one left in the status bar (#37)
         return new int[]{x, y};
     }
 
@@ -60,6 +60,17 @@ final class QuickButton {
         int id = r.getIdentifier("status_bar_height", "dimen", "android");
         int bar = id > 0 ? r.getDimensionPixelSize(id) : 0;
         return Math.max(bar, Math.round(56 * d)) + Math.round(8 * d);
+    }
+    /** Lowest y a floating button or card may reach: the screen height less the car's bottom
+     *  bar (90 px on the Sealion 7) plus a finger's slack. A button dropped in that bar can be
+     *  seen but not touched, the bar takes the touch (discussion #76). A spot saved in it before
+     *  this is pulled back up the next time it's shown. */
+    static int floorY(Context c) {
+        android.content.res.Resources r = c.getResources();
+        float d = r.getDisplayMetrics().density;
+        int id = r.getIdentifier("navigation_bar_height", "dimen", "android");
+        int bar = id > 0 ? r.getDimensionPixelSize(id) : 0;
+        return r.getDisplayMetrics().heightPixels - Math.max(bar, Math.round(60 * d)) - Math.round(8 * d);
     }
     private static final long HOLD_MS = 400;   // hold this long before a move drags the button
 
@@ -371,7 +382,7 @@ final class QuickButton {
                     if (dragging) {
                         lp.x = startX + Math.round(e.getRawX() - downX);
                         lp.y = DriverKeys.floatY(startY + Math.round(e.getRawY() - downY), v.getHeight(),
-                                c.getResources().getDisplayMetrics().heightPixels, topStrip(c));
+                                QuickButton.floorY(c), topStrip(c));
                         try {
                             wm.updateViewLayout(v, lp);
                         } catch (RuntimeException ignored) {

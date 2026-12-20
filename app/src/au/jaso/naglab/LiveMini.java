@@ -92,7 +92,7 @@ final class LiveMini {
         // A place saved with the screen on its side isn't mostly off the edge when it comes up
         // with the screen upright.
         lp.x = Math.max(0, Math.min(p.getInt(KEY_X, Math.round(24 * dm.density)), dm.widthPixels - w));
-        lp.y = DriverKeys.floatY(p.getInt(KEY_Y, (int) (dm.heightPixels * 0.62f)), h, dm.heightPixels,
+        lp.y = DriverKeys.floatY(p.getInt(KEY_Y, (int) (dm.heightPixels * 0.62f)), h, QuickButton.floorY(c),
                 QuickButton.topStrip(c));
         lp.setTitle("NagKillerMini");
         try {
@@ -134,7 +134,7 @@ final class LiveMini {
         if (w == 0 || ht == 0) return;   // not laid out yet
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
         int x = Math.max(0, Math.min(lp.x, dm.widthPixels - w));
-        int y = DriverKeys.floatY(lp.y, ht, dm.heightPixels, QuickButton.topStrip(c));
+        int y = DriverKeys.floatY(lp.y, ht, QuickButton.floorY(c), QuickButton.topStrip(c));
         if (x == lp.x && y == lp.y) return;
         lp.x = x;
         lp.y = y;
@@ -448,7 +448,7 @@ final class LiveMini {
                         DisplayMetrics dm = c.getResources().getDisplayMetrics();
                         lp.x = Math.max(0, Math.min(startX + Math.round(e.getRawX() - downX), dm.widthPixels - v.getWidth()));
                         lp.y = DriverKeys.floatY(startY + Math.round(e.getRawY() - downY), v.getHeight(),
-                                dm.heightPixels, QuickButton.topStrip(c));
+                                QuickButton.floorY(c), QuickButton.topStrip(c));
                         try {
                             wm.updateViewLayout(v, lp);
                         } catch (RuntimeException ignored) {
