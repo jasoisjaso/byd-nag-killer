@@ -250,9 +250,6 @@ final class CarReport {
             if (new java.io.File(f).exists()) cam.append(cam.length() == 0 ? "" : ", ").append(f);
         }
         top.append(String.format(Locale.US, "  %-40s %s%n", "side camera: BYD camera library", cam.length() == 0 ? "none found" : cam));
-        // what the car has for a camera feed of our own (CamProbe: looks only, opens nothing)
-        top.append(String.format(Locale.US, "  %-40s %s%n", "side camera: car's camera system",
-                CamProbe.run(c).replace("\n", "\n                                           ")));
         top.append(String.format(Locale.US, "  %-40s %s / %s%s%n", "dash: map shown / navigation display",
                 ans(android.provider.Settings.Global.getInt(c.getContentResolver(), NagService.FOCUS_KEY, Integer.MIN_VALUE)),
                 ans(nav), navWord.isEmpty() ? "" : " (" + navWord + ")"));
