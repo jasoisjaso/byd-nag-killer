@@ -303,13 +303,13 @@ final class LiveDash {
         }
 
         private static boolean sport(int mode) {
-            return Live.modeKey(mode) != null && Live.modeCanon(mode) == 2;
+            return Live.modeKey(mode) != null && Live.family(mode) == 2;
         }
 
         /** The mode's colour on the dark face (the same in day and night: the face is dark). */
         private static int accent(int mode) {
             if (Live.modeKey(mode) == null) return 0xFFDCE3EA;
-            switch (Live.modeCanon(mode)) {
+            switch (Live.family(mode)) {
                 case 1: return 0xFF4FD6A0;
                 case 2: return 0xFFFF3B2F;
                 case 3: return 0xFF8FD3FF;

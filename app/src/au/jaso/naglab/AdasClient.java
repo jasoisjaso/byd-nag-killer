@@ -460,6 +460,12 @@ final class AdasClient {
 
     /** getOperationMode: 0 Normal, 1 Eco, 2 Sport, 3 Snow (one less than the write). */
     int driveMode() {
+        if (Trips.CAR == CarModel.SHARK_6) {
+            // The Shark's getOperationMode reads 0 in every terrain mode and in Rage; its
+            // setting.getDriveMode names them all (Live.SHARK_DM). Read only, never written.
+            int v = settingCall("getDriveMode", null);
+            if (v >= 1 && v < 64) return Live.SHARK_DM + v;
+        }
         Codes c = Codes.get();
         return call(body, BODY_DESC, c.code(c.body, "getOperationMode"), "getOperationMode", null);
     }

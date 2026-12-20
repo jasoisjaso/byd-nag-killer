@@ -381,6 +381,11 @@
     <string name="live_tyres_temp">"ยาง ตามหน้าปัด · %1$d °C"</string>
     <string name="live_drive_snow">"หิมะ"</string>
     <string name="live_drive_terrain">"ภูมิประเทศ"</string>
+    <string name="live_drive_sand">"ทราย"</string>
+    <string name="live_drive_mud">"โคลน"</string>
+    <string name="live_drive_mountain">"ภูเขา"</string>
+    <string name="live_drive_wading">"ลุยน้ำ"</string>
+    <string name="live_drive_rage">"Rage"</string>
     <string name="live_regen">"ชาร์จกลับ"</string>
     <string name="live_power">"กำลัง"</string>
     <string name="live_session">"ตั้งแต่เปิด Live"</string>

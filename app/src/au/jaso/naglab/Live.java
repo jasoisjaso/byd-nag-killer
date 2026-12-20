@@ -30,12 +30,26 @@ final class Live {
             case 2: return "pure_drive_sport";
             case 3: return "live_drive_snow";
             case TERRAIN: return "live_drive_terrain";
+            case SAND: return "live_drive_sand";
+            case MUD: return "live_drive_mud";
+            case MOUNTAIN: return "live_drive_mountain";
+            case WADING: return "live_drive_wading";
+            case RAGE: return "live_drive_rage";
             default: return null;
         }
     }
 
     /** The Shark 6's terrain modes (Sand, Snow, Mountain, Mud): all read 0 there. */
     static final int TERRAIN = 4;
+
+    /** The Shark 6's own modes, numbered as its setting.getDriveMode reads them. */
+    static final int SAND = 5, MUD = 6, MOUNTAIN = 7, WADING = 9, RAGE = 23;
+
+    /** AdasClient.driveMode() on a Shark 6: SHARK_DM + setting.getDriveMode, which names every
+     *  mode (Peter's 11 reports, 20 Dec: 1 Normal, 2 Eco, 3 Sport, 4 Snow, 5 Sand, 6 Mud,
+     *  7 Mountain, 9 Wading, 23 Rage; HEV and Towing read as Normal). Under SHARK_DM = the
+     *  older getOperationMode answer, used when getDriveMode gives nothing. */
+    static final int SHARK_DM = 100;
 
     /** getOperationMode in the Sealion 7's numbers (0 Normal, 1 Eco, 2 Sport, 3 Snow), or TERRAIN.
      *  The Shark 6 reads 1 Eco, 2 Sport, 3 Normal and 0 for every terrain mode (pvandenh switched
@@ -44,6 +58,20 @@ final class Live {
      *  car whose numbers aren't the Sealion's (CarModel.driveModes). MIN_VALUE = unknown. */
     static int modeCanon(int raw) {
         if (Trips.CAR == CarModel.SHARK_6) {
+            if (raw > SHARK_DM) {
+                switch (raw - SHARK_DM) {
+                    case 1: return 0;
+                    case 2: return 1;
+                    case 3: return 2;
+                    case 4: return 3;
+                    case 5: return SAND;
+                    case 6: return MUD;
+                    case 7: return MOUNTAIN;
+                    case 9: return WADING;
+                    case 23: return RAGE;
+                    default: return TERRAIN;   // a mode not seen yet: still the car's own, not road
+                }
+            }
             switch (raw) {
                 case 0: return TERRAIN;
                 case 1: return 1;
@@ -54,6 +82,13 @@ final class Live {
         }
         if (!Trips.CAR.driveModes) return Integer.MIN_VALUE;   // another car's numbers
         return raw >= 0 && raw <= 3 ? raw : Integer.MIN_VALUE;
+    }
+
+    /** The look a mode shares: the Shark's terrain modes take Terrain's amber, Rage Sport's red. */
+    static int family(int raw) {
+        int m = modeCanon(raw);
+        if (m == SAND || m == MUD || m == MOUNTAIN || m == WADING) return TERRAIN;
+        return m == RAGE ? 2 : m;
     }
 
     /** Regen level as getEnergyFeedback reads it: 2 Standard, 3 High. Null = unknown. */
@@ -403,7 +438,7 @@ final class Live {
 
     /** Colour of each drive mode: Normal white, Eco a cool green, Sport red, Snow ice blue. */
     static int modeColor(int mode) {
-        switch (modeCanon(mode)) {
+        switch (family(mode)) {
             case 1: return 0xFF5ED6A9;
             case 2: return 0xFFFF4D3D;
             case 3: return 0xFF7CC8FF;
@@ -474,7 +509,7 @@ final class Live {
          *  blue (modeColor). Day: Normal is the ink, the other three darkened for the grey. */
         int mode(int mode) {
             if (!day) return modeColor(mode);
-            switch (modeCanon(mode)) {
+            switch (family(mode)) {
                 case 1: return 0xFF0B7552;   // 4.3:1
                 case 2: return 0xFFCF2217;   // 4.1:1
                 case 3: return 0xFF1670B8;   // 4.0:1

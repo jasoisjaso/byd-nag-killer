@@ -381,6 +381,11 @@
     <string name="live_tyres_temp">"Pneus, comme au tableau de bord · %1$d °C"</string>
     <string name="live_drive_snow">"Neige"</string>
     <string name="live_drive_terrain">"Tout-terrain"</string>
+    <string name="live_drive_sand">"Sable"</string>
+    <string name="live_drive_mud">"Boue"</string>
+    <string name="live_drive_mountain">"Montagne"</string>
+    <string name="live_drive_wading">"Passage à gué"</string>
+    <string name="live_drive_rage">"Rage"</string>
     <string name="live_regen">"Récup."</string>
     <string name="live_power">"Puissance"</string>
     <string name="live_session">"Depuis l'ouverture de Live"</string>

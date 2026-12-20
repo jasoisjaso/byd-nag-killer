@@ -158,6 +158,12 @@ final class CarReport {
             // Raw, so another model's numbering can be worked out (the Shark 6 reads 3 in Normal, #57).
             top.append(String.format(Locale.US, "  %-40s %s (Sealion: 0 Normal, 1 Eco, 2 Sport, 3 Snow)%n",
                     "drive mode (getOperationMode)", ans(adas.driveMode())));
+            if (Trips.CAR == CarModel.SHARK_6) {
+                int m = adas.driveMode();
+                String k = Live.modeKey(m);
+                top.append(String.format(Locale.US, "  %-40s %s = %s%n", "Shark drive mode (Live)", ans(m),
+                        k == null ? "no name" : Words.t(k)));
+            }
             // Seats on other models (#57): what the front seats' own heat and fan readers answer.
             // The Sealion 7 gives 1 off / 2 low / 3 high; 0 or no answer = not fitted or not
             // these numbers. Read-only.

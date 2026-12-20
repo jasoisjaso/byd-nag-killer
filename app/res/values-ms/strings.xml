@@ -381,6 +381,11 @@
     <string name="live_tyres_temp">"Tayar, seperti di papan pemuka · %1$d °C"</string>
     <string name="live_drive_snow">"Salji"</string>
     <string name="live_drive_terrain">"Rupa bumi"</string>
+    <string name="live_drive_sand">"Pasir"</string>
+    <string name="live_drive_mud">"Lumpur"</string>
+    <string name="live_drive_mountain">"Gunung"</string>
+    <string name="live_drive_wading">"Meranduk"</string>
+    <string name="live_drive_rage">"Rage"</string>
     <string name="live_regen">"Regen"</string>
     <string name="live_power">"Kuasa"</string>
     <string name="live_session">"Sejak anda membuka Live"</string>
