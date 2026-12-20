@@ -427,6 +427,10 @@
     <string name="cam_test_running">"Ujian kamera…"</string>
     <string name="cam_test_done">"Siap. Sekarang hantar laporan kereta supaya hasil sampai kepada pembangun."</string>
     <string name="cam_test_not_p">"Hanya dalam P: letak kereta dalam P dan cuba lagi."</string>
+    <string name="cam_show_button">"Tunjuk setiap kamera"</string>
+    <string name="cam_show_body">"Selama kira-kira 40 saat skrin tengah menunjukkan setiap kamera kereta secara bergilir, 3 saat setiap satu, dengan rehat pendek. Kemudian satu kamera pada papan pemuka selama 3 saat. Kekalkan P dan lihat kamera mana yang muncul setiap kali (depan, belakang, kiri, kanan atau lain)."</string>
+    <string name="cam_show_go">"Mula"</string>
+    <string name="cam_show_done">"Siap. Sekarang hantar laporan kereta dan beritahu kamera mana yang muncul setiap kali (pertama, kedua, ketiga…) dan sama ada satu muncul pada papan pemuka."</string>
     <string name="preheat_btn">"Panaskan bateri"</string>
     <string name="preheat_confirm">"Ketik sekali lagi untuk mula"</string>
     <string name="preheat_stop_hint">"Bateri sedang dipanaskan. Ketik untuk henti"</string>

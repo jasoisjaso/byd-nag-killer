@@ -427,6 +427,10 @@
     <string name="cam_test_running">"ทดสอบกล้อง…"</string>
     <string name="cam_test_done">"เสร็จแล้ว ส่งรายงานรถตอนนี้ เพื่อให้ผลถึงผู้พัฒนา"</string>
     <string name="cam_test_not_p">"ใช้ได้เฉพาะเกียร์ P: เข้าเกียร์ P แล้วลองอีกครั้ง"</string>
+    <string name="cam_show_button">"แสดงกล้องทีละตัว"</string>
+    <string name="cam_show_body">"ประมาณ 40 วินาที จอกลางจะแสดงกล้องของรถทีละตัว ตัวละ 3 วินาที เว้นช่วงสั้น ๆ จากนั้นแสดงกล้องหนึ่งตัวบนหน้าปัด 3 วินาที อยู่ในเกียร์ P และดูว่าแต่ละครั้งเป็นกล้องไหน (หน้า หลัง ซ้าย ขวา หรืออื่น ๆ)"</string>
+    <string name="cam_show_go">"เริ่ม"</string>
+    <string name="cam_show_done">"เสร็จแล้ว ส่งรายงานรถตอนนี้ และบอกว่าแต่ละครั้งเป็นกล้องไหน (ครั้งแรก ครั้งที่สอง ครั้งที่สาม…) และมีกล้องขึ้นบนหน้าปัดหรือไม่"</string>
     <string name="preheat_btn">"อุ่นแบตเตอรี่"</string>
     <string name="preheat_confirm">"แตะอีกครั้งเพื่อเริ่ม"</string>
     <string name="preheat_stop_hint">"กำลังอุ่นแบตเตอรี่ แตะเพื่อหยุด"</string>

@@ -672,6 +672,10 @@
     <string name="cam_test_running">"Test kamery…"</string>
     <string name="cam_test_done">"Gotowe. Wyślij teraz raport samochodu, aby wynik trafił do autora."</string>
     <string name="cam_test_not_p">"Tylko w P: ustaw P i spróbuj ponownie."</string>
+    <string name="cam_show_button">"Pokaż każdą kamerę"</string>
+    <string name="cam_show_body">"Przez około 40 sekund ekran środkowy pokazuje po kolei każdą kamerę samochodu, po 3 sekundy, z krótką przerwą. Potem jedną kamerę na zegarach przez 3 sekundy. Zostaw P i patrz, która kamera pojawia się za każdym razem (przód, tył, lewa, prawa albo coś innego)."</string>
+    <string name="cam_show_go">"Start"</string>
+    <string name="cam_show_done">"Gotowe. Wyślij teraz raport samochodu i napisz, która kamera pojawiła się za każdym razem (pierwsza, druga, trzecia…) i czy jakaś pokazała się na zegarach."</string>
     <string name="preheat_btn">"Podgrzej baterię"</string>
     <string name="preheat_confirm">"Dotknij ponownie, aby rozpocząć"</string>
     <string name="preheat_stop_hint">"Bateria się nagrzewa. Dotknij, aby zatrzymać"</string>

@@ -427,6 +427,10 @@
     <string name="cam_test_running">"Prueba de cámara…"</string>
     <string name="cam_test_done">"Listo. Ahora envía un informe del coche para que el resultado llegue al desarrollador."</string>
     <string name="cam_test_not_p">"Solo en P: pon el coche en P y vuelve a probar."</string>
+    <string name="cam_show_button">"Mostrar cada cámara"</string>
+    <string name="cam_show_body">"Durante unos 40 segundos la pantalla central muestra cada cámara del coche por turnos, 3 segundos cada una, con una pausa corta. Después una cámara en el cuadro durante 3 segundos. Deja el coche en P y fíjate qué cámara sale cada vez (delantera, trasera, izquierda, derecha u otra)."</string>
+    <string name="cam_show_go">"Empezar"</string>
+    <string name="cam_show_done">"Listo. Ahora envía un informe del coche y di qué cámara salió cada vez (primera, segunda, tercera…) y si alguna salió en el cuadro."</string>
     <string name="preheat_btn">"Precalentar batería"</string>
     <string name="preheat_confirm">"Toca otra vez para empezar"</string>
     <string name="preheat_stop_hint">"Precalentando batería. Toca para parar"</string>

@@ -482,6 +482,10 @@
     <string name="cam_test_running">"Kameratest…"</string>
     <string name="cam_test_done">"Fertig. Jetzt einen Fahrzeugbericht senden, damit das Ergebnis beim Entwickler ankommt."</string>
     <string name="cam_test_not_p">"Nur in P: Fahrzeug auf P stellen und erneut versuchen."</string>
+    <string name="cam_show_button">"Jede Kamera zeigen"</string>
+    <string name="cam_show_body">"Etwa 40 Sekunden lang zeigt der mittlere Bildschirm nacheinander jede Kamera des Autos, je 3 Sekunden, mit kurzer Pause dazwischen. Danach eine Kamera für 3 Sekunden im Fahrerdisplay. Auto auf P lassen und darauf achten, welche Kamera jeweils kommt (vorne, hinten, links, rechts oder etwas anderes)."</string>
+    <string name="cam_show_go">"Start"</string>
+    <string name="cam_show_done">"Fertig. Jetzt einen Fahrzeugbericht senden und sagen, welche Kamera jeweils kam (erste, zweite, dritte …) und ob eine im Fahrerdisplay erschien."</string>
     <string name="preheat_btn">"Akku vorwärmen"</string>
     <string name="preheat_confirm">"Zum Starten erneut tippen"</string>
     <string name="preheat_stop_hint">"Akku wird vorgewärmt. Zum Stoppen tippen"</string>

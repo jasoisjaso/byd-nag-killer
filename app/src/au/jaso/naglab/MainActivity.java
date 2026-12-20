@@ -1752,9 +1752,27 @@ public class MainActivity extends Activity {
             if (isFinishing() || isDestroyed()) return;
             boolean ran = !r.contains("not run: only in P");
             Sheet sh = new Sheet(this, Words.t("cam_test_button")).text(Words.t(ran ? "cam_test_done" : "cam_test_not_p"));
-            if (ran) sh.button(Words.t("main_car_report"), true, this::runReport);
+            if (ran) sh.button(Words.t("cam_show_button"), false, this::camShowAsk).button(Words.t("main_car_report"), true, this::runReport);
             sh.button(Words.t("btn_close"), !ran, null).show();
         });
+    }
+
+    /** Side camera, run 3: says what will happen, then shows each camera (CamTest.show). */
+    private void camShowAsk() {
+        new Sheet(this, Words.t("cam_show_button")).text(Words.t("cam_show_body"))
+                .button(Words.t("btn_close"), false, null)
+                .button(Words.t("cam_show_go"), true, () -> {
+                    if (camBusy) return;
+                    camBusy = true;
+                    CamTest.show(this, r -> {
+                        camBusy = false;
+                        if (isFinishing() || isDestroyed()) return;
+                        boolean ran = !r.contains("not run: only in P");
+                        Sheet sh = new Sheet(this, Words.t("cam_show_button")).text(Words.t(ran ? "cam_show_done" : "cam_test_not_p"));
+                        if (ran) sh.button(Words.t("main_car_report"), true, this::runReport);
+                        sh.button(Words.t("btn_close"), !ran, null).show();
+                    });
+                }).show();
     }
 
     /** Builds the car report off the main thread, then shows it (people photograph it or
