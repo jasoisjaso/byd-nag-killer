@@ -256,9 +256,8 @@ final class LiveDash {
         static volatile int frames, slow;
         static volatile long worstMs;
         private static final long SLOW_MS = 34;
-        /** The needle follows the car's reading with this time constant: readings come every
-         *  250 ms, so it keeps moving between them instead of jumping there and waiting. */
-        private static final float EASE_MS = 90;   // owner in the car 19 Dec: 160 felt laggy
+        /** The needle between the car's readings (about one a second, car reports 19-20 Dec). */
+        private final Glide glide = new Glide();
         /** The highest point of the last moments, held 1.5 s, then faded over 0.4 s. */
         private float hold;
         private long holdAt = -1;
@@ -331,7 +330,6 @@ final class LiveDash {
 
             float target = Float.isNaN(v.power) ? 0 : v.power;
             long nowMs = SystemClock.uptimeMillis();
-            long dt = drawnAt < 0 ? 16 : Math.max(16, Math.min(100, nowMs - drawnAt));
             if (drawnAt >= 0 && Math.abs(target - shown) > 0.3f) {
                 frames++;
                 long gap = nowMs - drawnAt;
@@ -341,8 +339,11 @@ final class LiveDash {
                 }
             }
             drawnAt = nowMs;
-            shown += (target - shown) * (1f - (float) Math.exp(-dt / EASE_MS));
-            if (Math.abs(target - shown) > 0.3f) anim = true; else shown = target;
+            // the car moves its number about once a second: glide over that gap (Glide), so the
+            // needle never jumps and then sits still
+            glide.target(target, nowMs);
+            shown = glide.value(nowMs);
+            anim = glide.moving(nowMs);
             float driveMax = Live.driveDialMax(v.awd, shown, v.peakOut), regenMax = Live.regenDialMax(v.ps);
             float f = v.ps ? (float) Live.PS_PER_KW : 1f;   // kW -> the unit shown
             int acc = accent(v.mode);
