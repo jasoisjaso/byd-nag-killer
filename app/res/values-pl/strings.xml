@@ -669,8 +669,8 @@
     <string name="preheat_warming">"Bateria się nagrzewa"</string>
     <string name="preheat_ready">"Bateria gotowa"</string>
     <string name="cam_test_button">"Test kamery (na postoju)"</string>
-    <string name="cam_test_running">"Test kamery…"</string>
-    <string name="cam_test_done">"Gotowe. Wyślij teraz raport samochodu, aby wynik trafił do autora."</string>
+    <string name="cam_test_running">"Test kamery: 2 sekundy…"</string>
+    <string name="cam_test_done">"Gotowe. Wyślij teraz raport samochodu, aby wynik i małe zdjęcie trafiły do autora."</string>
     <string name="cam_test_not_p">"Tylko w P: ustaw P i spróbuj ponownie."</string>
     <string name="preheat_btn">"Podgrzej baterię"</string>
     <string name="preheat_confirm">"Dotknij ponownie, aby rozpocząć"</string>
