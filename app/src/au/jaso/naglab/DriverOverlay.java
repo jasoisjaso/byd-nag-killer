@@ -35,7 +35,7 @@ import java.util.List;
  *    orange and longer when they keep a safety system off), and what a switch did.
  */
 final class DriverOverlay {
-    private static final String KEY_X = "driver_x", KEY_Y = "driver_y";
+    static final String KEY_X = "driver_x", KEY_Y = "driver_y";
     private static final int SIZE_DP = 56;
     private static final long HOLD_MS = 400;
     static final long NOTICE_MS = 5_000, NOTICE_SAFETY_MS = 10_000, SWITCHED_MS = 4_500, SEAT_HINT_MS = 30_000;

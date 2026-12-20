@@ -206,7 +206,11 @@ final class Drivers {
     }
 
     static void setButton(Context c, boolean on) {
-        prefs(c).edit().putBoolean(KEY_BUTTON, on).apply();
+        android.content.SharedPreferences.Editor e = prefs(c).edit().putBoolean(KEY_BUTTON, on);
+        // Discussion #76: a button dragged under the car's bottom bar can't be touched again.
+        // Switching it off forgets the saved spot, so on again puts it back beside the quick button.
+        if (!on) e.remove(DriverOverlay.KEY_X).remove(DriverOverlay.KEY_Y);
+        e.apply();
         NagService.send(c, NagService.ACTION_SYNC);
     }
 
