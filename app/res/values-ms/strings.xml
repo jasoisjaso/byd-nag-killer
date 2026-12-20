@@ -424,8 +424,8 @@
     <string name="preheat_warming">"Bateri sedang dipanaskan"</string>
     <string name="preheat_ready">"Bateri sedia"</string>
     <string name="cam_test_button">"Ujian kamera (diletak)"</string>
-    <string name="cam_test_running">"Ujian kamera: 2 saat…"</string>
-    <string name="cam_test_done">"Siap. Sekarang hantar laporan kereta supaya hasil dan gambar kecil sampai kepada pembangun."</string>
+    <string name="cam_test_running">"Ujian kamera…"</string>
+    <string name="cam_test_done">"Siap. Sekarang hantar laporan kereta supaya hasil sampai kepada pembangun."</string>
     <string name="cam_test_not_p">"Hanya dalam P: letak kereta dalam P dan cuba lagi."</string>
     <string name="preheat_btn">"Panaskan bateri"</string>
     <string name="preheat_confirm">"Ketik sekali lagi untuk mula"</string>
