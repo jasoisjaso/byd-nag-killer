@@ -15,6 +15,8 @@ public final class DriversTest {
         eq(DriverKeys.owned("seat_driver"), true);
         eq(DriverKeys.owned("btn_lane"), true);
         eq(DriverKeys.owned("open_first"), true);
+        eq(DriverKeys.owned("open_media_2"), true);
+        eq(DriverKeys.owned("live_dash"), true);
         // the real car-wide seat keys (NagService.KEY_SEAT_PASS / KEY_SEAT_REAR_* / KEY_WHEEL_HEAT)
         eq(DriverKeys.owned("seat_pass"), false);
         eq(DriverKeys.owned("seat_rear_left"), false);

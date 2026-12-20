@@ -34,8 +34,10 @@ final class DriverKeys {
     static final String[] KEYS = {
             // the driver's seat: fan / heat pick and the Auto temperatures
             "seat_driver", "seat_heat_below", "seat_fan_above", "seat_auto_level",
-            // open at start + the background app
-            "open_first", "open_second", "open_media",
+            // open at start + the background apps (#77)
+            "open_first", "open_second", "open_media", "open_media_2",
+            // live on the dash (#77)
+            "live_dash",
             // sunshade, keep Wi-Fi on, regen braking, drive mode (#29), steering feel and brake feel
             "sunshade_mode", "sunshade_below", "sunshade_pct", "keep_wifi_on", "regen_mode", "drive_mode", "steer_feel",
             "brake_feel",

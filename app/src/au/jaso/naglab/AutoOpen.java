@@ -15,7 +15,8 @@ import java.util.Locale;
  * into it with `am stack move-task`. Every step is checked against the dump.
  */
 final class AutoOpen {
-    static final String KEY_FIRST = "open_first", KEY_SECOND = "open_second", KEY_MEDIA = "open_media";
+    static final String KEY_FIRST = "open_first", KEY_SECOND = "open_second",
+            KEY_MEDIA = "open_media", KEY_MEDIA_2 = "open_media_2";
     /** Back to the home screen after opening an app. An intent, not `input keyevent`: key events
      *  sent by shell on the owner's car have landed in the phone dialler and Spotify. */
     static final String HOME = "am start -a android.intent.action.MAIN -c android.intent.category.HOME";

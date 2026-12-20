@@ -668,12 +668,20 @@ final class StartupScreen {
         final String media = NagService.openMediaPick(a);
         String mediaName = media != null ? appName(media) : null;
         TextView mediaVal = a.text(mediaName != null ? mediaName : Words.t("off"), 15, MainActivity.SUB, false);
-        LinearLayout mediaRow = a.linkRow(Words.t("start_background_app"), mediaVal, () -> pickMediaApp(media));
+        LinearLayout mediaRow = a.linkRow(Words.t("start_background_app"), mediaVal, () -> pickMediaApp(media, false, false));
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
         mlp.topMargin = a.dp(10);
         openCard.addView(mediaRow, mlp);
 
-        if (first != null || media != null) {
+        final String media2 = NagService.openMedia2Pick(a);
+        String media2Name = media2 != null ? appName(media2) : null;
+        TextView media2Val = a.text(media2Name != null ? media2Name : Words.t("off"), 15, MainActivity.SUB, false);
+        LinearLayout media2Row = a.linkRow(Words.t("start_background_app_2"), media2Val, () -> pickMediaApp(media2, true, true));
+        LinearLayout.LayoutParams m2lp = new LinearLayout.LayoutParams(-1, -2);
+        m2lp.topMargin = a.dp(6);
+        openCard.addView(media2Row, m2lp);
+
+        if (first != null || media != null || media2 != null) {
             LinearLayout acts = new LinearLayout(a);
             acts.addView(a.btn(Words.t("start_try_now"), () -> NagService.runOpen(a, false, words -> {
                 android.widget.Toast.makeText(a.getApplicationContext(), Words.f("start_open_toast", words),
@@ -685,6 +693,7 @@ final class StartupScreen {
             acts.addView(a.btn(Words.t("start_turn_off"), () -> {
                 NagService.setOpenPick(a, null, null);
                 NagService.setOpenMediaPick(a, null);
+                NagService.setOpenMedia2Pick(a, null);
                 a.render();
             }), fp);
             LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
@@ -775,13 +784,9 @@ final class StartupScreen {
                 || low.contains("dab") || low.contains("mp3") || low.contains("media");
     }
 
-    /** Independent background app picker (issue #22): resumes music silently via MediaBrowserService
-     *  when supported (Spotify, YTM, etc.), or opens briefly and returns to Home. */
-    private void pickMediaApp(final String current) {
-        pickMediaApp(current, false);
-    }
-
-    private void pickMediaApp(final String current, final boolean showAll) {
+    /** Independent background app picker (issue #22 / #77): resumes music silently via
+     *  MediaBrowserService when supported (Spotify, YTM, etc.), or opens briefly and returns to Home. */
+    private void pickMediaApp(final String current, final boolean showAll, final boolean secondSlot) {
         android.content.pm.PackageManager pm = a.getPackageManager();
         Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         List<Object[]> apps = new ArrayList<>();   // {label, component, icon, silentSupported}
@@ -838,7 +843,8 @@ final class StartupScreen {
             }
             tile.setOnClickListener(v -> {
                 sh.dismiss();
-                NagService.setOpenMediaPick(a, comp);
+                if (secondSlot) NagService.setOpenMedia2Pick(a, comp);
+                else NagService.setOpenMediaPick(a, comp);
                 a.render();
             });
             LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, a.dp(146), 1f);
@@ -851,7 +857,7 @@ final class StartupScreen {
             tp.leftMargin = a.dp(10);
             gridRow.addView(pad, tp);
         }
-        sh.button(showAll ? Words.t("start_music_only") : Words.t("start_show_all"), false, () -> pickMediaApp(current, !showAll));
+        sh.button(showAll ? Words.t("start_music_only") : Words.t("start_show_all"), false, () -> pickMediaApp(current, !showAll, secondSlot));
         sh.button(Words.t("btn_cancel"), false, null).show();
     }
 

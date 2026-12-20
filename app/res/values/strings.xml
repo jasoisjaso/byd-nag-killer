@@ -830,6 +830,7 @@
     <string name="start_none_spoken">"none"</string>
     <!-- Row: an app started in the background (usually music). -->
     <string name="start_background_app">"Background app"</string>
+    <string name="start_background_app_2">"Second background app"</string>
     <string name="start_try_now">"Try it now"</string>
     <!-- Pop-up message. %1$s = what happened (comes from elsewhere in the app). -->
     <string name="start_open_toast">"Open at start: %1$s"</string>
