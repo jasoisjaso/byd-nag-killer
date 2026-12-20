@@ -798,6 +798,49 @@ public class ScreensTest {
         }
     }
 
+    /** Shared, with the charger figure and a week of driving after the test: both cross-checks
+     *  and the report code under the scale. */
+    @Test
+    public void healthChecked() throws Exception {
+        testedScene();
+        long end = at(3, 7, 37);
+        List<Trips.Trip> l = new ArrayList<>();
+        float bat = 82.4f;
+        int soc = 100;
+        for (int i = 0; i < 9; i++) {
+            Trips.Trip t = new Trips.Trip();
+            t.start = at(2 - i / 3, 8 + (i % 3) * 4, 10);
+            t.end = t.start + 25 * 60_000L;
+            t.km = 17f;
+            t.min = 25;
+            t.kwh = 3.2f;
+            t.batStart = bat;
+            t.batEnd = bat - 3.4f;
+            t.socStart = soc;
+            t.socEnd = soc - 4;
+            t.odoStart = 5560f + i * 17f;
+            t.odoEnd = t.odoStart + 17f;
+            bat -= 3.4f;
+            soc -= 4;
+            l.add(t);
+        }
+        store(l);
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(Share.KEY_ON, true)
+                .putString(Share.KEY_SENT, end + ":81.4:d")
+                .putString(Share.KEY_REPLY, "{\"ok\":true,\"shared\":7,\"min_results\":20,\"band\":{\"pack_kwh\":82.56,"
+                        + "\"from_km\":0,\"to_km\":20000,\"results\":5,\"enough\":false},\"verify\":\"K7QM4RXT\","
+                        + "\"verify_url\":\"https://nag-killer.tbsonline.workers.dev/v/K7QM4RXT\"}")
+                .commit();
+        List<TextView> shown = check("health-checked", MainActivity.TAB_HEALTH);
+        if (!shows(shown, "Driving check agrees: trip counter 94%") || !shows(shown, "Report code K7QM4RXT")) {
+            fail("health-checked: the driving check or the report code is missing");
+        }
+        if (!shows(shown, "Checked two ways")) {
+            fail("health-checked: the two-way verdict is missing");
+        }
+    }
+
     /** Before it goes: the line that says it is shared, and both ways out. */
     @Test
     public void healthAboutToShare() throws Exception {

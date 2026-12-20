@@ -95,7 +95,7 @@ public class ShareTest {
         check(odd != null && !odd.enough, "figures out of order are not shown as a baseline");
         Share.Baseline cut = Share.reply("{\"ok\":true,\"shared\":30,\"band\":{\"pack_kwh\":82.56,\"from_km\":0,\"to_");
         check(cut != null && !cut.enough && cut.shared == 30, "an answer cut off part way still counts as sent, with no baseline");
-        check(Share.key(r.endWall, 81.4f).equals(r.key()) && Share.key(r.endWall, Float.NaN).equals(bare.key()),
+        check(Share.key(r.endWall, 81.4f, false).equals(r.key()) && Share.key(r.endWall, Float.NaN, false).equals(bare.key()),
                 "the has-it-gone check and the result agree on what was sent");
 
         // The baseline bundled with an update, for owners who haven't shared.

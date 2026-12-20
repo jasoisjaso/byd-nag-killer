@@ -1237,4 +1237,15 @@
     <string name="paint_light_blue">"Light blue"</string>
     <string name="paint_red">"Red"</string>
     <string name="paint_green">"Green"</string>
+    <string name="pure_share_drive">"Driving check"</string>
+    <string name="pure_share_drive_value">"Trip counter %1$s kWh against the battery figure going down %2$s kWh, after the test"</string>
+    <string name="batt_drive_waiting">"Driving check: %1$s of %2$s kWh driven so far"</string>
+    <string name="batt_drive_ended">"Driving check: charged before %1$s kWh were driven. Next test."</string>
+    <string name="batt_drive_ok">"Driving check agrees: trip counter %1$d%% of the battery figure (cars %2$d–%3$d%%)"</string>
+    <string name="batt_drive_low">"Driving check: trip counter %1$d%% of the battery figure, lower than cars (%2$d–%3$d%%)"</string>
+    <string name="batt_drive_high">"Driving check: trip counter %1$d%% of the battery figure, higher than cars (%2$d–%3$d%%)"</string>
+    <string name="batt_verify_code">"Report code %1$s: anyone can check it online (address in Battery report)"</string>
+    <string name="batt_checks_two">"✓ Checked two ways: the charger and the driving agree"</string>
+    <string name="batt_checks_one">"✓ Cross-checked against the charger"</string>
+    <string name="batt_checks_disagree">"A cross-check disagrees: see the right"</string>
 </resources>
