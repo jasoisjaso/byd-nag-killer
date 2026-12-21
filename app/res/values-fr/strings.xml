@@ -811,4 +811,16 @@
     <string name="live_12v_very_low">"Batterie 12 V : sous 12 V en roulant, à vérifier"</string>
     <string name="live_12v_high">"Batterie 12 V : 15 V ou plus en roulant, faire vérifier la charge"</string>
     <string name="start_background_app_2">"Deuxième app en arrière-plan"</string>
+    <string name="pure_share_drive">"Contrôle en roulant"</string>
+    <string name="pure_share_drive_value">"Compteur de trajet %1$s kWh contre une baisse de %2$s kWh du chiffre de la batterie, après le test"</string>
+    <string name="batt_drive_waiting">"Contrôle en roulant : %1$s sur %2$s kWh parcourus pour l'instant"</string>
+    <string name="batt_drive_ended">"Contrôle en roulant : rechargée avant %1$s kWh parcourus. Au prochain test."</string>
+    <string name="batt_drive_ok">"Contrôle en roulant OK : compteur à %1$d%% du chiffre de la batterie (voitures %2$d–%3$d%%)"</string>
+    <string name="batt_drive_low">"Contrôle en roulant : compteur à %1$d%% du chiffre de la batterie, plus bas que les voitures (%2$d–%3$d%%)"</string>
+    <string name="batt_drive_high">"Contrôle en roulant : compteur à %1$d%% du chiffre de la batterie, plus haut que les voitures (%2$d–%3$d%%)"</string>
+    <string name="batt_verify_code">"Code du rapport %1$s : tout le monde peut le vérifier en ligne (adresse dans le rapport batterie)"</string>
+    <string name="batt_checks_two">"✓ Vérifié deux fois : le chargeur et la conduite concordent"</string>
+    <string name="batt_checks_one">"✓ Vérifié avec le chargeur"</string>
+    <string name="batt_checks_drive">"✓ Vérifié avec la conduite"</string>
+    <string name="batt_checks_disagree">"Une vérification ne concorde pas : voir à droite"</string>
 </resources>

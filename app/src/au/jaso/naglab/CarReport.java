@@ -235,6 +235,9 @@ final class CarReport {
             top.append(String.format(Locale.US, "  %-40s %s / %s%n", "battery kWh: getEvRemaining/getRemaining",
                     Float.isNaN(bk[0]) ? "no answer" : String.valueOf(bk[0]),
                     Float.isNaN(bk[1]) ? "no answer" : String.valueOf(bk[1])));
+            // The battery test's driving check compares these two; each car's figure here is how
+            // the range it's judged against gets narrowed (Trips.DRIVE_LO/HI, provisional).
+            top.append(String.format(Locale.US, "  %-40s %s%n", "trip counter vs battery (30 days)", counterVsBattery(c)));
             int[] fu = adas.fuelRaw();
             top.append(String.format(Locale.US, "  %-40s %s / %s / %s%n", "fuel: range km/percent/with battery km",
                     ans(fu[0]), ans(fu[1]), ans(fu[2])));
@@ -435,6 +438,17 @@ final class CarReport {
     /** A raw reading, or "no answer" when the car has no such command or didn't reply. */
     private static String ans(int v) {
         return v == Integer.MIN_VALUE ? "no answer" : String.valueOf(v);
+    }
+
+    static String counterVsBattery(Context c) {
+        try {
+            java.util.List<Trips.Trip> trips = Trips.load(new java.io.File(c.getFilesDir(), NagService.TRIPS_FILE));
+            float[] v = Trips.counterVsBattery(trips, System.currentTimeMillis() - 30L * 86_400_000L);
+            if (v[2] == 0 || v[1] <= 0) return "no drives with both figures";
+            return String.format(Locale.US, "%.1f / %.1f kWh = %d%% over %d drives", v[0], v[1], Math.round(v[0] / v[1] * 100f), (int) v[2]);
+        } catch (Exception e) {
+            return "can't read the trips (" + e.getClass().getSimpleName() + ")";
+        }
     }
 
     private static String version(Context c, String pkg) {

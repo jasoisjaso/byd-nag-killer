@@ -68,6 +68,7 @@ final class ShareClient {
         r.pack = p.getFloat(Share.KEY_PACK, Trips.PACK_KWH);
         r.full = run.fullKwh;
         r.lowPct = run.lowSoc;
+        r.into = run.kwhIn();
         r.endWall = run.endWall;
         Trips.Reading live = NagService.live;
         r.odo = !Float.isNaN(run.lowOdo) ? run.lowOdo : live != null ? live.odo : Float.NaN;
@@ -82,6 +83,11 @@ final class ShareClient {
             for (Trips.Charge ch : charges) if (BatteryScreen.isDc(c, ch)) dc++;
             r.charges = charges.size();
             if (r.charges > 0) r.dcShare = dc / (float) r.charges;
+            float[] d = Trips.driveAfter(done, run.endWall);
+            if (d[1] >= Trips.DRIVE_MIN_KWH) {
+                r.driveKwh = d[0];
+                r.driveBat = d[1];
+            }
         } catch (Exception e) {
             r.charges = -1;
         }
@@ -172,9 +178,15 @@ final class ShareClient {
         if (run.state != Trips.TestRun.DONE) return;
         if (run.endWall != p.getLong(Share.KEY_DUE_FOR, 0) || now < p.getLong(Share.KEY_DUE, 0)) return;
         float charger = p.getFloat(BatteryScreen.KEY_TEST_KWH + run.endWall, Float.NaN);
-        if (Share.key(run.endWall, charger).equals(p.getString(Share.KEY_SENT, null))) return;
+        String key = Share.key(run.endWall, charger, driveReady(c, run.endWall));
+        // Sent before the collector gave out report codes: send it once more to get its code
+        // (the collector knows it's the same test and keeps it once).
+        boolean noCode = Share.verifyCode(p.getString(Share.KEY_REPLY, null)) == null
+                && !key.equals(p.getString(KEY_CODE_TRY, null));
+        if (key.equals(p.getString(Share.KEY_SENT, null)) && !noCode) return;
         final Share.Result r = build(c);
-        if (r == null || sent(c, r)) return;
+        if (r == null || (sent(c, r) && !noCode)) return;
+        if (noCode) p.edit().putString(KEY_CODE_TRY, key).apply();
         final String body = Share.json(r, Calendar.getInstance());
         run(() -> {
             String reply = post("/v1/result", body);
@@ -195,6 +207,36 @@ final class ShareClient {
             NagService.testVersion++;   // the Health page redraws
             Log.w(NagService.TAG, "share: battery test result sent");
         });
+    }
+
+    /** The result key last sent again only to get its report code: once, not every poll. */
+    private static final String KEY_CODE_TRY = "share_code_try";
+    private static long driveFor = -1, driveMtime = -1;
+    private static boolean driveDone;
+
+    /** Has the driving check for this test been driven yet? Read from the trip log only when the
+     *  log has changed: this is asked on every poll. */
+    static synchronized boolean driveReady(Context c, long endWall) {
+        File f = new File(c.getFilesDir(), NagService.TRIPS_FILE);
+        long m = f.lastModified();
+        if (endWall != driveFor || m != driveMtime) {
+            driveFor = endWall;
+            driveMtime = m;
+            try {
+                driveDone = Trips.driveAfter(Trips.load(f), endWall)[1] >= Trips.DRIVE_MIN_KWH;
+            } catch (Exception e) {
+                driveDone = false;
+            }
+        }
+        return driveDone;
+    }
+
+    /** The code the collector gave this test (its public report page), or null when this test
+     *  hasn't been shared. A resend with the driving check keeps the same code. */
+    static String verifyCode(Context c, long endWall) {
+        String sent = prefs(c).getString(Share.KEY_SENT, null);
+        if (!on(c) || sent == null || !sent.startsWith(endWall + ":")) return null;
+        return Share.verifyCode(prefs(c).getString(Share.KEY_REPLY, null));
     }
 
     private static void run(final Runnable job) {

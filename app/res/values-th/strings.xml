@@ -811,4 +811,16 @@
     <string name="live_12v_very_low">"แบตเตอรี่ 12 V: ต่ำกว่า 12 V ขณะขับ ควรให้ตรวจ"</string>
     <string name="live_12v_high">"แบตเตอรี่ 12 V: 15 V ขึ้นไปขณะขับ ควรให้ตรวจการชาร์จ"</string>
     <string name="start_background_app_2">"แอปเบื้องหลังที่สอง"</string>
+    <string name="pure_share_drive">"ตรวจจากการขับ"</string>
+    <string name="pure_share_drive_value">"ตัวนับทริป %1$s kWh เทียบกับตัวเลขแบตเตอรี่ที่ลดลง %2$s kWh หลังการทดสอบ"</string>
+    <string name="batt_drive_waiting">"ตรวจจากการขับ: ขับไปแล้ว %1$s จาก %2$s kWh"</string>
+    <string name="batt_drive_ended">"ตรวจจากการขับ: ชาร์จก่อนขับครบ %1$s kWh รอการทดสอบครั้งหน้า"</string>
+    <string name="batt_drive_ok">"ตรวจจากการขับตรงกัน: ตัวนับทริป %1$d%% ของตัวเลขแบตเตอรี่ (รถคันอื่น %2$d–%3$d%%)"</string>
+    <string name="batt_drive_low">"ตรวจจากการขับ: ตัวนับทริป %1$d%% ของตัวเลขแบตเตอรี่ ต่ำกว่ารถคันอื่น (%2$d–%3$d%%)"</string>
+    <string name="batt_drive_high">"ตรวจจากการขับ: ตัวนับทริป %1$d%% ของตัวเลขแบตเตอรี่ สูงกว่ารถคันอื่น (%2$d–%3$d%%)"</string>
+    <string name="batt_verify_code">"รหัสรายงาน %1$s: ทุกคนตรวจสอบออนไลน์ได้ (ที่อยู่อยู่ในรายงานแบตเตอรี่)"</string>
+    <string name="batt_checks_two">"✓ ตรวจสองทาง: เครื่องชาร์จและการขับตรงกัน"</string>
+    <string name="batt_checks_one">"✓ ตรวจกับเครื่องชาร์จแล้ว"</string>
+    <string name="batt_checks_drive">"✓ ตรวจกับการขับแล้ว"</string>
+    <string name="batt_checks_disagree">"มีการตรวจหนึ่งที่ไม่ตรงกัน: ดูด้านขวา"</string>
 </resources>

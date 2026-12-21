@@ -937,4 +937,16 @@
     <string name="live_12v_very_low">"12-V-Batterie: beim Fahren unter 12 V, prüfen lassen"</string>
     <string name="live_12v_high">"12-V-Batterie: beim Fahren 15 V oder mehr, Ladung prüfen lassen"</string>
     <string name="start_background_app_2">"Zweite Hintergrund-App"</string>
+    <string name="pure_share_drive">"Fahrtest"</string>
+    <string name="pure_share_drive_value">"Fahrtzähler %1$s kWh gegen %2$s kWh Rückgang der Akkuanzeige, nach dem Test"</string>
+    <string name="batt_drive_waiting">"Fahrtest: %1$s von %2$s kWh bisher gefahren"</string>
+    <string name="batt_drive_ended">"Fahrtest: geladen, bevor %1$s kWh gefahren waren. Beim nächsten Test."</string>
+    <string name="batt_drive_ok">"Fahrtest passt: Fahrtzähler %1$d%% der Akkuanzeige (Autos %2$d–%3$d%%)"</string>
+    <string name="batt_drive_low">"Fahrtest: Fahrtzähler %1$d%% der Akkuanzeige, niedriger als bei Autos (%2$d–%3$d%%)"</string>
+    <string name="batt_drive_high">"Fahrtest: Fahrtzähler %1$d%% der Akkuanzeige, höher als bei Autos (%2$d–%3$d%%)"</string>
+    <string name="batt_verify_code">"Berichtscode %1$s: jeder kann ihn online prüfen (Adresse im Akkubericht)"</string>
+    <string name="batt_checks_two">"✓ Zweifach geprüft: Ladegerät und Fahrten passen"</string>
+    <string name="batt_checks_one">"✓ Mit dem Ladegerät gegengeprüft"</string>
+    <string name="batt_checks_drive">"✓ Mit den Fahrten gegengeprüft"</string>
+    <string name="batt_checks_disagree">"Eine Gegenprüfung passt nicht: siehe rechts"</string>
 </resources>

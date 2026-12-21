@@ -39,6 +39,11 @@ final class Share {
     static final class Result {
         String id, model, build, app;
         float pack, full, charger = Float.NaN, odo, life100 = Float.NaN, dcShare = Float.NaN;
+        /** What went into the battery in the test (TestRun.kwhIn): the charger check on the
+         *  online page uses it, so it agrees with the car's own report. */
+        float into = Float.NaN;
+        /** The driving check (Trips.driveAfter), only once DRIVE_MIN_KWH has been driven. */
+        float driveKwh = Float.NaN, driveBat = Float.NaN;
         int lowPct, charges = -1;
         long endWall;
         Map<String, Integer> codes;
@@ -60,13 +65,21 @@ final class Share {
 
         /** What has been sent, as one word: a new test or a changed charger figure sends again. */
         String key() {
-            return Share.key(endWall, charger);
+            return Share.key(endWall, charger, !Float.isNaN(driveBat));
         }
     }
 
-    /** Result.key() from its two parts, for checking "has this gone?" without building a result. */
-    static String key(long endWall, float charger) {
-        return endWall + ":" + (Float.isNaN(charger) ? "" : Trips.one(charger));
+    /** Result.key() from its parts, for checking "has this gone?" without building a result.
+     *  A test sent before its driving check was ready goes again once it is. */
+    static String key(long endWall, float charger, boolean drive) {
+        return endWall + ":" + (Float.isNaN(charger) ? "" : Trips.one(charger)) + (drive ? ":d" : "");
+    }
+
+    /** The 8-character code the collector gave this test (its report page), or null. */
+    static String verifyCode(String reply) {
+        if (reply == null || !reply.contains("\"ok\":true")) return null;
+        Matcher m = Pattern.compile("\"verify\":\"([A-HJKMNP-Z2-9]{8})\"").matcher(reply);
+        return m.find() ? m.group(1) : null;
     }
 
     static String newId(java.util.Random rnd) {
@@ -136,7 +149,11 @@ final class Share {
         sb.append(",\"odo_km\":").append(r.odoKmRounded());
         sb.append(",\"test_month\":").append(q(r.month(cal)));
         if (!Float.isNaN(r.charger)) sb.append(",\"charger_kwh\":").append(f(r.charger, 1));
+        if (!Float.isNaN(r.into) && r.into > 0) sb.append(",\"into_kwh\":").append(f(r.into, 1));
         if (!Float.isNaN(r.life100)) sb.append(",\"life_kwh100\":").append(f(Units.per100Km(r.life100), 1));
+        if (!Float.isNaN(r.driveKwh) && !Float.isNaN(r.driveBat)) {
+            sb.append(",\"drive_kwh\":").append(f(r.driveKwh, 1)).append(",\"drive_bat\":").append(f(r.driveBat, 1));
+        }
         if (!Float.isNaN(r.dcShare) && r.charges > 0) {
             sb.append(",\"dc_share\":").append(f(r.dcShare, 2)).append(",\"charges\":").append(r.charges);
         }
@@ -167,6 +184,8 @@ final class Share {
                 : Words.f("pure_share_test_value_charger", r.lowPct, month, year(r, cal), Trips.one(r.charger))});
         l.add(new String[]{Words.t("pure_share_odo"), Words.f("pure_share_odo_value", String.format(Locale.US, "%,d", r.odoRounded()))});
         if (!Float.isNaN(r.life100)) l.add(new String[]{Words.t("pure_share_life"), Words.f("pure_share_life_value", Trips.one(r.life100))});
+        if (!Float.isNaN(r.driveBat)) l.add(new String[]{Words.t("pure_share_drive"),
+                Words.f("pure_share_drive_value", Trips.one(r.driveKwh), Trips.one(r.driveBat))});
         if (!Float.isNaN(r.dcShare) && r.charges > 0) {
             int dc = Math.round(r.dcShare * 100f);
             l.add(new String[]{Words.t("pure_share_dc"), r.charges == 1 ? Words.f("pure_share_dc_one", dc, r.charges)

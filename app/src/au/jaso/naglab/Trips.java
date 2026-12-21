@@ -1075,6 +1075,80 @@ final class Trips {
         }
     }
 
+    // ---- Cross-checks on the battery test, said the same way here and on the collector's report
+    // page (/v/<code>). Both compare the test with energy the battery computer didn't work out.
+
+    /** What a home AC charge gets into the battery out of what the charger meters. Outside this,
+     *  one of the two figures is off. 93% on two cars (owner's 15 Nov test, #21). */
+    static final float CHARGER_LO = 0.82f, CHARGER_HI = 0.96f;
+    /** The car's trip counter against the drop in the battery's own energy figure over the same
+     *  drives. They never match: the trip counter counts about 5% less (prochford's 72 trips,
+     *  Nov-Dec 2026: 0.92-0.95 per drive). A battery figure that overstates the battery pushes it
+     *  lower. PROVISIONAL: one car's range, widened; the car report carries each car's figure
+     *  ("trip counter vs battery") so it can be narrowed. Same numbers in the collector. */
+    static final float DRIVE_LO = 0.88f, DRIVE_HI = 0.99f;
+    /** The driving check counts once this much of the battery figure has been driven off. */
+    static final float DRIVE_MIN_KWH = 25f;
+
+    /** A drive the checks can use: both counters moved and agree roughly. A battery figure that
+     *  didn't move while the car was driven is the stuck reading from #28, not a real drive. */
+    static boolean checkable(Trip t) {
+        if (Float.isNaN(t.kwh) || Float.isNaN(t.batStart) || Float.isNaN(t.batEnd) || t.kwh <= 0) return false;
+        float drop = t.batStart - t.batEnd;
+        if (drop < 0.05f) return false;
+        if (drop < 0.5f && t.kwh < 0.5f) return true;   // too short to judge: 0.1 kWh steps
+        float r = t.kwh / drop;
+        return r >= 0.5f && r <= 1.5f;
+    }
+
+    /** {trip counter kWh, battery figure drop kWh, drives} over every checkable drive since. */
+    static float[] counterVsBattery(List<Trip> trips, long since) {
+        float k = 0, b = 0;
+        int n = 0;
+        for (Trip t : trips) {
+            if (t.start < since || !checkable(t)) continue;
+            k += t.kwh;
+            b += t.batStart - t.batEnd;
+            n++;
+        }
+        return new float[]{k, b, n};
+    }
+
+    /** The driving check for a test that finished at `from`: the drives after it, up to the
+     *  first charge (a charge between drives ends it: the battery figure is reset by charging).
+     *  {trip kWh, battery drop kWh, drives, 1 if a charge has ended it}. */
+    static float[] driveAfter(List<Trip> trips, long from) {
+        float k = 0, b = 0;
+        int n = 0;
+        Trip prev = null;
+        for (Trip t : trips) {
+            if (from <= 0 || t.start < from) continue;
+            if (prev != null && charged(prev, t)) return new float[]{k, b, n, 1};
+            prev = t;
+            if (!checkable(t)) continue;
+            k += t.kwh;
+            b += t.batStart - t.batEnd;
+            n++;
+            // Stop at the drive that reaches the minimum: that's the figure sent to the
+            // collector once, so the car's report and the online page show the same check.
+            if (b >= DRIVE_MIN_KWH) break;
+        }
+        return new float[]{k, b, n, 0};
+    }
+
+    private static boolean charged(Trip a, Trip b) {
+        if (a.socEnd >= 0 && b.socStart >= 0 && b.socStart > a.socEnd + 1) return true;
+        return !Float.isNaN(a.batEnd) && !Float.isNaN(b.batStart) && b.batStart > a.batEnd + 0.5f;
+    }
+
+    static boolean chargerAgrees(float share) {
+        return share >= CHARGER_LO && share <= CHARGER_HI;
+    }
+
+    static boolean driveAgrees(float ratio) {
+        return ratio >= DRIVE_LO && ratio <= DRIVE_HI;
+    }
+
     // ---- Money. Prices are what the owner typed; nothing is assumed.
 
     /** kWh the car's figures count are what reached the BATTERY (the dash shows the same, after
@@ -1145,16 +1219,36 @@ final class Trips {
     static String report(List<Trip> done, Trip current, TestRun test,
                          float testCharger, String vin, float odo, float lifeKwh, float life100,
                          String appVersion, long now, Calendar cal) {
+        return report(done, current, test, testCharger, vin, odo, lifeKwh, life100, appVersion, now, cal, null);
+    }
+
+    /** verify = the code the collector gave this test (null if it wasn't shared): the page
+     *  anyone can open to see the same result, which nobody can change. */
+    static String report(List<Trip> done, Trip current, TestRun test,
+                         float testCharger, String vin, float odo, float lifeKwh, float life100,
+                         String appVersion, long now, Calendar cal, String verify) {
         List<Charge> ch = charges(done, current);
         if (test != null && test.state != TestRun.DONE) test = null;
         StringBuilder h = new StringBuilder(4096);
-        h.append("<!doctype html><html><head><meta charset=\"utf-8\"><title>Battery report</title><style>")
-                .append("body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;color:#111;max-width:760px;margin:32px auto;padding:0 20px}")
-                .append("h1{font-size:26px;margin:0}h2{font-size:17px;margin:28px 0 8px}.sub{color:#555}")
-                .append(".big{font-size:40px;font-weight:600;line-height:1.1}.row{display:flex;align-items:center;gap:24px}table{border-collapse:collapse;width:100%}")
-                .append("td,th{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid #ddd;font-size:14px}")
-                .append(".box{border:1px solid #999;padding:12px 14px;margin-top:28px;font-size:14px}</style></head><body>");
-        h.append("<h1>Battery report</h1><div class=\"sub\">BYD ").append(CAR.name);
+        h.append("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
+                .append("<title>Battery report</title><style>")
+                .append("body{font:15px/1.55 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#1b1d21;max-width:760px;margin:28px auto;padding:0 20px}")
+                .append(".brand{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid #e2620e;padding-bottom:10px}")
+                .append("h1{font-size:24px;margin:0;letter-spacing:-.01em}h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:#6b7078;margin:30px 0 10px}")
+                .append(".sub{color:#5c6169}.small{font-size:13px;color:#6b7078}")
+                .append(".big{font-size:44px;font-weight:300;line-height:1.05}.row{display:flex;align-items:center;gap:22px}table{border-collapse:collapse;width:100%}")
+                .append(".grid{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #e3e5e8;border-radius:10px;overflow:hidden;margin:18px 0}")
+                .append(".grid div{padding:10px 12px;border-right:1px solid #e3e5e8}.grid div:last-child{border-right:0}")
+                .append(".grid span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6b7078}.grid b{font-size:17px;font-weight:600}")
+                .append(".check{display:flex;gap:12px;padding:10px 0;border-top:1px solid #eceef0}.check:first-of-type{border-top:0}")
+                .append(".dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px;background:#1a9d55}.dot.warn{background:#d98a1f}.dot.none{background:#c4c8ce}")
+                .append(".check p{margin:0}.verdict{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;background:#e8f6ee;color:#137a42;font-size:13px;font-weight:600}")
+                .append(".verdict.warn{background:#fdf1e1;color:#9a5a08}.verdict.none{background:#eef0f2;color:#5c6169}")
+                .append("td,th{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid #e3e5e8;font-size:14px}")
+                .append(".box{border:1px solid #d5d8dc;border-radius:10px;padding:12px 14px;margin-top:22px;font-size:14px}.online{border-color:#e2620e}")
+                .append("@media (max-width:560px){.grid{grid-template-columns:1fr 1fr}.grid div:nth-child(2){border-right:0}.grid div:nth-child(-n+2){border-bottom:1px solid #e3e5e8}}")
+                .append("@media print{body{margin:0}}</style></head><body>");
+        h.append("<div class=\"brand\"><h1>Battery report</h1><span class=\"small\">Nag Killer</span></div><div class=\"sub\" style=\"margin-top:8px\">BYD ").append(CAR.name);
         if (vin != null) h.append(" &middot; VIN ").append(vin);
         h.append("<br>").append(dateLong(now, cal));
         if (!Float.isNaN(odo)) h.append(" &middot; ").append(String.format(Locale.US, "%,.0f", odo)).append(' ').append(Units.word());
@@ -1162,30 +1256,75 @@ final class Trips {
 
         if (test != null) {
             float tk = test.fullKwh;
+            boolean hasCharger = !Float.isNaN(testCharger) && testCharger > 0;
+            float share = hasCharger ? test.kwhIn() / testCharger : Float.NaN;
+            float[] d = driveAfter(done, test.endWall);
+            boolean hasDrive = d[1] >= DRIVE_MIN_KWH;
+            float dr = hasDrive ? d[0] / d[1] : Float.NaN;
+            int checks = (hasCharger ? 1 : 0) + (hasDrive ? 1 : 0);
+            int agree = (hasCharger && chargerAgrees(share) ? 1 : 0) + (hasDrive && driveAgrees(dr) ? 1 : 0);
+            String verdict = checks == 0 ? "<span class=\"verdict none\">Not cross-checked yet</span>"
+                    : agree < checks ? "<span class=\"verdict warn\">A cross-check disagrees</span>"
+                    : "<span class=\"verdict\">" + (checks == 2 ? "Checked two ways" : "Cross-checked") + "</span>";
             h.append("<h2>State of health</h2><div class=\"row\">").append(ringSvg(tk / PACK_KWH * 100f))
                     .append("<div><div class=\"big\">").append(pctOfNew(tk))
                     .append("% of new</div><div class=\"sub\">tested ").append(dateLong(test.endWall, cal))
                     .append(Float.isNaN(test.lowOdo) ? "" : String.format(Locale.US, " at %,.0f %s", test.lowOdo, Units.word()))
-                    .append("<br>orange mark = the ").append((int) WARRANTY_PCT).append("% warranty line")
-                    .append("</div></div></div><p>Battery test: one charge from ").append(test.lowSoc)
+                    .append("<br><span class=\"small\">orange mark = the ").append((int) WARRANTY_PCT).append("% warranty line</span></div>")
+                    .append(verdict).append("</div></div>");
+            h.append("<div class=\"grid\"><div><span>Full battery now</span><b>").append(one(tk)).append(" kWh</b></div>")
+                    .append("<div><span>When new</span><b>").append(String.format(Locale.US, "%.2f", PACK_KWH)).append(" kWh</b></div>")
+                    .append("<div><span>Test charge</span><b>").append(test.lowSoc).append("% to 100%</b></div>")
+                    .append("<div><span>Into the battery</span><b>").append(one(test.kwhIn())).append(" kWh</b></div></div>");
+            h.append("<p>Battery test: one charge from ").append(test.lowSoc)
                     .append("% to 100% with no driving in between. The battery took <b>")
                     .append(one(test.kwhIn())).append(" kWh</b>, which makes a full battery <b>").append(one(tk))
-                    .append(" kWh</b> against ").append(one(PACK_KWH)).append(" kWh new.");
-            if (!Float.isNaN(testCharger) && testCharger > 0) {
-                float share = test.kwhIn() / testCharger;
-                h.append(" The charger's own display showed ").append(one(testCharger)).append(" kWh delivered, so ")
-                        .append(Math.round(share * 100f)).append("% of it reached the battery")
-                        .append(share > 0.8f && share < 1.0f ? " (normal: the rest is lost as heat)."
-                                : " (outside the usual 80 to 100%: check the figures).");
+                    .append(" kWh</b> against ").append(one(PACK_KWH)).append(" kWh new.</p>");
+
+            h.append("<h2>Cross-checks</h2><div>");
+            if (hasCharger) {
+                h.append("<div class=\"check\"><span class=\"dot").append(chargerAgrees(share) ? "" : " warn").append("\"></span><p><b>Charger meter: ")
+                        .append(Math.round(share * 100f)).append("%</b><br>The charger's own display showed ").append(one(testCharger))
+                        .append(" kWh delivered, so ").append(Math.round(share * 100f)).append("% of it reached the battery")
+                        .append(chargerAgrees(share) ? " (normal for a home charger: the rest is lost as heat)."
+                                : String.format(Locale.US, " (outside the usual %d to %d%%: check the figures).",
+                                Math.round(CHARGER_LO * 100f), Math.round(CHARGER_HI * 100f)))
+                        .append("</p></div>");
+            } else {
+                h.append("<div class=\"check\"><span class=\"dot none\"></span><p><b>Charger meter: not added</b><br>")
+                        .append("The owner didn't type in what the charger delivered for this test.</p></div>");
             }
-            h.append("</p>");
+            if (hasDrive) {
+                h.append("<div class=\"check\"><span class=\"dot").append(driveAgrees(dr) ? "" : " warn").append("\"></span><p><b>Driving check: ")
+                        .append(Math.round(dr * 100f)).append("%</b><br>On the ").append((int) d[2])
+                        .append(" drives after the test the battery's own figure went down by ").append(one(d[1]))
+                        .append(" kWh and the car's trip counter counted ").append(one(d[0])).append(" kWh of it, ")
+                        .append(Math.round(dr * 100f)).append("%. ")
+                        .append(driveAgrees(dr) ? String.format(Locale.US, "Cars checked so far sit at %d to %d%%, so it agrees.",
+                                Math.round(DRIVE_LO * 100f), Math.round(DRIVE_HI * 100f))
+                                : dr < DRIVE_LO ? "That's lower than other cars: what a battery figure that overstates the battery looks like."
+                                : "That's higher than other cars: the battery figure may understate the battery.")
+                        .append("</p></div>");
+            } else {
+                h.append("<div class=\"check\"><span class=\"dot none\"></span><p><b>Driving check: ")
+                        .append(d[3] > 0 ? "not done" : "not yet").append("</b><br>")
+                        .append(d[3] > 0 ? "The car was charged again before " + km(DRIVE_MIN_KWH) + " kWh had been driven after the test."
+                                : one(d[1]) + " of " + km(DRIVE_MIN_KWH) + " kWh driven since the test so far.")
+                        .append("</p></div>");
+            }
+            h.append("</div>");
+            if (verify != null) {
+                h.append("<div class=\"box online\"><b>Check this result online:</b> ").append(Share.URL).append("/v/").append(verify)
+                        .append("<br>Code ").append(verify).append(". The page shows the same test as the car sent it, with the cross-checks, ")
+                        .append("and can't be changed afterwards. No VIN, name or place is on it.</div>");
+            }
         }
         if (test == null) {
             h.append("<h2>State of health</h2><p>No battery test yet. The test is one charge from ")
                     .append(TEST_FROM_PCT).append("% or less to 100% on an AC charger, with no driving in between; ")
                     .append("the app works out what a full battery holds from that charge.</p>");
         }
-        h.append("<p><b>Battery size used for the percentages: ").append(one(PACK_KWH)).append(" kWh.</b> ");
+        h.append("<p class=\"small\"><b>Battery size used for the percentages: ").append(one(PACK_KWH)).append(" kWh.</b> ");
         if (CAR.onePack()) {
             h.append("The ").append(CAR.name).append(" was sold with this one battery size.</p>");
         } else {
@@ -1238,9 +1377,10 @@ final class Trips {
         h.append("<div class=\"box\"><b>What this is.</b> An owner's log made by the Nag Killer app (").append(appVersion)
                 .append(") on the car's own screen. For the battery test it reads the kWh the car's battery computer says ")
                 .append("are in the battery at the start and at 100%, and scales the difference up to a full battery. ")
-                .append("It rests on the battery computer's own figures, not an independent test and not a certificate. ")
-                .append("kWh is what went into the battery, not what a charger delivered. For a sale, back it with a dealer or ")
-                .append("independent battery test.</div></body></html>");
+                .append("The result rests on the battery computer's own figures; the cross-checks compare it with energy ")
+                .append("measured another way (the charger's meter going in, the car's trip counter going out). It is not ")
+                .append("a certificate. kWh is what went into the battery, not what a charger delivered. For a sale, back it ")
+                .append("with a dealer or independent battery test.</div></body></html>");
         return h.toString();
     }
 
@@ -1283,7 +1423,7 @@ final class Trips {
                 + "<line x1=\"" + (float) (65 + Math.cos(ang) * 44) + "\" y1=\"" + (float) (65 + Math.sin(ang) * 44)
                 + "\" x2=\"" + (float) (65 + Math.cos(ang) * 60) + "\" y2=\"" + (float) (65 + Math.sin(ang) * 60)
                 + "\" stroke=\"#e2620e\" stroke-width=\"3\"/>"
-                + "<text x=\"65\" y=\"74\" text-anchor=\"middle\" font-size=\"30\" font-weight=\"600\">" + Math.round(Math.min(100f, pct))
+                + "<text x=\"65\" y=\"74\" text-anchor=\"middle\" font-size=\"25\" font-weight=\"600\">" + Math.round(Math.min(100f, pct))
                 + "%</text><text x=\"65\" y=\"94\" text-anchor=\"middle\" font-size=\"11\" fill=\"#555\">of new</text></svg>";
     }
 
