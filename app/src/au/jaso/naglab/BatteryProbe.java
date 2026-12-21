@@ -63,7 +63,7 @@ final class BatteryProbe {
     static final Object[][] OTA_READS = {
             {"getBatteryTemp", 0}, {"getBatteryTemp", 1}, {"getBatteryTemp", 2},
             {"getBatteryVoltage", 0}, {"getBatteryVoltage", 1}, {"getSocValue", null},
-            {"getAcSubBatteryTemperature", null},
+            {"getAcSubBatteryTemperature", null}, {"getBatteryVoltageSecond", null},
     };
     private static final Pattern TERRAIN = Pattern.compile(
             "(?i).*(roadsurface|goalroad|sandabs|wading|terrain|offroad|tractionscene|climbingscene"

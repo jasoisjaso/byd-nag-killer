@@ -283,7 +283,8 @@ public class LiveActivity extends Activity {
         tyreLabel.setText((drive.isEmpty() ? "" : drive + "  ·  ") + Words.t("live_tyres"));
         if (showModes && statsTick++ % 4 == 0) fillModes();
         // For testers (#53): what the car handed over, untouched.
-        rawLine.setText((s.ok ? Words.t("live_test_note") : Words.t("live_no_car")) + "   ·   "
+        // "Test build" only on test builds: a full release said it too (20 Dec).
+        rawLine.setText((s.ok ? (Lang.testBuild(this) ? Words.t("live_test_note") + "   ·   " : "") : Words.t("live_no_car") + "   ·   ")
                 + Words.t("live_raw") + " power " + raw(v[0]) + ", motor " + raw(v[1])
                 + ", drive " + (s.driveConfig == Integer.MIN_VALUE ? NONE : s.driveConfig) + ", plug " + s.plug + "/" + s.state
                 + ", mode " + (s.mode == Integer.MIN_VALUE ? NONE : s.mode)

@@ -85,6 +85,12 @@ final class OtaRead {
                 out.add(String.format(Locale.US, "%-34s %s", label(r),
                         code == null ? "not on this car" : show(call(got[0], code, (Integer) r[1]))));
             }
+            // The 12 V battery: getBatteryVoltage gives whole volts only. This one gives a
+            // decimal; whether it's the 12 V or the big battery isn't known until a car answers
+            // (BYD's "power battery" often means the big one).
+            Integer pv = codes.get("TRANSACTION_getBatteryPowerVoltage");
+            out.add(String.format(Locale.US, "%-34s %s", "getBatteryPowerVoltage()",
+                    pv == null ? "not on this car" : showD(callDouble(got[0], pv))));
         } catch (SecurityException e) {
             out.add("not allowed (" + e.getMessage() + ")");
         } catch (Throwable t) {
@@ -102,6 +108,26 @@ final class OtaRead {
 
     static String show(int v) {
         return v == Integer.MIN_VALUE ? "no answer" : String.valueOf(v);
+    }
+
+    static String showD(double v) {
+        return Double.isNaN(v) ? "no answer" : String.format(Locale.US, "%.2f", v);
+    }
+
+    private static double callDouble(IBinder b, int code) {
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            d.writeInterfaceToken(DESC);
+            if (!b.transact(code, d, r, 0)) return Double.NaN;
+            r.readException();
+            return r.readDouble();
+        } catch (Exception e) {
+            Log.w(TAG, "ota read " + code + " failed: " + e);
+            return Double.NaN;
+        } finally {
+            d.recycle();
+            r.recycle();
+        }
     }
 
     private static int call(IBinder b, int code, Integer arg) {

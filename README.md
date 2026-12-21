@@ -17,16 +17,15 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
-**New in 0.10.18:** a new round gauge for Live on the dash that glides with the car's power,
-battery preheating shown on the dash and a Preheat battery button, a mini window that gets out
-of the way of BYD's pull-down panel, and Shark 6 drive modes by name.
+**New in 0.10.21:** the Shark 6 is now supported. Every Shark drive mode shows by name (Sand,
+Snow, Mud, Mountain, Wading, Rage and the rest), checked on an owner's car.
 [What's new](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
 
 **Live on the dash.** Your own live stats on the driver's display, where BYD's
 map goes: a power meter under the speed, this drive's usage, and the range you'll actually get
 the way you drive. ▶ [Watch it on the car](https://youtu.be/D5rr6Uig6mQ) · [How to turn it on](#live-on-the-dash)
 
-**Got a Shark 6 or a Tang?** I'm looking for owners to help test it on theirs. [Here's how to help](https://github.com/jasoisjaso/byd-nag-killer/discussions/57).
+**Got a Tang or another BYD?** I'm looking for owners to help test it on theirs. [Here's how to help](https://github.com/jasoisjaso/byd-nag-killer/discussions/57).
 
 ## Features
 
@@ -371,7 +370,7 @@ Never sent: VIN, location, trips, charges, your name. The code is in
 |---|---|
 | Sealion 7, Australia | Tested daily on the developer's car, now on BYD's V3.2.0 update |
 | Sealion 7, Europe | Confirmed by owners |
-| Shark 6 | Works, reported by an owner ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22)). From 0.10.18 the drive modes show by name (Eco, Sport, Normal, and Terrain for the four terrain modes), the fuel shows beside the battery, and the app never sets a Shark's drive mode. Checking it feature by feature: [testers wanted](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) |
+| Shark 6 | Supported from 0.10.21, tested on an owner's car over a dozen builds ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22), [#57](https://github.com/jasoisjaso/byd-nag-killer/discussions/57)). Nags off at every start, Live, the dash and the mini window with every drive mode by name, and fuel beside the battery. Not on the Shark: setting the drive mode per driver (the app only reads it), moving the driver's seat at start, and detecting trailer mode (the car doesn't report it). The battery health test hasn't been checked on a Shark yet. |
 | Tang | Some may run the same software as the Sealion 7. Please don't install yet; [send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
 | Other BYDs | Unknown. [Send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
 | DiLink 3 (older Atto 3, Dolphin, Seal, Seal U / Sealion 6) | Won't work |
