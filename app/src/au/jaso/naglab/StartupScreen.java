@@ -749,11 +749,16 @@ final class StartupScreen {
      * debugging like the helper's other grants, when the owner opens this list. Never at setup:
      * most owners never use this.
      */
+    /** UI thread: a grant is under way (a second tap while it runs does nothing). */
+    private boolean wifiGranting;
+
     private void pickStartupWifi() {
         if (SavedWifi.allowed(a)) {
             showStartupWifi(true);
             return;
         }
+        if (wifiGranting) return;
+        wifiGranting = true;
         final Context app = a.getApplicationContext();
         new Thread(() -> {
             AdbLocal adb = null;
@@ -769,6 +774,7 @@ final class StartupScreen {
             }
             final boolean ok = SavedWifi.allowed(app);
             a.runOnUiThread(() -> {
+                wifiGranting = false;
                 if (!a.isFinishing() && !a.isDestroyed()) showStartupWifi(ok);
             });
         }, "naglab-wifi-grant").start();
