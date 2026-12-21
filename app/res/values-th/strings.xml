@@ -826,4 +826,6 @@
     <string name="live_dash_long">"เทียบกับอัตราใช้ระยะยาว"</string>
     <string name="live_dash_vs_long">"เทียบกับระยะยาว"</string>
     <string name="live_long">"อัตราใช้ระยะยาว"</string>
+    <string name="batt_hybrid_head">"ไม่มีสำหรับปลั๊กอินไฮบริด"</string>
+    <string name="batt_hybrid_sub">"การทดสอบเริ่มที่ 10%% หรือต่ำกว่า และรถปลั๊กอินไฮบริดเก็บไว้ราว 20%% เป็นสำรอง จึงลงไปถึงไม่ได้หากไม่ขับจนน้ำมันหมดก่อน การเดินทางและการชาร์จยังบันทึกอยู่"</string>
 </resources>

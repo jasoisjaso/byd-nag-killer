@@ -826,4 +826,6 @@
     <string name="live_dash_long">"Comparer à la conso sur le long terme"</string>
     <string name="live_dash_vs_long">"Par rapport au long terme"</string>
     <string name="live_long">"Conso long terme"</string>
+    <string name="batt_hybrid_head">"Pas sur les hybrides rechargeables"</string>
+    <string name="batt_hybrid_sub">"Le test commence à 10 %% ou moins, et un hybride rechargeable garde environ 20 %% en réserve : il n\'y arrive donc jamais sans tomber d\'abord en panne de carburant. Vos trajets et recharges restent enregistrés."</string>
 </resources>

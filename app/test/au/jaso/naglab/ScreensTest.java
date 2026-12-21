@@ -338,9 +338,12 @@ public class ScreensTest {
                 // the fuel side beside the battery, as pvandenh's car gave it (#57, 18 Dec)
                 if (!shows(shown, "Fuel 17% · 231 km in all")) fail(name + ": no fuel line in the menu");
             }
-            // Health isn't built for the Shark yet (no battery kWh from the car, so the battery
-            // test can't start): only that the page draws.
-            check("shark-health", MainActivity.TAB_HEALTH);
+            // A plug-in hybrid keeps about 20% in reserve, so the test can't be reached (Peter,
+            // Grugly84, 21 Dec): the page says so instead of the steps and the start button.
+            List<TextView> health = check("shark-health", MainActivity.TAB_HEALTH);
+            if (!shows(health, "Not on plug-in hybrids")) fail("shark-health: no plug-in hybrid note");
+            if (shows(health, "Start test") || shows(health, "Run the battery down to 10%"))
+                fail("shark-health: the test is still offered on a plug-in hybrid");
             // No seat memory on a Shark: the Start-up page doesn't offer to move the seat.
             List<TextView> start = check("shark-startup", MainActivity.TAB_START);
             if (shows(start, "Move the driver's seat")) fail("shark-startup: seat memory offered on a car without it");

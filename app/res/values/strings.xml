@@ -1263,4 +1263,6 @@
     <string name="live_dash_long">"Compare with long-term use"</string>
     <string name="live_dash_vs_long">"Compared with long-term"</string>
     <string name="live_long">"Long-term use"</string>
+    <string name="batt_hybrid_head">"Not on plug-in hybrids"</string>
+    <string name="batt_hybrid_sub">"The test starts from 10%% or less, and a plug-in hybrid keeps about 20%% in reserve, so it never gets there without running out of fuel first. Your trips and charges are still logged."</string>
 </resources>

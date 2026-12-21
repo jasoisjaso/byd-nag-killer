@@ -329,6 +329,7 @@ final class BatteryScreen {
     private View tested, untested;
     private TextView uHead, uSub, uBtn, uHint;
     private final TextView[] stepNum = new TextView[3], stepTitle = new TextView[3], stepSub = new TextView[3];
+    private final View[] stepRow = new View[3];
     private BatteryViews.Bar uBar;
     private final TextView[] lifeLines = new TextView[2];
 
@@ -509,6 +510,7 @@ final class BatteryScreen {
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
             rp.topMargin = a.dp(14);
             col.addView(row, rp);
+            stepRow[i] = row;
         }
         LinearLayout foot = new LinearLayout(a);
         foot.setGravity(Gravity.CENTER_VERTICAL);
@@ -571,6 +573,18 @@ final class BatteryScreen {
             return;
         }
         boolean running = run.running(), ready = Trips.TestRun.canStart(NagService.live);
+        // A plug-in hybrid keeps about 20% in reserve, so it never gets down to the test's start
+        // (Shark 6 owners Peter and Grugly84, 21 Dec): say so plainly instead of the steps.
+        boolean noTest = Trips.CAR.hybrid && !running;
+        for (View row : stepRow) row.setVisibility(noTest ? View.GONE : View.VISIBLE);
+        uBtn.setVisibility(noTest ? View.GONE : View.VISIBLE);
+        uHint.setVisibility(noTest ? View.GONE : View.VISIBLE);
+        if (noTest) {
+            uHead.setText(Words.t("batt_hybrid_head"));
+            uSub.setText(Words.t("batt_hybrid_sub"));
+            uSub.setTextColor(MainActivity.SUB);
+            return;
+        }
         int at = running ? 2 : ready ? 1 : 0;
         uHead.setText(Words.t(running ? "batt_test_running" : run.state == Trips.TestRun.FAILED ? "batt_test_stopped" : "batt_not_tested"));
         uSub.setText(run.state == Trips.TestRun.FAILED ? run.reasonShown()

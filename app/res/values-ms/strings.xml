@@ -826,4 +826,6 @@
     <string name="live_dash_long">"Bandingkan dengan penggunaan jangka panjang"</string>
     <string name="live_dash_vs_long">"Berbanding jangka panjang"</string>
     <string name="live_long">"Penggunaan jangka panjang"</string>
+    <string name="batt_hybrid_head">"Tiada untuk hibrid plug-in"</string>
+    <string name="batt_hybrid_sub">"Ujian bermula pada 10%% atau kurang, dan hibrid plug-in menyimpan kira-kira 20%% sebagai simpanan, jadi ia tidak akan sampai ke situ tanpa kehabisan minyak dahulu. Perjalanan dan cas anda masih direkodkan."</string>
 </resources>

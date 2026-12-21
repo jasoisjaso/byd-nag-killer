@@ -952,4 +952,6 @@
     <string name="live_dash_long">"Mit dem Langzeitverbrauch vergleichen"</string>
     <string name="live_dash_vs_long">"Im Vergleich zum Langzeitwert"</string>
     <string name="live_long">"Langzeitverbrauch"</string>
+    <string name="batt_hybrid_head">"Nicht bei Plug-in-Hybriden"</string>
+    <string name="batt_hybrid_sub">"Der Test beginnt bei 10 %% oder weniger, und ein Plug-in-Hybrid hält etwa 20 %% in Reserve. Ohne vorher den Tank leer zu fahren, kommt er also nie dorthin. Deine Fahrten und Ladungen werden weiter aufgezeichnet."</string>
 </resources>

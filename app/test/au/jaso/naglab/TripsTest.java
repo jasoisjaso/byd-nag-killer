@@ -1002,6 +1002,14 @@ public class TripsTest {
             live.range = 37;
             live.bat = Trips.Reading.bat(filler);
             check(Trips.realRangeKm(done, live) == -1, "Shark 6: no real-range figure instead of ~501 km (got " + Trips.realRangeKm(done, live) + ")");
+            // The battery test can never start on a plug-in hybrid (keeps ~20% in reserve; Peter,
+            // Grugly84, 21 Dec), even if a reading ever said 10% or less.
+            Trips.Reading low = new Trips.Reading();
+            low.soc = 8;
+            low.bat = 2.5f;
+            Trips.TestRun tr = new Trips.TestRun();
+            check(!Trips.TestRun.canStart(low) && !tr.start(System.currentTimeMillis(), low),
+                    "Shark 6: the battery test doesn't start, even at 8%");
             check(Float.isNaN(Trips.Reading.bat(40f)) && Trips.Reading.bat(16.3f) == 16.3f,
                     "Shark 6: more than its battery can hold is no reading");
             // The other remaining-energy figure reads like a percent on a Shark (22.6 at ~25%,

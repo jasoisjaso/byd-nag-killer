@@ -826,4 +826,6 @@
     <string name="live_dash_long">"Comparar con el consumo a largo plazo"</string>
     <string name="live_dash_vs_long">"Frente al largo plazo"</string>
     <string name="live_long">"Consumo a largo plazo"</string>
+    <string name="batt_hybrid_head">"No en híbridos enchufables"</string>
+    <string name="batt_hybrid_sub">"La prueba empieza con el 10 %% o menos, y un híbrido enchufable guarda cerca del 20 %% de reserva, así que nunca llega ahí sin quedarse antes sin combustible. Tus viajes y cargas se siguen registrando."</string>
 </resources>

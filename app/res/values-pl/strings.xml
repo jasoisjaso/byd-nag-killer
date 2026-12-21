@@ -1352,4 +1352,6 @@
     <string name="live_dash_long">"Porównuj ze zużyciem długoterminowym"</string>
     <string name="live_dash_vs_long">"W porównaniu z długoterminowym"</string>
     <string name="live_long">"Zużycie długoterminowe"</string>
+    <string name="batt_hybrid_head">"Nie dla hybryd plug-in"</string>
+    <string name="batt_hybrid_sub">"Test zaczyna się od 10%% lub mniej, a hybryda plug-in trzyma około 20%% w rezerwie, więc nigdy tam nie zejdzie bez wcześniejszego opróżnienia baku. Twoje trasy i ładowania nadal są zapisywane."</string>
 </resources>

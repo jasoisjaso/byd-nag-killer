@@ -927,9 +927,10 @@ final class Trips {
             return state == CHARGE;
         }
 
-        /** Can it start right now: the battery has to be at TEST_FROM_PCT or less already. */
+        /** Can it start right now: the battery has to be at TEST_FROM_PCT or less already. Never
+         *  on a plug-in hybrid: it keeps about 20% in reserve, so the start can't be reached. */
         static boolean canStart(Reading now) {
-            return now != null && now.soc >= 0 && now.soc <= TEST_FROM_PCT && !Float.isNaN(now.bat);
+            return !CAR.hybrid && now != null && now.soc >= 0 && now.soc <= TEST_FROM_PCT && !Float.isNaN(now.bat);
         }
 
         /** Starts only from a low battery (no "drive it down first" waiting state). */
