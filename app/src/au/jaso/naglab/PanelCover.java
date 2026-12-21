@@ -15,7 +15,8 @@ package au.jaso.naglab;
  * closed. While any of them is up the mini window steps aside as well.
  *
  * If a "closed" never comes (SystemUI restarting with the panel open, say) the mini window
- * comes back after MAX_MS rather than staying hidden for good. Only listens: sends nothing.
+ * comes back after MAX_MS for the panel, POPUP_MAX_MS for a pop-up, rather than staying hidden
+ * for good. Only listens: sends nothing.
  */
 final class PanelCover {
     static final String ACTION = "com.byd.action.panel.state.change";
@@ -28,6 +29,10 @@ final class PanelCover {
             "com.byd.carsettings.connect_device.dialog.state.change",
     };
     static final long MAX_MS = 120_000;
+    /** A pop-up can be left open for minutes (owner's car 22 Dec: 2 min 44 s and counting, and a
+     *  2 min limit brought the mini window back over it), and every close so far sent its 'gone'.
+     *  So a pop-up only times out after this backstop. */
+    static final long POPUP_MAX_MS = 30 * 60_000L;
 
     private volatile boolean expanded;
     private volatile long at = -1;
@@ -57,7 +62,7 @@ final class PanelCover {
     synchronized boolean down(long nowMs) {
         if (expanded && at >= 0 && nowMs - at < MAX_MS) return true;
         for (int i = 0; i < POPUPS.length; i++) {
-            if (shown[i] && nowMs - shownAt[i] < MAX_MS) return true;
+            if (shown[i] && nowMs - shownAt[i] < POPUP_MAX_MS) return true;
         }
         return false;
     }

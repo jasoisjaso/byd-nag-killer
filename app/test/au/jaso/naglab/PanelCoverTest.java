@@ -76,10 +76,18 @@ public class PanelCoverTest {
         two.popup("com.byd.carsettings.bt.dialog.state.change", false, 3_000);
         check(!two.down(3_001), "both closed: back");
 
+        // Owner's car 22 Dec: Wi-Fi pop-up shown 05:50:48, still on screen 05:53:32 (window list),
+        // and with a 2 min limit the mini window came back over it at about 05:52:48.
+        PanelCover open = new PanelCover();
+        open.popup(wifi, true, 0);
+        check(open.down(164_000), "05:53:32 pop-up open 2 min 44 s: still aside (exp5 came back over it)");
+        check(open.down(20 * 60_000), "a pop-up left open 20 min: still aside");
+
         PanelCover lost = new PanelCover();
         lost.popup(wifi, true, 0);
-        check(lost.down(PanelCover.MAX_MS - 1) && !lost.down(PanelCover.MAX_MS + 1),
-                "a pop-up 'closed' that never came: back after the same limit as the panel");
+        check(lost.down(PanelCover.POPUP_MAX_MS - 1) && !lost.down(PanelCover.POPUP_MAX_MS + 1),
+                "a pop-up 'closed' that never came: back after POPUP_MAX_MS, not hidden for good");
+        check(PanelCover.POPUP_MAX_MS >= 30 * 60_000L, "backstop is long enough for a pop-up left open");
 
         PanelCover odd = new PanelCover();
         odd.popup("com.example.other", true, 0);
