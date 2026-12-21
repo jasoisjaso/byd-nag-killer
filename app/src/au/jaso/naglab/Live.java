@@ -177,6 +177,53 @@ final class Live {
         return front.equals(home);
     }
 
+    // ---- Which side the driver sits (#53, pama84 21 Dec): Live's settings button goes on the
+    // driver's side, top right on right-hand drive cars (as it always was), bottom left on
+    // left-hand drive. The screen's language can't tell (the owner's AU car is en-US), so it goes
+    // by BYD's own market props, then the time zone, and the owner's switch beats both.
+    static final String KEY_DRIVER_SIDE = "live_driver_side";
+    static final int SIDE_AUTO = 0, SIDE_LEFT = 1, SIDE_RIGHT = 2;
+    /** Dialling codes of right-hand drive countries (persist.sys.byd.countrycode holds one). */
+    private static final String[] RHD_CODES = {
+            "44", "353", "61", "64", "81", "66", "60", "65", "91", "27", "852", "853", "62", "673", "94",
+            "92", "880", "977", "975", "960", "254", "255", "256", "260", "263", "264", "266", "267",
+            "268", "230", "248", "356", "357", "670", "675", "677", "679", "685", "676", "592", "597",
+            "1876", "1868", "1246", "1242", "1441", "1345", "1284", "1340", "1758", "1784", "1473",
+            "1767", "1869", "1268", "1264", "500", "290"};
+    /** Time zones of right-hand drive places, for a car without BYD's props. */
+    private static final String[] RHD_ZONES = {
+            "Australia/", "Pacific/Auckland", "Pacific/Chatham", "Pacific/Fiji", "Pacific/Port_Moresby",
+            "Pacific/Guadalcanal", "Pacific/Apia", "Pacific/Tongatapu", "Europe/London", "Europe/Dublin",
+            "Europe/Isle_of_Man", "Europe/Jersey", "Europe/Guernsey", "Europe/Malta", "Asia/Nicosia",
+            "Europe/Nicosia", "Asia/Famagusta", "Asia/Tokyo", "Asia/Bangkok", "Asia/Kuala_Lumpur",
+            "Asia/Kuching", "Asia/Singapore", "Asia/Kolkata", "Asia/Calcutta", "Asia/Hong_Kong",
+            "Asia/Macau", "Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "Asia/Pontianak",
+            "Asia/Brunei", "Asia/Colombo", "Asia/Karachi", "Asia/Dhaka", "Asia/Kathmandu",
+            "Asia/Thimphu", "Asia/Dili", "Indian/Maldives", "Indian/Mauritius", "Indian/Mahe",
+            "Africa/Johannesburg", "Africa/Nairobi", "Africa/Dar_es_Salaam", "Africa/Kampala",
+            "Africa/Lusaka", "Africa/Harare", "Africa/Windhoek", "Africa/Maseru", "Africa/Gaborone",
+            "Africa/Mbabane", "America/Jamaica", "America/Port_of_Spain", "America/Barbados",
+            "America/Nassau", "America/Guyana", "America/Paramaribo", "Atlantic/Bermuda",
+            "Atlantic/Stanley", "Atlantic/St_Helena"};
+
+    /** Does the driver sit on the left? area = persist.sys.area_prefix ("au", "eu"), code =
+     *  persist.sys.byd.countrycode (a dialling code), zone = the car's time zone id, saved = the
+     *  owner's switch (SIDE_*; anything else = auto). With nothing to go on: right, as before. */
+    static boolean driverLeft(String area, String code, String zone, int saved) {
+        if (saved == SIDE_LEFT) return true;
+        if (saved == SIDE_RIGHT) return false;
+        String c = code == null ? "" : code.trim();
+        if (c.matches("[0-9]{1,4}")) {
+            for (String r : RHD_CODES) if (r.equals(c)) return false;
+            return true;
+        }
+        if ("au".equalsIgnoreCase(area == null ? "" : area.trim())) return false;
+        String z = zone == null ? "" : zone.trim();
+        if (z.indexOf('/') < 0 || z.startsWith("Etc/")) return false;
+        for (String r : RHD_ZONES) if (r.endsWith("/") ? z.startsWith(r) : z.equals(r)) return false;
+        return true;
+    }
+
     /** The mini window's card colour at a solidness of 20..100 %. */
     static int miniBg(int solidPct) {
         int a = Math.round(Math.max(20, Math.min(100, solidPct)) * 255 / 100f);

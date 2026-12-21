@@ -1350,6 +1350,7 @@
     <string name="batt_checks_drive">"✓ Sprawdzone z jazdą"</string>
     <string name="batt_checks_disagree">"Jedno sprawdzenie się nie zgadza: zobacz po prawej"</string>
     <string name="live_dash_long">"Porównuj ze zużyciem długoterminowym"</string>
+    <string name="live_driver_left">"Kierowca siedzi po lewej"</string>
     <string name="live_dash_vs_long">"W porównaniu z długoterminowym"</string>
     <string name="live_long">"Zużycie długoterminowe"</string>
     <string name="batt_hybrid_head">"Nie dla hybryd plug-in"</string>

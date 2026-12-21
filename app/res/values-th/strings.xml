@@ -824,6 +824,7 @@
     <string name="batt_checks_drive">"✓ ตรวจกับการขับแล้ว"</string>
     <string name="batt_checks_disagree">"มีการตรวจหนึ่งที่ไม่ตรงกัน: ดูด้านขวา"</string>
     <string name="live_dash_long">"เทียบกับอัตราใช้ระยะยาว"</string>
+    <string name="live_driver_left">"คนขับนั่งด้านซ้าย"</string>
     <string name="live_dash_vs_long">"เทียบกับระยะยาว"</string>
     <string name="live_long">"อัตราใช้ระยะยาว"</string>
     <string name="batt_hybrid_head">"ไม่มีสำหรับปลั๊กอินไฮบริด"</string>

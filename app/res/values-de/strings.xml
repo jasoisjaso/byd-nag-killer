@@ -950,6 +950,7 @@
     <string name="batt_checks_drive">"✓ Mit den Fahrten gegengeprüft"</string>
     <string name="batt_checks_disagree">"Eine Gegenprüfung passt nicht: siehe rechts"</string>
     <string name="live_dash_long">"Mit dem Langzeitverbrauch vergleichen"</string>
+    <string name="live_driver_left">"Fahrer sitzt links"</string>
     <string name="live_dash_vs_long">"Im Vergleich zum Langzeitwert"</string>
     <string name="live_long">"Langzeitverbrauch"</string>
     <string name="batt_hybrid_head">"Nicht bei Plug-in-Hybriden"</string>

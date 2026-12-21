@@ -3092,9 +3092,40 @@ public class ScreensTest {
         livePage("live-page-th-upright");
     }
 
+    /** #53 (pama84): on a left-hand drive car the settings button sits bottom left and its box
+     *  opens above it. Nothing may sit under the button, and the box has to fit. */
+    @Test
+    @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
+    public void livePageLeft() throws Exception {
+        livePage("live-page-left", true);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void livePageDeLeft() throws Exception {
+        livePage("live-page-de-left", true);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void livePagePlUprightLeft() throws Exception {
+        livePage("live-page-pl-upright-left", true);
+    }
+
+    @Test
+    @Config(qualifiers = "th-w720dp-h1164dp-port-hdpi")
+    public void livePageThUprightLeft() throws Exception {
+        livePage("live-page-th-upright-left", true);
+    }
+
     private void livePage(String scene) throws Exception {
+        livePage(scene, false);
+    }
+
+    private void livePage(String scene, boolean left) throws Exception {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
-                .putBoolean(NagService.KEY_LIVE_MINI, true).putBoolean(NagService.KEY_MINI_HOME, true).commit();
+                .putBoolean(NagService.KEY_LIVE_MINI, true).putBoolean(NagService.KEY_MINI_HOME, true)
+                .putInt(Live.KEY_DRIVER_SIDE, left ? Live.SIDE_LEFT : Live.SIDE_RIGHT).commit();
         synchronized (Live.drive) {
             Live.drive.reset();
             Live.drive.topSpeed = 168.4f;
@@ -3138,6 +3169,7 @@ public class ScreensTest {
             }
             if (!shows(shown, Words.t("live_top")) || !shows(shown, Words.t("live_peak"))) fail(scene + ": the peak labels are missing");
             textFits(scene, shown);
+            settingsButtonPlace(scene, a, root, shown, left);
             snapshot(root, scene);
 
             // the 12 V check's line, every wording, under the tyres
@@ -3175,7 +3207,7 @@ public class ScreensTest {
             ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
             shown = new ArrayList<>();
             collect(root, shown);
-            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake"}) {
+            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake", "live_driver_left"}) {
                 boolean found = false;
                 for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t(w))) found = true;
                 if (!found) fail(scene + ": settings box has no " + w);
@@ -3190,6 +3222,33 @@ public class ScreensTest {
                 Live.drive.reset();
             }
             app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        }
+    }
+
+    /** Where Live's settings button is (#53): top right for right-hand drive, bottom left for left,
+     *  inside the screen, and on top of no text. */
+    private void settingsButtonPlace(String scene, LiveActivity a, View root, List<TextView> shown, boolean left) throws Exception {
+        java.lang.reflect.Field bf = LiveActivity.class.getDeclaredField("settingsBtn");
+        bf.setAccessible(true);
+        View b = (View) bf.get(a);
+        if (b == null || !b.isShown()) {
+            problems.add(scene + ": no settings button on screen");
+            return;
+        }
+        int[] at = new int[2];
+        b.getLocationInWindow(at);
+        android.graphics.Rect br = new android.graphics.Rect(at[0], at[1], at[0] + b.getWidth(), at[1] + b.getHeight());
+        int w = root.getWidth(), h = root.getHeight();
+        if (br.left < 0 || br.top < 0 || br.right > w || br.bottom > h) problems.add(scene + ": settings button off the screen " + br);
+        boolean inPlace = left ? br.right < w / 4 && br.top > h * 3 / 4 : br.left > w * 3 / 4 && br.bottom < h / 4;
+        if (!inPlace) problems.add(scene + ": settings button not " + (left ? "bottom left" : "top right") + " " + br + " on " + w + "x" + h);
+        for (TextView t : shown) {
+            if (t.getText().length() == 0 || !t.isShown()) continue;
+            int[] tl = new int[2];
+            t.getLocationInWindow(tl);
+            android.graphics.Rect tr = new android.graphics.Rect(tl[0] + t.getPaddingLeft(), tl[1] + t.getPaddingTop(),
+                    tl[0] + t.getWidth() - t.getPaddingRight(), tl[1] + t.getHeight() - t.getPaddingBottom());
+            if (android.graphics.Rect.intersects(br, tr)) problems.add(scene + ": settings button covers '" + t.getText() + "'");
         }
     }
 

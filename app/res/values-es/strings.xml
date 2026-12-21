@@ -824,6 +824,7 @@
     <string name="batt_checks_drive">"✓ Comprobado con la conducción"</string>
     <string name="batt_checks_disagree">"Una comprobación no coincide: mira a la derecha"</string>
     <string name="live_dash_long">"Comparar con el consumo a largo plazo"</string>
+    <string name="live_driver_left">"Conductor a la izquierda"</string>
     <string name="live_dash_vs_long">"Frente al largo plazo"</string>
     <string name="live_long">"Consumo a largo plazo"</string>
     <string name="batt_hybrid_head">"No en híbridos enchufables"</string>
