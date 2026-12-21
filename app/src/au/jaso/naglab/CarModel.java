@@ -24,20 +24,27 @@ final class CarModel {
     final boolean seatMemory;
     /** getOperationMode / setOperationMode use the Sealion 7's numbers (read 0 Normal, 1 Eco,
      *  2 Sport, 3 Snow; write one more). Not on the Shark 6: it reads 3 in Normal (photos and car
-     *  report U6S454, discussion #57, 18 Dec), so its mode isn't named and never written. */
+     *  report U6S454, discussion #57, 18 Dec), so these numbers don't name its mode. */
     final boolean driveModes;
+    /** Drive mode per driver (setOperationMode 1 Normal, 2 Eco, 3 Sport). The Shark 6 too: only
+     *  its getOperationMode reads differ; Peter set Normal, Eco and Sport from driver profiles on
+     *  16 Dec and they took (discussion #57), and its setting.getDriveMode reads back exactly the
+     *  numbers written (1 Normal, 2 Eco, 3 Sport). It was switched off on 18 Dec by mistake. */
+    final boolean setsDriveMode;
 
     /** The Sealion 7's two batteries, kWh new: most cars, and the European Excellence AWD. */
     static final float SEALION_STD = 82.56f, SEALION_BIG = 91.3f;
-    static final CarModel SEALION_7 = new CarModel("Sealion 7", false, true, true, SEALION_STD, SEALION_BIG);
+    static final CarModel SEALION_7 = new CarModel("Sealion 7", false, true, true, true, SEALION_STD, SEALION_BIG);
     /** BYD Australia's figure, and the owner's in discussion #57: 29.58 kWh. */
-    static final CarModel SHARK_6 = new CarModel("Shark 6", true, false, false, 29.58f);
+    static final CarModel SHARK_6 = new CarModel("Shark 6", true, false, false, true, 29.58f);
 
-    private CarModel(String name, boolean hybrid, boolean seatMemory, boolean driveModes, float... packs) {
+    private CarModel(String name, boolean hybrid, boolean seatMemory, boolean driveModes, boolean setsDriveMode,
+            float... packs) {
         this.name = name;
         this.hybrid = hybrid;
         this.seatMemory = seatMemory;
         this.driveModes = driveModes;
+        this.setsDriveMode = setsDriveMode;
         this.packs = packs;
     }
 

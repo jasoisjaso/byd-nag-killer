@@ -54,8 +54,7 @@ final class Live {
     /** getOperationMode in the Sealion 7's numbers (0 Normal, 1 Eco, 2 Sport, 3 Snow), or TERRAIN.
      *  The Shark 6 reads 1 Eco, 2 Sport, 3 Normal and 0 for every terrain mode (pvandenh switched
      *  through them parked and sent a report in each, #57, 19 Dec: P5TVHU Sand, TTSHER Snow,
-     *  BJ4W7P Mountain, SXVRDH Mud). Only for names and colours: nothing is ever written to a
-     *  car whose numbers aren't the Sealion's (CarModel.driveModes). MIN_VALUE = unknown. */
+     *  BJ4W7P Mountain, SXVRDH Mud). Only for names and colours. MIN_VALUE = unknown. */
     static int modeCanon(int raw) {
         if (Trips.CAR == CarModel.SHARK_6) {
             if (raw > SHARK_DM) {

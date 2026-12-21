@@ -583,7 +583,7 @@ public class MainActivity extends Activity {
 
     /** FEEL_ALL less drive mode on a car whose modes are numbered differently (CarModel.driveModes). */
     private static String[] feelKeys() {
-        return Trips.CAR.driveModes ? FEEL_ALL : java.util.Arrays.copyOfRange(FEEL_ALL, 1, FEEL_ALL.length);
+        return Trips.CAR.setsDriveMode ? FEEL_ALL : java.util.Arrays.copyOfRange(FEEL_ALL, 1, FEEL_ALL.length);
     }
 
     private static String[] feelWords(String key) {

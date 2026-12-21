@@ -2695,7 +2695,7 @@ public class NagService extends Service implements DmsClient.Listener {
      */
     private boolean applyDriveInPark(String why) {
         boolean two = Drivers.two(this);
-        int mode = Trips.CAR.driveModes ? drivePick(this, KEY_DRIVE_MODE) : DriverKeys.LEAVE, regen = drivePick(this, KEY_REGEN),
+        int mode = Trips.CAR.setsDriveMode ? drivePick(this, KEY_DRIVE_MODE) : DriverKeys.LEAVE, regen = drivePick(this, KEY_REGEN),
                 steer = drivePick(this, KEY_STEER_FEEL), brake = drivePick(this, KEY_BRAKE_FEEL);
         if (!two || (mode == DriverKeys.LEAVE && regen == DriverKeys.LEAVE && steer == DriverKeys.LEAVE
                 && brake == DriverKeys.LEAVE)) return true;
@@ -2713,7 +2713,12 @@ public class NagService extends Service implements DmsClient.Listener {
             final int sent = m;
             h.postDelayed(() -> {
                 int now = adas.driveMode();
-                if (now != DriverKeys.driveModeRead(sent)) Log.w(TAG, "drive mode: car reads " + now + " after writing " + sent);
+                boolean shark = Trips.CAR == CarModel.SHARK_6;
+                boolean took = now == DriverKeys.driveModeRead(sent, shark);
+                if (!took) Log.w(TAG, "drive mode: car reads " + now + " after writing " + sent);
+                // in the car report's events: whether it took (the Shark's first test, #57)
+                event(getApplicationContext(), "drive mode " + DriverKeys.DRIVE_WORDS[sent] + " sent (" + why + "): "
+                        + (took ? "car reads it" : "car reads " + now));
             }, REGEN_AFTER_MODE_MS / 2);
         }
         if (r != DriverKeys.NOTHING) {

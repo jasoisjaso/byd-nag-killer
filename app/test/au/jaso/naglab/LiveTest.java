@@ -18,7 +18,8 @@ public final class LiveTest {
                     && Live.modeKey(5) == null, "Shark 6: its own numbers (#57: 3 Normal, 0 any terrain mode)");
             check(Live.modeColor(3) == Live.modeColor(Integer.MIN_VALUE) && Live.modeColor(1) == 0xFF5ED6A9,
                     "Shark 6: Normal in Normal's colour, not Snow's blue");
-            check(!CarModel.SHARK_6.driveModes, "Shark 6: still never written");
+            check(!CarModel.SHARK_6.driveModes && CarModel.SHARK_6.setsDriveMode,
+                    "Shark 6: not the Sealion's read numbers, but drive mode per driver is set (Peter, 16 Dec)");
             int d = Live.SHARK_DM;
             check("pure_drive_normal".equals(Live.modeKey(d + 1)) && "pure_drive_eco".equals(Live.modeKey(d + 2))
                     && "pure_drive_sport".equals(Live.modeKey(d + 3)) && "live_drive_snow".equals(Live.modeKey(d + 4))

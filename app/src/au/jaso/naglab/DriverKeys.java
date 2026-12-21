@@ -185,6 +185,12 @@ final class DriverKeys {
         return write - 1;
     }
 
+    /** What AdasClient.driveMode() should read after writing: on the Shark 6 it's
+     *  setting.getDriveMode, which reads the written number back (Live.SHARK_DM + write). */
+    static int driveModeRead(int write, boolean shark) {
+        return shark ? Live.SHARK_DM + write : driveModeRead(write);
+    }
+
     /** parkWrite: nothing to send. */
     static final int NOTHING = 0;
     /** parkWrite: not now, try again at the next Park. */

@@ -390,8 +390,8 @@ final class AdasClient {
      *  setOperationMode. The car has no "drive_mode" service; this is where it lives (car test
      *  9 Dec 2026). The reply is always 0: read driveMode() back instead. */
     void setDriveMode(int write) {
-        if (!Trips.CAR.driveModes) {
-            Log.w(TAG, "drive mode: not sent, " + Trips.CAR + " numbers its modes differently");
+        if (!Trips.CAR.setsDriveMode) {
+            Log.w(TAG, "drive mode: not sent on " + Trips.CAR);
             return;
         }
         Codes c = Codes.get();
@@ -462,7 +462,7 @@ final class AdasClient {
     int driveMode() {
         if (Trips.CAR == CarModel.SHARK_6) {
             // The Shark's getOperationMode reads 0 in every terrain mode and in Rage; its
-            // setting.getDriveMode names them all (Live.SHARK_DM). Read only, never written.
+            // setting.getDriveMode names them all (Live.SHARK_DM). Read only here.
             int v = settingCall("getDriveMode", null);
             if (v >= 1 && v < 64) return Live.SHARK_DM + v;
         }

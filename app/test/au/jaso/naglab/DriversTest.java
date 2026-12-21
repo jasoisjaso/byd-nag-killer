@@ -179,6 +179,10 @@ public final class DriversTest {
         eq(DriverKeys.DRIVE_WORDS.length, DriverKeys.DRIVE_WRITE.length);
         eq(DriverKeys.DRIVE_WORDS[3], "Sport");
         eq(DriverKeys.driveModeRead(3), 2);
+        eq(DriverKeys.driveModeRead(3, false), 2);
+        // Shark 6: setting.getDriveMode reads back the number written (1 Normal, 2 Eco, 3 Sport)
+        eq(DriverKeys.driveModeRead(1, true), Live.SHARK_DM + 1);
+        eq(DriverKeys.driveModeRead(3, true), Live.SHARK_DM + 3);
         eq(DriverKeys.REGEN_WORDS[DriverKeys.LEAVE], "Don't set");
         eq(DriverKeys.DRIVE_WORDS[DriverKeys.LEAVE], "Don't set");
 
