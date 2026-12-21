@@ -688,12 +688,69 @@ public class NagService extends Service implements DmsClient.Listener {
      * and what this can't tell apart, are in KeepWifi. Never asks "Allow USB debugging?".
      */
     private void keepWifiCheck() {
+        keepWifiCheck(false);
+    }
+
+    /** When this process loaded the service class (elapsedRealtime), for the car report. */
+    static final long startedAt = SystemClock.elapsedRealtime();
+    /** Sleeps seen with this process running (#53): elapsedRealtime vs uptimeMillis. */
+    static final SleepGap sleeps = new SleepGap(SystemClock.elapsedRealtime(), SystemClock.uptimeMillis());
+    /** Handler thread: when Keep Wi-Fi last asked the car whether a phone is connected. */
+    private long lastWifiLook;
+
+    /**
+     * On the handler thread, from every poll and every Wi-Fi look. After a sleep long enough to
+     * be the car parked (SleepGap), the app wakes up with last drive's Keep Wi-Fi memory: the
+     * "car keeps switching it off, give up" from yesterday, a look that started last night.
+     * The car was off, so start Keep Wi-Fi from nothing like any start (#53, Marcus: Android
+     * Auto's Wi-Fi only failed after a night parked).
+     */
+    private void sleepCheck() {
+        long slept = sleeps.look(SystemClock.elapsedRealtime(), SystemClock.uptimeMillis());
+        if (slept <= 0) return;
+        Log.w(TAG, "head unit slept " + SleepGap.span(slept) + " with the app running");
+        keepWifi.reset();
+        wifiGaveUpLogged = false;
+        lastWifiLook = 0;
+        if (keepWifiOn(this)) wifiNote("keep-wifi: car woke after " + SleepGap.span(slept) + " asleep -> starting fresh");
+    }
+
+    /**
+     * From every poll: car on, Keep Wi-Fi on, Wi-Fi off and nobody has looked for a minute, so
+     * look once (#53). Covers Wi-Fi already off before Android Auto connected (no "went off"
+     * from Android then) and a look that ended before the phone showed. One look a minute at
+     * most, and only while the car is on.
+     */
+    private void wifiNudge() {
+        if (wifiBusy || !keepWifiOn(this) || !adas.isReady()) return;
+        long now = SystemClock.elapsedRealtime();
+        if (lastWifiLook != 0 && now - lastWifiLook < KeepWifi.NUDGE_MS) return;
+        if (adas.powerRaw() != AdasClient.POWER_ON_RAW) return;
+        if (!wifiIsOff()) return;
+        keepWifiCheck(true);
+    }
+
+    /** One line for the car report (#53), or null with the service not running. */
+    static String wifiStateLine() {
+        NagService s = self;
+        return s == null ? null : s.wifiState();
+    }
+
+    /** One line for the car report. */
+    String wifiState() {
+        long now = SystemClock.elapsedRealtime();
+        return keepWifi.state(now) + (lastWifiLook == 0 ? ", no look yet" : ", last look " + (now - lastWifiLook) / 1000 + " s ago");
+    }
+
+    private void keepWifiCheck(final boolean nudge) {
         if (!keepWifiOn(this) || wifiBusy) return;
+        sleepCheck();
         if (!wifiIsOff()) {
             keepWifi.wifiOn();
             return;
         }
         wifiBusy = true;
+        lastWifiLook = SystemClock.elapsedRealtime();
         final Context app = getApplicationContext();
         new Thread(() -> {
             AdbLocal adb = null;
@@ -707,13 +764,16 @@ public class NagService extends Service implements DmsClient.Listener {
                 KeepWifi.Look look = KeepWifi.look(adb.shell(KeepWifi.PROBE));
                 boolean phone = KeepWifi.phoneLinked(resumed, look);
                 long now = SystemClock.elapsedRealtime();
-                long d = keepWifi.decide(now, phone);
+                long d = nudge ? keepWifi.nudge(now, phone) : keepWifi.decide(now, phone);
                 String seen = (AutoOpen.phoneOnScreen(resumed) ? "phone on screen, " : "") + look;
                 if (!seen.equals(wifiLastSeen)) {   // changes only: small log buffer
                     wifiLastSeen = seen;
-                    wifiNote("keep-wifi: Wi-Fi off, " + seen + " -> " + (phone ? "phone connected" : "no phone"));
+                    wifiNote("keep-wifi: Wi-Fi off" + (nudge ? " (minute check)" : "") + ", " + seen
+                            + " -> " + (phone ? "phone connected" : "no phone"));
                 }
-                if (d == KeepWifi.GO || d == KeepWifi.RESTORE) {
+                if (d == KeepWifi.QUIET) {
+                    // minute check, no phone, nothing owed: the next poll looks again in a minute
+                } else if (d == KeepWifi.GO || d == KeepWifi.RESTORE) {
                     String out = adb.shell(KeepWifi.SWITCH_ON);
                     if (d == KeepWifi.GO) keepWifi.switchedOn(now);
                     wifiNote((d == KeepWifi.GO
@@ -730,7 +790,12 @@ public class NagService extends Service implements DmsClient.Listener {
                     }
                 }
             } catch (Throwable t) {
-                wifiNote("keep-wifi: local ADB failed: " + t.getMessage());
+                // the minute check can hit the same failure every minute: note it once
+                String err = "keep-wifi: local ADB failed: " + t.getMessage();
+                if (!err.equals(wifiLastSeen)) {
+                    wifiLastSeen = err;
+                    wifiNote(err);
+                }
             } finally {
                 if (adb != null) adb.close();
                 final long wait = again;
@@ -3502,7 +3567,9 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     private void tick() {
+        sleepCheck();
         adasTick();
+        wifiNudge();
         if (!client.isReady()) {
             client.connect();
             return;

@@ -165,7 +165,38 @@ final class KeepWifi {
         }
         if (lookSince == 0) lookSince = now;
         long looked = now - lookSince;
-        return looked < QUICK_FOR_MS ? QUICK_MS : looked < LOOK_MS ? POLL_MS : IDLE;
+        if (looked < QUICK_FOR_MS) return QUICK_MS;
+        if (looked < LOOK_MS) return POLL_MS;
+        // Done looking. Forget when this look began: a later off is a new look (#53, 21 Dec:
+        // a stale start time made the next morning's first look give up straight away).
+        lookSince = 0;
+        return IDLE;
+    }
+
+    /** Answer from nudge(): no phone and nothing owed. Say nothing, look again at the next nudge. */
+    static final long QUIET = -4;
+    /** While the car is on and Wi-Fi is off, look this often even if Android never said it went
+     *  off (#53: Wi-Fi already off when Android Auto connected, after a night asleep). */
+    static final long NUDGE_MS = 60_000L;
+
+    /**
+     * A look nobody asked for: Wi-Fi is off and the car is on, but no "Wi-Fi went off" came. A
+     * phone (or a phone that had it and went) is handled like any look; with neither, QUIET, and
+     * no 2-minute look is started, so an owner who switched Wi-Fi off costs one look a minute.
+     */
+    synchronized long nudge(long now, boolean phone) {
+        if (phone || taken) return decide(now, phone);
+        return QUIET;
+    }
+
+    /** One line for the car report: what this remembers right now. */
+    synchronized String state(long now) {
+        long last = sent.isEmpty() ? -1 : now - sent.peekLast();
+        return "switch-ons counted " + sent.size()
+                + (last < 0 ? "" : " (last " + last / 1000 + " s ago)")
+                + (gaveUp ? ", gave up for this drive" : "")
+                + (taken ? ", phone had it" + (goneSince > 0 ? ", gone " + (now - goneSince) / 1000 + " s" : "") : "")
+                + (lookSince > 0 ? ", looking for " + (now - lookSince) / 1000 + " s" : "");
     }
 
     /** Wi-Fi was seen on: nothing is owed. */

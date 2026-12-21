@@ -66,6 +66,29 @@ public final class KeepWifiTest {
         r.reset();
         check(r.decide(t + 1_000, false) == KeepWifi.QUICK_MS, "car off clears what was owed");
 
+        // #53 (Marcus, 21 Dec): Android Auto's Wi-Fi only failed after a night parked.
+        KeepWifi st = new KeepWifi();
+        st.decide(t, false);
+        check(st.decide(t + KeepWifi.LOOK_MS, false) == KeepWifi.IDLE, "a look with no phone ends");
+        check(st.decide(t + 10 * 3_600_000L, false) == KeepWifi.QUICK_MS,
+                "next morning's off is a fresh look, even with no 'Wi-Fi on' seen in between");
+
+        KeepWifi gu = new KeepWifi();
+        for (int i = 0; i < 4; i++) gu.switchedOn(t + i * 20_000L);
+        check(gu.decide(t + 90_000, true) == KeepWifi.POLL_MS && gu.gaveUp(), "gave up last drive");
+        check(gu.state(t + 90_000).contains("gave up"), "the car report line says it gave up");
+        gu.reset();   // what a wake from a night asleep does now
+        check(gu.decide(t + 10 * 3_600_000L, true) == KeepWifi.GO, "after the wake: phone connected, switch on");
+
+        KeepWifi nu = new KeepWifi();
+        check(nu.nudge(t, false) == KeepWifi.QUIET, "minute check, no phone, nothing owed: quiet");
+        check(nu.state(t).indexOf("looking") < 0, "and no 2-minute look was started by it");
+        check(nu.nudge(t + 60_000, true) == KeepWifi.GO, "minute check finds Android Auto with Wi-Fi already off: switch on");
+        nu.switchedOn(t + 60_000);
+        check(nu.nudge(t + 120_000, false) == KeepWifi.SETTLE_MS, "minute check after the phone left: settle first");
+        check(nu.nudge(t + 130_000, false) == KeepWifi.RESTORE, "then Wi-Fi back on");
+        check(nu.nudge(t + 190_000, false) == KeepWifi.QUIET, "and quiet after that");
+
         check(!KeepWifi.PROBE.contains("ip neigh"), "never the neighbour table (keeps a phone 30 min)");
         check(!KeepWifi.PROBE.contains("head"), "the connection list is never cut short (CarPlay's come last)");
 

@@ -271,6 +271,16 @@ final class CarReport {
                 ans(nav), navWord.isEmpty() ? "" : " (" + navWord + ")"));
         // #53: on two EU cars the picture only shows once BYD's navigation has been opened.
         top.append(String.format(Locale.US, "  %-40s %s%n", "dash: BYD navigation app", NagService.bydNavState(c)));
+        // #53: Keep Wi-Fi after a night parked. Whether the head unit slept with the app running
+        // (it then wakes with last drive's memory), and what Keep Wi-Fi remembers right now.
+        long el = SystemClock.elapsedRealtime(), up = SystemClock.uptimeMillis();
+        top.append(String.format(Locale.US, "  %-40s %s on, %s awake, app up %s%n", "head unit",
+                SleepGap.span(el), SleepGap.span(up), SleepGap.span(el - NagService.startedAt)));
+        top.append(String.format(Locale.US, "  %-40s %s%n", "head unit sleeps with the app running",
+                NagService.sleeps.line(el)));
+        String ws = NagService.wifiStateLine();
+        top.append(String.format(Locale.US, "  %-40s %s%s%n", "Keep Wi-Fi on",
+                NagService.keepWifiOn(c) ? "on" : "off", ws == null ? "" : ": " + ws));
         synchronized (NagService.wifiNotes) {
             if (!NagService.wifiNotes.isEmpty()) {
                 top.append("  Keep Wi-Fi on, last looks:\n");
