@@ -101,8 +101,15 @@ final class CarReport {
         // sold with, not the size the app works with: on a car sold with two, that one is only
         // settled once the Charging or Health page has been opened.
         String fw = CarModel.firmware();
-        top.append("car      taken for a ").append(Trips.CAR.name).append(" (battery new: ").append(Trips.CAR.sizes())
-                .append(" kWh), BYD software ").append(fw.isEmpty() ? "not given" : fw).append('\n');
+        boolean classic = D50fProbe.looksLikeClassicSdk();
+        if (classic) {
+            String out = prop("persist.sys.version");
+            top.append("car      NOT the Sealion 7 family: BYD classic SDK head unit (").append(Build.MODEL)
+                    .append("), BYD software ").append(out.isEmpty() ? (fw.isEmpty() ? "not given" : fw) : out).append('\n');
+        } else {
+            top.append("car      taken for a ").append(Trips.CAR.name).append(" (battery new: ").append(Trips.CAR.sizes())
+                    .append(" kWh), BYD software ").append(fw.isEmpty() ? "not given" : fw).append('\n');
+        }
         top.append("android  ").append(Build.VERSION.RELEASE).append(" (API ")
                 .append(Build.VERSION.SDK_INT).append("), patch ")
                 .append(Build.VERSION.SECURITY_PATCH).append('\n');
@@ -396,6 +403,18 @@ final class CarReport {
 
         platform(c, rest);
 
+        // Sealion 5 / D50F (discussion #63): what the classic BYD SDK exposes on this car, read only.
+        if (classic) {
+            String probe;
+            try {
+                probe = D50fProbe.run(c);
+            } catch (Throwable t) {
+                probe = "Sealion 5 / D50F probe failed: " + t + "\n";
+            }
+            // first so it survives the collector's size limit
+            top.append('\n').append(probe);
+        }
+
         String summary = top.toString(), full = summary + rest;
         String where;
         try {
@@ -424,6 +443,22 @@ final class CarReport {
             return p.versionName + " (" + p.getLongVersionCode() + ")";
         } catch (Exception e) {
             return "not installed";
+        }
+    }
+
+    /** One system property, "" when missing. */
+    private static String prop(String name) {
+        try {
+            Process p = new ProcessBuilder("getprop", name).redirectErrorStream(true).start();
+            String v;
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                v = r.readLine();
+            }
+            p.destroy();
+            v = v == null ? "" : v.trim();
+            return v.matches("[\\w.-]{1,40}") ? v : "";
+        } catch (Exception e) {
+            return "";
         }
     }
 
@@ -460,7 +495,8 @@ final class CarReport {
         rest.append("  product ").append(android.os.Build.PRODUCT).append(", device ").append(android.os.Build.DEVICE)
                 .append(", board ").append(android.os.Build.BOARD).append(", hardware ").append(android.os.Build.HARDWARE)
                 .append(", API ").append(android.os.Build.VERSION.SDK_INT).append('\n');
-        for (String k : new String[]{"android.hardware.bydauto.BYDAutoManager", "android.hardware.bydauto.AbsBYDAutoDevice",
+        for (String k : new String[]{"android.hardware.BYDAutoManager", "android.hardware.bydauto.BYDAutoDeviceManager",
+                "android.hardware.bydauto.AbsBYDAutoDevice",
                 "android.hardware.bydauto.bodywork.BYDAutoBodyworkDevice", "android.hardware.bydauto.adas.BYDAutoADASDevice"}) {
             boolean there;
             try {
