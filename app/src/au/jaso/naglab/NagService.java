@@ -988,8 +988,11 @@ public class NagService extends Service implements DmsClient.Listener {
         f.addAction(Intent.ACTION_SCREEN_OFF);
         f.addAction(android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION);
         registerReceiver(wake, f);
-        // BYD's pull-down panel (PanelCover): the mini window steps aside while it's down
-        registerReceiver(panelRx, new IntentFilter(PanelCover.ACTION), null, h);
+        // BYD's pull-down panel and its pop-ups (PanelCover): the mini window steps aside while
+        // either is up
+        IntentFilter panelF = new IntentFilter(PanelCover.ACTION);
+        for (String a : PanelCover.POPUPS) panelF.addAction(a);
+        registerReceiver(panelRx, panelF, null, h);
 
         quick = new QuickButton(this, new QuickButton.Action() {
             @Override
@@ -1630,14 +1633,21 @@ public class NagService extends Service implements DmsClient.Listener {
         new Handler(android.os.Looper.getMainLooper()).post(r);
     }
 
-    // ---- BYD's pull-down panel (#53, PanelCover)
+    // ---- BYD's pull-down panel and its pop-ups (#53, PanelCover)
     private final PanelCover panel = new PanelCover();
     private final android.content.BroadcastReceiver panelRx = new android.content.BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
-            boolean open = i.getBooleanExtra(PanelCover.EXPANDED, false);
-            panel.panel(open, SystemClock.elapsedRealtime());
-            Log.w(TAG, "BYD panel " + (open ? "down" : "up"));
+            String a = i.getAction();
+            if (PanelCover.popup(a)) {
+                boolean show = i.getBooleanExtra(PanelCover.SHOW, false);
+                panel.popup(a, show, SystemClock.elapsedRealtime());
+                Log.w(TAG, "BYD pop-up " + a + (show ? " up" : " gone"));
+            } else {
+                boolean open = i.getBooleanExtra(PanelCover.EXPANDED, false);
+                panel.panel(open, SystemClock.elapsedRealtime());
+                Log.w(TAG, "BYD panel " + (open ? "down" : "up"));
+            }
             if (miniWanted(NagService.this)) {   // at once, not at the next half-second tick
                 h.removeCallbacks(miniLoop);
                 h.post(miniLoop);

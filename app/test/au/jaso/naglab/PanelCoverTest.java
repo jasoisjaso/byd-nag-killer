@@ -30,10 +30,59 @@ public class PanelCoverTest {
         check(PanelCover.ACTION.equals("com.byd.action.panel.state.change") && PanelCover.EXPANDED.equals("expanded"),
                 "BYD SystemUI's own broadcast (StatusBar.sendBroadcastPanelState)");
 
+        popups();
+
         if (fails > 0) {
             System.out.println("PanelCoverTest: " + fails + " failed");
             System.exit(1);
         }
         System.out.println("PanelCoverTest: all passed");
+    }
+
+    /** BYD's Wi-Fi pop-up (#53, pama84 21 Dec, BX2PRR photo). Owner's car 22 Dec 05:34, broadcast
+     *  history next to a window recording (.scratch/issue-53/panel): pull the panel down, tap Wi-Fi,
+     *  the pop-up's "show" lands half a second BEFORE the panel's "closed", and the pop-up stays up
+     *  with no app coming to the front. Times below are those seconds, in ms. */
+    static void popups() {
+        String wifi = "com.byd.carsettings.wifi.dialog.state.change";
+        check(PanelCover.POPUPS.length == 4 && PanelCover.SHOW.equals("show"),
+                "four BYD pop-ups, one 'show' extra (BYD's OldApiReceiver)");
+        check(PanelCover.popup(wifi) && PanelCover.popup("com.byd.carsettings.bt.dialog.state.change")
+                        && PanelCover.popup("com.byd.carsettings.hotspot.dialog.state.change")
+                        && PanelCover.popup("com.byd.carsettings.connect_device.dialog.state.change"),
+                "Wi-Fi, Bluetooth, hotspot and connected-device pop-ups are all pop-ups");
+        check(!PanelCover.popup(PanelCover.ACTION) && !PanelCover.popup(null), "the panel itself is not a pop-up");
+
+        PanelCover car = new PanelCover();
+        car.panel(true, 15_519);
+        check(car.down(16_000), "05:34:15 panel down: aside");
+        car.popup(wifi, true, 19_156);
+        car.panel(false, 19_651);
+        check(car.down(20_000), "05:34:19 panel closed under the Wi-Fi pop-up: still aside (the bug)");
+        car.popup(wifi, false, 28_507);
+        check(!car.down(29_000), "05:34:28 pop-up closed: back");
+        car.panel(true, 29_693);
+        car.popup(wifi, true, 33_362);
+        car.panel(false, 33_873);
+        check(car.down(40_000), "05:34:33 second time: aside again");
+        car.popup(wifi, false, 41_275);
+        check(!car.down(41_500), "05:34:41 closed again: back");
+
+        PanelCover two = new PanelCover();
+        two.popup(wifi, true, 0);
+        two.popup("com.byd.carsettings.bt.dialog.state.change", true, 1_000);
+        two.popup(wifi, false, 2_000);
+        check(two.down(2_500), "Bluetooth pop-up still up after Wi-Fi's closed: still aside");
+        two.popup("com.byd.carsettings.bt.dialog.state.change", false, 3_000);
+        check(!two.down(3_001), "both closed: back");
+
+        PanelCover lost = new PanelCover();
+        lost.popup(wifi, true, 0);
+        check(lost.down(PanelCover.MAX_MS - 1) && !lost.down(PanelCover.MAX_MS + 1),
+                "a pop-up 'closed' that never came: back after the same limit as the panel");
+
+        PanelCover odd = new PanelCover();
+        odd.popup("com.example.other", true, 0);
+        check(!odd.down(1), "a broadcast that isn't one of BYD's pop-ups changes nothing");
     }
 }
