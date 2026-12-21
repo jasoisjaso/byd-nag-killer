@@ -1441,8 +1441,9 @@ public class MainActivity extends Activity {
         sh.body().addView(linkRow(Words.t(thanked ? "tip_thanks" : "tip_button"),
                 text(Words.t(thanked ? "tip_thanks_sub" : "tip_row_sub"), 15, SUB, false), this::tip), tl);
 
-        sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS)
-                .button(Words.t("main_car_report"), false, this::runReport).button(Words.t("main_check_update"), false, this::checkUpdate)
+        sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS);
+        if (D50fTest.here()) sh.button("Sealion 5 test", false, this::d50fSheet);
+        sh.button(Words.t("main_car_report"), false, this::runReport).button(Words.t("main_check_update"), false, this::checkUpdate)
                 .button(Words.t("lang_button"), false, this::languages)
                 .button(Words.t("btn_close"), true, null).show();
     }
@@ -1733,6 +1734,118 @@ public class MainActivity extends Activity {
                 step(t);
             }
         });
+    }
+
+    // ------------------------------------------------------------ Sealion 5 / D50F test (#63)
+    // Test build only, English only: one tester (kosmos5457) on one car. See D50fTest.
+
+    private void d50fSheet() {
+        String busy = D50fTest.busy ? (D50fTest.watchUntil > System.currentTimeMillis()
+                ? "\n\nThe switch test is running until " + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+                .format(new java.util.Date(D50fTest.watchUntil)) + "." : "\n\nSomething is still running, give it a moment.") : "";
+        new Sheet(this, "Sealion 5 test")
+                .text("For testing on the Sealion 5 only, with the car parked in P. Do them in this order:")
+                .steps("Read now: the app reads your switches two ways. Nothing is changed.",
+                        "Switch test: the app watches for 4 minutes while you flip switches in the car's own settings. Nothing is changed by the app.",
+                        "Try off once: one switch off, once, then the app reads it back. Child presence and lane keeping only work after the switch test.",
+                        "Then About > Car report > Send it, and post the code.")
+                .note("Everything goes into the car report." + busy)
+                .button("Read now", false, this::d50fRead)
+                .button("Switch test", false, this::d50fWatchAsk)
+                .button("DMS off once", false, () -> d50fTryAsk(D50fPlan.DMS_SET))
+                .button("Child presence off once", false, () -> d50fTryAsk(new D50fPlan.Sw[]{D50fPlan.CPD}))
+                .button("Lane keeping off once", false, () -> d50fTryAsk(new D50fPlan.Sw[]{D50fPlan.ELKA}))
+                .button("Put warnings back", false, this::d50fBack)
+                .button(Words.t("btn_close"), true, null).show();
+    }
+
+    private void d50fText(String title, String body) {
+        if (isFinishing() || isDestroyed()) return;
+        TextView t = new TextView(this);
+        t.setTypeface(Typeface.MONOSPACE);
+        t.setTextSize(13);
+        t.setTextColor(TEXT);
+        t.setTextIsSelectable(true);
+        t.setText(body);
+        new Sheet(this, title).view(t).button("Back", false, this::d50fSheet)
+                .button(Words.t("btn_close"), true, null).show();
+    }
+
+    private void d50fRead() {
+        android.widget.Toast.makeText(this, "Reading, about 10 seconds...", android.widget.Toast.LENGTH_SHORT).show();
+        final android.content.Context c = getApplicationContext();
+        new Thread(() -> {
+            String r;
+            try {
+                r = D50fTest.readNow(c, true);
+            } catch (Throwable t) {
+                r = "read failed: " + t;
+            }
+            D50fTest.log(c, "read now:\n" + r);
+            final String body = r;
+            ui.post(() -> d50fText("What the app reads", body));
+        }, "d50f-read").start();
+    }
+
+    private void d50fWatchAsk() {
+        new Sheet(this, "Switch test")
+                .text("Tap Start, then go to the car's settings and do this, waiting about 10 seconds after each tap:")
+                .steps("Cabin Perception: Fatigue Driving Warning off, wait, back on.",
+                        "Distraction Driving Warning off, wait, back on.",
+                        "Voice Broadcast Reminder on, wait, back off.",
+                        "Driver Monitoring System off, wait. Note what the other three did. Then back on (and the others, if they went off).",
+                        "Child Presence Detection: Off, wait, Delay, wait, On.",
+                        "ADAS > Safety Assist: Emergency Lane Keeping Assist off, wait, back on.")
+                .note("It takes about 3 minutes; the app watches for 4. Then come back and make the car report. If you do anything in a different order, just write down what you did and roughly when.")
+                .button(Words.t("btn_cancel"), false, null)
+                .button("Start", true, () -> {
+                    boolean ok = D50fTest.startWatch(getApplicationContext());
+                    android.widget.Toast.makeText(this, ok ? "Switch test running for 4 minutes: go to the car's settings now"
+                            : "Something is still running, try again in a moment", android.widget.Toast.LENGTH_LONG).show();
+                }).show();
+    }
+
+    private void d50fTryAsk(final D50fPlan.Sw[] set) {
+        boolean safety = set.length == 1 && (set[0] == D50fPlan.CPD || set[0] == D50fPlan.ELKA);
+        String what = set.length > 1 ? "Driver monitoring (fatigue, distraction, then the main switch)" : set[0].label;
+        new Sheet(this, "Try off once")
+                .text(what + " gets switched off once, then the app reads it back for 6 seconds.")
+                .note((safety ? "This is a safety feature. Only try this parked, and switch it back on in the car's settings if you want it. "
+                        : "") + "It only does this parked, in P. The car may switch it back on at the next start; that's expected.")
+                .button(Words.t("btn_cancel"), false, null)
+                .button("I'm parked, try it", true, () -> d50fTry(set)).show();
+    }
+
+    private void d50fTry(D50fPlan.Sw[] set) {
+        final android.content.Context c = getApplicationContext();
+        android.widget.Toast.makeText(this, "Trying, about 10 seconds...", android.widget.Toast.LENGTH_SHORT).show();
+        boolean started = D50fTest.tryOff(c, set, true, new D50fTest.Progress() {
+            @Override
+            public void step(String s) {
+            }
+
+            @Override
+            public void done(String result) {
+                ui.post(() -> d50fText("Result", result + "\n\nNow check the car's own settings, then make the car report."));
+            }
+        });
+        if (!started) android.widget.Toast.makeText(this, "Something is still running, try again in a moment",
+                android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    private void d50fBack() {
+        boolean started = D50fTest.putBack(getApplicationContext(), new D50fTest.Progress() {
+            @Override
+            public void step(String s) {
+            }
+
+            @Override
+            public void done(String result) {
+                ui.post(() -> d50fText("Put back", result));
+            }
+        });
+        if (!started) android.widget.Toast.makeText(this, "Something is still running, try again in a moment",
+                android.widget.Toast.LENGTH_LONG).show();
     }
 
     /** Credit lines the licences of bundled pictures ask for (empty when none is bundled). */
