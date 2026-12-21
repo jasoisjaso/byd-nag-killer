@@ -93,11 +93,18 @@ final class D50fProbe {
 
         hiddenApi(sb);
         classes(sb);
-        featureIds(sb);
-        methods(sb);
-        permissions(c, sb);
         reads(c, sb);
+        return sb.toString();
+    }
+
+    /** The long lists (ids, methods, permissions, BYD apps): after the rest of the report, so the
+     *  readings stay inside the collector's size limit (DV8244 was cut at 96 KB). */
+    static String runRest(Context c) {
+        StringBuilder sb = new StringBuilder("\nSealion 5 / D50F lists:\n");
+        featureIds(sb);
         bydApps(c, sb);
+        permissions(c, sb);
+        methods(sb);
         return sb.toString();
     }
 
@@ -157,19 +164,18 @@ final class D50fProbe {
         } catch (Throwable t) {
             return new Object[]{null, "class missing"};
         }
-        String why = "";
-        for (int i = 0; i < 2; i++) {
-            try {
-                Object d = k.getMethod("getInstance", Context.class).invoke(null, i == 0 ? c : bydContext(c));
-                if (d != null) return new Object[]{d, i == 0 ? "plain context" : "wrapped context"};
-                why += (i == 0 ? "plain: null" : ", wrapped: null");
-            } catch (Throwable t) {
-                Throwable r = t instanceof java.lang.reflect.InvocationTargetException && t.getCause() != null ? t.getCause() : t;
-                why += (i == 0 ? "plain: " : ", wrapped: ") + r.getClass().getSimpleName()
-                        + (r.getMessage() == null ? "" : " " + clip(r.getMessage()));
-            }
+        // Wrapped only. BYD's SDK keeps the first device it made in this process, with the Context
+        // it was made with: in DV8244 the plain one was tried first, the ADAS device took it, and
+        // every ADAS read after that threw SecurityException.
+        try {
+            Object d = k.getMethod("getInstance", Context.class).invoke(null, D50fCar.wrap(c));
+            if (d != null) return new Object[]{d, "wrapped context"};
+            return new Object[]{null, "wrapped: null"};
+        } catch (Throwable t) {
+            Throwable r = t instanceof java.lang.reflect.InvocationTargetException && t.getCause() != null ? t.getCause() : t;
+            return new Object[]{null, "wrapped: " + r.getClass().getSimpleName()
+                    + (r.getMessage() == null ? "" : " " + clip(r.getMessage()))};
         }
-        return new Object[]{null, why};
     }
 
     private static String clip(String s) {

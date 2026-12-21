@@ -419,14 +419,26 @@ final class CarReport {
 
         // Sealion 5 / D50F (discussion #63): what the classic BYD SDK exposes on this car, read only.
         if (classic) {
-            String probe;
+            String probe, test = "", d50fLists = "";
+            try {
+                if (D50fTest.here()) test = D50fTest.report(c) + "\n";
+            } catch (Throwable t) {
+                test = "Sealion 5 / D50F test report failed: " + t + "\n";
+            }
             try {
                 probe = D50fProbe.run(c);
             } catch (Throwable t) {
                 probe = "Sealion 5 / D50F probe failed: " + t + "\n";
             }
-            // first so it survives the collector's size limit
-            top.append('\n').append(probe);
+            try {
+                d50fLists = D50fProbe.runRest(c);
+                if (D50fTest.here()) d50fLists += "\nSwitch test, first values (route name value [error]):\n" + D50fTest.initialValues(c);
+            } catch (Throwable t) {
+                d50fLists = "Sealion 5 / D50F lists failed: " + t + "\n";
+            }
+            // first so it survives the collector's size limit; the long lists go last
+            top.append('\n').append(test).append(probe);
+            rest.append(d50fLists);
         }
 
         String summary = top.toString(), full = summary + rest;

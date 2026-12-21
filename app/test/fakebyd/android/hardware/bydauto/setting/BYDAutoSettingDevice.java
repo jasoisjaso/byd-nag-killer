@@ -1,0 +1,61 @@
+package android.hardware.bydauto.setting;
+
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.hardware.bydauto.AbsBYDAutoDevice;
+import android.hardware.bydauto.BYDAutoFeatureIds.Setting;
+
+/** Test fake, like the car: getInstance refuses a Context without the BYD permission. Starts
+ *  the way kosmos5457's car was in DV8244 (all on). DMS master: write 3 -> reads 2 and the car
+ *  takes the two warnings with it (his note). CPD: write 2 -> reads 2. */
+public class BYDAutoSettingDevice extends AbsBYDAutoDevice {
+    private static BYDAutoSettingDevice sInstance;
+
+    private BYDAutoSettingDevice(Context c) {
+        super(c);
+        values.put(Setting.SETTING_DMS_STUDY_CONFIG, 1);
+        values.put(Setting.SETTING_DMS_CONFIG_MODE, 0);
+        values.put(Setting.SETTING_FATIGUE_RELIEF_SWITCH_S, 1);
+        values.put(Setting.SETTING_DISTRACTION_SWITCH_S, 1);
+        values.put(Setting.SETTING_CPD_CONFIG, 1);
+        values.put(Setting.SETTING_CPD_SWITCH_STATE, 1);
+        values.put(Setting.SETTING_DMS_DRIVER_MONITOR_ASSISTANCE_STATUS, 65535);
+    }
+
+    public static synchronized BYDAutoSettingDevice getInstance(Context c) {
+        if (c.checkCallingOrSelfPermission("android.permission.BYDAUTO_SETTING_GET") != PackageManager.PERMISSION_GRANTED) {
+            throw new SecurityException("BYDAUTO_SETTING_GET");
+        }
+        if (sInstance == null) sInstance = new BYDAutoSettingDevice(c);
+        return sInstance;
+    }
+
+    public static synchronized void forget() {
+        sInstance = null;
+    }
+
+    @Override
+    protected String perm() {
+        return "android.permission.BYDAUTO_SETTING";
+    }
+
+    @Override
+    public int getType() {
+        return 1023;
+    }
+
+    @Override
+    protected void react(int id, int value) {
+        if (id == Setting.SETTING_DMS_CONFIG_MODE_SET && value == 3) {
+            values.put(Setting.SETTING_DMS_CONFIG_MODE, 2);
+            values.put(Setting.SETTING_FATIGUE_RELIEF_SWITCH_S, 2);
+            values.put(Setting.SETTING_DISTRACTION_SWITCH_S, 2);
+        } else if (id == Setting.SETTING_FATIGUE_RELIEF_SWITCH_S_SET) {
+            values.put(Setting.SETTING_FATIGUE_RELIEF_SWITCH_S, value);
+        } else if (id == Setting.SETTING_DISTRACTION_SWITCH_S_SET) {
+            values.put(Setting.SETTING_DISTRACTION_SWITCH_S, value);
+        } else if (id == Setting.SETTING_CPD_SWITCH_SET) {
+            values.put(Setting.SETTING_CPD_SWITCH_STATE, value);
+        }
+    }
+}
