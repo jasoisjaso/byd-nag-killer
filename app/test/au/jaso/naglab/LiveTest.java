@@ -29,6 +29,15 @@ public final class LiveTest {
             check(Live.modeColor(d + 5) == Live.modeColor(0) && Live.modeColor(d + 23) == Live.modeColor(2)
                     && Live.modeColor(d + 4) == 0xFF7CC8FF && Live.modeColor(d + 1) == Live.modeColor(3),
                     "Shark 6: terrain modes amber, Rage red, Snow blue, Normal white");
+            Live.Stats ss = new Live.Stats();
+            ss.load("32:10.0:2.0:0.5;");                 // Normal + Standard, saved by 0.10.19 (raw 3)
+            ss.add(d + 1, 2, 5, 1, 0.25);                // Normal + Standard, the new number
+            ss.add(3, 2, 5, 1, 0.25);                    // the same, from the older reading
+            ss.add(d + 1, 3, 2, 0.5, 0);
+            java.util.List<double[]> rows = ss.list();
+            check(rows.size() == 2 && rows.get(0)[0] == d + 1 && rows.get(0)[1] == 2 && rows.get(0)[2] == 20
+                    && rows.get(1)[1] == 3 && rows.get(1)[2] == 2,
+                    "Shark 6 stats: one row per mode whichever reading filed it");
         } finally {
             Trips.setCar(CarModel.SEALION_7);
         }

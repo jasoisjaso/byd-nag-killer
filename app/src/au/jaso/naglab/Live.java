@@ -231,8 +231,22 @@ final class Live {
             return mode * 10 + regen;
         }
 
+        /** One number per mode for filing: a Shark's older getOperationMode answer (1 Eco,
+         *  2 Sport, 3 Normal), from before 0.10.20 or when getDriveMode gives nothing, goes
+         *  under its getDriveMode number, so Normal isn't split over two rows. */
+        static int fileMode(int mode) {
+            if (Trips.CAR != CarModel.SHARK_6) return mode;
+            switch (mode) {
+                case 1: return SHARK_DM + 2;
+                case 2: return SHARK_DM + 3;
+                case 3: return SHARK_DM + 1;
+                default: return mode;
+            }
+        }
+
         synchronized void add(int mode, int regen, double km, double out, double in) {
             if (modeKey(mode) == null || regenKey(regen) == null) return;
+            mode = fileMode(mode);
             double[] r = rows.get(key(mode, regen));
             if (r == null) rows.put(key(mode, regen), r = new double[3]);
             r[0] += km;
@@ -267,11 +281,16 @@ final class Live {
 
         /** A copy, for the screen: {mode, regen, km, out, in} per row, most driven first. */
         synchronized java.util.List<double[]> list() {
-            java.util.List<double[]> out = new java.util.ArrayList<>();
+            // Rows saved before fileMode existed are merged here, not rewritten.
+            java.util.Map<Integer, double[]> merged = new java.util.LinkedHashMap<>();
             for (java.util.Map.Entry<Integer, double[]> e : rows.entrySet()) {
                 double[] r = e.getValue();
-                out.add(new double[]{e.getKey() / 10, e.getKey() % 10, r[0], r[1], r[2]});
+                int mode = fileMode(e.getKey() / 10), regen = e.getKey() % 10;
+                double[] m = merged.get(key(mode, regen));
+                if (m == null) merged.put(key(mode, regen), new double[]{mode, regen, r[0], r[1], r[2]});
+                else { m[2] += r[0]; m[3] += r[1]; m[4] += r[2]; }
             }
+            java.util.List<double[]> out = new java.util.ArrayList<>(merged.values());
             out.sort((a, b) -> Double.compare(b[2], a[2]));
             return out;
         }

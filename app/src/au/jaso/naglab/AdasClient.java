@@ -466,6 +466,11 @@ final class AdasClient {
             int v = settingCall("getDriveMode", null);
             if (v >= 1 && v < 64) return Live.SHARK_DM + v;
         }
+        return operationMode();
+    }
+
+    /** getOperationMode as the car gives it, for the car report (driveMode() may not be). */
+    int operationMode() {
         Codes c = Codes.get();
         return call(body, BODY_DESC, c.code(c.body, "getOperationMode"), "getOperationMode", null);
     }

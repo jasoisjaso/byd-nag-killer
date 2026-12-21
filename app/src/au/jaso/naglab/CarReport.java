@@ -157,7 +157,7 @@ final class CarReport {
                     adas.readSetting("getBrakePedalMode")));
             // Raw, so another model's numbering can be worked out (the Shark 6 reads 3 in Normal, #57).
             top.append(String.format(Locale.US, "  %-40s %s (Sealion: 0 Normal, 1 Eco, 2 Sport, 3 Snow)%n",
-                    "drive mode (getOperationMode)", ans(adas.driveMode())));
+                    "drive mode (getOperationMode)", ans(adas.operationMode())));
             if (Trips.CAR == CarModel.SHARK_6) {
                 int m = adas.driveMode();
                 String k = Live.modeKey(m);
