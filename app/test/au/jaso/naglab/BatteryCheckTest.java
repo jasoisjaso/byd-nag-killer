@@ -46,8 +46,11 @@ public class BatteryCheckTest {
         // the #28 stuck reading: driven 25 km, battery figure didn't move
         trips.add(drive(120, 4.4f, bat, bat - 0.1f, soc, soc));
         float[] d = Trips.driveAfter(trips, t0);
-        check(d[2] == 9, "nine drives after the test counted, the one before and the stuck one left out (" + (int) d[2] + ")");
-        check(Math.abs(d[1] - 30.6f) < 0.05f, "battery figure went down 30.6 kWh (" + d[1] + ")");
+        check(d[2] == 8, "drives after the test counted until 25 kWh, the one before left out (" + (int) d[2] + ")");
+        check(Math.abs(d[1] - 27.2f) < 0.05f, "stops at the drive that reaches 25 kWh: 27.2 (" + d[1] + ")");
+        List<Trips.Trip> stuck = new ArrayList<>(trips.subList(0, 4));
+        stuck.add(drive(50, 4.4f, 72f, 71.9f, 88, 88));
+        check(Trips.driveAfter(stuck, t0)[2] == 3, "the #28 stuck reading is left out");
         float r = d[0] / d[1];
         check(Trips.driveAgrees(r), "trip counter at " + Math.round(r * 100) + "% of it agrees");
         check(d[3] == 0, "no charge in between");
@@ -92,7 +95,7 @@ public class BatteryCheckTest {
         s.driveKwh = d[0];
         s.driveBat = d[1];
         String j1 = Share.json(s, cal);
-        check(j1.contains("\"drive_kwh\":" + String.format(java.util.Locale.US, "%.1f", d[0])) && j1.contains("\"drive_bat\":30.6"),
+        check(j1.contains("\"drive_kwh\":" + String.format(java.util.Locale.US, "%.1f", d[0])) && j1.contains("\"drive_bat\":27.2"),
                 "then both figures go");
         check(!before.equals(s.key()), "and it counts as something new to send");
         check(before.equals(Share.key(t0, Float.NaN, false)), "a result sent by the last version isn't sent again just for this");
@@ -112,7 +115,7 @@ public class BatteryCheckTest {
         test.endWall = t0;
         test.lowOdo = 6000;
         String html = Trips.report(trips, null, test, 81.4f, null, 6000, Float.NaN, Float.NaN, "0.10.20-exp1", t0 + 200 * 3_600_000L, cal, "K7QM4RXT");
-        check(html.contains("On the 9 drives") && html.contains("Checked two ways") && html.contains("so it agrees"), "report: driving check");
+        check(html.contains("On the 8 drives") && html.contains("Checked two ways") && html.contains("so it agrees"), "report: driving check");
         check(html.contains(Share.URL + "/v/K7QM4RXT"), "report: the address to check it");
         check(html.contains("normal for a home charger"), "report: charger check");
         String bare = Trips.report(trips, null, test, Float.NaN, null, 6000, Float.NaN, Float.NaN, "0.10.20-exp1", t0, cal);

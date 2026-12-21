@@ -1247,5 +1247,6 @@
     <string name="batt_verify_code">"Report code %1$s: anyone can check it online (address in Battery report)"</string>
     <string name="batt_checks_two">"✓ Checked two ways: the charger and the driving agree"</string>
     <string name="batt_checks_one">"✓ Cross-checked against the charger"</string>
+    <string name="batt_checks_drive">"✓ Cross-checked against the driving"</string>
     <string name="batt_checks_disagree">"A cross-check disagrees: see the right"</string>
 </resources>

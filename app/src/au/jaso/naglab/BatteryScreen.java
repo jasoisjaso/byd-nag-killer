@@ -622,7 +622,7 @@ final class BatteryScreen {
             checks++;
             if (Trips.driveAgrees(drive[0] / drive[1])) agree++;
         }
-        hChecked.setText(checks == 0 ? "" : Words.t(agree < checks ? "batt_checks_disagree" : checks == 2 ? "batt_checks_two" : "batt_checks_one"));
+        hChecked.setText(checks == 0 ? "" : Words.t(agree < checks ? "batt_checks_disagree" : checks == 2 ? "batt_checks_two" : !Float.isNaN(chg) && chg > 0 ? "batt_checks_one" : "batt_checks_drive"));
         hChecked.setTextColor(agree < checks ? MainActivity.ACCENT_TEXT : GREEN);
         hChecked.setVisibility(checks == 0 ? View.GONE : View.VISIBLE);
         checkLine.setText(line == null ? "" : line);

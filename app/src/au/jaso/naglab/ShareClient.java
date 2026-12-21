@@ -68,6 +68,7 @@ final class ShareClient {
         r.pack = p.getFloat(Share.KEY_PACK, Trips.PACK_KWH);
         r.full = run.fullKwh;
         r.lowPct = run.lowSoc;
+        r.into = run.kwhIn();
         r.endWall = run.endWall;
         Trips.Reading live = NagService.live;
         r.odo = !Float.isNaN(run.lowOdo) ? run.lowOdo : live != null ? live.odo : Float.NaN;

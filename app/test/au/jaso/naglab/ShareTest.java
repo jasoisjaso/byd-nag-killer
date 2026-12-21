@@ -43,6 +43,9 @@ public class ShareTest {
                 + "\"codes\":{\"setCpdStatus\":185,\"getCpdStatus\":187}}"), "the result as sent: " + j);
         check(!j.contains("5560") && !j.contains("-15") && !j.toLowerCase().contains("vin"),
                 "the exact odometer and the day of the test are not in it, and no VIN");
+        r.into = 75.6f;
+        check(Share.json(r, cal).contains("\"charger_kwh\":81.4,\"into_kwh\":75.6,"), "what went into the battery is sent with the charger figure");
+        r.into = Float.NaN;
 
         // Nothing typed for the charger, no charges logged, the car's figures missing: left out.
         Share.Result bare = new Share.Result();

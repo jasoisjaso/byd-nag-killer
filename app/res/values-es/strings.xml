@@ -800,4 +800,16 @@
     <string name="paint_light_blue">"Azul claro"</string>
     <string name="paint_red">"Rojo"</string>
     <string name="paint_green">"Verde"</string>
+    <string name="pure_share_drive">"Prueba conduciendo"</string>
+    <string name="pure_share_drive_value">"Contador de viaje %1$s kWh frente a %2$s kWh que bajó la cifra de la batería, tras la prueba"</string>
+    <string name="batt_drive_waiting">"Prueba conduciendo: %1$s de %2$s kWh recorridos hasta ahora"</string>
+    <string name="batt_drive_ended">"Prueba conduciendo: se cargó antes de recorrer %1$s kWh. En la próxima prueba."</string>
+    <string name="batt_drive_ok">"Prueba conduciendo correcta: contador al %1$d%% de la cifra de la batería (coches %2$d–%3$d%%)"</string>
+    <string name="batt_drive_low">"Prueba conduciendo: contador al %1$d%% de la cifra de la batería, más bajo que los coches (%2$d–%3$d%%)"</string>
+    <string name="batt_drive_high">"Prueba conduciendo: contador al %1$d%% de la cifra de la batería, más alto que los coches (%2$d–%3$d%%)"</string>
+    <string name="batt_verify_code">"Código del informe %1$s: cualquiera puede comprobarlo en línea (dirección en el informe de batería)"</string>
+    <string name="batt_checks_two">"✓ Comprobado de dos formas: el cargador y la conducción coinciden"</string>
+    <string name="batt_checks_one">"✓ Comprobado con el cargador"</string>
+    <string name="batt_checks_drive">"✓ Comprobado con la conducción"</string>
+    <string name="batt_checks_disagree">"Una comprobación no coincide: mira a la derecha"</string>
 </resources>

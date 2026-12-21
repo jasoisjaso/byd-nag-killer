@@ -800,4 +800,16 @@
     <string name="paint_light_blue">"Biru muda"</string>
     <string name="paint_red">"Merah"</string>
     <string name="paint_green">"Hijau"</string>
+    <string name="pure_share_drive">"Semakan pemanduan"</string>
+    <string name="pure_share_drive_value">"Pembilang perjalanan %1$s kWh berbanding penurunan angka bateri %2$s kWh, selepas ujian"</string>
+    <string name="batt_drive_waiting">"Semakan pemanduan: %1$s daripada %2$s kWh dipandu setakat ini"</string>
+    <string name="batt_drive_ended">"Semakan pemanduan: dicas sebelum %1$s kWh dipandu. Ujian seterusnya."</string>
+    <string name="batt_drive_ok">"Semakan pemanduan sepadan: pembilang %1$d%% daripada angka bateri (kereta %2$d–%3$d%%)"</string>
+    <string name="batt_drive_low">"Semakan pemanduan: pembilang %1$d%% daripada angka bateri, lebih rendah daripada kereta (%2$d–%3$d%%)"</string>
+    <string name="batt_drive_high">"Semakan pemanduan: pembilang %1$d%% daripada angka bateri, lebih tinggi daripada kereta (%2$d–%3$d%%)"</string>
+    <string name="batt_verify_code">"Kod laporan %1$s: sesiapa boleh menyemaknya dalam talian (alamat dalam Laporan bateri)"</string>
+    <string name="batt_checks_two">"✓ Disemak dua cara: pengecas dan pemanduan sepadan"</string>
+    <string name="batt_checks_one">"✓ Disemak dengan pengecas"</string>
+    <string name="batt_checks_drive">"✓ Disemak dengan pemanduan"</string>
+    <string name="batt_checks_disagree">"Satu semakan tidak sepadan: lihat di kanan"</string>
 </resources>

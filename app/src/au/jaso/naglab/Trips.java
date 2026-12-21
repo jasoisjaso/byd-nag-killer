@@ -1129,6 +1129,9 @@ final class Trips {
             k += t.kwh;
             b += t.batStart - t.batEnd;
             n++;
+            // Stop at the drive that reaches the minimum: that's the figure sent to the
+            // collector once, so the car's report and the online page show the same check.
+            if (b >= DRIVE_MIN_KWH) break;
         }
         return new float[]{k, b, n, 0};
     }

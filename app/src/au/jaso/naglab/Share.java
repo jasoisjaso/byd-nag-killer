@@ -39,6 +39,9 @@ final class Share {
     static final class Result {
         String id, model, build, app;
         float pack, full, charger = Float.NaN, odo, life100 = Float.NaN, dcShare = Float.NaN;
+        /** What went into the battery in the test (TestRun.kwhIn): the charger check on the
+         *  online page uses it, so it agrees with the car's own report. */
+        float into = Float.NaN;
         /** The driving check (Trips.driveAfter), only once DRIVE_MIN_KWH has been driven. */
         float driveKwh = Float.NaN, driveBat = Float.NaN;
         int lowPct, charges = -1;
@@ -146,6 +149,7 @@ final class Share {
         sb.append(",\"odo_km\":").append(r.odoKmRounded());
         sb.append(",\"test_month\":").append(q(r.month(cal)));
         if (!Float.isNaN(r.charger)) sb.append(",\"charger_kwh\":").append(f(r.charger, 1));
+        if (!Float.isNaN(r.into) && r.into > 0) sb.append(",\"into_kwh\":").append(f(r.into, 1));
         if (!Float.isNaN(r.life100)) sb.append(",\"life_kwh100\":").append(f(Units.per100Km(r.life100), 1));
         if (!Float.isNaN(r.driveKwh) && !Float.isNaN(r.driveBat)) {
             sb.append(",\"drive_kwh\":").append(f(r.driveKwh, 1)).append(",\"drive_bat\":").append(f(r.driveBat, 1));
