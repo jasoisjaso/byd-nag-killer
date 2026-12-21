@@ -805,4 +805,10 @@
     <string name="paint_light_blue">"Biru muda"</string>
     <string name="paint_red">"Merah"</string>
     <string name="paint_green">"Hijau"</string>
+    <string name="live_12v_normal">"Bateri 12 V: %1$d V semasa memandu, normal (volt penuh sahaja)"</string>
+    <string name="live_12v_watch">"Bateri 12 V rendah semasa memandu: %1$d× dalam 30 hari · %2$d V"</string>
+    <string name="live_12v_low">"Bateri 12 V: terlalu kerap rendah, periksakan"</string>
+    <string name="live_12v_very_low">"Bateri 12 V: bawah 12 V semasa memandu, periksakan"</string>
+    <string name="live_12v_high">"Bateri 12 V: 15 V atau lebih, periksakan pengecasan"</string>
+    <string name="start_background_app_2">"Aplikasi latar belakang kedua"</string>
 </resources>

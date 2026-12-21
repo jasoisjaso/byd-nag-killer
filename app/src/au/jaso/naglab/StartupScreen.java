@@ -674,12 +674,16 @@ final class StartupScreen {
         openCard.addView(mediaRow, mlp);
 
         final String media2 = NagService.openMedia2Pick(a);
-        String media2Name = media2 != null ? appName(media2) : null;
-        TextView media2Val = a.text(media2Name != null ? media2Name : Words.t("off"), 15, MainActivity.SUB, false);
-        LinearLayout media2Row = a.linkRow(Words.t("start_background_app_2"), media2Val, () -> pickMediaApp(media2, true, true));
-        LinearLayout.LayoutParams m2lp = new LinearLayout.LayoutParams(-1, -2);
-        m2lp.topMargin = a.dp(6);
-        openCard.addView(media2Row, m2lp);
+        // The second one only once there's a first (or one is already set): an always-there row
+        // pushed Keep Wi-Fi on below the fold on the Start page (screen tests, 21 Dec).
+        if (media != null || media2 != null) {
+            String media2Name = media2 != null ? appName(media2) : null;
+            TextView media2Val = a.text(media2Name != null ? media2Name : Words.t("off"), 15, MainActivity.SUB, false);
+            LinearLayout media2Row = a.linkRow(Words.t("start_background_app_2"), media2Val, () -> pickMediaApp(media2, true, true));
+            LinearLayout.LayoutParams m2lp = new LinearLayout.LayoutParams(-1, -2);
+            m2lp.topMargin = a.dp(6);
+            openCard.addView(media2Row, m2lp);
+        }
 
         if (first != null || media != null || media2 != null) {
             LinearLayout acts = new LinearLayout(a);

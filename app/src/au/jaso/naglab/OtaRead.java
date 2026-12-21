@@ -106,6 +106,62 @@ final class OtaRead {
         return out;
     }
 
+    private static final java.util.concurrent.Executor VOLTS_EXEC = Executors.newSingleThreadExecutor();
+    private static volatile Integer voltsCode;
+    private static volatile boolean voltsMissing;
+
+    /**
+     * The car's 12 V reading, whole volts (getBatteryVoltage(0)), or -1 if it can't be read.
+     * Binds only if the service is already running and unbinds straight after. Can wait up
+     * to WAIT_MS, so never on the main thread or the dash loop.
+     */
+    static int volts(Context c) {
+        if (voltsMissing) return -1;
+        if (voltsCode == null) {
+            try {
+                Integer code = DexConsts.read(new File(Codes.JAR), STUB).get("TRANSACTION_getBatteryVoltage");
+                if (code == null) {
+                    voltsMissing = true;
+                    return -1;
+                }
+                voltsCode = code;
+            } catch (Throwable t) {
+                voltsMissing = true;
+                return -1;
+            }
+        }
+        final IBinder[] got = new IBinder[1];
+        CountDownLatch done = new CountDownLatch(1);
+        ServiceConnection conn = new ServiceConnection() {
+            @Override
+            public void onServiceConnected(ComponentName n, IBinder b) {
+                got[0] = b;
+                done.countDown();
+            }
+
+            @Override
+            public void onServiceDisconnected(ComponentName n) {
+            }
+        };
+        Context app = c.getApplicationContext();
+        boolean bound = false;
+        try {
+            bound = app.bindService(new Intent(ACTION).setPackage(PKG), 0, VOLTS_EXEC, conn);
+            if (!bound || !done.await(WAIT_MS, TimeUnit.MILLISECONDS) || got[0] == null) return -1;
+            int v = call(got[0], voltsCode, 0);
+            return v == Integer.MIN_VALUE ? -1 : v;
+        } catch (Throwable t) {
+            return -1;
+        } finally {
+            if (bound) {
+                try {
+                    app.unbindService(conn);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
     static String show(int v) {
         return v == Integer.MIN_VALUE ? "no answer" : String.valueOf(v);
     }

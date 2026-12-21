@@ -91,6 +91,16 @@ final class Live {
         return m == RAGE ? 2 : m;
     }
 
+    /** The battery % colour, as the car's own display does it (#53, pama84): yellow at 20% and
+     *  under, red at 10% and under, else def. */
+    /** MainActivity.WARN, the app's yellow. */
+    static final int SOC_LOW = 0xFFF2B65A;
+
+    static int socColor(int soc, int def) {
+        if (soc < 0) return def;
+        return soc <= 10 ? 0xFFFF4D3D : soc <= 20 ? SOC_LOW : def;
+    }
+
     /** Regen level as getEnergyFeedback reads it: 2 Standard, 3 High. Null = unknown. */
     static String regenKey(int r) {
         return r == 2 ? "pure_regen_standard" : r == 3 ? "pure_regen_high" : null;
@@ -188,6 +198,13 @@ final class Live {
     }
 
     /** psWord: PS (KM in Polish), from the strings. */
+    /** The power as a figure, with a minus while regen braking (#53, pama84; the dash's hub
+     *  already had it): "-42", "118", "0". */
+    static String powerFigure(float kw, boolean ps) {
+        long v = Math.round(Math.abs(power(kw, ps)));
+        return (kw < 0 && v > 0 ? "\u2212" : "") + v;
+    }
+
     static String powerUnit(boolean ps, String psWord) {
         return ps ? psWord : "kW";
     }

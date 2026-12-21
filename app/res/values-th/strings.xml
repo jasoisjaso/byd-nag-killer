@@ -805,4 +805,10 @@
     <string name="paint_light_blue">"ฟ้า"</string>
     <string name="paint_red">"แดง"</string>
     <string name="paint_green">"เขียว"</string>
+    <string name="live_12v_normal">"แบตเตอรี่ 12 V: %1$d V ขณะขับ ปกติ (รถให้ค่าเป็นโวลต์เต็มเท่านั้น)"</string>
+    <string name="live_12v_watch">"แบตเตอรี่ 12 V ต่ำขณะขับ: %1$d ครั้งใน 30 วัน · ตอนนี้ %2$d V"</string>
+    <string name="live_12v_low">"แบตเตอรี่ 12 V: ต่ำขณะขับบ่อยเกินไป ควรให้ตรวจ"</string>
+    <string name="live_12v_very_low">"แบตเตอรี่ 12 V: ต่ำกว่า 12 V ขณะขับ ควรให้ตรวจ"</string>
+    <string name="live_12v_high">"แบตเตอรี่ 12 V: 15 V ขึ้นไปขณะขับ ควรให้ตรวจการชาร์จ"</string>
+    <string name="start_background_app_2">"แอปเบื้องหลังที่สอง"</string>
 </resources>

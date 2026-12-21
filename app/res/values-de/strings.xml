@@ -931,4 +931,10 @@
     <string name="paint_light_blue">"Hellblau"</string>
     <string name="paint_red">"Rot"</string>
     <string name="paint_green">"Grün"</string>
+    <string name="live_12v_normal">"12-V-Batterie: %1$d V beim Fahren, normal (nur ganze Volt vom Auto)"</string>
+    <string name="live_12v_watch">"12-V-Batterie beim Fahren niedrig: %1$d× in 30 Tagen · jetzt %2$d V"</string>
+    <string name="live_12v_low">"12-V-Batterie: beim Fahren zu oft niedrig, prüfen lassen"</string>
+    <string name="live_12v_very_low">"12-V-Batterie: beim Fahren unter 12 V, prüfen lassen"</string>
+    <string name="live_12v_high">"12-V-Batterie: beim Fahren 15 V oder mehr, Ladung prüfen lassen"</string>
+    <string name="start_background_app_2">"Zweite Hintergrund-App"</string>
 </resources>

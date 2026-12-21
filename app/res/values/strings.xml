@@ -1243,4 +1243,9 @@
     <string name="paint_light_blue">"Light blue"</string>
     <string name="paint_red">"Red"</string>
     <string name="paint_green">"Green"</string>
+    <string name="live_12v_normal">"12 V battery: %1$d V while driving, normal (the car gives whole volts only)"</string>
+    <string name="live_12v_watch">"12 V battery low while driving: %1$d× in 30 days · now %2$d V"</string>
+    <string name="live_12v_low">"12 V battery: low too often while driving, have it checked"</string>
+    <string name="live_12v_very_low">"12 V battery: under 12 V while driving, have it checked"</string>
+    <string name="live_12v_high">"12 V battery: 15 V or more while driving, have the charging checked"</string>
 </resources>

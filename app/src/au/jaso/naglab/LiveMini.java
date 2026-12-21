@@ -69,6 +69,8 @@ final class LiveMini {
         boolean charging, ps, awd;
         float kw = Float.NaN, chargeKw = Float.NaN, per100 = Float.NaN;
         int soc = -1, real = -1, rest = -1, perHour = -1, mode = Integer.MIN_VALUE;
+        /** Battery preheating (Preheat.NONE / WARMING / READY), the dash's sign (#53, pama84). */
+        int preheat = Preheat.NONE;
         DashStyle style = DashStyle.DEFAULT;
     }
 
@@ -215,8 +217,17 @@ final class LiveMini {
             // ---- top line: what the big figure is (small caps), battery gauge on the right
             boolean rg = !v.charging && !Float.isNaN(v.kw) && v.kw < -0.5f;
             String what = Words.t(v.charging ? "live_charging" : rg ? "live_regen" : "live_power").toUpperCase();
-            caps(c, what, in0, p(26), Paint.Align.LEFT, MainActivity.SUB);
-            battery(c, v.soc, in1, p(14), v.charging ? MainActivity.ACCENT_TEXT : 0);
+            float whatW = caps(c, what, in0, p(26), Paint.Align.LEFT, MainActivity.SUB);
+            float bl = battery(c, v.soc, in1, p(14), v.charging ? MainActivity.ACCENT_TEXT : 0);
+            if (v.preheat != Preheat.NONE) {
+                // the dash's preheat sign, left of the battery: amber while warming, pale when done
+                PreheatChip.sign(c, line, fill, bl - p(16), p(20.5f), p(11), v.preheat,
+                        PreheatChip.breath(SystemClock.uptimeMillis()));
+                line.setStyle(Paint.Style.STROKE);
+                fill.setStyle(Paint.Style.FILL);
+                line.setStrokeCap(Paint.Cap.ROUND);
+                fit("preheat beside " + what, whatW + p(8), bl - p(28) - in0);
+            }
 
             // ---- the big figure
             String num, unit;
@@ -224,7 +235,7 @@ final class LiveMini {
                 num = Float.isNaN(v.chargeKw) ? NONE : String.format(java.util.Locale.US, "%.1f", Math.abs(shown));
                 unit = "kW";
             } else {
-                num = Float.isNaN(v.kw) ? NONE : String.valueOf(Math.round(Math.abs(Live.power(shown, v.ps))));
+                num = Float.isNaN(v.kw) ? NONE : Live.powerFigure(shown, v.ps);
                 unit = Live.powerUnit(v.ps, Words.t("live_ps_unit"));
             }
             big.setTypeface(light);
@@ -295,15 +306,17 @@ final class LiveMini {
             if (need > room + 0.5f) over.add(what + " needs " + Math.round(need) + " px, has " + Math.round(room));
         }
 
-        private void caps(Canvas c, String s, float x, float y, Paint.Align a, int color) {
+        private float caps(Canvas c, String s, float x, float y, Paint.Align a, int color) {
             small.setTypeface(medium);
             small.setTextSize(p(11));
             small.setLetterSpacing(0.14f);
             small.setTextAlign(a);
             small.setColor(color);
             c.drawText(s, x, y, small);
+            float w = small.measureText(s);
             small.setLetterSpacing(0);
             small.setTextAlign(Paint.Align.LEFT);
+            return w;
         }
 
         /** A figure with its unit, ending at x. */
@@ -336,8 +349,9 @@ final class LiveMini {
             fit("bottom " + num + " " + unit, nw + p(5) + small.measureText(unit), room);
         }
 
-        /** A battery as a small gauge with its % to the left, right edge at x. charge != 0: its colour. */
-        private void battery(Canvas c, int soc, float x, float top, int charge) {
+        /** A battery as a small gauge with its % to the left, right edge at x. charge != 0: its
+         *  colour. Returns where the % text starts. */
+        private float battery(Canvas c, int soc, float x, float top, int charge) {
             float w = p(26), h = p(13), nub = p(2.5f);
             float bx = x - nub - w;
             r.set(bx, top, bx + w, top + h);
@@ -348,7 +362,7 @@ final class LiveMini {
             fill.setColor(0x99FFFFFF);
             c.drawRect(bx + w, top + h * 0.3f, bx + w + nub, top + h * 0.7f, fill);
             if (soc >= 0) {
-                int col = charge != 0 ? charge : soc <= 15 ? 0xFFFF4D3D : MainActivity.TEXT;
+                int col = charge != 0 ? charge : Live.socColor(soc, MainActivity.TEXT);
                 fill.setColor(col);
                 float gi = p(2);
                 r.set(bx + gi, top + gi, bx + gi + (w - 2 * gi) * Math.min(1f, soc / 100f), top + h - gi);
@@ -359,9 +373,11 @@ final class LiveMini {
             small.setTypeface(Typeface.DEFAULT);
             small.setTextSize(p(15));
             small.setTextAlign(Paint.Align.RIGHT);
-            small.setColor(soc >= 0 ? MainActivity.TEXT : MainActivity.SUB);
+            small.setColor(soc >= 0 ? (charge != 0 ? MainActivity.TEXT : Live.socColor(soc, MainActivity.TEXT)) : MainActivity.SUB);
             c.drawText(t, bx - p(7), top + h - p(1), small);
+            float left = bx - p(7) - small.measureText(t);
             small.setTextAlign(Paint.Align.LEFT);
+            return left;
         }
 
         /** The lit end of the meter: a soft dot and a white bar across. */

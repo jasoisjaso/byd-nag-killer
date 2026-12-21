@@ -30,7 +30,7 @@ final class BatteryProbe {
     private static final Pattern STUB = Pattern.compile("Lcom/ts/lib/caradapter/([a-z0-9]+)/(I[A-Za-z0-9]+)\\$Stub;");
     private static final Pattern READ = Pattern.compile("^(get|is)[A-Z].*");
     private static final Pattern ABOUT = Pattern.compile(
-            "(?i).*(temp|batt|bms|cell|heat|precond|preheat|warm|thermal|cool|soc|soh|insulat).*");
+            "(?i).*(temp|batt|bms|cell|heat|precond|preheat|warm|thermal|cool|soc|soh|insulat|volt).*");
     /** Temperature-ish but about seats, the wheel, mirrors, glass or the cabin air: not the battery. */
     private static final Pattern NOT = Pattern.compile(
             "(?i).*(seat|steer|wheel|mirror|window|glass|defrost|demist|wiper|rearview|perfume|fragrance).*");

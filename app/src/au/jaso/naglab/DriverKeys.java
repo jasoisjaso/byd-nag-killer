@@ -85,7 +85,15 @@ final class DriverKeys {
         outgoing.putAll(now);
         for (String k : now.keySet()) live.remove(k);
         live.putAll(pick(incoming));
+        // A key that became per-driver after the incoming copy was saved isn't in it: keep what
+        // was live, so updating doesn't quietly change it on the first switch (#77: live_dash).
+        for (String k : INHERIT) {
+            if (!incoming.containsKey(k) && now.containsKey(k)) live.put(k, now.get(k));
+        }
     }
+
+    /** Per-driver keys added after drivers existed (0.10.22): a copy without one inherits it. */
+    static final String[] INHERIT = {"live_dash"};
 
     // ---- Names, colours, initials
 

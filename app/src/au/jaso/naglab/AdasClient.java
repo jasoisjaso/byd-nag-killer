@@ -983,6 +983,12 @@ final class AdasClient {
      *  1 charging, 2 finished, 9 waiting for a schedule, 11 discharging.
      *  Seen on the car 12 Nov on a 7 kW wallbox: plug 1, 5.7 kW, [7, 37]. Unplugged the power
      *  reads a filler value (359.4) and the time [255, 255]. */
+    /** The battery %, read now (getSocValue): the mini window, dash and Live read it every 2 s
+     *  rather than wait for the service's slower trip poll (#53: 30 s behind the car). -1 = none. */
+    int socNow() {
+        return Trips.Reading.soc(orMinus(settingCall("getSocValue", null)));
+    }
+
     float[] readCharge() {
         Codes c = Codes.get();
         int plug = call(body, BODY_DESC, c.code(c.body, "getChargingGunState"), "getChargingGunState", null);

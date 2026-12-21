@@ -42,6 +42,11 @@ public final class LiveTest {
             Trips.setCar(CarModel.SEALION_7);
         }
         check(Live.modeKey(Live.SHARK_DM + 5) == null, "Sealion: the Shark's numbers mean nothing");
+        check("\u221242".equals(Live.powerFigure(-42.4f, false)) && "118".equals(Live.powerFigure(118f, false))
+                && "0".equals(Live.powerFigure(-0.3f, false)) && Live.powerFigure(-40f, true).startsWith("\u2212"),
+                "power figure: a minus while regen braking (#53)");
+        check(Live.socColor(21, 1) == 1 && Live.socColor(20, 1) == Live.SOC_LOW && Live.socColor(11, 1) == Live.SOC_LOW
+                && Live.socColor(10, 1) == 0xFFFF4D3D && Live.socColor(-1, 1) == 1, "battery colours: yellow at 20%, red at 10% (#53)");
         check("pure_regen_high".equals(Live.regenKey(3)) && Live.regenKey(0) == null, "regen level names");
         Live.Stats st = new Live.Stats();
         Live.Energy e = new Live.Energy(st);

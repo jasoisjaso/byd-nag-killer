@@ -805,4 +805,10 @@
     <string name="paint_light_blue">"Bleu clair"</string>
     <string name="paint_red">"Rouge"</string>
     <string name="paint_green">"Vert"</string>
+    <string name="live_12v_normal">"Batterie 12 V : %1$d V en roulant, normal (volts entiers seulement)"</string>
+    <string name="live_12v_watch">"Batterie 12 V basse en roulant : %1$d× en 30 jours · %2$d V"</string>
+    <string name="live_12v_low">"Batterie 12 V : trop souvent basse en roulant, à vérifier"</string>
+    <string name="live_12v_very_low">"Batterie 12 V : sous 12 V en roulant, à vérifier"</string>
+    <string name="live_12v_high">"Batterie 12 V : 15 V ou plus en roulant, faire vérifier la charge"</string>
+    <string name="start_background_app_2">"Deuxième app en arrière-plan"</string>
 </resources>

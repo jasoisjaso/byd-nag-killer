@@ -1331,4 +1331,10 @@
     <string name="paint_light_blue">"Jasnoniebieski"</string>
     <string name="paint_red">"Czerwony"</string>
     <string name="paint_green">"Zielony"</string>
+    <string name="live_12v_normal">"Akumulator 12 V: %1$d V w jeździe, w normie (tylko pełne wolty)"</string>
+    <string name="live_12v_watch">"Akumulator 12 V niski w jeździe: %1$d× w 30 dni · teraz %2$d V"</string>
+    <string name="live_12v_low">"Akumulator 12 V: zbyt często niski w jeździe, sprawdź go"</string>
+    <string name="live_12v_very_low">"Akumulator 12 V: poniżej 12 V w jeździe, sprawdź go"</string>
+    <string name="live_12v_high">"Akumulator 12 V: 15 V lub więcej w jeździe, sprawdź ładowanie"</string>
+    <string name="start_background_app_2">"Druga aplikacja w tle"</string>
 </resources>

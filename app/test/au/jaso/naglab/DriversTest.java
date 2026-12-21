@@ -87,6 +87,22 @@ public final class DriversTest {
         eq(live.get("seat_driver"), 2);
         eq(live.containsKey("lane_off"), false);
         eq(twoAgain.get("lane_off"), true);
+        // #77: a copy saved before live_dash was per driver doesn't turn the dash off on update
+        Map<String, Object> l2 = new HashMap<>();
+        l2.put("live_dash", true);
+        Map<String, Object> out2 = new HashMap<>();
+        Map<String, Object> old2 = new HashMap<>();
+        old2.put("seat_driver", 1);
+        DriverKeys.swap(l2, out2, old2);
+        eq(l2.get("live_dash"), true);
+        eq(out2.get("live_dash"), true);
+        // a driver who chose it off keeps it off
+        Map<String, Object> l3 = new HashMap<>();
+        l3.put("live_dash", true);
+        Map<String, Object> off3 = new HashMap<>();
+        off3.put("live_dash", false);
+        DriverKeys.swap(l3, new HashMap<>(), off3);
+        eq(l3.get("live_dash"), false);
 
         // Names
         eq(DriverKeys.clean("  Jess   May ", 2), "Jess May");

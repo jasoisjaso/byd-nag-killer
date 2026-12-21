@@ -2362,6 +2362,30 @@ public class ScreensTest {
         if (!shows(shown, "Wenn heiß") || !shows(shown, "Danach") || !shows(shown, "Fenster")) fail("de-hot-sheet: a control is missing");
     }
 
+    /** #77 / PR #78: a background app set, and a second one: both rows, both names, fitting. */
+    @Test
+    public void startupTwoBackgroundApps() throws Exception { twoBackgroundApps("startup-two-background"); }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void startupTwoBackgroundAppsDe() throws Exception { twoBackgroundApps("de-startup-two-background"); }
+
+    private void twoBackgroundApps(String scene) throws Exception {
+        Lang.apply(app());
+        installed("com.spotify.music/com.spotify.music.MainActivity", "Spotify");
+        installed("com.mapfactor.navigator/com.mapfactor.navigator.Navigator", "Navigator");
+        List<TextView> shown = check(scene + "-one", MainActivity.TAB_START);
+        if (shows(shown, Words.t("start_background_app_2"))) fail(scene + ": a second background app row with no first one");
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(AutoOpen.KEY_MEDIA, "com.spotify.music/com.spotify.music.MainActivity").commit();
+        shown = check(scene + "-first", MainActivity.TAB_START);
+        if (!shows(shown, Words.t("start_background_app_2"))) fail(scene + ": no second background app row with a first one set");
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(AutoOpen.KEY_MEDIA_2, "com.mapfactor.navigator/com.mapfactor.navigator.Navigator").commit();
+        shown = check(scene, MainActivity.TAB_START);
+        if (!shows(shown, "Spotify") || !shows(shown, "Navigator")) fail(scene + ": the two background apps aren't both named");
+    }
+
     /** "Only when someone's in it" on with plain picks (no Auto line), a part-open sunshade and
      *  Keep Wi-Fi on, on a car with every row: the longest words the page gets (#17, #18). */
     @Test
@@ -3070,6 +3094,34 @@ public class ScreensTest {
             textFits(scene, shown);
             snapshot(root, scene);
 
+            // the 12 V check's line, every wording, under the tyres
+            java.lang.reflect.Field tf = NagService.class.getDeclaredField("twelve");
+            tf.setAccessible(true);
+            java.lang.reflect.Field lf = LiveActivity.class.getDeclaredField("twelveLine");
+            lf.setAccessible(true);
+            TextView tl = (TextView) lf.get(a);
+            String[] tn = {"normal", "watch", "low", "very-low", "high"};
+            for (int st = 0; st < tn.length; st++) {
+                tf.set(null, twelveAt(st));
+                a.showTwelve();
+                ShadowLooper.idleMainLooper();
+                root.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(root.getHeight(), View.MeasureSpec.EXACTLY));
+                root.layout(0, 0, root.getWidth(), root.getHeight());
+                if (tl.getVisibility() != View.VISIBLE || tl.getText().length() == 0) fail(scene + ": no 12 V line for " + tn[st]);
+                List<TextView> one = new ArrayList<>();
+                one.add(tl);
+                textFits(scene + "-12v-" + tn[st], one);
+                List<TextView> all = new ArrayList<>();
+                collect(root, all);
+                textFits(scene + "-12v-" + tn[st], all);
+                if (st == 1 || st == 4) snapshot(root, scene + "-12v-" + tn[st]);
+            }
+            tf.set(null, new TwelveVolt());
+            a.showTwelve();
+            if (tl.getVisibility() != View.GONE) fail(scene + ": a 12 V line with no reading");
+            tf.set(null, null);
+
             app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(NagService.KEY_LIVE_DASH, true).commit();
             java.lang.reflect.Method open = LiveActivity.class.getDeclaredMethod("settings", boolean.class);
             open.setAccessible(true);
@@ -3093,6 +3145,21 @@ public class ScreensTest {
             }
             app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
         }
+    }
+
+    /** A 12 V check in each state, 0 normal .. 4 high, with readings up to now. */
+    private static TwelveVolt twelveAt(int st) {
+        TwelveVolt t = new TwelveVolt();
+        long now = System.currentTimeMillis(), min = 60_000L, day = 86_400_000L;
+        int[] v = {13, 12, 12, 11, 15};
+        int drives = st == 2 ? 3 : 1;
+        for (int d = drives - 1; d >= 0; d--) {
+            for (int i = 4; i >= 0; i--) t.add(now - d * day - i * min, v[st]);
+        }
+        if (t.status(now) != new int[]{TwelveVolt.NORMAL, TwelveVolt.WATCH, TwelveVolt.LOW, TwelveVolt.VERY, TwelveVolt.OVER}[st]) {
+            throw new AssertionError("12 V test state " + st + " came out " + t.status(now));
+        }
+        return t;
     }
 
     /** The Live page's settings box ends inside the screen (no row lost below the edge). */
@@ -3173,12 +3240,14 @@ public class ScreensTest {
             drive.per100 = 28.8f;
             drive.real = 485;
             drive.soc = 100;
+            drive.preheat = Preheat.WARMING;
             LiveMini.Data charge = new LiveMini.Data();
             charge.charging = true;
             charge.chargeKw = 238.4f;
             charge.soc = 100;
             charge.rest = 599;
             charge.perHour = 1250;
+            charge.preheat = Preheat.READY;
             drive.mode = 2;
             drive.awd = true;
             LiveMini.Data regen = new LiveMini.Data();

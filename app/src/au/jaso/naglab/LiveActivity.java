@@ -47,13 +47,13 @@ public class LiveActivity extends Activity {
     private Handler bg;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private volatile boolean running;
-    private int ticks, mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE;
+    private int ticks, mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE, socRead = -1;
     /** AdasClient.driveConfig, as of the last slow reading. */
     private int driveConfig = Integer.MIN_VALUE;
 
     private LiveDial speedDial, powerDial;
     private LiveViews.TyreCar car;
-    private TextView tabDrive, tabModes, tyreLabel, rawLine;
+    private TextView tabDrive, tabModes, tyreLabel, twelveLine, rawLine;
     /** Power in PS instead of kW (#53): a tap on the power dial switches. */
     private boolean ps;
     /** The settings box (#53: Pama found the switches across the top distracting): the mini
@@ -130,6 +130,7 @@ public class LiveActivity extends Activity {
                     mode = adas.driveMode();
                     regen = adas.regenLevel();
                     driveConfig = adas.driveConfig();
+                    socRead = adas.socNow();
                     preHas = adas.hasPreheatSwitch();
                     if (preHas) {
                         preAllow = adas.preheatAllow();
@@ -163,7 +164,7 @@ public class LiveActivity extends Activity {
         }
         s.back = Live.drive.backPct();
         Trips.Reading r = NagService.live;
-        s.soc = r == null ? -1 : r.soc;
+        s.soc = socRead >= 0 ? socRead : r == null ? -1 : r.soc;
         s.range = r == null ? -1 : r.range;
         s.real = r == null ? -1 : NagService.realRangeKm(this);
         ui.post(() -> show(s));
@@ -257,11 +258,11 @@ public class LiveActivity extends Activity {
             powerDial.value(Live.power(d, ps), s.peakOut > 1 ? Live.power(s.peakOut, ps) : Float.NaN,
                     s.peakIn > 1 ? -Live.power(s.peakIn, ps) : Float.NaN);
             boolean rg = !Float.isNaN(d) && d < -0.5f;
-            powerDial.centre(Float.isNaN(d) ? NONE : String.valueOf(Math.round(Math.abs(Live.power(d, ps)))),
+            powerDial.centre(Float.isNaN(d) ? NONE : Live.powerFigure(d, ps),
                     Live.powerUnit(ps, Words.t("live_ps_unit")),
                     Words.t(rg ? "live_regen" : "live_power"), rg ? MainActivity.ACCENT_TEXT : SUB);
             powerDial.top(mk == null ? "" : Words.t(mk), mc, regenText, high ? MainActivity.ACCENT : SUB, high);
-            powerDial.bottom(s.soc >= 0 ? s.soc + " %" : NONE, TEXT, recent);
+            powerDial.bottom(s.soc >= 0 ? s.soc + " %" : NONE, Live.socColor(s.soc, TEXT), recent);
             logPower(sp, v[0], v[1]);
 
             boolean some = s.outKwh >= 0.005 || s.inKwh >= 0.005;
@@ -281,6 +282,7 @@ public class LiveActivity extends Activity {
         car.setDrive(charging ? Float.NaN : Live.drive(v[0]), awd, mc);
         String drive = awd ? Words.t("live_awd") : Live.rwd(s.driveConfig, v[1], s.peakOut) ? Words.t("live_rwd") : "";
         tyreLabel.setText((drive.isEmpty() ? "" : drive + "  ·  ") + Words.t("live_tyres"));
+        showTwelve();
         if (showModes && statsTick++ % 4 == 0) fillModes();
         // For testers (#53): what the car handed over, untouched.
         // "Test build" only on test builds: a full release said it too (20 Dec).
@@ -302,6 +304,21 @@ public class LiveActivity extends Activity {
     }
 
     /** By mode: each drive mode and regen level the car has been driven in, side by side. */
+    /** The 12 V check's line (TwelveVolt), hidden until there's a reading. */
+    void showTwelve() {
+        TwelveVolt t = NagService.twelve(this);
+        int st = t.status(System.currentTimeMillis());
+        String key = TwelveVolt.key(st);
+        if (key == null) {
+            twelveLine.setVisibility(View.GONE);
+            return;
+        }
+        twelveLine.setText(st == TwelveVolt.WATCH ? Words.f(key, t.lowDrives(System.currentTimeMillis()), t.lastVolts)
+                : Words.f(key, t.lastVolts));
+        twelveLine.setTextColor(TwelveVolt.warn(st) ? MainActivity.WARN : SUB);
+        twelveLine.setVisibility(View.VISIBLE);
+    }
+
     private void fillModes() {
         modesPanel.removeAllViews();
         java.util.List<double[]> rows = Live.stats.list();
@@ -723,6 +740,12 @@ public class LiveActivity extends Activity {
         tyreLabel.setSingleLine(true);
         tyreLabel.setEllipsize(TextUtils.TruncateAt.END);
         centre.addView(tyreLabel, new LinearLayout.LayoutParams(-1, -2));
+        // The 12 V check: one quiet line, only once the car has given a reading while driving.
+        twelveLine = text("", 12, SUB);
+        twelveLine.setGravity(Gravity.CENTER_HORIZONTAL);
+        twelveLine.setMaxLines(2);
+        twelveLine.setVisibility(View.GONE);
+        centre.addView(twelveLine, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout tabs = new LinearLayout(this);
         tabs.setGravity(Gravity.CENTER_HORIZONTAL);
         tabs.setPadding(0, dp(10), 0, 0);

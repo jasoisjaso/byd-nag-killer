@@ -258,9 +258,6 @@ final class LiveDash {
         private static final long SLOW_MS = 34;
         /** The needle between the car's readings (about one a second, car reports 19-20 Dec). */
         private final Glide glide = new Glide();
-        /** The highest point of the last moments, held 1.5 s, then faded over 0.4 s. */
-        private float hold;
-        private long holdAt = -1;
         private android.graphics.Bitmap still;
         private String stillKey;
         private final java.util.HashMap<Integer, android.graphics.RadialGradient> glows = new java.util.HashMap<>();
@@ -300,6 +297,17 @@ final class LiveDash {
             if (n.mode != Integer.MIN_VALUE) lastMode = n.mode;
             d = n;
             invalidate();
+        }
+
+        /** A drive's peak (kW, > 0) as a mark on the band, unless the needle is on it. */
+        private void peakMark(Canvas c, float peak, boolean rg, float driveMax, float regenMax, float frac, boolean regenNow) {
+            if (!(peak > 3)) return;
+            float hf = Math.min(1f, peak / (rg ? regenMax : driveMax));
+            if (Math.abs(hf - frac) <= 0.012f && rg == regenNow) return;
+            float a = ZERO + (rg ? -1 : 1) * hf * SWEEP;
+            line.setStrokeWidth(3);
+            line.setColor(alpha(rg ? REGEN_COL : 0xFFFFFFFF, 200));
+            c.drawLine(px(a, R_BAND - 34), py(a, R_BAND - 34), px(a, R_BAND + 3), py(a, R_BAND + 3), line);
         }
 
         private static boolean sport(int mode) {
@@ -394,29 +402,11 @@ final class LiveDash {
                 line.setStrokeCap(Paint.Cap.BUTT);
             }
 
-            // ---- the highest point of the last moments: a thin mark that waits, then fades
-            if (Math.abs(shown) > 3 && (holdAt < 0 || Math.signum(shown) != Math.signum(hold) || Math.abs(shown) >= Math.abs(hold))) {
-                hold = shown;
-                holdAt = nowMs;
-            }
-            if (holdAt >= 0) {
-                long age = nowMs - holdAt;
-                float ha = age < 1500 ? 1f : 1f - (age - 1500) / 400f;
-                if (ha <= 0) {
-                    holdAt = -1;
-                    hold = 0;
-                } else {
-                    anim |= age >= 1500 || Math.abs(hold - shown) > 1;
-                    boolean hr = hold < 0;
-                    float hf = Math.min(1f, Math.abs(hold) / (hr ? regenMax : driveMax));
-                    if (Math.abs(hf - frac) > 0.012f || hr != regen) {
-                        float a = ZERO + (hr ? -1 : 1) * hf * SWEEP;
-                        line.setStrokeWidth(3);
-                        line.setColor(alpha(hr ? REGEN_COL : 0xFFFFFFFF, Math.round(220 * ha)));
-                        c.drawLine(px(a, R_BAND - 34), py(a, R_BAND - 34), px(a, R_BAND + 3), py(a, R_BAND + 3), line);
-                    }
-                }
-            }
+            // ---- this drive's highest power and strongest regen: thin marks that stay for the
+            // whole drive (#53, pama84: the old mark faded after 2 s). Live.drive starts a new
+            // drive after 10 minutes parked, which clears them.
+            peakMark(c, v.peakOut, false, driveMax, regenMax, frac, regen);
+            peakMark(c, v.peakIn, true, driveMax, regenMax, frac, regen);
 
             // ---- a new drive mode: a light runs once round the band in its colour
             if (sweepAt >= 0 && nowMs < sweepAt) {
