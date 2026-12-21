@@ -3417,6 +3417,8 @@ public class ScreensTest {
 
     /** Power in PS on the dash pictures (pama84's setting: the regen scale then runs to -200). */
     private static boolean dashPs;
+    /** Comparing with the long-term average (#53, syonius) on the dash pictures. */
+    private static boolean dashLong;
 
     /** #53 (pama84, IMG_4529): before driving, in PS, Sport, in each language. The "shows after the
      *  first stretch" line ran over the comparison scale in German, and the regen word ran into
@@ -3429,12 +3431,16 @@ public class ScreensTest {
                 Lang.pick(app(), lang);
                 dashPicture("dash-before-" + lang, 2, 2, 3f, 0, 0, 0, 18.5f);
                 dashPicture("dash-compare-" + lang, 2, 2, -96f, 12.6, 3.1, 0.82, 18.5f);
+                dashLong = true;
+                dashPicture("dash-long-" + lang, 2, 2, -96f, 12.6, 3.1, 0.82, 18.5f);
+                dashLong = false;
             }
             dashPs = false;
             Lang.pick(app(), "de");
             dashPicture("dash-before-de-kw", 2, 2, 3f, 0, 0, 0, 18.5f);
         } finally {
             dashPs = false;
+            dashLong = false;
             Lang.pick(app(), null);
         }
     }
@@ -3464,6 +3470,8 @@ public class ScreensTest {
         d.soc = 72;
         d.preheat = preheat;
         d.ps = dashPs;
+        d.longTerm = dashLong;
+        d.life100 = 16.9f;   // the owner's car's lifetime average
         LiveDash.Face f = new LiveDash.Face(app());
         f.look(day);
         f.set(d);

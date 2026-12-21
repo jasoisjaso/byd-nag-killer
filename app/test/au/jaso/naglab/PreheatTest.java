@@ -20,9 +20,23 @@ public class PreheatTest {
         check(p.update(2, 602_000 + 121_000) == Preheat.NONE, "ready goes after 2 minutes, though the car still reads 2");
         check(p.update(0, 800_000) == Preheat.NONE, "back to off");
 
-        Preheat stop = new Preheat();
-        stop.update(1, 0);
-        check(stop.update(3, 4_000) == Preheat.NONE, "3 (switched off) is off, as in BYD's screen: no 'ready' claimed");
+        // pama84's and syonius's cars go 1 -> 3 when heating ends, never 2 (#69)
+        Preheat three = new Preheat();
+        three.update(1, 0);
+        check(three.update(3, 4_000) == Preheat.READY, "3 straight after heating: ready");
+        check(three.update(3, 4_000 + 119_000) == Preheat.READY, "ready from a 3 stays just under 2 minutes");
+        check(three.update(3, 4_000 + 121_000) == Preheat.NONE, "and goes after 2 minutes though the car still reads 3");
+        Preheat cold3 = new Preheat();
+        check(cold3.update(3, 0) == Preheat.NONE, "3 with no heating seen before it: nothing");
+        check(cold3.update(3, 60_000) == Preheat.NONE, "still nothing a minute on");
+        Preheat gap3 = new Preheat();
+        gap3.update(1, 0);
+        gap3.update(Integer.MIN_VALUE, 1_000);
+        check(gap3.update(3, 2_000) == Preheat.READY, "a read with no answer between 1 and 3 doesn't lose the heating");
+        Preheat off3 = new Preheat();
+        off3.update(1, 0);
+        off3.update(0, 1_000);
+        check(off3.update(3, 2_000) == Preheat.NONE, "1, then 0, then 3: no 'ready' claimed");
 
         Preheat odd = new Preheat();
         check(odd.update(65535, 0) == Preheat.NONE && odd.update(-1, 1) == Preheat.NONE, "numbers BYD never uses: nothing");

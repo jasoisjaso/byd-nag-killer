@@ -199,6 +199,10 @@ final class LiveDash {
         boolean ps;
         int mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE, soc = -1, real = -1, back = -1;
         float per100 = Float.NaN;
+        /** The car's own lifetime average (kWh/100 km), and whether the dash compares this drive
+         *  with it instead of recent use (#53, syonius: Live.KEY_DASH_LONG). */
+        float life100 = Float.NaN;
+        boolean longTerm;
         double km;
         double outKwh, inKwh;
         /** The owner's layout, colours and side panels (DashStyle). */
@@ -367,11 +371,11 @@ final class LiveDash {
 
             String key = System.identityHashCode(k) + ":" + driveMax + "/" + regenMax + "/" + v.ps + "/"
                     + (Live.modeKey(v.mode) == null ? "x" : Live.modeKey(v.mode)) + "/" + Words.locale()
-                    + "/" + (v.preheat != Preheat.NONE);
+                    + "/" + (v.preheat != Preheat.NONE) + "/" + v.longTerm;
             if (still == null || !key.equals(stillKey)) {
                 if (still == null) still = android.graphics.Bitmap.createBitmap(1920, 720, android.graphics.Bitmap.Config.ARGB_8888);
                 still.eraseColor(0);
-                drawStill(new Canvas(still), k, v.mode, driveMax, regenMax, f, v.preheat != Preheat.NONE);
+                drawStill(new Canvas(still), k, v.mode, driveMax, regenMax, f, v.preheat != Preheat.NONE, v.longTerm);
                 stillKey = key;
             }
             c.drawBitmap(still, 0, 0, null);
@@ -496,7 +500,9 @@ final class LiveDash {
 
         /** This drive on the left, range on the right: label, a rule, the main figure, the rest. */
         private void drawSides(Canvas c, Live.DashLook k, Data v, int acc) {
-            boolean recentOk = Live.consumptionOk(v.per100);
+            // what this drive is compared with: recent use, or the car's lifetime average (#53)
+            float ref = v.longTerm ? v.life100 : v.per100;
+            boolean recentOk = Live.consumptionOk(ref);
             float mine = Live.per100(v.km, v.outKwh, v.inKwh);
             int regenText = k.day ? 0xFFC8580A : REGEN_COL;
             int better = k.day ? 0xFF0B7552 : 0xFF4FD6A0, worse = k.day ? 0xFFB5470C : 0xFFE8B45A;
@@ -507,7 +513,7 @@ final class LiveDash {
                 // shrunk to end before the comparison scale (#53: German ran over it)
                 rowText(c, mine < 0 ? Words.t("live_dash_after1") : "–", LX0, 458, k.sub, SCALE0 - 14 - LX0);
             } else {
-                float diff = mine - v.per100;
+                float diff = mine - ref;
                 boolean same = Math.abs(diff) < 0.5f;
                 String dv = same ? "±0.0" : (diff < 0 ? "−" : "+") + one(Math.abs(diff));
                 small.setTypeface(medium);
@@ -541,7 +547,7 @@ final class LiveDash {
             }
             // right: range big, recent use under it
             figureC(c, v.real >= 0 ? "~" + v.real : "–", RX, 334, 104, k.text);
-            figureC(c, recentOk ? one(v.per100) : "–", RX, 540, 64, k.text);
+            figureC(c, recentOk ? one(ref) : "–", RX, 540, 64, k.text);
         }
 
         private void figureC(Canvas c, String s, float x, float y, float size, int color) {
@@ -580,7 +586,8 @@ final class LiveDash {
         }
 
         /** Everything that doesn't move, once per look, scale, mode and language. */
-        private void drawStill(Canvas c, Live.DashLook k, int mode, float driveMax, float regenMax, float f, boolean preheat) {
+        private void drawStill(Canvas c, Live.DashLook k, int mode, float driveMax, float regenMax, float f, boolean preheat,
+                boolean longTerm) {
             int acc = accent(mode);
             boolean sp = sport(mode);
             // a soft stage light behind the instrument (night only: by day it would be a smudge)
@@ -761,7 +768,7 @@ final class LiveDash {
             header(c, Words.t("live_tab_drive"), LX, 224, LX0, LX1, acc, text);
             unitC(c, "kWh/100 km", LX, 368, sub);
             hair(c, LX0, LX1, 394, rule);
-            rowLabel(c, Words.t("live_dash_vs"), LX0, 424, sub);
+            rowLabel(c, Words.t(longTerm ? "live_dash_vs_long" : "live_dash_vs"), LX0, 424, sub);
             hair(c, LX0, LX1, 474, rule);
             rowLabel(c, Words.t("live_look_distance"), LX0, 508, sub);
             hair(c, LX0, LX1, 526, rule);
@@ -778,7 +785,7 @@ final class LiveDash {
             // right: range, then recent use
             header(c, Words.t("live_your_range"), RX, 224, RX0, RX1, acc, text);
             unitC(c, "km", RX, 368, sub);
-            header(c, Words.t("live_recent"), RX, 446, RX0, RX1, rule, text);
+            header(c, Words.t(longTerm ? "live_long" : "live_recent"), RX, 446, RX0, RX1, rule, text);
             unitC(c, "kWh/100 km", RX, 572, sub);
         }
 

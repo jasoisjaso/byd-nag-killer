@@ -823,4 +823,7 @@
     <string name="batt_checks_one">"✓ ตรวจกับเครื่องชาร์จแล้ว"</string>
     <string name="batt_checks_drive">"✓ ตรวจกับการขับแล้ว"</string>
     <string name="batt_checks_disagree">"มีการตรวจหนึ่งที่ไม่ตรงกัน: ดูด้านขวา"</string>
+    <string name="live_dash_long">"เทียบกับอัตราใช้ระยะยาว"</string>
+    <string name="live_dash_vs_long">"เทียบกับระยะยาว"</string>
+    <string name="live_long">"อัตราใช้ระยะยาว"</string>
 </resources>

@@ -1260,4 +1260,7 @@
     <string name="batt_checks_one">"✓ Cross-checked against the charger"</string>
     <string name="batt_checks_drive">"✓ Cross-checked against the driving"</string>
     <string name="batt_checks_disagree">"A cross-check disagrees: see the right"</string>
+    <string name="live_dash_long">"Compare with long-term use"</string>
+    <string name="live_dash_vs_long">"Compared with long-term"</string>
+    <string name="live_long">"Long-term use"</string>
 </resources>

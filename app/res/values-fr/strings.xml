@@ -823,4 +823,7 @@
     <string name="batt_checks_one">"✓ Vérifié avec le chargeur"</string>
     <string name="batt_checks_drive">"✓ Vérifié avec la conduite"</string>
     <string name="batt_checks_disagree">"Une vérification ne concorde pas : voir à droite"</string>
+    <string name="live_dash_long">"Comparer à la conso sur le long terme"</string>
+    <string name="live_dash_vs_long">"Par rapport au long terme"</string>
+    <string name="live_long">"Conso long terme"</string>
 </resources>

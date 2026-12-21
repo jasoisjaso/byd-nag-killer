@@ -60,8 +60,8 @@ public class LiveActivity extends Activity {
      *  window and its two settings, and Show on dash, behind one button in the top bar. */
     private View settingsBtn, settingsScrim;
     private LinearLayout settingsCard, miniMore;
-    private Toggle miniTg, homeTg, dashTg, navWakeTg;
-    private View navWakeRow;
+    private Toggle miniTg, homeTg, dashTg, navWakeTg, longTg;
+    private View navWakeRow, longRow;
     /** The settings box's two pages: the switches, and the look (DashStyle). */
     private LinearLayout settingsMain, settingsLookPage;
     private TextView lookSummary;
@@ -377,6 +377,8 @@ public class LiveActivity extends Activity {
         dashTg.setOn(dash, true);
         navWakeTg.setOn(NagService.navWakeOn(this), true);
         navWakeRow.setVisibility(dash ? View.VISIBLE : View.GONE);
+        longTg.setOn(NagService.dashLongOn(this), true);
+        longRow.setVisibility(dash ? View.VISIBLE : View.GONE);
         lookShow();
     }
 
@@ -556,12 +558,18 @@ public class LiveActivity extends Activity {
         main.addView(switchRow(Words.t("live_dash"), dashTg, on -> {
             NagService.setDash(this, on);
             navWakeRow.setVisibility(on ? View.VISIBLE : View.GONE);
+            longRow.setVisibility(on ? View.VISIBLE : View.GONE);
         }));
         // only matters with Live on the dash (#53)
         navWakeTg = new Toggle(this);
         navWakeRow = switchRow(Words.t("live_dash_nav_wake"), navWakeTg, on -> NagService.setNavWake(this, on));
         navWakeRow.setPadding(dp(20), 0, 0, 0);
         main.addView(navWakeRow);
+        // #53 (syonius): this drive against the car's lifetime average instead of recent use
+        longTg = new Toggle(this);
+        longRow = switchRow(Words.t("live_dash_long"), longTg, on -> NagService.setDashLong(this, on));
+        longRow.setPadding(dp(20), 0, 0, 0);
+        main.addView(longRow);
         View line2 = new View(this);
         line2.setBackgroundColor(MainActivity.RAISED);
         // (the Look page is kept but not offered: one gauge replaces the layouts, 19 Dec)

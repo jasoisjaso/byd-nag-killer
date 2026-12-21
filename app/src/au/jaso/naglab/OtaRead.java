@@ -126,8 +126,7 @@ final class OtaRead {
                 }
                 voltsCode = code;
             } catch (Throwable t) {
-                voltsMissing = true;
-                return -1;
+                return -1;   // the library couldn't be read this time: try again next minute
             }
         }
         final IBinder[] got = new IBinder[1];

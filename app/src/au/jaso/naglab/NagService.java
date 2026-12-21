@@ -1042,6 +1042,7 @@ public class NagService extends Service implements DmsClient.Listener {
     private static final long DASH_MS = 100, DASH_LOST_MS = 10_000, DASH_RETRY_MS = 10_000;
     private LiveDash dash;
     private float dashPer100 = Float.NaN;
+    private volatile boolean dashLong;
     /** Which map the dash is showing for navigation: 0 none (BYD's map, no route), 1 BYD's own
      *  navigation, 2 CarPlay, 3 Android Auto (BYDAutoInstrumentDevice MAP_TYPE_*). 1 stays set
      *  after a BYD route has ended (17 Dec), so it can't tell us a route is running: ours shows
@@ -1073,6 +1074,19 @@ public class NagService extends Service implements DmsClient.Listener {
     /** BYD navigation's own screen (as Open at start picks it on the EU cars). */
     static final String BYD_NAV_MAIN = "com.neusoft.na.navigation/com.neusoft.na.mots.MainActivity";
     static final long NAV_WAKE_AFTER_MS = 4_000, NAV_WAKE_SHOWN_MS = 3_000;
+
+    /** The dash compares this drive with the car's lifetime average instead of recent use
+     *  (#53, syonius 20 Dec). Off = recent, as before. */
+    static final String KEY_DASH_LONG = "live_dash_long_term";
+
+    static boolean dashLongOn(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_DASH_LONG, false);
+    }
+
+    static void setDashLong(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_DASH_LONG, on).apply();
+        Log.w(TAG, "dash: compare with long-term use " + on);
+    }
 
     static boolean navWakeOn(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_NAV_WAKE, false);
@@ -1306,6 +1320,7 @@ public class NagService extends Service implements DmsClient.Listener {
                         dashMotor = l == null ? Float.NaN : l[1];
                         dashDrive = adas.driveConfig();
                         dashSoc = adas.socNow();
+                        dashLong = dashLongOn(NagService.this);
                     }
                     d.ok = !Float.isNaN(d.power);
                 }
@@ -1330,6 +1345,8 @@ public class NagService extends Service implements DmsClient.Listener {
             d.real = dashReal;
             d.per100 = dashPer100;
             Trips.Reading r = live;
+            d.longTerm = dashLong;
+            d.life100 = r == null || Float.isNaN(r.life100) ? Float.NaN : Units.per100Km(r.life100);
             d.soc = dashSoc >= 0 ? dashSoc : r == null ? -1 : r.soc;
             synchronized (Live.drive) {
                 d.outKwh = Live.drive.outKwh;
@@ -1505,6 +1522,14 @@ public class NagService extends Service implements DmsClient.Listener {
     private long twelveAt = -TWELVE_MS;
     private boolean twelveBusy;
     private long twelveSavedAt = -10 * 60_000L;
+    /** This app start: reads tried, answered, and the last answer, for the car report (so a
+     *  check that never fills in tells us whether the car didn't answer or nobody drove). */
+    static volatile int twelveTried, twelveAnswered, twelveLast = -1;
+
+    static String twelveReads() {
+        return "reads this start: tried " + twelveTried + ", answered " + twelveAnswered
+                + (twelveLast >= 0 ? ", last " + twelveLast + " V" : "");
+    }
 
     /** What the 12 V check knows (from the service, or saved). Any thread. */
     static TwelveVolt twelve(Context c) {
@@ -1523,7 +1548,12 @@ public class NagService extends Service implements DmsClient.Listener {
         twelveBusy = true;
         final Context app = getApplicationContext();
         TWELVE_EXEC.execute(() -> {
+            twelveTried++;
             final int v = OtaRead.volts(app);
+            if (v >= 0) {
+                twelveAnswered++;
+                twelveLast = v;
+            }
             h.post(() -> {
                 twelveBusy = false;
                 if (v < 0 || !running) return;

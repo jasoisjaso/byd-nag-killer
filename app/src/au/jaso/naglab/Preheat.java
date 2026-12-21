@@ -8,7 +8,9 @@ package au.jaso.naglab;
  * uses (ElectricityManageFragment.f0 in the car's settings app): 1 heating, 2 completed (BYD
  * then shows "Battery preheating completed"), 0 and 3 off. Seen on cars (#69, 19 Dec): 0 -> 1
  * when preheating was switched on (syonius, pama84), 3 after it had switched itself off
- * (pama84 KVE9YA). The cell temperature itself isn't there for apps (OBD only), so this shows
+ * (pama84 KVE9YA). Those cars go 1 -> 3 when heating ends and never read 2, so 3 straight
+ * after 1 counts as done too (#69, promised 20 Dec); a 3 with no heating before it is nothing.
+ * The cell temperature itself isn't there for apps (OBD only), so this shows
  * the state, never a figure.
  */
 final class Preheat {
@@ -20,6 +22,7 @@ final class Preheat {
 
     private int shown = NONE;
     private long readyAt = -1, answerAt = -1;
+    private boolean heated;   // the last answer was 1: a 3 now means heating just ended
 
     /** One reading (MIN_VALUE = no answer) at elapsed ms; what to show now. */
     synchronized int update(int raw, long nowMs) {
@@ -30,11 +33,14 @@ final class Preheat {
         answerAt = nowMs;
         if (raw == 1) {
             readyAt = -1;
+            heated = true;
             shown = WARMING;
-        } else if (raw == 2) {
+        } else if (raw == 2 || (raw == 3 && (heated || readyAt >= 0))) {
+            heated = false;
             if (readyAt < 0) readyAt = nowMs;
             shown = nowMs - readyAt < READY_FOR_MS ? READY : NONE;
         } else {
+            heated = false;
             readyAt = -1;
             shown = NONE;
         }

@@ -215,6 +215,7 @@ final class CarReport {
             // The 12 V check (TwelveVolt): what it has seen while driving (whole volts only).
             top.append(String.format(Locale.US, "  %-40s %s%n", "12 V check",
                     NagService.twelve(c).line(System.currentTimeMillis())));
+            top.append(String.format(Locale.US, "  %-40s %s%n", "", NagService.twelveReads()));
             // ...and whether Android itself sees a supply voltage (it may be the head unit's own
             // feed, or nothing): would give the decimals if it's the 12 V line.
             top.append("  power supply, as Android sees it (12 V check)\n");

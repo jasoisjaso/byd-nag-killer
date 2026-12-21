@@ -823,4 +823,7 @@
     <string name="batt_checks_one">"✓ Disemak dengan pengecas"</string>
     <string name="batt_checks_drive">"✓ Disemak dengan pemanduan"</string>
     <string name="batt_checks_disagree">"Satu semakan tidak sepadan: lihat di kanan"</string>
+    <string name="live_dash_long">"Bandingkan dengan penggunaan jangka panjang"</string>
+    <string name="live_dash_vs_long">"Berbanding jangka panjang"</string>
+    <string name="live_long">"Penggunaan jangka panjang"</string>
 </resources>
