@@ -216,4 +216,41 @@ public class D50fCarTest {
         BYDAutoSettingDevice d = BYDAutoSettingDevice.getInstance(D50fCar.wrap(c));
         assertTrue(d.writes.toString(), !d.writes.toString().contains(Setting.SETTING_DMS_CONFIG_MODE_SET + "=1"));
     }
+    /** 6SCWHZ / Z49WX4 (kosmos5457, 21 Dec): he tapped "DMS off once" while the 4-minute switch
+     *  test was still watching. tryOff said "something is still running" in a toast, wrote nothing
+     *  and logged nothing, so both reports had no Try off at all. Try off must end the watch early
+     *  and go ahead, and a watch that saw nothing must not wipe the earlier one's results. */
+    @Test
+    public void tryOffDuringTheSwitchTestStopsItAndGoesAhead() throws Exception {
+        // an earlier switch test saw child presence change
+        D50fTest.save(c, D50fTest.WATCH_APP, "W\t12000\tapp\tSetting.SETTING_CPD_SWITCH_STATE\t1\t2\n"
+                + "W\t22000\tapp\tSetting.SETTING_CPD_SWITCH_STATE\t2\t1\n");
+        D50fTest.busy = false;
+        assertTrue(D50fTest.startWatch(c));
+        Thread.sleep(1500);
+        final String[] res = new String[1];
+        final Object lock = new Object();
+        boolean started = D50fTest.tryOff(c, new D50fPlan.Sw[]{D50fPlan.CPD}, true, new D50fTest.Progress() {
+            @Override
+            public void step(String s) {
+            }
+
+            @Override
+            public void done(String r) {
+                synchronized (lock) {
+                    res[0] = r;
+                    lock.notifyAll();
+                }
+            }
+        });
+        assertTrue("Try off refused while the switch test ran", started);
+        synchronized (lock) {
+            long until = System.currentTimeMillis() + 30000;
+            while (res[0] == null && System.currentTimeMillis() < until) lock.wait(500);
+        }
+        assertNotNull("Try off never finished", res[0]);
+        assertTrue(res[0], res[0].contains("Child Presence Detection: switched OFF (reads 2)"));
+        String log = D50fTest.read(D50fTest.file(c, D50fTest.LOG));
+        assertTrue(log, log.contains("switch test stopped early"));
+    }
 }

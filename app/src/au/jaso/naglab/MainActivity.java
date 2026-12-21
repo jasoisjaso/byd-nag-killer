@@ -1747,7 +1747,7 @@ public class MainActivity extends Activity {
                 .text("For testing on the Sealion 5 only, with the car parked in P. Do them in this order:")
                 .steps("Read now: the app reads your switches two ways. Nothing is changed.",
                         "Switch test: the app watches for 4 minutes while you flip switches in the car's own settings. Nothing is changed by the app.",
-                        "Try off once: one switch off, once, then the app reads it back. Child presence and lane keeping only work after the switch test.",
+                        "Try off once: one switch off, once, then the app reads it back. Child presence and lane keeping only work after the switch test. If the switch test is still running, Try off ends it first.",
                         "Then About > Car report > Send it, and post the code.")
                 .note("Everything goes into the car report." + busy)
                 .button("Read now", false, this::d50fRead)
@@ -1818,7 +1818,8 @@ public class MainActivity extends Activity {
 
     private void d50fTry(D50fPlan.Sw[] set) {
         final android.content.Context c = getApplicationContext();
-        android.widget.Toast.makeText(this, "Trying, about 10 seconds...", android.widget.Toast.LENGTH_SHORT).show();
+        android.widget.Toast.makeText(this, D50fTest.watchThread != null ? "Ending the switch test, then trying, about 20 seconds..."
+                : "Trying, about 10 seconds...", android.widget.Toast.LENGTH_LONG).show();
         boolean started = D50fTest.tryOff(c, set, true, new D50fTest.Progress() {
             @Override
             public void step(String s) {

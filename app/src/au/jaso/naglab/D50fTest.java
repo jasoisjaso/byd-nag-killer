@@ -44,6 +44,10 @@ final class D50fTest {
 
     static volatile boolean busy;
     static volatile long watchUntil;
+    /** The running switch test, so Try off can end it early (6SCWHZ / Z49WX4: he tapped Try off
+     *  while it was still watching and got only a toast). */
+    static volatile Thread watchThread;
+    static volatile boolean watchStopped;
 
     // ------------------------------------------------------------------------------ files and log
 
@@ -167,8 +171,9 @@ final class D50fTest {
             busy = true;
         }
         watchUntil = System.currentTimeMillis() + WATCH_SECS * 1000L;
+        watchStopped = false;
         log(c, "switch test started, " + WATCH_SECS + " s, both routes");
-        new Thread(() -> {
+        Thread w = new Thread(() -> {
             // the shell one runs on its own (as the shell user) and writes a file we fetch after
             String dir = null;
             AdbLocal adb = null;
@@ -190,33 +195,67 @@ final class D50fTest {
             } catch (Throwable t) {
                 app.append("X\t").append(t).append('\n');
             }
-            save(c, WATCH_APP, app.toString());
-            log(c, "app watch done, " + D50fPlan.parse(app.toString()).size() + " changes");
+            int n = D50fPlan.parse(app.toString()).size();
+            keep(c, WATCH_APP, app.toString(), n);
+            log(c, "app watch done, " + n + " changes" + (n == 0 ? " (earlier switch test kept)" : ""));
             if (dir != null) {
-                try {
-                    Thread.sleep(8000);   // the shell one started a moment earlier and ends on its own
-                } catch (InterruptedException ignored) {
+                if (watchStopped) {
+                    // the shell one would watch on for minutes: end it, its file has what it saw so far
+                    shellRun(c, "pkill -f 'D50fShell watch'; echo ok");
+                } else {
+                    try {
+                        Thread.sleep(8000);   // the shell one started a moment earlier and ends on its own
+                    } catch (InterruptedException ignored) {
+                    }
                 }
                 String sh = shellCat(c, dir + "/" + WATCH_SHELL);
-                save(c, WATCH_SHELL, sh);
-                log(c, "shell watch fetched, " + D50fPlan.parse(sh).size() + " changes" + (sh.contains("\nE\t") ? "" : " (not finished?)"));
+                int m = D50fPlan.parse(sh).size();
+                keep(c, WATCH_SHELL, sh, m);
+                log(c, "shell watch fetched, " + m + " changes" + (sh.contains("\nE\t") ? "" : " (not finished?)")
+                        + (m == 0 ? " (earlier switch test kept)" : ""));
             }
+            watchUntil = 0;
+            watchThread = null;
             busy = false;
-        }, "d50f-watch").start();
+        }, "d50f-watch");
+        watchThread = w;
+        w.start();
         return true;
     }
 
     static String shellCat(Context c, String path) {
+        return shellRun(c, "cat " + path + " 2>&1");
+    }
+
+    static String shellRun(Context c, String cmd) {
         AdbLocal adb = null;
         try {
             adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(c), "naglab@sealion7", 3000,
                     false, 30_000, null);
-            return adb.shell("cat " + path + " 2>&1");
+            return adb.shell(cmd);
         } catch (Exception e) {
-            return "X\tcouldn't fetch " + path + ": " + e;
+            return "X\tcouldn't run " + cmd + ": " + e;
         } finally {
             if (adb != null) adb.close();
         }
+    }
+
+    /** A watch that saw no change doesn't replace an earlier one's results (a second switch test
+     *  ended early would otherwise make Try off say "run the switch test first"). */
+    static void keep(Context c, String name, String text, int changes) {
+        if (changes == 0 && !D50fPlan.parse(read(file(c, name))).isEmpty()) return;
+        save(c, name, text);
+    }
+
+    /** Ends a running switch test early and waits for it to save. True if one was running. */
+    static boolean stopWatch(Context c, long waitMs) throws InterruptedException {
+        Thread t = watchThread;
+        if (t == null || !t.isAlive()) return false;
+        watchStopped = true;
+        log(c, "switch test stopped early, for Try off");
+        t.interrupt();
+        t.join(waitMs);
+        return true;
     }
 
     static void save(Context c, String name, String text) {
@@ -243,8 +282,25 @@ final class D50fTest {
 
     /** Writes the switches in set off once, on its own thread. asked = he said he is parked. */
     static boolean tryOff(final Context c, final D50fPlan.Sw[] set, final boolean asked, final Progress p) {
+        if (busy && watchThread != null) {
+            // he's done flipping switches and wants the next step: end the watch, then go on
+            new Thread(() -> {
+                try {
+                    stopWatch(c, 30_000);
+                } catch (InterruptedException ignored) {
+                }
+                if (!tryOff(c, set, asked, p)) {
+                    log(c, "try off refused: something is still running");
+                    p.done("Something is still running, try again in a moment.");
+                }
+            }, "d50f-stop").start();
+            return true;
+        }
         synchronized (D50fTest.class) {
-            if (busy) return false;
+            if (busy) {
+                log(c, "try off refused: something is still running");
+                return false;
+            }
             busy = true;
         }
         new Thread(() -> {
@@ -355,7 +411,10 @@ final class D50fTest {
      *  back in BYD's settings, or the next start does it anyway. */
     static boolean putBack(final Context c, final Progress p) {
         synchronized (D50fTest.class) {
-            if (busy) return false;
+            if (busy) {
+                log(c, "put back refused: something is still running");
+                return false;
+            }
             busy = true;
         }
         new Thread(() -> {
