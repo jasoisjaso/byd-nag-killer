@@ -142,6 +142,7 @@ public class NagService extends Service implements DmsClient.Listener {
     static void switchDriver(Context c, int n, String why) {
         Context app = c.getApplicationContext();
         List<String> before = kept(app);
+        boolean dashBefore = dashWanted(app);
         if (!Drivers.swapTo(app, n)) return;
         Log.w(TAG, "driver " + n + " (" + why + ")");
         NagService s = self;
@@ -152,7 +153,7 @@ public class NagService extends Service implements DmsClient.Listener {
             sync(app);
             return;
         }
-        s.driverSwitched(before, n);
+        s.driverSwitched(before, dashBefore, n);
     }
 
     /** Show colour preset presetIdx on the cabin's ambient lights (Edit drivers preview, Save,
@@ -205,7 +206,7 @@ public class NagService extends Service implements DmsClient.Listener {
         Drivers.removeSecond(app);
     }
 
-    private void driverSwitched(List<String> before, final int n) {
+    private void driverSwitched(List<String> before, final boolean dashBefore, final int n) {
         List<String> after = kept(this);
         List<String> on = new ArrayList<>(), off = new ArrayList<>();
         for (String x : NAGS) {
@@ -216,6 +217,14 @@ public class NagService extends Service implements DmsClient.Listener {
         // Same as each driver flipping their own Keep off switches: off now, or back on.
         if (!off.isEmpty()) apply(off, true, "driver " + n, false);
         if (!on.isEmpty()) apply(on, false, "driver " + n, false);
+        final boolean dashAfter = dashWanted(this);
+        if (dashAfter != dashBefore) {
+            Log.w(TAG, "dash: driver " + n + " -> " + (dashAfter ? "wanted" : "not wanted"));
+            if (dashAfter) dashTriedAt = SystemClock.elapsedRealtime() - DASH_RETRY_MS;
+            h.removeCallbacks(dashLoop);
+            h.post(dashLoop);
+            h.post(dashAfter ? () -> navFull("driver " + n) : this::navBack);
+        }
         h.post(() -> {
             lastBadge = -2;
             badge();
@@ -3111,7 +3120,7 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     static boolean openOn(Context c) {
-        return openPick(c, true) != null || openMediaPick(c) != null;
+        return openPick(c, true) != null || openMediaPick(c) != null || openMedia2Pick(c) != null;
     }
 
     static void setOpenPick(Context c, String first, String second) {
@@ -3182,11 +3191,28 @@ public class NagService extends Service implements DmsClient.Listener {
         sync(c);
     }
 
+    static String openMedia2Pick(Context c) {
+        String s = c.getSharedPreferences(PREFS, MODE_PRIVATE).getString(AutoOpen.KEY_MEDIA_2, null);
+        return s != null && AutoOpen.validComponent(s) ? s : null;
+    }
+
+    static void setOpenMedia2Pick(Context c, String comp) {
+        SharedPreferences.Editor e = c.getSharedPreferences(PREFS, MODE_PRIVATE).edit();
+        if (comp != null && AutoOpen.validComponent(comp)) e.putString(AutoOpen.KEY_MEDIA_2, comp);
+        else e.remove(AutoOpen.KEY_MEDIA_2);
+        e.apply();
+        openDone = true;
+        sync(c);
+    }
+
     static void runOpen(final Context ctx, final boolean atStart, final Opened cb) {
         final Context c = ctx.getApplicationContext();
         final String first = openPick(c, true), second = openPick(c, false);
-        final String media = openMediaPick(c);
-        if (first == null && media == null) return;
+        final List<String> bgApps = new ArrayList<>();
+        String m1 = openMediaPick(c), m2 = openMedia2Pick(c);
+        if (m1 != null) bgApps.add(m1);
+        if (m2 != null && !m2.equals(m1)) bgApps.add(m2);
+        if (first == null && bgApps.isEmpty()) return;
         new Thread(() -> {
             String words = "";
             AdbLocal adb = null;
@@ -3212,21 +3238,26 @@ public class NagService extends Service implements DmsClient.Listener {
                     log.append("# phone projection on screen, leaving it\n");
                     words = AutoOpener.Result.SKIPPED.shown();
                 } else {
-                    if (media != null) {
-                        if (MediaWake.trySilentPlay(c, AutoOpen.pkg(media), 4_000)) {
-                            log.append("# background resume via MediaBrowserService (").append(AutoOpen.pkg(media)).append(")\n");
-                            words = Words.t("svc_open_resumed");
+                    boolean openedVisibleBg = false;
+                    for (String bg : bgApps) {
+                        if (MediaWake.trySilentPlay(c, AutoOpen.pkg(bg), 4_000)) {
+                            log.append("# background resume via MediaBrowserService (").append(AutoOpen.pkg(bg)).append(")\n");
+                            if (words.isEmpty()) words = Words.t("svc_open_resumed");
                         } else {
                             AutoOpener mop = new AutoOpener(a::shell, Thread::sleep);
-                            AutoOpener.Result mr = mop.open(media, null, atStart);
+                            AutoOpener.Result mr = mop.open(bg, null, atStart);
                             log.append(mop.log);
-                            if (mr == AutoOpener.Result.OPENED || (mr == AutoOpener.Result.FAILED && openDirect(c, media))) {
+                            if (mr == AutoOpener.Result.OPENED || (mr == AutoOpener.Result.FAILED && openDirect(c, bg))) {
                                 Thread.sleep(4_000);
-                                if (first == null) a.shell(AutoOpen.HOME);
-                                log.append("# opened background app").append(first == null ? " and returned to Home\n" : "\n");
-                                words = first == null ? Words.t("svc_open_opened_home") : Words.t("svc_open_background_opened");
+                                openedVisibleBg = true;
+                                log.append("# opened background app (").append(AutoOpen.pkg(bg)).append(")\n");
                             }
                         }
+                    }
+                    if (openedVisibleBg) {
+                        if (first == null) a.shell(AutoOpen.HOME);
+                        log.append("# background apps ready").append(first == null ? ", returned to Home\n" : "\n");
+                        words = first == null ? Words.t("svc_open_opened_home") : Words.t("svc_open_background_opened");
                     }
                     if (first != null) {
                         AutoOpener op = new AutoOpener(a::shell, Thread::sleep);
@@ -3244,9 +3275,11 @@ public class NagService extends Service implements DmsClient.Listener {
                 }
             } catch (Throwable t) {
                 log.append("# ").append(t).append('\n');
-                if (media != null && MediaWake.trySilentPlay(c, AutoOpen.pkg(media), 4_000)) {
-                    log.append("# background resume via MediaBrowserService (no ADB)\n");
-                    words = Words.t("svc_open_resumed");
+                for (String bg : bgApps) {
+                    if (MediaWake.trySilentPlay(c, AutoOpen.pkg(bg), 4_000)) {
+                        log.append("# background resume via MediaBrowserService (no ADB, ").append(AutoOpen.pkg(bg)).append(")\n");
+                        words = Words.t("svc_open_resumed");
+                    }
                 }
                 if (first != null) {
                     String openWords;
