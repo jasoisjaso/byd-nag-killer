@@ -492,7 +492,7 @@ final class TripsScreen {
                 if (foot.length() > 0) foot.append("  ·  ");
                 foot.append(hero.socStart).append("% → ").append(hero.socEnd).append("%");
             }
-            if (!last && !moving && r != null && r.range >= 0) {   // moving: it's the big figure on the right
+            if (!last && r != null && r.range >= 0) {
                 if (foot.length() > 0) foot.append("  ·  ");
                 foot.append(Words.f("trips_left", Trips.rangeText(r.range, realKm)));
             }
@@ -500,17 +500,18 @@ final class TripsScreen {
             heroFoot.setVisibility(last ? View.GONE : View.VISIBLE);
         }
 
-        // Moving: only the hero card. Parked: settings row, week and list.
+        // Week and list show while driving too (#53, owner 21 Dec); the settings row only parked.
+        // While moving the list is rebuilt only when a trip is added, so it never jumps.
         recRow.setVisibility(moving ? View.GONE : View.VISIBLE);
-        rightParked.setVisibility(moving ? View.GONE : View.VISIBLE);
-        rightNote.setVisibility(moving ? View.VISIBLE : View.GONE);
+        rightParked.setVisibility(View.VISIBLE);
+        rightNote.setVisibility(View.GONE);
         rangeVal.setText(r != null && r.range >= 0 ? String.valueOf(r.range) : "–");
         // Same words as the Charging page (the narrow column there has no room for more).
         rangeUnit.setText(realKm >= 0 ? Words.f("trips_km_left_real", realKm) : Words.t("trips_km_left"));
         recWord.setText(Words.t(recToggle.isOn() ? "on" : "off"));
         float curKm = cur == null ? -1 : cur.km;
-        if (!moving && (shownVersion != NagService.tripsVersion
-                || (curKm != shownCurKm && now - listBuiltWall > 30_000))) {
+        if (shownVersion != NagService.tripsVersion
+                || (!moving && curKm != shownCurKm && now - listBuiltWall > 30_000)) {
             shownCurKm = curKm;
             rebuildList(now);
         }

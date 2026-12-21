@@ -224,6 +224,14 @@ final class LiveDash {
         private static final float R_BEZ = 204, R_FACE = 199, R_BAND = 190, R_HUB = 100, R_FIG = 128;
         /** Zero at the top; each side sweeps this far (the gap at the bottom holds the badge). */
         private static final float ZERO = 270, SWEEP = 140;
+        /** The regen word's ring: just outside the bezel (outer edge 210), inside the left bracket
+         *  (240), so no figure can reach it. Between the hub and the figures there's no room: the
+         *  regen figures lie sideways there, and "−100" reached in over the word (owner, 21 Dec).
+         *  Baseline radius; the letters stand about 10 further out. REGEN_ARC: the most of the
+         *  ring the word may take, within the bracket's 142..218. */
+        private static final float R_WORD = 215, REGEN_ARC = 32, WORD_MID = 200;
+        /** Texts that didn't fit their place, for the screen check. */
+        final java.util.Set<String> over = new java.util.LinkedHashSet<>();
         /** The whole instrument drawn this much bigger round its centre (owner in the car, 19 Dec:
          *  "too small"). The ring then runs just under BYD's speed at the top and the very bottom
          *  edge; the band, figures, hub and badge all stay inside y 180..600. */
@@ -496,7 +504,8 @@ final class LiveDash {
             figureC(c, mine >= 0 ? one(mine) : "–", LX, 334, 104, k.text);
             // compared with recent: a signed difference, and a marker on the scale beside it
             if (mine < 0 || !recentOk) {
-                rowText(c, mine < 0 ? Words.t("live_dash_after1") : "–", LX0, 458, k.sub);
+                // shrunk to end before the comparison scale (#53: German ran over it)
+                rowText(c, mine < 0 ? Words.t("live_dash_after1") : "–", LX0, 458, k.sub, SCALE0 - 14 - LX0);
             } else {
                 float diff = mine - v.per100;
                 boolean same = Math.abs(diff) < 0.5f;
@@ -512,6 +521,8 @@ final class LiveDash {
                 small.setTextSize(22);
                 small.setColor(k.sub);
                 c.drawText(" kWh/100 km", LX0 + dw, 460, small);
+                float rw = dw + small.measureText(" kWh/100 km");
+                if (rw > SCALE0 - 8 - LX0) over.add("comparison " + dv + " needs " + Math.round(rw));
                 // marker: the middle is \"the same\", each end 4 kWh/100 better or worse
                 float t = 0.5f + Math.max(-1f, Math.min(1f, diff / 4f)) / 2f;
                 float mx = SCALE0 + (SCALE1 - SCALE0) * t;
@@ -541,11 +552,15 @@ final class LiveDash {
             c.drawText(s, x, y, big);
         }
 
-        private void rowText(Canvas c, String s, float x, float y, int color) {
+        /** A line of text at most room wide: smaller type when it's long (down to 16). */
+        private void rowText(Canvas c, String s, float x, float y, int color, float room) {
             small.setTypeface(regular);
             small.setTextSize(24);
             small.setLetterSpacing(0);
             small.setTextAlign(Paint.Align.LEFT);
+            float w = small.measureText(s);
+            if (w > room) small.setTextSize(Math.max(16, 24 * room / w));
+            if (small.measureText(s) > room + 0.5f) over.add("\"" + s + "\" needs " + Math.round(small.measureText(s)) + ", has " + Math.round(room));
             small.setColor(color);
             c.drawText(s, x, y, small);
         }
@@ -662,14 +677,26 @@ final class LiveDash {
                     c.drawText("−" + u, px(a, R_FIG), py(a, R_FIG) + 7, small);
                 }
             }
-            // the regen side's name along the arc
-            android.graphics.Path p = new android.graphics.Path();
-            p.addArc(new RectF(GX - R_FIG, GY - R_FIG, GX + R_FIG, GY + R_FIG), 184, 32);
+            // the regen side's name along its own ring between the hub and the figures (#53: on
+            // the figures' ring it ran into -100 in PS, and into the figures in German)
+            String rword = Words.t("live_regen").toUpperCase();
             small.setTypeface(medium);
-            small.setTextSize(15);
-            small.setLetterSpacing(0.25f);
+            small.setTextSize(13);
+            small.setLetterSpacing(0.2f);
+            float rtw = small.measureText(rword), maxArc = (float) Math.toRadians(REGEN_ARC) * R_WORD;
+            if (rtw > maxArc) {
+                small.setTextSize(Math.max(10, 13 * maxArc / rtw));
+                rtw = small.measureText(rword);
+            }
+            if (rtw > maxArc + 0.5f) over.add("regen word " + rword + " needs " + Math.round(rtw) + ", has " + Math.round(maxArc));
+            // letters (about 0.75 of the type size tall) stay clear of the bezel and the bracket
+            if (R_WORD < R_BEZ + 9 || R_WORD + small.getTextSize() * 0.75f > 238) over.add("regen word ring " + R_WORD);
+            float span = (float) Math.toDegrees(rtw / R_WORD), mid = WORD_MID;
+            if (mid - span / 2 < 142 || mid + span / 2 > 218) over.add("regen word outside the bracket");
+            android.graphics.Path p = new android.graphics.Path();
+            p.addArc(new RectF(GX - R_WORD, GY - R_WORD, GX + R_WORD, GY + R_WORD), mid - span / 2, span + 1);
             small.setColor(alpha(REGEN_COL, 170));
-            c.drawTextOnPath(Words.t("live_regen").toUpperCase(), p, 0, 5, small);
+            c.drawTextOnPath(rword, p, 0, 0, small);
             small.setLetterSpacing(0);
             // zero
             line.setStrokeWidth(3);

@@ -3247,6 +3247,7 @@ public class ScreensTest {
             charge.soc = 100;
             charge.rest = 599;
             charge.perHour = 1250;
+            charge.real = 1185;   // the widest range figure
             charge.preheat = Preheat.READY;
             drive.mode = 2;
             drive.awd = true;
@@ -3371,6 +3372,30 @@ public class ScreensTest {
         }
     }
 
+    /** Power in PS on the dash pictures (pama84's setting: the regen scale then runs to -200). */
+    private static boolean dashPs;
+
+    /** #53 (pama84, IMG_4529): before driving, in PS, Sport, in each language. The "shows after the
+     *  first stretch" line ran over the comparison scale in German, and the regen word ran into
+     *  the -100 figure. */
+    @Test
+    public void dashBeforeDriveEveryLanguage() throws Exception {
+        dashPs = true;
+        try {
+            for (String lang : new String[]{"en", "de", "fr", "es", "pl", "ms", "th"}) {
+                Lang.pick(app(), lang);
+                dashPicture("dash-before-" + lang, 2, 2, 3f, 0, 0, 0, 18.5f);
+                dashPicture("dash-compare-" + lang, 2, 2, -96f, 12.6, 3.1, 0.82, 18.5f);
+            }
+            dashPs = false;
+            Lang.pick(app(), "de");
+            dashPicture("dash-before-de-kw", 2, 2, 3f, 0, 0, 0, 18.5f);
+        } finally {
+            dashPs = false;
+            Lang.pick(app(), null);
+        }
+    }
+
     private void dashPicture(String name, int mode, int regen, float kw, double km, double out, double in, float per100)
             throws Exception {
         dashPicture(name, mode, regen, kw, km, out, in, per100, false);
@@ -3395,6 +3420,7 @@ public class ScreensTest {
         d.style = look;
         d.soc = 72;
         d.preheat = preheat;
+        d.ps = dashPs;
         LiveDash.Face f = new LiveDash.Face(app());
         f.look(day);
         f.set(d);
@@ -3404,6 +3430,7 @@ public class ScreensTest {
         Bitmap b = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888);
         for (int i = 0; i < 120; i++) f.draw(new Canvas(b));   // let the eased power settle (16 ms a frame)
         f.draw(new Canvas(b));
+        if (!f.over.isEmpty()) fail(name + ": doesn't fit " + f.over);
         // the ground is the look's own, corner to corner: black at night, BYD's day grey by day
         int want = Live.dashLook(day).bg;
         if (b.getPixel(4, 4) != want || b.getPixel(1915, 715) != want) {

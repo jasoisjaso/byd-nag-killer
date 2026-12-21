@@ -31,7 +31,7 @@ import android.view.WindowManager;
  *
  * Driving: power, battery, range at your driving, this drive's kWh/100 km, drive mode.
  * Plugged in: charging power, battery (the meter becomes the battery filling), time to full,
- * range added an hour.
+ * range at your driving.
  */
 final class LiveMini {
     static final String KEY_X = "live_mini_x", KEY_Y = "live_mini_y";
@@ -252,9 +252,9 @@ final class LiveMini {
             c.drawText(unit, in0 + nw + p(5), base, small);
             fit("power " + num + " " + unit, nw + p(5) + small.measureText(unit), (in1 - in0) * 0.55f);
 
-            // right of it: range at your driving, or range added an hour while charging
-            String rv = v.charging ? (v.perHour >= 0 ? "+" + v.perHour : NONE) : (v.real >= 0 ? "~" + v.real : NONE);
-            String ru = v.charging ? "km/h" : "km";
+            // range at your driving, charging too (#53, pama84 19 Dec: not the km added an hour)
+            String rv = v.real >= 0 ? "~" + v.real : NONE;
+            String ru = "km";
             rightFigure(c, rv, ru, in1, base, (in1 - in0) * 0.42f);
 
             // ---- the meter

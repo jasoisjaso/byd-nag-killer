@@ -1169,8 +1169,10 @@ final class BatteryScreen {
             rebuild(now);
         }
         showHealth(NagService.testRun(a));   // cheap, and the battery % in its steps moves
-        rightParked.setVisibility(moving ? View.GONE : View.VISIBLE);
-        rightNote.setVisibility(moving ? View.VISIBLE : View.GONE);
+        // The charge history shows while driving too (#53, pama84; owner 21 Dec: fine while
+        // driving). It's only rebuilt when something changes, never on the second.
+        rightParked.setVisibility(View.VISIBLE);
+        rightNote.setVisibility(View.GONE);
 
         String life = r == null ? "" : Trips.sinceNewLine(r.odo, r.life, r.life100);
         boolean lifeOk = !life.isEmpty();
