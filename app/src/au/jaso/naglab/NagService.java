@@ -429,7 +429,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 || p.getBoolean(QuickButton.KEY_SHOW, false) || seatsPicked(c)
                 || sunshadePick(c) != Sunshade.OFF || hotOn(c)
                 || p.getInt(KEY_HOT_MASK, 0) != 0
-                || keepWifiOn(c) || tripsOn(c) || openOn(c) || Drivers.two(c)
+                || keepWifiOn(c) || !startupWifiSsid(c).isEmpty() || tripsOn(c) || openOn(c) || Drivers.two(c)
                 || p.getBoolean(KEY_LIVE_DASH, false) || p.getBoolean(KEY_LIVE_MINI, false)
                 || ShareClient.dailyOn(c);
     }
@@ -643,6 +643,81 @@ public class NagService extends Service implements DmsClient.Listener {
         sync(c);
     }
 
+    static final String KEY_START_WIFI = "startup_wifi_ssid";
+    private final StartupWifi startupWifi = new StartupWifi();
+    private final Runnable startupWifiCheck = this::startupWifiTick;
+
+    /** Car-wide and off by default. Names are used only through WifiManager, never in shell. */
+    static String startupWifiSsid(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_START_WIFI, "");
+    }
+
+    static void setStartupWifiSsid(Context c, String name) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_START_WIFI, name == null ? "" : name).apply();
+        c.startForegroundService(new Intent(c, NagService.class).setAction(ACTION_SYNC)
+                .putExtra("startup_wifi_selection_changed", true));
+    }
+
+    private boolean startupWifiCurrent(String name, int token) {
+        return startupWifi.current(token) && name.equals(startupWifiSsid(this));
+    }
+
+    private void startupWifiTick() {
+        h.removeCallbacks(startupWifiCheck);
+        String name = startupWifiSsid(this);
+        if (name.isEmpty()) return;
+        long wait = startupWifi.next(adas.powerRaw() == AdasClient.POWER_ON_RAW,
+                justUpdated(this), SystemClock.elapsedRealtime());
+        if (wait > 0) h.postDelayed(startupWifiCheck, wait);
+        else if (wait == 0) startupWifiBegin(name, startupWifi.generation());
+    }
+
+    /** One attempt per vehicle start, independent of the existing CarPlay/AA recovery policy. */
+    private void startupWifiBegin(String name, int token) {
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            AdbLocal adb = null;
+            try {
+                if (!startupWifiCurrent(name, token) || adas.powerRaw() != AdasClient.POWER_ON_RAW) return;
+                SavedWifi wifi = new SavedWifi(app);
+                if (!wifi.enabled()) {
+                    adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app),
+                            "naglab@sealion7", 3000, false, 10_000, null);
+                    if (!startupWifiCurrent(name, token) || adas.powerRaw() != AdasClient.POWER_ON_RAW) return;
+                    adb.shell(KeepWifi.SWITCH_ON);
+                }
+                h.post(() -> startupWifiJoin(name, token, 0));
+            } catch (Exception e) {
+                // No SSID in the report: network names can be personal.
+                wifiNote("preferred-wifi: local debugging unavailable; check the background helper");
+            } finally {
+                if (adb != null) adb.close();
+            }
+        }, "naglab-startup-wifi").start();
+    }
+
+    private void startupWifiJoin(String name, int token, int attempt) {
+        if (!startupWifiCurrent(name, token) || adas.powerRaw() != AdasClient.POWER_ON_RAW) return;
+        try {
+            SavedWifi wifi = new SavedWifi(this);
+            if (!wifi.enabled()) {
+                if (attempt < 20) h.postDelayed(() -> startupWifiJoin(name, token, attempt + 1), 1000);
+                else wifiNote("preferred-wifi: Wi-Fi did not become ready");
+                return;
+            }
+            String result = wifi.request(name);
+            wifiNote("preferred-wifi: " + result);
+            if ("connection requested".equals(result)) h.postDelayed(() -> {
+                if (!startupWifiCurrent(name, token)) return;
+                try {
+                    wifiNote(wifi.connected(name) ? "preferred-wifi: connection confirmed"
+                            : "preferred-wifi: connection not confirmed; no further selection this drive");
+                } catch (SecurityException e) { wifiNote("preferred-wifi: background Wi-Fi permission missing"); }
+            }, 5000);
+        } catch (SecurityException e) { wifiNote("preferred-wifi: no saved-network access; open the network list on the Start-up page again"); }
+        catch (RuntimeException e) { wifiNote("preferred-wifi: Android refused saved-network access"); }
+    }
+
     static final String KEY_KEEP_WIFI = "keep_wifi_on";
     private final KeepWifi keepWifi = new KeepWifi();
     /** On the handler thread: a look is under way / giving up has been logged for this drive. */
@@ -712,6 +787,9 @@ public class NagService extends Service implements DmsClient.Listener {
         keepWifi.reset();
         wifiGaveUpLogged = false;
         lastWifiLook = 0;
+        // a wake from a night parked is a car start for "Join this Wi-Fi at start" too (#74)
+        startupWifi.reset();
+        h.removeCallbacks(startupWifiCheck);
         if (keepWifiOn(this)) wifiNote("keep-wifi: car woke after " + SleepGap.span(slept) + " asleep -> starting fresh");
     }
 
@@ -1735,6 +1813,10 @@ public class NagService extends Service implements DmsClient.Listener {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent != null ? intent.getAction() : null;
+        if (intent != null && intent.getBooleanExtra("startup_wifi_selection_changed", false)) h.post(() -> {
+            startupWifi.changed();
+            h.removeCallbacks(startupWifiCheck);
+        });
         if (!startLogged) {
             // What brought this process up: the watchdog and the boot receiver start it with
             // no action, the system restarts it with no intent, the app with its own actions.
@@ -2436,6 +2518,10 @@ public class NagService extends Service implements DmsClient.Listener {
         boolean anyAuto = anySeatAuto(this) || Sunshade.isCool(sunshadePick(this));
         hotCleanup();
         int power = adas.powerRaw();
+        if (power != AdasClient.POWER_ON_RAW) {
+            startupWifi.next(false, false, SystemClock.elapsedRealtime());
+            h.removeCallbacks(startupWifiCheck);
+        }
         if (power == Integer.MIN_VALUE) return;
         if (power != AdasClient.POWER_ON_RAW) {
             // Only a confirmed off re-arms this start's things (PowerGate): one odd read
@@ -2459,6 +2545,7 @@ public class NagService extends Service implements DmsClient.Listener {
             float t = adas.outsideTemp();
             if (!Float.isNaN(t)) outsideTemp = t;
         }
+        startupWifiTick();
         sunshadeTick();
         hotTick();
         driveAtStart();
@@ -2524,6 +2611,8 @@ public class NagService extends Service implements DmsClient.Listener {
         keepOff.reset();
         java.util.Arrays.fill(occ, -1);
         lastOccLog = "";
+        startupWifi.reset();
+        h.removeCallbacks(startupWifiCheck);
         keepWifi.reset();
         wifiGaveUpLogged = false;
         driveDone = false;
@@ -3247,6 +3336,11 @@ public class NagService extends Service implements DmsClient.Listener {
      */
     static void settingsRestored(Context c) {
         synchronized (NagService.class) {
+            final NagService service = self;
+            if (service != null) service.h.post(() -> {
+                service.startupWifi.changed();
+                service.h.removeCallbacks(service.startupWifiCheck);
+            });
             updateProcess = true;
             c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_UPDATE_SEEN).commit();
         }
@@ -3900,6 +3994,7 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         h.removeCallbacksAndMessages(null);
         mainH.removeCallbacksAndMessages(null);
+        startupWifi.changed();
         client.disconnect();
         adas.disconnect();
         if (cluster != null) cluster.disconnect();

@@ -954,4 +954,9 @@
     <string name="live_long">"Langzeitverbrauch"</string>
     <string name="batt_hybrid_head">"Nicht bei Plug-in-Hybriden"</string>
     <string name="batt_hybrid_sub">"Der Test beginnt bei 10 %% oder weniger, und ein Plug-in-Hybrid hält etwa 20 %% in Reserve. Ohne vorher den Tank leer zu fahren, kommt er also nie dorthin. Deine Fahrten und Ladungen werden weiter aufgezeichnet."</string>
+    <string name="start_wifi_saved">"Beim Start mit diesem WLAN verbinden"</string>
+    <string name="start_wifi_saved_off">"Aus"</string>
+    <string name="start_wifi_saved_note">"Eine Minute nach dem Start schaltet Nag Killer das WLAN ein und lässt das Auto dieses gespeicherte Netzwerk verbinden. Gilt ab dem nächsten Start. Android zeigt einer App die gespeicherten Netzwerke nur mit Standortzugriff, deshalb bekommt Nag Killer diesen, sobald du eins auswählst. Dein Standort und Passwörter werden nie gelesen."</string>
+    <string name="start_wifi_saved_empty">"Keine gespeicherten Netzwerke gefunden. Verbinde das Netzwerk einmal in den WLAN-Einstellungen des Autos, prüfe, dass das WLAN an ist, und öffne die Liste dann erneut."</string>
+    <string name="start_wifi_saved_denied">"Kein Zugriff auf die gespeicherten Netzwerke. Prüfe, ob die Hintergrundhilfe eingerichtet ist, und versuche es noch einmal."</string>
 </resources>

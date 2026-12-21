@@ -300,7 +300,14 @@ and Android Auto alone.
 **Keep Wi-Fi on.** Wireless CarPlay and Android Auto switch the car's Wi-Fi off; this turns it
 back on. If the car turns it off four times in ten minutes it stops fighting, and when CarPlay or
 Android Auto ends it puts Wi-Fi back on about 10 seconds later and looks for your network.
-Tested with CarPlay; not yet confirmed with Android Auto.
+Tested with CarPlay; not yet confirmed with Android Auto. It also starts fresh when the head unit wakes from
+a night parked, and checks once a minute while the car is on if Wi-Fi is off.
+
+**Join this Wi-Fi at start** (test, under Keep Wi-Fi on). Pick one of the car's saved networks,
+for example your phone's hotspot. A minute after each start the app switches Wi-Fi on and asks the
+car to join that network. Android only shows an app the saved networks if it has location access,
+so the app gets that when you open the list (never at setup); it doesn't read where you are or any
+password. Idea and first code by Mitch ([@MBj1703](https://github.com/MBj1703)).
 
 **Trips.** Copies the car's own trip counter, so figures match the dash. Stops under 10 minutes
 join into one trip. A second range figure, "~", is worked out from your own driving. A copy of
@@ -472,7 +479,8 @@ Built by [@jasoisjaso](https://github.com/jasoisjaso), with a lot of features fr
 background app, steering feel) and testing from owners in Australia and Europe. For 0.10.18:
 [@pama84-spec](https://github.com/pama84-spec) and [@syonius](https://github.com/syonius)
 (battery preheating, the mini window, the dash), [@pvandenh](https://github.com/pvandenh) (Shark 6
-drive modes) and [@m1ckyb](https://github.com/m1ckyb) (the Trips driver badge fix).
+drive modes) and [@m1ckyb](https://github.com/m1ckyb) (the Trips driver badge fix). For 0.10.23: [@MBj1703](https://github.com/MBj1703)
+(Join this Wi-Fi at start, and the wake-from-sleep check behind the Keep Wi-Fi fix).
 
 Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
 

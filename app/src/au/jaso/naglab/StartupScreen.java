@@ -188,7 +188,7 @@ final class StartupScreen {
         String first = NagService.openPick(a, true), second = NagService.openPick(a, false);
         String media = NagService.openMediaPick(a);
         String last = a.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(AutoOpen.KEY_LAST, null);
-        String sig = first + "|" + second + "|" + media + "|" + last;
+        String sig = NagService.startupWifiSsid(a) + "|" + first + "|" + second + "|" + media + "|" + last;
         if (!sig.equals(openShown)) {
             openShown = sig;
             fillOpenCard(first, second, last);
@@ -737,6 +737,62 @@ final class StartupScreen {
         wRow.setClickable(true);
         wRow.setOnClickListener(v -> wTog.flip());
         openCard.addView(wRow, new LinearLayout.LayoutParams(-1, -2));
+        String preferred = NagService.startupWifiSsid(a);
+        openCard.addView(a.linkRow(Words.t("start_wifi_saved"),
+                a.text(preferred.isEmpty() ? Words.t("start_wifi_saved_off") : preferred, 15, MainActivity.SUB, false),
+                this::pickStartupWifi));
+    }
+
+    /**
+     * Saved-network picker (#74, idea and code by Mitch, @MBj1703). Android 11 only lists saved
+     * networks to an app with location access, so that is granted here, through the car's
+     * debugging like the helper's other grants, when the owner opens this list. Never at setup:
+     * most owners never use this.
+     */
+    private void pickStartupWifi() {
+        if (SavedWifi.allowed(a)) {
+            showStartupWifi(true);
+            return;
+        }
+        final Context app = a.getApplicationContext();
+        new Thread(() -> {
+            AdbLocal adb = null;
+            try {
+                // offerKey=false: no "Allow USB debugging?"; without the helper's key this fails
+                adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app), "naglab@sealion7",
+                        3000, false, 10_000, null);
+                adb.shell(HelperScript.savedWifiGrants(app.getPackageName()));
+            } catch (Throwable t) {
+                android.util.Log.w(NagService.TAG, "saved Wi-Fi: grant failed: " + t.getMessage());
+            } finally {
+                if (adb != null) adb.close();
+            }
+            final boolean ok = SavedWifi.allowed(app);
+            a.runOnUiThread(() -> {
+                if (!a.isFinishing() && !a.isDestroyed()) showStartupWifi(ok);
+            });
+        }, "naglab-wifi-grant").start();
+    }
+
+    private void showStartupWifi(boolean allowed) {
+        Sheet sh = new Sheet(a, Words.t("start_wifi_saved")).text(Words.t("start_wifi_saved_note"));
+        List<String> names;
+        try { names = allowed ? new SavedWifi(a).names() : java.util.Collections.<String>emptyList(); }
+        catch (SecurityException e) { names = java.util.Collections.emptyList(); allowed = false; }
+        if (!allowed) sh.note(Words.t("start_wifi_saved_denied"));
+        else if (names.isEmpty()) sh.note(Words.t("start_wifi_saved_empty"));
+        for (String name : names) {
+            TextView value = a.text(name.equals(NagService.startupWifiSsid(a)) ? "✓" : "", 17, MainActivity.TEXT, true);
+            sh.body().addView(a.linkRow(name, value, () -> {
+                sh.dismiss();
+                NagService.setStartupWifiSsid(a, name);
+                a.render();
+            }));
+        }
+        sh.button(Words.t("start_wifi_saved_off"), false, () -> {
+            NagService.setStartupWifiSsid(a, "");
+            a.render();
+        }).button(Words.t("btn_cancel"), false, null).show();
     }
 
     private android.graphics.drawable.Drawable appIcon(String component) {

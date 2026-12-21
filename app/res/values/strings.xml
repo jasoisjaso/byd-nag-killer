@@ -1265,4 +1265,9 @@
     <string name="live_long">"Long-term use"</string>
     <string name="batt_hybrid_head">"Not on plug-in hybrids"</string>
     <string name="batt_hybrid_sub">"The test starts from 10%% or less, and a plug-in hybrid keeps about 20%% in reserve, so it never gets there without running out of fuel first. Your trips and charges are still logged."</string>
+    <string name="start_wifi_saved">"Join this Wi-Fi at start"</string>
+    <string name="start_wifi_saved_off">"Off"</string>
+    <string name="start_wifi_saved_note">"One minute after the car starts, Nag Killer switches Wi-Fi on and asks the car to join this saved network. It starts from the next car start. Android only shows an app the saved networks if it has location access, so picking one gives Nag Killer that. It never reads where you are or any password."</string>
+    <string name="start_wifi_saved_empty">"No saved networks found. Join the network once in the car's Wi-Fi settings, check Wi-Fi is on, then open this list again."</string>
+    <string name="start_wifi_saved_denied">"Couldn't get access to the saved networks. Check the background helper is set up, then try again."</string>
 </resources>

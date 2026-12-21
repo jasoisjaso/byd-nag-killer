@@ -1354,4 +1354,9 @@
     <string name="live_long">"Zużycie długoterminowe"</string>
     <string name="batt_hybrid_head">"Nie dla hybryd plug-in"</string>
     <string name="batt_hybrid_sub">"Test zaczyna się od 10%% lub mniej, a hybryda plug-in trzyma około 20%% w rezerwie, więc nigdy tam nie zejdzie bez wcześniejszego opróżnienia baku. Twoje trasy i ładowania nadal są zapisywane."</string>
+    <string name="start_wifi_saved">"Łącz z tą siecią Wi-Fi przy starcie"</string>
+    <string name="start_wifi_saved_off">"Wył."</string>
+    <string name="start_wifi_saved_note">"Minutę po starcie Nag Killer włącza Wi-Fi i prosi auto o połączenie z tą zapisaną siecią. Działa od następnego startu. Android pokazuje aplikacji zapisane sieci tylko z dostępem do lokalizacji, więc wybranie sieci daje Nag Killer ten dostęp. Aplikacja nigdy nie odczytuje Twojej lokalizacji ani haseł."</string>
+    <string name="start_wifi_saved_empty">"Nie znaleziono zapisanych sieci. Połącz się raz z siecią w ustawieniach Wi-Fi auta, sprawdź, czy Wi-Fi jest włączone, i otwórz tę listę ponownie."</string>
+    <string name="start_wifi_saved_denied">"Brak dostępu do zapisanych sieci. Sprawdź, czy pomocnik w tle jest skonfigurowany, i spróbuj ponownie."</string>
 </resources>

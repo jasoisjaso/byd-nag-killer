@@ -29,6 +29,14 @@ final class HelperScript {
                 + "echo NAGLAB_GRANTS $L $O";
     }
 
+    /** Android 11 gates saved-network names and selection behind location permission.
+     * No GPS API is used. Only run when the owner opens the saved-network picker (#74, Mitch's
+     * patch granted it at every helper setup; most owners never use it). */
+    static String savedWifiGrants(String pkg) {
+        return "pm grant " + quote(pkg) + " android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1; "
+                + "pm grant " + quote(pkg) + " android.permission.ACCESS_BACKGROUND_LOCATION >/dev/null 2>&1";
+    }
+
     /**
      * Where the shell may write: /data/local/tmp on most cars, but on the Shark 6's SOC_260811_S
      * software SELinux refuses every write there, even from a PC (#22). Shared storage is the

@@ -828,4 +828,9 @@
     <string name="live_long">"Consumo a largo plazo"</string>
     <string name="batt_hybrid_head">"No en híbridos enchufables"</string>
     <string name="batt_hybrid_sub">"La prueba empieza con el 10 %% o menos, y un híbrido enchufable guarda cerca del 20 %% de reserva, así que nunca llega ahí sin quedarse antes sin combustible. Tus viajes y cargas se siguen registrando."</string>
+    <string name="start_wifi_saved">"Conectar a este Wi-Fi al arrancar"</string>
+    <string name="start_wifi_saved_off">"Desactivado"</string>
+    <string name="start_wifi_saved_note">"Un minuto después de arrancar, Nag Killer enciende el Wi-Fi y pide al coche que se conecte a esta red guardada. Se aplica desde el próximo arranque. Android solo muestra las redes guardadas a una app con acceso a la ubicación, así que al elegir una Nag Killer recibe ese acceso. Nunca lee dónde estás ni ninguna contraseña."</string>
+    <string name="start_wifi_saved_empty">"No se encontraron redes guardadas. Conéctate una vez a la red en los ajustes de Wi-Fi del coche, comprueba que el Wi-Fi está encendido y vuelve a abrir esta lista."</string>
+    <string name="start_wifi_saved_denied">"No se pudo acceder a las redes guardadas. Comprueba que el asistente en segundo plano está configurado y vuelve a intentarlo."</string>
 </resources>

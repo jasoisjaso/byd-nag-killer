@@ -828,4 +828,9 @@
     <string name="live_long">"Penggunaan jangka panjang"</string>
     <string name="batt_hybrid_head">"Tiada untuk hibrid plug-in"</string>
     <string name="batt_hybrid_sub">"Ujian bermula pada 10%% atau kurang, dan hibrid plug-in menyimpan kira-kira 20%% sebagai simpanan, jadi ia tidak akan sampai ke situ tanpa kehabisan minyak dahulu. Perjalanan dan cas anda masih direkodkan."</string>
+    <string name="start_wifi_saved">"Sambung ke Wi-Fi ini semasa mula"</string>
+    <string name="start_wifi_saved_off">"Mati"</string>
+    <string name="start_wifi_saved_note">"Seminit selepas kereta dihidupkan, Nag Killer menghidupkan Wi-Fi dan meminta kereta menyambung ke rangkaian tersimpan ini. Ia bermula dari permulaan kereta seterusnya. Android hanya menunjukkan rangkaian tersimpan kepada aplikasi yang ada akses lokasi, jadi memilih satu memberi Nag Killer akses itu. Ia tidak pernah membaca lokasi anda atau sebarang kata laluan."</string>
+    <string name="start_wifi_saved_empty">"Tiada rangkaian tersimpan ditemui. Sambung ke rangkaian itu sekali dalam tetapan Wi-Fi kereta, pastikan Wi-Fi hidup, kemudian buka senarai ini semula."</string>
+    <string name="start_wifi_saved_denied">"Tidak dapat mengakses rangkaian tersimpan. Pastikan pembantu latar belakang telah disediakan, kemudian cuba lagi."</string>
 </resources>
