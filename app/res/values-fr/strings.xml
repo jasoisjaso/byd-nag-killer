@@ -828,7 +828,7 @@
     <string name="live_long">"Conso long terme"</string>
     <string name="batt_hybrid_head">"Pas sur les hybrides rechargeables"</string>
     <string name="batt_hybrid_sub">"Le test commence à 10 %% ou moins, et un hybride rechargeable garde environ 20 %% en réserve : il n\'y arrive donc jamais sans tomber d\'abord en panne de carburant. Vos trajets et recharges restent enregistrés."</string>
-    <string name="start_wifi_saved">"Rejoindre ce Wi-Fi au démarrage"</string>
+    <string name="start_wifi_saved">"Wi-Fi au démarrage"</string>
     <string name="start_wifi_saved_off">"Désactivé"</string>
     <string name="start_wifi_saved_note">"Une minute après le démarrage, Nag Killer active le Wi-Fi et demande à la voiture de rejoindre ce réseau enregistré. Cela s'applique à partir du prochain démarrage. Android ne montre les réseaux enregistrés à une app que si elle a accès à la position, donc en choisir un donne cet accès à Nag Killer. Il ne lit jamais votre position ni aucun mot de passe."</string>
     <string name="start_wifi_saved_empty">"Aucun réseau enregistré trouvé. Connectez-vous une fois au réseau dans les réglages Wi-Fi de la voiture, vérifiez que le Wi-Fi est activé, puis rouvrez cette liste."</string>
