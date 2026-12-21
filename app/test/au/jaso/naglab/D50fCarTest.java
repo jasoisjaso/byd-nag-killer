@@ -123,13 +123,29 @@ public class D50fCarTest {
         assertEquals("[" + Adas.ADAS_ELKA_SWITCH_SET + "=1]", BYDAutoADASDevice.getInstance(D50fCar.wrap(c)).writes.toString());
     }
 
+    /** His car (6SCWHZ): ELKA reads 1 on / 0 off. Whether writing 1 switches it off is unknown, so
+     *  the result must come from the read-back: off only when it reads the 0 the switch test saw. */
+    static final String HIS_ELKA = "W\t177000\tapp\tAdas.ADAS_ELKA_SWITCH_STATE\t1\t0\n"
+            + "W\t181000\tapp\tAdas.ADAS_ELKA_SWITCH_STATE\t0\t1\n";
+
     @Test
-    public void laneKeepingWithOtherValuesOnHisCarIsNotGuessed() throws Exception {
-        // if his car read ELKA as 1 on / 0 off, the 1 = off write would be wrong: refused
-        List<D50fPlan.Change> ch = D50fPlan.parse("W\t70000\tapp\tAdas.ADAS_ELKA_SWITCH_STATE\t1\t0\n");
-        String r = D50fTest.one(c, D50fPlan.ELKA, ch, true);
-        assertTrue(r, r.contains("not changed"));
-        assertTrue(BYDAutoADASDevice.getInstance(D50fCar.wrap(c)).writes.isEmpty());
+    public void laneKeepingOnHisCarWhenTheWriteTakes() throws Exception {
+        BYDAutoADASDevice d = BYDAutoADASDevice.getInstance(D50fCar.wrap(c));
+        d.values.put(Adas.ADAS_ELKA_SWITCH_STATE, 1);
+        BYDAutoADASDevice.elkaWrite = new int[]{1, 0};
+        String r = D50fTest.one(c, D50fPlan.ELKA, D50fPlan.parse(HIS_ELKA), true);
+        assertTrue(r, r.contains("switched OFF (reads 0)"));
+        assertEquals("[" + Adas.ADAS_ELKA_SWITCH_SET + "=1]", d.writes.toString());
+    }
+
+    @Test
+    public void laneKeepingOnHisCarWhenTheWriteDoesNothingIsNotCalledOff() throws Exception {
+        BYDAutoADASDevice d = BYDAutoADASDevice.getInstance(D50fCar.wrap(c));
+        d.values.put(Adas.ADAS_ELKA_SWITCH_STATE, 1);
+        BYDAutoADASDevice.elkaWrite = new int[]{2, 0};   // only some other value would switch it off
+        String r = D50fTest.one(c, D50fPlan.ELKA, D50fPlan.parse(HIS_ELKA), true);
+        assertTrue(r, r.contains("didn't change (reads 1)"));
+        assertEquals(1, d.values.get(Adas.ADAS_ELKA_SWITCH_STATE).intValue());
     }
 
     @Test
