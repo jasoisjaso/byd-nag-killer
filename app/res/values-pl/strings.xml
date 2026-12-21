@@ -626,6 +626,11 @@
     <string name="live_tyres_temp">"Opony, jak na zegarach · %1$d °C"</string>
     <string name="live_drive_snow">"Śnieg"</string>
     <string name="live_drive_terrain">"Teren"</string>
+    <string name="live_drive_sand">"Piasek"</string>
+    <string name="live_drive_mud">"Błoto"</string>
+    <string name="live_drive_mountain">"Góry"</string>
+    <string name="live_drive_wading">"Brodzenie"</string>
+    <string name="live_drive_rage">"Rage"</string>
     <string name="live_regen">"Odzysk"</string>
     <string name="live_power">"Moc"</string>
     <string name="live_session">"Od otwarcia ekranu"</string>

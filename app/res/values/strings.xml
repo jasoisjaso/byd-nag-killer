@@ -589,6 +589,11 @@
     <string name="live_tyres_temp">"Tyres, as on the dash · %1$d °C"</string>
     <string name="live_drive_snow">"Snow"</string>
     <string name="live_drive_terrain">"Terrain"</string>
+    <string name="live_drive_sand">"Sand"</string>
+    <string name="live_drive_mud">"Mud"</string>
+    <string name="live_drive_mountain">"Mountain"</string>
+    <string name="live_drive_wading">"Wading"</string>
+    <string name="live_drive_rage">"Rage"</string>
     <string name="live_regen">"Regen"</string>
     <string name="live_power">"Power"</string>
     <string name="live_session">"Since you opened Live"</string>

@@ -19,9 +19,29 @@ public final class LiveTest {
             check(Live.modeColor(3) == Live.modeColor(Integer.MIN_VALUE) && Live.modeColor(1) == 0xFF5ED6A9,
                     "Shark 6: Normal in Normal's colour, not Snow's blue");
             check(!CarModel.SHARK_6.driveModes, "Shark 6: still never written");
+            int d = Live.SHARK_DM;
+            check("pure_drive_normal".equals(Live.modeKey(d + 1)) && "pure_drive_eco".equals(Live.modeKey(d + 2))
+                    && "pure_drive_sport".equals(Live.modeKey(d + 3)) && "live_drive_snow".equals(Live.modeKey(d + 4))
+                    && "live_drive_sand".equals(Live.modeKey(d + 5)) && "live_drive_mud".equals(Live.modeKey(d + 6))
+                    && "live_drive_mountain".equals(Live.modeKey(d + 7)) && "live_drive_wading".equals(Live.modeKey(d + 9))
+                    && "live_drive_rage".equals(Live.modeKey(d + 23)) && "live_drive_terrain".equals(Live.modeKey(d + 8)),
+                    "Shark 6: getDriveMode names every mode (Peter's reports, 20 Dec)");
+            check(Live.modeColor(d + 5) == Live.modeColor(0) && Live.modeColor(d + 23) == Live.modeColor(2)
+                    && Live.modeColor(d + 4) == 0xFF7CC8FF && Live.modeColor(d + 1) == Live.modeColor(3),
+                    "Shark 6: terrain modes amber, Rage red, Snow blue, Normal white");
+            Live.Stats ss = new Live.Stats();
+            ss.load("32:10.0:2.0:0.5;");                 // Normal + Standard, saved by 0.10.19 (raw 3)
+            ss.add(d + 1, 2, 5, 1, 0.25);                // Normal + Standard, the new number
+            ss.add(3, 2, 5, 1, 0.25);                    // the same, from the older reading
+            ss.add(d + 1, 3, 2, 0.5, 0);
+            java.util.List<double[]> rows = ss.list();
+            check(rows.size() == 2 && rows.get(0)[0] == d + 1 && rows.get(0)[1] == 2 && rows.get(0)[2] == 20
+                    && rows.get(1)[1] == 3 && rows.get(1)[2] == 2,
+                    "Shark 6 stats: one row per mode whichever reading filed it");
         } finally {
             Trips.setCar(CarModel.SEALION_7);
         }
+        check(Live.modeKey(Live.SHARK_DM + 5) == null, "Sealion: the Shark's numbers mean nothing");
         check("pure_regen_high".equals(Live.regenKey(3)) && Live.regenKey(0) == null, "regen level names");
         Live.Stats st = new Live.Stats();
         Live.Energy e = new Live.Energy(st);
