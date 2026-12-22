@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="au.jaso.naglab"
-    android:versionCode="132"
-    android:versionName="0.10.23-exp15">
+    android:versionCode="133"
+    android:versionName="0.10.23-exp16">
 
     <!-- targetSdk 28: no Android 11 package-visibility filtering when binding BYD's service. -->
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="28" />
@@ -64,6 +64,17 @@
             android:launchMode="singleInstance"
             android:resizeableActivity="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- D63: invisible screen the shell watchdog opens when the car refuses every other start
+             (Sealion 5 quickboot force-stop). Starts NagService only if something is kept off. -->
+        <activity
+            android:name=".WakeActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:launchMode="singleInstance"
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <!-- exported: the shell watchdog (uid 2000) must be able to start it after BYD force-stops us.
              Starting it only re-applies the owner's saved choice; it does nothing when disabled. -->

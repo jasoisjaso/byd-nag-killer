@@ -62,11 +62,31 @@ start_app() {
   fi
   out=$(am broadcast -n "$PKG/.HelperPing" -f 0x20 --ez start true 2>&1)
   why_snapshot "$first" "$out"
-  case "$out" in
-    *Error*|*Exception*) return 1 ;;
-  esac
-  return 0
+  bc_ok=1
+  case "$out" in *Error*|*Exception*) bc_ok=0 ;; esac
+  # D63 (FDMBYZ): BYD's quickboot force-stops the app at car off, and then neither of the above
+  # brings it up. Opening an app always works there, so open its invisible wake screen (a launch
+  # like a tap), at most once every WAKE_EVERY s so a car that refuses that too isn't hammered.
+  sleep 2
+  pidof "$PKG" >/dev/null 2>&1 && return 0
+  now=$(date +%s)
+  if [ $((now - WAKE_LAST)) -ge "$WAKE_EVERY" ]; then
+    WAKE_LAST=$now
+    out=$(am start -n "$PKG/.WakeActivity" 2>&1)
+    res=ok
+    case "$out" in *Error*|*Exception*|*rror:*) res=$(printf '%s\n' "$out" | grep -iE 'error|exception' | head -n 1) ;; esac
+    if [ "$res" != "$WAKE_SEEN" ]; then
+      WAKE_SEEN=$res
+      echo "[$(date)] app still not up: opened its wake screen: $res" >> "$LOG"
+    fi
+    [ "$res" = ok ] && return 0
+  fi
+  [ "$bc_ok" = 1 ] && return 0
+  return 1
 }
+WAKE_LAST=0
+WAKE_SEEN=
+WAKE_EVERY=${NAGLAB_WD_WAKE_EVERY:-60}
 
 # D63 (AJFRTS): on the Sealion 5 the car answers "Not found; no service started" and the
 # broadcast doesn't bring the app up either. Once per watchdog run, a few seconds after the first
