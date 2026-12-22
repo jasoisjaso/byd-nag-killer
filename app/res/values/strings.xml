@@ -106,6 +106,8 @@
     <string name="trips_sum_reset_start">"Counts again from now. It also starts again by itself at every car start."</string>
     <string name="trips_sum_reset_charge">"Counts again from now. It also starts again by itself after every charge."</string>
     <string name="unit_kmh">"km/h"</string>
+    <!-- unit_mph: speed when the car shows miles (km/h would come out as "mi/h") -->
+    <string name="unit_mph">"mph"</string>
     <string name="on">"On"</string>
     <string name="off">"Off"</string>
     <string name="period_week">"Week"</string>

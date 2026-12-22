@@ -105,7 +105,7 @@ final class TripSums {
     }
 
     static Sum[] of(List<Trips.Trip> done, Trips.Trip cur, Trips.Reading r, Reset start, Reset charge) {
-        return new Sum[]{sinceStart(done, cur, start), sinceCharge(done, cur, charge), longTerm(r)};
+        return new Sum[]{sinceStart(done, cur, start), sinceCharge(done, cur, r, charge), longTerm(r)};
     }
 
     /** The trip in progress once it has gone anywhere, else the last one as the list shows it. */
@@ -138,7 +138,7 @@ final class TripSums {
         return s;
     }
 
-    private static Sum sinceCharge(List<Trips.Trip> done, Trips.Trip cur, Reset reset) {
+    private static Sum sinceCharge(List<Trips.Trip> done, Trips.Trip cur, Trips.Reading live, Reset reset) {
         Sum s = new Sum();
         Trips.Charge last = null;
         for (Trips.Charge c : Trips.charges(done, cur)) if (last == null || c.to > last.to) last = c;
@@ -154,7 +154,14 @@ final class TripSums {
         s.km = 0;   // counting from a known point: nothing driven yet is 0, not unknown
         s.min = 0;
         for (Trips.Trip t : done) if (t.start >= from || t.start == r.tripStart) s.add(t, r);
-        if (cur != null && !done.contains(cur) && (cur.start >= from || cur.start == r.tripStart)) s.add(cur, r);
+        // the last drive's counters seen again (issue #28) are no drive
+        boolean ghost = cur != null && Trips.ghost(done.isEmpty() ? null : done.get(done.size() - 1), cur);
+        if (cur != null && !ghost && !done.contains(cur) && (cur.start >= from || cur.start == r.tripStart)) s.add(cur, r);
+        if (r == Reset.NONE) {
+            // the km the Battery page shows: off the odometer, so the two pages always agree
+            float odoKm = Trips.sinceCharge(done, cur, live)[0];
+            if (!Float.isNaN(odoKm)) s.km = odoKm;
+        }
         return s;
     }
 }

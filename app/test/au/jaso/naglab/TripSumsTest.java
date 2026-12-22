@@ -42,6 +42,7 @@ public class TripSumsTest {
         resetCharge();
         resetStart();
         resetSaved();
+        sinceChargeGhost();
         System.out.println(fails == 0 ? "TripSumsTest: all passed" : "TripSumsTest: " + fails + " FAILED");
         if (fails > 0) System.exit(1);
     }
@@ -119,6 +120,27 @@ public class TripSumsTest {
                 "reset saved and read back (" + r.line() + ")");
         check(TripSums.Reset.parse(null) == TripSums.Reset.NONE && TripSums.Reset.parse("rubbish") == TripSums.Reset.NONE,
                 "no reset or a broken line = no reset");
+    }
+
+    /** The car shows the last drive's counters again (issue #28's 2 a.m. ghost): no drive, so
+     *  Since charge doesn't count it twice, and its km are the Battery page's own figure. */
+    static void sinceChargeGhost() {
+        List<Trips.Trip> done = new ArrayList<>();
+        done.add(trip(0, 20, 12.0f, 2.4f, 40, 35));
+        Trips.Trip a = trip(24 * 60, 15, 10.0f, 1.5f, 80, 78);   // after a charge
+        Trips.Trip b = trip(24 * 60 + 40, 45, 30.0f, 5.1f, 78, 72);
+        b.odoStart = a.odoEnd;
+        b.odoEnd = a.odoEnd + 30.0f;
+        done.add(a);
+        done.add(b);
+        Trips.Trip ghost = trip(26 * 60, 45, 30.0f, 5.1f, 72, 72);
+        ghost.odoStart = Float.NaN;
+        ghost.odoEnd = b.odoEnd;   // the odometer didn't move
+        Trips.Reading r = car(b.odoEnd, 16.9f);
+        TripSums.Sum c = TripSums.of(done, ghost, r, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.CHARGE];
+        float battery = Trips.sinceCharge(done, ghost, r)[0];
+        check(near(c.km, 40.0f) && near(c.km, battery), "ghost after a drive: 40 km, same as the Battery page's " + battery + " (got " + c.km + ")");
+        check(c.min == 60, "ghost after a drive: its 45 min aren't driving time, 60 min (got " + c.min + ")");
     }
 
     /** Nothing charged since recording began: no numbers rather than zeros. */

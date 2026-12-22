@@ -207,7 +207,21 @@ final class TripsScreen {
     // ---- #81 the three summaries (TripSums does the counting)
     static final String KEY_SUM_TAB = "trips_sum_tab", KEY_RESET_START = "trips_reset_start",
             KEY_RESET_CHARGE = "trips_reset_charge";
-    private static final String[] SUM_NAMES = {"trips_sum_start", "trips_sum_charge", "trips_sum_life"};
+    private static String sumName(int tab) {
+        return tab == TripSums.START ? Words.t("trips_sum_start")
+                : tab == TripSums.CHARGE ? Words.t("trips_sum_charge") : Words.t("trips_sum_life");
+    }
+
+    /** A drive's time as the big figures show it: minutes, or h:mm from an hour. */
+    static void showTime(TextView val, TextView unit, int min) {
+        if (min >= 60) {
+            val.setText(String.format(java.util.Locale.US, "%d:%02d", min / 60, min % 60));
+            unit.setText(Words.t("unit_h_min"));
+        } else {
+            val.setText(min < 0 ? "–" : String.valueOf(min));
+            unit.setText(Words.t("unit_min"));
+        }
+    }
     private int sumTab;
     private TextView[] sumTabs;
     private TextView sumReset, sumNote, sumKm, sumTime, sumTimeUnit, sumEff, sumSpeed, sumSpeedUnit;
@@ -224,7 +238,7 @@ final class TripsScreen {
         sumTabs = new TextView[3];
         for (int i = 0; i < 3; i++) {
             final int which = i;
-            TextView t = a.text(Words.t(SUM_NAMES[i]), 15, MainActivity.SUB, true);
+            TextView t = a.text(sumName(i), 15, MainActivity.SUB, true);
             t.setGravity(Gravity.CENTER);
             t.setSingleLine(true);
             t.setPadding(a.dp(6), 0, a.dp(6), 0);
@@ -240,32 +254,34 @@ final class TripsScreen {
             sumTabs[i] = t;
         }
         head.addView(seg, new LinearLayout.LayoutParams(0, -2, 1f));
+        // pama84: "the heading and reset button at the top, with the values underneath"
+        sumReset = a.btn(Words.t("trips_sum_reset"), this::askReset);
+        sumReset.setPadding(a.dp(14), 0, a.dp(14), 0);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, a.dp(40));
+        rl.leftMargin = a.dp(6);
+        head.addView(sumReset, rl);
         card.addView(head);
 
         LinearLayout four = new LinearLayout(a);
         four.setPadding(a.dp(8), a.dp(4), 0, 0);
-        sumKm = sumCell(four, Words.t("unit_km"), 1.25f)[0];
-        TextView[] t = sumCell(four, Words.t("unit_min"), 0.9f);
+        sumKm = sumCell(four, Words.t("unit_km"))[0];
+        TextView[] t = sumCell(four, Words.t("unit_min"));
         sumTime = t[0];
         sumTimeUnit = t[1];
-        sumEff = sumCell(four, Words.t("unit_kwh_100km"), 1.1f)[0];
-        TextView[] sp = sumCell(four, "", 0.75f);
+        sumEff = sumCell(four, Words.t("unit_kwh_100km"))[0];
+        TextView[] sp = sumCell(four, "");
         sumSpeed = sp[0];
         sumSpeedUnit = sp[1];
         card.addView(four);
-        LinearLayout foot = new LinearLayout(a);
-        foot.setGravity(Gravity.CENTER_VERTICAL);
         sumNote = a.text("", 14, MainActivity.SUB, false);
-        sumNote.setPadding(a.dp(8), a.dp(2), a.dp(12), 0);
+        sumNote.setPadding(a.dp(8), a.dp(2), 0, 0);
         sumNote.setMaxLines(2);
-        foot.addView(sumNote, new LinearLayout.LayoutParams(0, -2, 1f));
-        sumReset = a.btn(Words.t("trips_sum_reset"), this::askReset);
-        foot.addView(sumReset, new LinearLayout.LayoutParams(-2, a.dp(40)));
-        card.addView(foot);
+        sumNote.setMinLines(2);   // the card keeps its height whichever tab is open
+        card.addView(sumNote);
         return card;
     }
 
-    private TextView[] sumCell(LinearLayout row, String unit, float weight) {
+    private TextView[] sumCell(LinearLayout row, String unit) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(0, a.dp(2), a.dp(6), a.dp(2));
@@ -276,7 +292,7 @@ final class TripsScreen {
         u.setSingleLine(true);
         c.addView(v);
         c.addView(u);
-        row.addView(c, new LinearLayout.LayoutParams(0, -2, weight));
+        row.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));   // four equal columns
         return new TextView[]{v, u};
     }
 
@@ -303,22 +319,16 @@ final class TripsScreen {
         TripSums.Sum s = sums[sumTab];
         sumKm.setText(Float.isNaN(s.km) ? "–" : sumTab == TripSums.LIFE
                 ? String.format(java.util.Locale.US, "%,.0f", s.km) : Trips.km(s.km));
-        if (s.min >= 60) {
-            sumTime.setText(String.format(java.util.Locale.US, "%d:%02d", s.min / 60, s.min % 60));
-            sumTimeUnit.setText(Words.t("unit_h_min"));
-        } else {
-            sumTime.setText(s.min < 0 ? "–" : String.valueOf(s.min));
-            sumTimeUnit.setText(Words.t("unit_min"));
-        }
+        showTime(sumTime, sumTimeUnit, s.min);
         sumEff.setText(Trips.one(s.eff()));
         float v = s.speed();
         sumSpeed.setText(Float.isNaN(v) ? "–" : String.valueOf(Math.round(v)));
-        sumSpeedUnit.setText(Units.miles() ? "mph" : Words.t("unit_kmh"));
+        sumSpeedUnit.setText(Units.miles() ? Words.t("unit_mph") : Words.t("unit_kmh"));
         String note;
         if (s.resetAt > 0) {
             note = Words.f("trips_sum_reset_at", Trips.day(s.resetAt, now, cal), Trips.clock(s.resetAt, cal));
         } else if (sumTab == TripSums.START) {
-            note = Words.t(s.last ? "trips_sum_last" : "trips_sum_now");   // the date is in the heading above
+            note = s.last ? Words.t("trips_sum_last") : Words.t("trips_sum_now");   // the date is in the heading above
         } else if (sumTab == TripSums.CHARGE) {
             note = s.socTo < 0 ? Words.t("trips_sum_charge_none")
                     : Words.f("trips_sum_charge_from", s.socFrom, s.socTo, Trips.day(s.from, now, cal), Trips.clock(s.from, cal));
@@ -328,14 +338,15 @@ final class TripsScreen {
         sumNote.setText(note);
         // Reset is a setting: parked only, and Long term is the car's own (never resets).
         boolean moving = NagService.live != null && NagService.live.moving();
-        sumReset.setVisibility(sumTab != TripSums.LIFE && !moving ? View.VISIBLE : View.GONE);
+        // INVISIBLE, not GONE: the tabs keep their width, so nothing shifts between tabs
+        sumReset.setVisibility(sumTab != TripSums.LIFE && !moving ? View.VISIBLE : View.INVISIBLE);
     }
 
     private void askReset() {
         final int which = sumTab;
         if (which == TripSums.LIFE) return;
-        new Sheet(a, Words.f("trips_sum_reset_title", Words.t(SUM_NAMES[which])))
-                .text(Words.t(which == TripSums.START ? "trips_sum_reset_start" : "trips_sum_reset_charge"))
+        new Sheet(a, Words.f("trips_sum_reset_title", sumName(which)))
+                .text(which == TripSums.START ? Words.t("trips_sum_reset_start") : Words.t("trips_sum_reset_charge"))
                 .button(Words.t("btn_cancel"), false, null)
                 .button(Words.t("trips_sum_reset"), true, () -> {
                     TripSums.Reset r = TripSums.Reset.at(System.currentTimeMillis(), NagService.tripNow);
@@ -625,13 +636,7 @@ final class TripsScreen {
         } else {
             kmVal.setText(Trips.km(hero.km));
             effVal.setText(Trips.one(hero.efficiency()));
-            if (hero.min >= 60) {
-                timeVal.setText(String.format(java.util.Locale.US, "%d:%02d", hero.min / 60, hero.min % 60));
-                timeUnit.setText(Words.t("unit_h_min"));
-            } else {
-                timeVal.setText(hero.min < 0 ? "–" : String.valueOf(hero.min));
-                timeUnit.setText(Words.t("unit_min"));
-            }
+            showTime(timeVal, timeUnit, hero.min);
             StringBuilder foot = new StringBuilder();
             if (!Float.isNaN(hero.kwh)) foot.append(Words.f("trips_kwh_used", Trips.one(hero.kwh)));
             if (hero.socStart >= 0 && hero.socEnd >= 0) {
