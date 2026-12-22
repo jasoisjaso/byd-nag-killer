@@ -38,7 +38,8 @@ final class PhoneClient {
     private final Object lock = new Object();
     private IBinder svc;
     private boolean bound;
-    private Map<String, Integer> codes;
+    /** Read once per app run: parsing the service's .apk takes a moment. */
+    private static Map<String, Integer> codes;
     private final ServiceConnection conn = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName n, IBinder b) {
@@ -62,7 +63,9 @@ final class PhoneClient {
 
     /** Null when every command is there, else what's missing (for the log and car report). */
     String missing() {
-        if (codes == null) codes = Codes.inPackage(ctx, PKG, STUB);
+        synchronized (PhoneClient.class) {
+            if (codes == null || codes.isEmpty()) codes = Codes.inPackage(ctx, PKG, STUB);
+        }
         if (codes.isEmpty()) return "couldn't read the phone service's command numbers";
         StringBuilder sb = new StringBuilder();
         for (String u : USED) if (!codes.containsKey(u)) sb.append(sb.length() == 0 ? "" : ", ").append(u);
