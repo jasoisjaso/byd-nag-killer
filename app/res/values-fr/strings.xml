@@ -329,6 +329,17 @@
     <string name="main_dms_body">"Ce que « Éteindre » désactive. Distraction seulement laisse l'alerte de fatigue active, et le tableau de bord n'affiche pas de voyant surveillance désactivée."</string>
     <string name="main_dms_all_btn">"Tout"</string>
     <string name="main_dms_distraction_btn">"Distraction seulement"</string>
+    <string name="main_lane_keep_steering">"direction seule"</string>
+    <string name="main_lane_all_btn">"Complètement"</string>
+    <string name="main_lane_steering_btn">"Direction seule"</string>
+    <string name="main_lane_alert_btn">"Mode d\'alerte"</string>
+    <string name="main_lane_alert_title">"Mode d\'alerte de l\'aide au maintien de voie"</string>
+    <string name="main_lane_alert_leave">"Comme dans la voiture"</string>
+    <string name="main_lane_alert_audio">"Son"</string>
+    <string name="main_lane_alert_vibration">"Vibration"</string>
+    <string name="main_lane_alert_both">"Les deux"</string>
+    <string name="main_lane_body">"Ce que « Éteindre » désactive. Direction seule met le mode d\'assistance de la voiture sur Avertissement : les alertes de voie restent, mais la voiture ne braque plus. La voiture repasse sur Les deux à chaque démarrage, l\'appli le remet donc à chaque fois."</string>
+    <string name="main_lane_alert_body">"Comment vient l\'alerte de voie. La voiture le garde après un redémarrage, l\'appli ne le remet que s\'il change."</string>
     <string name="main_cpd_delay">"Différé"</string>
     <string name="main_cpd_standard">"Standard"</string>
     <string name="main_connecting">"Connexion"</string>

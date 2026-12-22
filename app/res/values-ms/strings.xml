@@ -329,6 +329,14 @@
     <string name="main_dms_body">"Apa yang dimatikan oleh Matikan. Gangguan sahaja membiarkan amaran keletihan hidup, dan papan pemuka tidak menunjukkan lampu pemantauan mati."</string>
     <string name="main_dms_all_btn">"Semua"</string>
     <string name="main_dms_distraction_btn">"Gangguan sahaja"</string>
+    <string name="main_lane_keep_steering">"stereng sahaja"</string>
+    <string name="main_lane_all_btn">"Sepenuhnya"</string>
+    <string name="main_lane_steering_btn">"Stereng sahaja"</string>
+    <string name="main_lane_alert_btn">"Mod amaran"</string>
+    <string name="main_lane_alert_leave">"Seperti dalam kereta"</string>
+    <string name="main_lane_alert_audio">"Bunyi"</string>
+    <string name="main_lane_alert_vibration">"Getaran"</string>
+    <string name="main_lane_alert_both">"Kedua-dua"</string>
     <string name="main_cpd_delay">"Tangguh"</string>
     <string name="main_cpd_standard">"Standard"</string>
     <string name="main_connecting">"Menyambung"</string>

@@ -1053,9 +1053,10 @@ public class MainActivity extends Activity {
         String mode = ln == 1 ? Words.t("main_lane_warning") : ln == 2 ? Words.t("main_lane_prevent")
                 : ln == 3 ? Words.t("main_lane_both") : null;
         String base = Nag.get(Nag.LANE).sub();
-        if (mode != null) base = Words.f("main_sub_mode", base, mode);
-        return Words.f("main_dms_sub", base, NagService.laneMode == LaneMode.WARNING
-                ? Words.t("main_lane_keep_steering") : Words.t("main_lane_keep_all"));
+        // Steering only: say so (the car's mode then reads Warning anyway). Completely: the line
+        // as before plus the arrow, so the longer languages still fit the upright screen.
+        if (NagService.laneMode == LaneMode.WARNING) return Words.f("main_dms_sub", base, Words.t("main_lane_keep_steering"));
+        return (mode != null ? Words.f("main_sub_mode", base, mode) : base) + " ›";
     }
 
     /** #83: switch lane assist off completely, or only its steering (Assist Mode Warning). */

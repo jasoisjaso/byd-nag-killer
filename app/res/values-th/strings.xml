@@ -329,6 +329,14 @@
     <string name="main_dms_body">"สิ่งที่ ปิดไว้ จะปิด เฉพาะการเสียสมาธิ จะยังเปิดคำเตือนความง่วงไว้ และหน้าปัดจะไม่แสดงไฟเตือนว่าปิดระบบตรวจจับ"</string>
     <string name="main_dms_all_btn">"ทั้งหมด"</string>
     <string name="main_dms_distraction_btn">"เฉพาะการเสียสมาธิ"</string>
+    <string name="main_lane_keep_steering">"เฉพาะการบังคับพวงมาลัย"</string>
+    <string name="main_lane_all_btn">"ทั้งหมด"</string>
+    <string name="main_lane_steering_btn">"เฉพาะพวงมาลัย"</string>
+    <string name="main_lane_alert_btn">"โหมดแจ้งเตือน"</string>
+    <string name="main_lane_alert_leave">"ตามที่ตั้งในรถ"</string>
+    <string name="main_lane_alert_audio">"เสียง"</string>
+    <string name="main_lane_alert_vibration">"สั่น"</string>
+    <string name="main_lane_alert_both">"ทั้งสองอย่าง"</string>
     <string name="main_cpd_delay">"หน่วงเวลา"</string>
     <string name="main_cpd_standard">"มาตรฐาน"</string>
     <string name="main_connecting">"กำลังเชื่อมต่อ"</string>

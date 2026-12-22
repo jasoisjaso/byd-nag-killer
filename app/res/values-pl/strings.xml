@@ -534,6 +534,15 @@
     <string name="main_dms_body">"Co wyłącza „Wyłączaj”. Tylko rozproszenie zostawia ostrzeżenie o zmęczeniu, a na zegarach nie ma kontrolki wyłączonego monitorowania."</string>
     <string name="main_dms_all_btn">"Wszystko"</string>
     <string name="main_dms_distraction_btn">"Tylko rozproszenie"</string>
+    <string name="main_lane_keep_steering">"tylko korekta"</string>
+    <string name="main_lane_all_btn">"Całkowicie"</string>
+    <string name="main_lane_steering_btn">"Tylko korekta toru"</string>
+    <string name="main_lane_alert_btn">"Tryb alertu"</string>
+    <string name="main_lane_alert_title">"Tryb alertu asystenta pasa"</string>
+    <string name="main_lane_alert_leave">"Jak w aucie"</string>
+    <string name="main_lane_alert_audio">"Dźwięk"</string>
+    <string name="main_lane_alert_vibration">"Wibracje"</string>
+    <string name="main_lane_alert_both">"Oba"</string>
     <string name="main_cpd_delay">"Opóźnienie"</string>
     <string name="main_cpd_standard">"Standardowy"</string>
     <string name="main_connecting">"Łączenie"</string>

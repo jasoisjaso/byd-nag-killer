@@ -375,7 +375,6 @@
     <string name="main_dms_body">"Was „Immer aus“ ausschaltet. Nur Ablenkung lässt die Müdigkeitswarnung an, und im Kombiinstrument leuchtet keine Überwachung-aus-Leuchte."</string>
     <string name="main_dms_all_btn">"Alles"</string>
     <string name="main_dms_distraction_btn">"Nur Ablenkung"</string>
-    <string name="main_lane_keep_all">"ganz"</string>
     <string name="main_lane_keep_steering">"nur Lenkeingriff"</string>
     <string name="main_lane_body">"Was „Immer aus“ ausschaltet. Nur Lenkeingriff stellt den Assistenzmodus des Autos auf Warnung: Die Spurwarnungen bleiben, aber das Auto lenkt nicht zurück. Das Auto springt bei jedem Start wieder auf Beides, deshalb stellt die App es jedes Mal neu ein."</string>
     <string name="main_lane_all_btn">"Ganz"</string>

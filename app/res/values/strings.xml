@@ -517,7 +517,6 @@
     <string name="main_dms_body">"What Keep off switches off. Distraction only leaves the tiredness warning on, and the dash shows no monitoring-off light."</string>
     <string name="main_dms_all_btn">"Everything"</string>
     <string name="main_dms_distraction_btn">"Distraction only"</string>
-    <string name="main_lane_keep_all">"completely"</string>
     <string name="main_lane_keep_steering">"steering only"</string>
     <string name="main_lane_body">"What Keep off switches off. Steering only sets the car's Assist Mode to Warning: you still get the lane warnings, but the car doesn't steer you back. The car goes back to Both at every start, so the app sets it again each time."</string>
     <string name="main_lane_all_btn">"Completely"</string>

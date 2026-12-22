@@ -329,6 +329,15 @@
     <string name="main_dms_body">"Lo que apaga «Apagar». Solo distracción deja encendido el aviso de cansancio, y el cuadro no muestra el testigo de monitorización apagada."</string>
     <string name="main_dms_all_btn">"Todo"</string>
     <string name="main_dms_distraction_btn">"Solo distracción"</string>
+    <string name="main_lane_keep_steering">"solo dirección"</string>
+    <string name="main_lane_all_btn">"Completamente"</string>
+    <string name="main_lane_steering_btn">"Solo dirección"</string>
+    <string name="main_lane_alert_btn">"Modo de alerta"</string>
+    <string name="main_lane_alert_title">"Modo de alerta del asistente de carril"</string>
+    <string name="main_lane_alert_leave">"Como lo tiene el coche"</string>
+    <string name="main_lane_alert_audio">"Sonido"</string>
+    <string name="main_lane_alert_vibration">"Vibración"</string>
+    <string name="main_lane_alert_both">"Ambos"</string>
     <string name="main_cpd_delay">"Retardo"</string>
     <string name="main_cpd_standard">"Estándar"</string>
     <string name="main_connecting">"Conectando"</string>
