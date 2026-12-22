@@ -77,6 +77,7 @@ public class ScreensTest {
                 .remove(Share.KEY_ON).remove(Share.KEY_SENT).remove(Share.KEY_REPLY).remove(Share.KEY_DUE)
                 .remove(Share.KEY_DUE_FOR).remove(Share.KEY_FORGET).remove(BatteryScreen.KEY_PACK)
                 .remove(Drivers.KEY_COUNT).remove(Drivers.KEY_CURRENT).remove(Drivers.KEY_BUTTON).remove(DmsMode.KEY)
+                .remove(TripsScreen.KEY_SUM_TAB).remove(TripsScreen.KEY_RESET_START).remove(TripsScreen.KEY_RESET_CHARGE)
                 .remove(Drivers.KEY_NAME + 1).remove(Drivers.KEY_NAME + 2)
                 .remove(Drivers.KEY_COLOUR + 1).remove(Drivers.KEY_COLOUR + 2)
                 // the helper counts as running: the screen must not go looking for the car's adb
@@ -263,6 +264,48 @@ public class ScreensTest {
         store(history());
         driving(88.4f, 95, 15.9f, 96, 76, 318);
         check("trips-upright-1h35", MainActivity.TAB_TRIPS);
+    }
+
+    // ---- #81 Since start | Since charge | Long term
+
+    private static void sumTab(int tab) {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(TripsScreen.KEY_SUM_TAB, tab).commit();
+    }
+
+    /** Since charge after the 46.5 km trip: today's six trips since the overnight 52% -> 57%,
+     *  6.9 + 12.2 + 9.7 + 4.8 + 12.7 + 46.5 = 92.8 km. */
+    @Test
+    public void tripsSinceCharge() throws Exception {
+        tripsParkedAfter46kmScene();
+        sumTab(TripSums.CHARGE);
+        List<TextView> shown = check("trips-since-charge", MainActivity.TAB_TRIPS);
+        if (!shows(shown, "92.8") || !shows(shown, "52% → 57%")) fail("trips-since-charge: 92.8 km since 52% → 57% isn't shown");
+    }
+
+    /** Long term: the odometer and the car's own average, no time or speed. */
+    @Test
+    public void tripsLongTerm() throws Exception {
+        tripsParkedAfter46kmScene();
+        sumTab(TripSums.LIFE);
+        List<TextView> shown = check("trips-long-term", MainActivity.TAB_TRIPS);
+        if (!shows(shown, "12,163") || !shows(shown, "16.9")) fail("trips-long-term: odometer 12,163 or the car's 16.9 isn't shown");
+        if (shows(shown, "Reset")) fail("trips-long-term: Long term has no Reset");
+    }
+
+    /** pama84's language (Ab Start / Ab Laden / Langzeit), the longest words of the lot. */
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanTripsSinceCharge() throws Exception {
+        tripsParkedAfter46kmScene();
+        sumTab(TripSums.CHARGE);
+        check("de-trips-since-charge", MainActivity.TAB_TRIPS);
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w1280dp-h604dp-land-hdpi")
+    public void frenchTripsSinceStart() throws Exception {
+        tripsParkedAfter46kmScene();
+        check("fr-trips-since-start", MainActivity.TAB_TRIPS);
     }
 
     // ---- Health and Charging tabs

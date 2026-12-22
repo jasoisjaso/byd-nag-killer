@@ -190,6 +190,11 @@ final class TripsScreen {
         col.addView(rr, rlp);
         recRow = rr;
 
+        // #81: Since start | Since charge | Long term, under Record trips (upright: above the week).
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.topMargin = a.dp(12);
+        col.addView(buildSums(), slp);
+
         ScrollView sv = new ScrollView(a);   // short screens: scroll rather than clip
         sv.setVerticalScrollBarEnabled(false);
         sv.setFillViewport(true);
@@ -198,6 +203,143 @@ final class TripsScreen {
     }
 
     private View recRow;
+
+    // ---- #81 the three summaries (TripSums does the counting)
+    static final String KEY_SUM_TAB = "trips_sum_tab", KEY_RESET_START = "trips_reset_start",
+            KEY_RESET_CHARGE = "trips_reset_charge";
+    private static final String[] SUM_NAMES = {"trips_sum_start", "trips_sum_charge", "trips_sum_life"};
+    private int sumTab;
+    private TextView[] sumTabs;
+    private TextView sumReset, sumNote, sumKm, sumTime, sumTimeUnit, sumEff, sumSpeed, sumSpeedUnit;
+    private TripSums.Sum[] sums;
+
+    private View buildSums() {
+        sumTab = Math.max(0, Math.min(2, prefs().getInt(KEY_SUM_TAB, 0)));
+        LinearLayout card = a.card();
+        card.setPadding(a.dp(16), a.dp(8), a.dp(16), a.dp(12));
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout seg = new LinearLayout(a);
+        seg.setGravity(Gravity.CENTER_VERTICAL);
+        sumTabs = new TextView[3];
+        for (int i = 0; i < 3; i++) {
+            final int which = i;
+            TextView t = a.text(Words.t(SUM_NAMES[i]), 15, MainActivity.SUB, true);
+            t.setGravity(Gravity.CENTER);
+            t.setSingleLine(true);
+            t.setPadding(a.dp(10), 0, a.dp(10), 0);
+            t.setClickable(true);
+            t.setOnClickListener(v -> {
+                sumTab = which;
+                prefs().edit().putInt(KEY_SUM_TAB, which).apply();
+                showSums();
+            });
+            seg.addView(t, new LinearLayout.LayoutParams(-2, a.dp(48)));
+            sumTabs[i] = t;
+        }
+        head.addView(seg, new LinearLayout.LayoutParams(0, -2, 1f));
+        sumReset = a.btn(Words.t("trips_sum_reset"), this::askReset);
+        head.addView(sumReset, new LinearLayout.LayoutParams(-2, a.dp(40)));
+        card.addView(head);
+
+        LinearLayout four = new LinearLayout(a);
+        four.setPadding(a.dp(8), a.dp(4), 0, 0);
+        sumKm = sumCell(four, Words.t("unit_km"), 1.25f)[0];
+        TextView[] t = sumCell(four, Words.t("unit_min"), 0.9f);
+        sumTime = t[0];
+        sumTimeUnit = t[1];
+        sumEff = sumCell(four, Words.t("unit_kwh_100km"), 1.1f)[0];
+        TextView[] sp = sumCell(four, "", 0.75f);
+        sumSpeed = sp[0];
+        sumSpeedUnit = sp[1];
+        card.addView(four);
+        sumNote = a.text("", 14, MainActivity.SUB, false);
+        sumNote.setPadding(a.dp(8), a.dp(2), 0, 0);
+        sumNote.setMaxLines(2);
+        card.addView(sumNote);
+        return card;
+    }
+
+    private TextView[] sumCell(LinearLayout row, String unit, float weight) {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(0, a.dp(2), a.dp(6), a.dp(2));
+        TextView v = a.text("–", 32, MainActivity.TEXT, false);
+        v.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
+        v.setSingleLine(true);
+        TextView u = a.text(unit, 16, MainActivity.SUB, false);
+        u.setSingleLine(true);
+        c.addView(v);
+        c.addView(u);
+        row.addView(c, new LinearLayout.LayoutParams(0, -2, weight));
+        return new TextView[]{v, u};
+    }
+
+    private android.content.SharedPreferences prefs() {
+        return a.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE);
+    }
+
+    private void updateSums(Trips.Trip cur, Trips.Reading r) {
+        if (done == null) done = Trips.load(new File(a.getFilesDir(), NagService.TRIPS_FILE));
+        sums = TripSums.of(done, cur, r, TripSums.Reset.parse(prefs().getString(KEY_RESET_START, null)),
+                TripSums.Reset.parse(prefs().getString(KEY_RESET_CHARGE, null)));
+        showSums();
+    }
+
+    private void showSums() {
+        if (sums == null) return;
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 3; i++) {
+            boolean on = i == sumTab;
+            sumTabs[i].setTextColor(on ? MainActivity.TEXT : MainActivity.SUB);
+            sumTabs[i].setBackground(on ? MainActivity.round(MainActivity.RAISED, a.dp(14)) : null);
+            sumTabs[i].setContentDescription(sumTabs[i].getText() + (on ? ", " + Words.t("selected") : ""));
+        }
+        TripSums.Sum s = sums[sumTab];
+        sumKm.setText(Float.isNaN(s.km) ? "–" : sumTab == TripSums.LIFE
+                ? String.format(java.util.Locale.US, "%,.0f", s.km) : Trips.km(s.km));
+        if (s.min >= 60) {
+            sumTime.setText(String.format(java.util.Locale.US, "%d:%02d", s.min / 60, s.min % 60));
+            sumTimeUnit.setText(Words.t("unit_h_min"));
+        } else {
+            sumTime.setText(s.min < 0 ? "–" : String.valueOf(s.min));
+            sumTimeUnit.setText(Words.t("unit_min"));
+        }
+        sumEff.setText(Trips.one(s.eff()));
+        float v = s.speed();
+        sumSpeed.setText(Float.isNaN(v) ? "–" : String.valueOf(Math.round(v)));
+        sumSpeedUnit.setText(Units.miles() ? "mph" : Words.t("unit_kmh"));
+        String note;
+        if (s.resetAt > 0) {
+            note = Words.f("trips_sum_reset_at", Trips.day(s.resetAt, now, cal), Trips.clock(s.resetAt, cal));
+        } else if (sumTab == TripSums.START) {
+            note = s.last ? Words.f("trips_sum_last", Trips.day(s.from, now, cal), Trips.clock(s.from, cal))
+                    : Words.t("trips_sum_now");
+        } else if (sumTab == TripSums.CHARGE) {
+            note = s.socTo < 0 ? Words.t("trips_sum_charge_none")
+                    : Words.f("trips_sum_charge_from", s.socFrom, s.socTo, Trips.day(s.from, now, cal), Trips.clock(s.from, cal));
+        } else {
+            note = Words.t("trips_sum_life_note");
+        }
+        sumNote.setText(note);
+        // Reset is a setting: parked only, and Long term is the car's own (never resets).
+        boolean moving = NagService.live != null && NagService.live.moving();
+        sumReset.setVisibility(sumTab != TripSums.LIFE && !moving ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    private void askReset() {
+        final int which = sumTab;
+        if (which == TripSums.LIFE) return;
+        new Sheet(a, Words.f("trips_sum_reset_title", Words.t(SUM_NAMES[which])))
+                .text(Words.t(which == TripSums.START ? "trips_sum_reset_start" : "trips_sum_reset_charge"))
+                .button(Words.t("btn_cancel"), false, null)
+                .button(Words.t("trips_sum_reset"), true, () -> {
+                    TripSums.Reset r = TripSums.Reset.at(System.currentTimeMillis(), NagService.tripNow);
+                    prefs().edit().putString(which == TripSums.START ? KEY_RESET_START : KEY_RESET_CHARGE, r.line()).apply();
+                    updateSums(NagService.tripNow, NagService.live);
+                })
+                .show();
+    }
     static final String KEY_PERIOD = "trips_period";
     private int period = Trips.WEEK;
     private TextView[] periodTabs;
@@ -515,5 +657,6 @@ final class TripsScreen {
             shownCurKm = curKm;
             rebuildList(now);
         }
+        updateSums(cur, r);
     }
 }

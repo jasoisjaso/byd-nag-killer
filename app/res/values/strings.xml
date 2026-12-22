@@ -91,6 +91,21 @@
     <string name="unit_kwh_100km">"kWh/100km"</string>
     <string name="trips_record">"Record trips"</string>
     <string name="trips_record_sub">"From the car's own trip counter."</string>
+    <!-- #81 the three summaries under Record trips. %1$s = day, %2$s = time; charge: %1$d %2$d = battery %% before/after, %3$s %4$s = day, time -->
+    <string name="trips_sum_start">"Since start"</string>
+    <string name="trips_sum_charge">"Since charge"</string>
+    <string name="trips_sum_life">"Long term"</string>
+    <string name="trips_sum_reset">"Reset"</string>
+    <string name="trips_sum_now">"This drive. Starts again at every car start."</string>
+    <string name="trips_sum_last">"Last trip, %1$s %2$s. Starts again at the next car start."</string>
+    <string name="trips_sum_charge_from">"Charged %1$d%% → %2$d%%, counted from %3$s %4$s."</string>
+    <string name="trips_sum_charge_none">"No charge seen yet. A charge shows up from the battery %% at the next drive."</string>
+    <string name="trips_sum_life_note">"The car\'s own distance and average since new."</string>
+    <string name="trips_sum_reset_at">"Counting since you reset it, %1$s %2$s."</string>
+    <string name="trips_sum_reset_title">"Reset %1$s?"</string>
+    <string name="trips_sum_reset_start">"Counts again from now. It also starts again by itself at every car start."</string>
+    <string name="trips_sum_reset_charge">"Counts again from now. It also starts again by itself after every charge."</string>
+    <string name="unit_kmh">"km/h"</string>
     <string name="on">"On"</string>
     <string name="off">"Off"</string>
     <string name="period_week">"Week"</string>
