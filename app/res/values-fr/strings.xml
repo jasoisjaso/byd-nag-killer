@@ -834,4 +834,17 @@
     <string name="start_wifi_saved_note">"Une minute après le démarrage, Nag Killer active le Wi-Fi et demande à la voiture de rejoindre ce réseau enregistré. Cela s'applique à partir du prochain démarrage. Android ne montre les réseaux enregistrés à une app que si elle a accès à la position, donc en choisir un donne cet accès à Nag Killer. Il ne lit jamais votre position ni aucun mot de passe."</string>
     <string name="start_wifi_saved_empty">"Aucun réseau enregistré trouvé. Connectez-vous une fois au réseau dans les réglages Wi-Fi de la voiture, vérifiez que le Wi-Fi est activé, puis rouvrez cette liste."</string>
     <string name="start_wifi_saved_denied">"Impossible d'accéder aux réseaux enregistrés. Vérifiez que l'assistant en arrière-plan est installé, puis réessayez."</string>
+    <!-- #50: phone follows the driver (test build). -->
+    <string name="main_phone">"Téléphone"</string>
+    <string name="main_phone_on">"Suit le conducteur"</string>
+    <string name="main_phone_off">"Désactivé"</string>
+    <string name="main_phone_note">"Version de test. En P, le Bluetooth de la voiture passe au téléphone du conducteur quand vous changez de conducteur et une fois à chaque démarrage, et l'autre téléphone est déconnecté. Les deux téléphones doivent être appairés avec la voiture."</string>
+    <string name="main_phone_switch">"Le téléphone suit le conducteur"</string>
+    <string name="main_phone_switch_sub">"Seulement en P. Un appel sur l'autre téléphone est coupé."</string>
+    <string name="main_phone_none">"Aucun téléphone"</string>
+    <string name="main_phone_unnamed">"Téléphone sans nom"</string>
+    <string name="main_phone_asking">"Je demande les téléphones à la voiture..."</string>
+    <string name="main_phone_pick_title">"Téléphone de %1$s"</string>
+    <string name="main_phone_no_answer">"Le service téléphone de la voiture n'a pas répondu. Réessayez dans un instant."</string>
+    <string name="main_phone_no_phones">"La voiture ne connaît aucun téléphone. Appairez d'abord le téléphone dans les réglages Bluetooth de la voiture."</string>
 </resources>

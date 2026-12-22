@@ -1,0 +1,196 @@
+package au.jaso.naglab;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.os.Parcel;
+import android.os.SystemClock;
+import android.util.Log;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import ts.car.dcm.common.data.ConnDevice;
+
+/**
+ * The car's own phone connection service (issue #50): which phones it knows, and asking it to
+ * prefer and connect one. Found and first used by @chrisfriday in Driver Profiles (discussion
+ * #58, MIT); this is a smaller copy of his DcmClient.
+ *
+ * Command numbers are read from the car's phone service itself; if any of the ones used here
+ * can't be found, nothing is sent (a wrong number is a different command). Blocking: call it off
+ * the main thread.
+ */
+final class PhoneClient {
+    private static final String TAG = DmsClient.TAG;
+    private static final String DESC = "ts.car.dcm.common.aidl.IConnectionManagementService";
+    static final String PKG = "com.ts.car.dcm.dccontroller";
+    private static final String CLS = "com.ts.car.dcm.dccontroller.connectionmanagerservice.CmService";
+    private static final String STUB = "Lts/car/dcm/common/aidl/IConnectionManagementService$Stub;";
+    static final String[] USED = {"getDevices", "getOnlineDevices", "setFavoritePhone", "connectBtDevice",
+            "disconnectOtherBtDevices"};
+
+    private final Context ctx;
+    private final Object lock = new Object();
+    private IBinder svc;
+    private boolean bound;
+    private Map<String, Integer> codes;
+    private final ServiceConnection conn = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName n, IBinder b) {
+            synchronized (lock) {
+                svc = b;
+                lock.notifyAll();
+            }
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName n) {
+            synchronized (lock) {
+                svc = null;
+            }
+        }
+    };
+
+    PhoneClient(Context c) {
+        ctx = c.getApplicationContext();
+    }
+
+    /** Null when every command is there, else what's missing (for the log and car report). */
+    String missing() {
+        if (codes == null) codes = Codes.inPackage(ctx, PKG, STUB);
+        if (codes.isEmpty()) return "couldn't read the phone service's command numbers";
+        StringBuilder sb = new StringBuilder();
+        for (String u : USED) if (!codes.containsKey(u)) sb.append(sb.length() == 0 ? "" : ", ").append(u);
+        return sb.length() == 0 ? null : "not on this car: " + sb;
+    }
+
+    boolean connect(long timeoutMs) {
+        synchronized (lock) {
+            if (svc != null) return true;
+            if (!bound) {
+                Intent i = new Intent();
+                i.setClassName(PKG, CLS);
+                try {
+                    bound = ctx.bindService(i, conn, Context.BIND_AUTO_CREATE);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "phone service bind failed: " + e);
+                    return false;
+                }
+                if (!bound) return false;
+            }
+            long end = SystemClock.uptimeMillis() + timeoutMs;
+            while (svc == null) {
+                long left = end - SystemClock.uptimeMillis();
+                if (left <= 0) break;
+                try {
+                    lock.wait(left);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+            return svc != null;
+        }
+    }
+
+    void disconnect() {
+        synchronized (lock) {
+            if (bound) {
+                try {
+                    ctx.unbindService(conn);
+                } catch (RuntimeException ignored) {
+                }
+            }
+            bound = false;
+            svc = null;
+        }
+    }
+
+    /** Car-side id per phone, kept from the last phones() (the write calls need it). */
+    private final Map<String, String> ids = new java.util.HashMap<>();
+
+    /** Phones with a Bluetooth address, null if the car didn't answer. */
+    List<PhonePlan.Phone> phones() {
+        if (missing() != null || !connect(4000)) return null;
+        Map<String, ConnDevice> all = bundle(codes.get("getDevices"));
+        if (all == null) return null;
+        Map<String, ConnDevice> online = bundle(codes.get("getOnlineDevices"));
+        List<PhonePlan.Phone> out = new ArrayList<>();
+        ids.clear();
+        for (Map.Entry<String, ConnDevice> e : all.entrySet()) {
+            ConnDevice d = e.getValue();
+            if (d == null || d.btAddr == null || d.btAddr.isEmpty()) continue;   // USB-only entries
+            ids.put(d.btAddr.toUpperCase(java.util.Locale.ROOT), e.getKey());
+            out.add(new PhonePlan.Phone(d.btAddr, d.friendlyName, online != null && online.containsKey(e.getKey()), d.favorite));
+        }
+        return out;
+    }
+
+    /** Carry out a PREFER plan. Returns words for the event log (no names or addresses). */
+    String prefer(PhonePlan.Plan p) {
+        String id = p.phone == null ? null : ids.get(p.phone.mac.toUpperCase(java.util.Locale.ROOT));
+        if (id == null) return "lost the car's id for the phone";
+        StringBuilder sb = new StringBuilder();
+        sb.append("favourite ").append(bool(codes.get("setFavoritePhone"), id, null) ? "set" : "refused");
+        if (p.connect) sb.append(", connect ").append(bool(codes.get("connectBtDevice"), id, p.phone.mac) ? "asked" : "refused");
+        if (p.dropOthers) sb.append(", other phone ").append(bool(codes.get("disconnectOtherBtDevices"), id, p.phone.mac) ? "dropped" : "not dropped");
+        return sb.toString();
+    }
+
+    private boolean bool(int code, String a, String b) {
+        IBinder s;
+        synchronized (lock) {
+            s = svc;
+        }
+        if (s == null) return false;
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            d.writeInterfaceToken(DESC);
+            d.writeString(a);
+            if (b != null) d.writeString(b);
+            if (!s.transact(code, d, r, 0)) return false;
+            r.readException();
+            return r.readInt() != 0;
+        } catch (Exception e) {
+            Log.w(TAG, "phone service " + code + ": " + e);
+            return false;
+        } finally {
+            d.recycle();
+            r.recycle();
+        }
+    }
+
+    private Map<String, ConnDevice> bundle(int code) {
+        IBinder s;
+        synchronized (lock) {
+            s = svc;
+        }
+        if (s == null) return null;
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            d.writeInterfaceToken(DESC);
+            if (!s.transact(code, d, r, 0)) return null;
+            r.readException();
+            if (r.readInt() == 0) return null;
+            Bundle b = Bundle.CREATOR.createFromParcel(r);
+            b.setClassLoader(ConnDevice.class.getClassLoader());
+            Map<String, ConnDevice> m = new java.util.LinkedHashMap<>();
+            for (String k : b.keySet()) {
+                Object o = b.get(k);
+                if (o instanceof ConnDevice) m.put(k, (ConnDevice) o);
+            }
+            return m;
+        } catch (Exception e) {
+            Log.w(TAG, "phone service list " + code + ": " + e);
+            return null;
+        } finally {
+            d.recycle();
+            r.recycle();
+        }
+    }
+}

@@ -834,4 +834,17 @@
     <string name="start_wifi_saved_note">"Seminit selepas kereta dihidupkan, Nag Killer menghidupkan Wi-Fi dan meminta kereta menyambung ke rangkaian tersimpan ini. Ia bermula dari permulaan kereta seterusnya. Android hanya menunjukkan rangkaian tersimpan kepada aplikasi yang ada akses lokasi, jadi memilih satu memberi Nag Killer akses itu. Ia tidak pernah membaca lokasi anda atau sebarang kata laluan."</string>
     <string name="start_wifi_saved_empty">"Tiada rangkaian tersimpan ditemui. Sambung ke rangkaian itu sekali dalam tetapan Wi-Fi kereta, pastikan Wi-Fi hidup, kemudian buka senarai ini semula."</string>
     <string name="start_wifi_saved_denied">"Tidak dapat mengakses rangkaian tersimpan. Pastikan pembantu latar belakang telah disediakan, kemudian cuba lagi."</string>
+    <!-- #50: phone follows the driver (test build). -->
+    <string name="main_phone">"Telefon"</string>
+    <string name="main_phone_on">"Ikut pemandu"</string>
+    <string name="main_phone_off">"Mati"</string>
+    <string name="main_phone_note">"Versi ujian. Dalam P, Bluetooth kereta bertukar ke telefon pemandu apabila anda menukar pemandu dan sekali pada setiap mula, dan telefon yang satu lagi diputuskan. Kedua-dua telefon mesti dipasangkan dengan kereta."</string>
+    <string name="main_phone_switch">"Telefon ikut pemandu"</string>
+    <string name="main_phone_switch_sub">"Hanya dalam P. Panggilan pada telefon lain akan terputus."</string>
+    <string name="main_phone_none">"Tiada telefon"</string>
+    <string name="main_phone_unnamed">"Telefon tanpa nama"</string>
+    <string name="main_phone_asking">"Bertanya kereta tentang telefonnya..."</string>
+    <string name="main_phone_pick_title">"Telefon %1$s"</string>
+    <string name="main_phone_no_answer">"Perkhidmatan telefon kereta tidak menjawab. Cuba lagi sebentar lagi."</string>
+    <string name="main_phone_no_phones">"Kereta tidak mengenali sebarang telefon. Pasangkan telefon dalam tetapan Bluetooth kereta dahulu."</string>
 </resources>

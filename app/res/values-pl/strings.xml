@@ -1360,4 +1360,17 @@
     <string name="start_wifi_saved_note">"Minutę po starcie Nag Killer włącza Wi-Fi i prosi auto o połączenie z tą zapisaną siecią. Działa od następnego startu. Android pokazuje aplikacji zapisane sieci tylko z dostępem do lokalizacji, więc wybranie sieci daje Nag Killer ten dostęp. Aplikacja nigdy nie odczytuje Twojej lokalizacji ani haseł."</string>
     <string name="start_wifi_saved_empty">"Nie znaleziono zapisanych sieci. Połącz się raz z siecią w ustawieniach Wi-Fi auta, sprawdź, czy Wi-Fi jest włączone, i otwórz tę listę ponownie."</string>
     <string name="start_wifi_saved_denied">"Brak dostępu do zapisanych sieci. Sprawdź, czy pomocnik w tle jest skonfigurowany, i spróbuj ponownie."</string>
+    <!-- #50: phone follows the driver (test build). -->
+    <string name="main_phone">"Telefon"</string>
+    <string name="main_phone_on">"Za kierowcą"</string>
+    <string name="main_phone_off">"Wył."</string>
+    <string name="main_phone_note">"Wersja testowa. Na P Bluetooth auta przechodzi na telefon kierowcy przy zmianie kierowcy i raz przy każdym starcie, a drugi telefon jest rozłączany. Oba telefony muszą być sparowane z autem."</string>
+    <string name="main_phone_switch">"Telefon za kierowcą"</string>
+    <string name="main_phone_switch_sub">"Tylko na P. Rozmowa na drugim telefonie zostanie przerwana."</string>
+    <string name="main_phone_none">"Bez telefonu"</string>
+    <string name="main_phone_unnamed">"Telefon bez nazwy"</string>
+    <string name="main_phone_asking">"Pytam auto o telefony..."</string>
+    <string name="main_phone_pick_title">"Telefon: %1$s"</string>
+    <string name="main_phone_no_answer">"Usługa telefonu w aucie nie odpowiedziała. Spróbuj za chwilę."</string>
+    <string name="main_phone_no_phones">"Auto nie zna żadnego telefonu. Najpierw sparuj telefon w ustawieniach Bluetooth auta."</string>
 </resources>

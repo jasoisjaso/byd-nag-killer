@@ -834,4 +834,17 @@
     <string name="start_wifi_saved_note">"หนึ่งนาทีหลังสตาร์ทรถ Nag Killer จะเปิด Wi-Fi และให้รถเชื่อมต่อเครือข่ายที่บันทึกไว้นี้ เริ่มใช้ตั้งแต่การสตาร์ทครั้งถัดไป Android แสดงเครือข่ายที่บันทึกไว้ให้แอปเห็นเฉพาะเมื่อแอปมีสิทธิ์เข้าถึงตำแหน่ง การเลือกเครือข่ายจึงให้สิทธิ์นี้แก่ Nag Killer แอปไม่เคยอ่านตำแหน่งของคุณหรือรหัสผ่านใด ๆ"</string>
     <string name="start_wifi_saved_empty">"ไม่พบเครือข่ายที่บันทึกไว้ ให้เชื่อมต่อเครือข่ายนั้นหนึ่งครั้งในการตั้งค่า Wi-Fi ของรถ ตรวจดูว่า Wi-Fi เปิดอยู่ แล้วเปิดรายการนี้อีกครั้ง"</string>
     <string name="start_wifi_saved_denied">"เข้าถึงเครือข่ายที่บันทึกไว้ไม่ได้ ตรวจดูว่าตั้งค่าตัวช่วยเบื้องหลังแล้ว จากนั้นลองอีกครั้ง"</string>
+    <!-- #50: phone follows the driver (test build). -->
+    <string name="main_phone">"โทรศัพท์"</string>
+    <string name="main_phone_on">"ตามผู้ขับ"</string>
+    <string name="main_phone_off">"ปิด"</string>
+    <string name="main_phone_note">"รุ่นทดสอบ เมื่ออยู่ในเกียร์ P บลูทูธของรถจะย้ายไปที่โทรศัพท์ของผู้ขับเมื่อสลับผู้ขับ และหนึ่งครั้งทุกครั้งที่สตาร์ท โทรศัพท์อีกเครื่องจะถูกตัดการเชื่อมต่อ ต้องจับคู่โทรศัพท์ทั้งสองเครื่องกับรถไว้ก่อน"</string>
+    <string name="main_phone_switch">"โทรศัพท์ตามผู้ขับ"</string>
+    <string name="main_phone_switch_sub">"เฉพาะเกียร์ P สายที่คุยอยู่บนอีกเครื่องจะถูกตัด"</string>
+    <string name="main_phone_none">"ไม่มีโทรศัพท์"</string>
+    <string name="main_phone_unnamed">"โทรศัพท์ไม่มีชื่อ"</string>
+    <string name="main_phone_asking">"กำลังถามรถว่ามีโทรศัพท์อะไรบ้าง..."</string>
+    <string name="main_phone_pick_title">"โทรศัพท์ของ %1$s"</string>
+    <string name="main_phone_no_answer">"บริการโทรศัพท์ของรถไม่ตอบ ลองอีกครั้งในอีกสักครู่"</string>
+    <string name="main_phone_no_phones">"รถไม่รู้จักโทรศัพท์เครื่องใดเลย จับคู่โทรศัพท์ในการตั้งค่าบลูทูธของรถก่อน"</string>
 </resources>

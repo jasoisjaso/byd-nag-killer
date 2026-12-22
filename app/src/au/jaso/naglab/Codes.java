@@ -150,6 +150,17 @@ final class Codes {
         }
     }
 
+    /** The command numbers in another of the car's apps (its .apk), e.g. the phone service for
+     *  #50. Empty when they can't be read. From @chrisfriday's Driver Profiles (MIT). */
+    static Map<String, Integer> inPackage(android.content.Context c, String pkg, String stub) {
+        try {
+            return strip(DexConsts.read(new java.io.File(c.getPackageManager().getApplicationInfo(pkg, 0).sourceDir), stub));
+        } catch (Throwable t) {
+            Log.w(DmsClient.TAG, "codes: no command list in " + pkg + ": " + t);
+            return new java.util.TreeMap<>();
+        }
+    }
+
     private static Map<String, Integer> strip(Map<String, Integer> m) {
         Map<String, Integer> out = new java.util.TreeMap<>();
         for (Map.Entry<String, Integer> e : m.entrySet()) {

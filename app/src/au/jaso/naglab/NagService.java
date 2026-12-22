@@ -240,6 +240,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 boolean lastRan = last instanceof Integer && (Integer) last != Seats.OFF;
                 if (seatPick(this, true) != Seats.OFF || lastRan) applySeat(true, "driver switch");
                 if (saved) now = seatToPosition(n, "driver switch");
+                pendingPhone = phoneToDriver(n, "driver switch") ? 0 : n;
                 pendingDrive = !applyDriveInPark("driver " + n);
                 if (Drivers.ambientSync(this)) {
                     // Brightness is remembered like the HUD: as it is now = the last driver's.
@@ -262,6 +263,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 }
             } else {
                 pendingDrive = true;
+                pendingPhone = n;
                 pendingHud = Drivers.hudSync(this);
                 pendingTemp = Drivers.tempSync(this);
             }
@@ -271,6 +273,79 @@ public class NagService extends Service implements DmsClient.Listener {
                 syncOverlays();
                 if (drivers != null) drivers.switched(n, moved, !moved);
             });
+        });
+    }
+
+    /** #50: a phone change for driver n is waiting for Park (0 = none). */
+    private int pendingPhone;
+    private volatile boolean phoneBusy;
+
+    /**
+     * Handler thread. Phone follows the driver (#50): in Park, ask the car's phone service to
+     * make driver n's phone the favourite, connect it and drop the other phone. Not in Park: it
+     * waits for Park. The service calls block for seconds, so they run on their own thread.
+     * False = not done (waiting for Park).
+     */
+    private boolean phoneToDriver(final int n, final String why) {
+        if (!Drivers.phoneSync(this) || !Drivers.two(this)) return true;
+        final String mac = Drivers.phoneMac(this, n);
+        if (mac == null) return true;
+        int gear = adas.gear();
+        if (gear < 0 || !Seats.mayMove(gear, adas.speed())) return false;
+        if (phoneBusy) return false;
+        phoneBusy = true;
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            PhoneClient pc = new PhoneClient(app);
+            String line;
+            try {
+                String miss = pc.missing();
+                if (miss != null) {
+                    line = "phone for driver " + n + " (" + why + "): " + miss;
+                } else {
+                    PhonePlan.Plan p = PhonePlan.plan(pc.phones(), mac);
+                    if (p.step != PhonePlan.Step.PREFER) {
+                        line = "phone for driver " + n + " (" + why + "): " + p.words();
+                    } else {
+                        String did = pc.prefer(p);
+                        SystemClock.sleep(8000);   // Bluetooth takes a few seconds to move
+                        Boolean on = PhonePlan.landed(pc.phones(), mac);
+                        line = "phone for driver " + n + " (" + why + "): " + did + "; after 8 s "
+                                + (on == null ? "the car didn't say" : on ? "their phone is the one connected"
+                                : "their phone is NOT the only one connected");
+                    }
+                }
+            } catch (RuntimeException e) {
+                line = "phone for driver " + n + " (" + why + ") stopped: " + e;
+            } finally {
+                pc.disconnect();
+                phoneBusy = false;
+            }
+            Log.w(TAG, line);
+            event(app, line);
+        }, "phone-follow").start();
+        return true;
+    }
+
+    /** Edit drivers > Follow the driver: switch Phone on/off. On = the current driver's phone now
+     *  (in Park) or at the next Park. */
+    static void phoneFollow(Context c, final boolean on) {
+        final Context app = c.getApplicationContext();
+        Drivers.setPhoneSync(app, on);
+        final NagService s = self;
+        if (!on || s == null || s.h == null) return;
+        s.h.post(() -> {
+            int n = Drivers.current(app);
+            if (s.adas == null || !s.adas.isReady() || !s.phoneToDriver(n, "switched on")) s.pendingPhone = n;
+        });
+    }
+
+    /** A driver's phone was just picked: if they're at the wheel, move to it. */
+    static void phonePicked(Context c, final int n) {
+        final NagService s = self;
+        if (s == null || s.h == null || n != Drivers.current(c)) return;
+        s.h.post(() -> {
+            if (s.adas == null || !s.adas.isReady() || !s.phoneToDriver(n, "phone picked")) s.pendingPhone = n;
         });
     }
 
@@ -2133,6 +2208,7 @@ public class NagService extends Service implements DmsClient.Listener {
         startTick();
         if (pendingSeat > 0 && seatToPosition(pendingSeat, "in Park now")) pendingSeat = 0;
         if (pendingDrive && applyDriveInPark("in Park now")) pendingDrive = false;
+        if (pendingPhone > 0 && pendingPhone == Drivers.current(this) && phoneToDriver(pendingPhone, "in Park now")) pendingPhone = 0;
         if (pendingHud && applyHud("standing still now")) pendingHud = false;
         if (pendingTemp && applyTemp("A/C on now")) pendingTemp = false;
         openTick(adas.powerRaw());
@@ -2639,6 +2715,7 @@ public class NagService extends Service implements DmsClient.Listener {
         dashDone = false;
         navPending = false;
         pendingDrive = false;      // the next start sets it anyway
+        pendingPhone = 0;
         Updater.resetRun();
         outsideTemp = Float.NaN;   // a start decides on a fresh reading, never last drive's
         noticeDone = false;
@@ -2672,6 +2749,14 @@ public class NagService extends Service implements DmsClient.Listener {
         if (!justUpdated(this) && !applyDriveInPark("car start")) {
             pendingDrive = true;
             Log.w(TAG, "drive mode / regen: not in Park at the start, waiting for Park");
+        }
+        // #50: the car connects whichever phone it finds first; a little later, put the
+        // driver's own phone on (the car's own reconnect would otherwise undo it).
+        if (!justUpdated(this) && Drivers.phoneSync(this)) {
+            h.postDelayed(() -> {
+                int n = Drivers.current(this);
+                if (!phoneToDriver(n, "car start")) pendingPhone = n;
+            }, 20_000);
         }
     }
 

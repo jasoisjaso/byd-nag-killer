@@ -960,4 +960,17 @@
     <string name="start_wifi_saved_note">"Eine Minute nach dem Start schaltet Nag Killer das WLAN ein und lässt das Auto dieses gespeicherte Netzwerk verbinden. Gilt ab dem nächsten Start. Android zeigt einer App die gespeicherten Netzwerke nur mit Standortzugriff, deshalb bekommt Nag Killer diesen, sobald du eins auswählst. Dein Standort und Passwörter werden nie gelesen."</string>
     <string name="start_wifi_saved_empty">"Keine gespeicherten Netzwerke gefunden. Verbinde das Netzwerk einmal in den WLAN-Einstellungen des Autos, prüfe, dass das WLAN an ist, und öffne die Liste dann erneut."</string>
     <string name="start_wifi_saved_denied">"Kein Zugriff auf die gespeicherten Netzwerke. Prüfe, ob die Hintergrundhilfe eingerichtet ist, und versuche es noch einmal."</string>
+    <!-- #50: phone follows the driver (test build). -->
+    <string name="main_phone">"Handy"</string>
+    <string name="main_phone_on">"Folgt dem Fahrer"</string>
+    <string name="main_phone_off">"Aus"</string>
+    <string name="main_phone_note">"Testversion. In P wechselt das Bluetooth des Autos zum Handy des Fahrers, wenn du den Fahrer wechselst und einmal bei jedem Start. Das andere Handy wird getrennt. Beide Handys müssen mit dem Auto gekoppelt sein."</string>
+    <string name="main_phone_switch">"Handy folgt dem Fahrer"</string>
+    <string name="main_phone_switch_sub">"Nur in P. Anrufe auf dem anderen Handy brechen ab."</string>
+    <string name="main_phone_none">"Kein Handy"</string>
+    <string name="main_phone_unnamed">"Handy ohne Namen"</string>
+    <string name="main_phone_asking">"Frage das Auto nach den Handys..."</string>
+    <string name="main_phone_pick_title">"Handy von %1$s"</string>
+    <string name="main_phone_no_answer">"Der Telefondienst des Autos hat nicht geantwortet. Gleich noch einmal versuchen."</string>
+    <string name="main_phone_no_phones">"Das Auto kennt keine Handys. Koppel das Handy zuerst in den Bluetooth-Einstellungen des Autos."</string>
 </resources>

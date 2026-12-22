@@ -251,6 +251,33 @@ final class CarReport {
                 .append(NagService.dms).append('/').append(NagService.fatigue).append('/')
                 .append(NagService.attention).append(NagService.connected ? "" : "  (not connected)")
                 .append('\n');
+        // #50: phone follows the driver. Counts only: no phone names or addresses leave the car.
+        {
+            PhoneClient pc = new PhoneClient(c);
+            String miss = pc.missing();
+            String svc;
+            if (miss != null) {
+                svc = miss;
+            } else {
+                java.util.List<PhonePlan.Phone> ph = pc.phones();
+                int online = 0, fav = 0;
+                if (ph != null) for (PhonePlan.Phone p : ph) {
+                    if (p.online) online++;
+                    if (p.favourite) fav++;
+                }
+                svc = ph == null ? "no answer" : ph.size() + " phones, " + online + " connected, " + fav + " favourite";
+                if (ph != null) for (int n = 1; n <= 2; n++) {
+                    String mac = Drivers.phoneMac(c, n);
+                    if (mac == null) continue;
+                    PhonePlan.Plan plan = PhonePlan.plan(ph, mac);
+                    svc += "; driver " + n + ": " + plan.step;
+                }
+            }
+            pc.disconnect();
+            top.append(String.format(Locale.US, "  %-40s %s, picked %s/%s; car: %s%n", "phone follows the driver (#50)",
+                    Drivers.phoneSync(c) ? "on" : "off", Drivers.phoneMac(c, 1) != null ? "yes" : "no",
+                    Drivers.phoneMac(c, 2) != null ? "yes" : "no", svc));
+        }
         top.append("  DMS keep off switches off                ")
                 .append(NagService.dmsMode == DmsMode.DISTRACTION ? "distraction only (1/1/0)" : "everything (0/0/0)")
                 .append('\n');

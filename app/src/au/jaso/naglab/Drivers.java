@@ -135,6 +135,37 @@ final class Drivers {
         prefs(c).edit().putInt(KEY_HUD_HEIGHT + n, v[0]).putInt(KEY_HUD_BRIGHT + n, v[1]).apply();
     }
 
+    static final String KEY_PHONE_SYNC = "driver_phone_sync", KEY_PHONE_MAC = "driver_phone_mac_",
+            KEY_PHONE_NAME = "driver_phone_name_";
+
+    /** The car's Bluetooth goes to the driver's phone (issue #50): at a switch and once per start,
+     *  in Park. One switch for the car, off by default. */
+    static boolean phoneSync(Context c) {
+        return prefs(c).getBoolean(KEY_PHONE_SYNC, false);
+    }
+
+    static void setPhoneSync(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_PHONE_SYNC, on).apply();
+    }
+
+    /** Driver n's phone, by its Bluetooth address, or null. Kept on the car only. */
+    static String phoneMac(Context c, int n) {
+        String s = prefs(c).getString(KEY_PHONE_MAC + n, null);
+        return s == null || s.isEmpty() ? null : s;
+    }
+
+    static String phoneName(Context c, int n) {
+        return prefs(c).getString(KEY_PHONE_NAME + n, "");
+    }
+
+    /** mac null = no phone for this driver. */
+    static void setPhone(Context c, int n, String mac, String name) {
+        SharedPreferences.Editor e = prefs(c).edit();
+        if (mac == null) e.remove(KEY_PHONE_MAC + n).remove(KEY_PHONE_NAME + n);
+        else e.putString(KEY_PHONE_MAC + n, mac).putString(KEY_PHONE_NAME + n, name == null ? "" : name);
+        e.apply();
+    }
+
     /** The driver's set temperature follows the driver. One switch for the car, off by default. */
     static boolean tempSync(Context c) {
         return prefs(c).getBoolean(KEY_TEMP_SYNC, false);

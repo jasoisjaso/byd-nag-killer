@@ -621,6 +621,14 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(-1, -2);
         lp3.topMargin = dp(14);
         sh.body().addView(aboutSwitch(Words.t("main_temp"), Words.t("main_temp_sub"), temp[0], on -> temp[0] = on), lp3);
+        // #50: its own sheet (a phone per driver needs a picker each)
+        LinearLayout.LayoutParams lp4 = new LinearLayout.LayoutParams(-1, -2);
+        lp4.topMargin = dp(6);
+        sh.body().addView(linkRow(Words.t("main_phone"), text(Words.t(Drivers.phoneSync(this) ? "main_phone_on" : "main_phone_off"),
+                15, SUB, false), () -> {
+            sh.dismiss();
+            phoneSheet();
+        }), lp4);
         sh.button(Words.t("btn_cancel"), false, null);
         sh.button(Words.t("btn_save"), true, () -> {
             int colour = Drivers.colourIndex(this, Drivers.current(this));
@@ -629,6 +637,92 @@ public class MainActivity extends Activity {
             if (follow[0] != Drivers.ambientSync(this)) NagService.ambientFollow(this, follow[0], colour);
         });
         sh.show();
+    }
+
+    /** #50: the car's Bluetooth follows the driver. One switch, and each driver's phone picked
+     *  from the phones the car knows. Kept until Save. */
+    void phoneSheet() {
+        final Sheet sh = new Sheet(this, Words.t("main_phone"));
+        sh.note(Words.t("main_phone_note"));
+        final boolean[] on = {Drivers.phoneSync(this)};
+        final String[][] pick = new String[3][];   // [n] = {mac, name}, null = none
+        for (int n = 1; n <= 2; n++) {
+            String mac = Drivers.phoneMac(this, n);
+            pick[n] = mac == null ? null : new String[]{mac, Drivers.phoneName(this, n)};
+        }
+        sh.body().addView(aboutSwitch(Words.t("main_phone_switch"), Words.t("main_phone_switch_sub"), on[0],
+                v -> on[0] = v), new LinearLayout.LayoutParams(-1, -2));
+        for (int n = 1; n <= 2; n++) {
+            final int driverNum = n;
+            final TextView val = text(phoneWord(pick[n]), 15, SUB, false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(8);
+            sh.body().addView(linkRow(Drivers.name(this, n), val, () -> pickPhone(driverNum, pick, val)), lp);
+        }
+        sh.button(Words.t("btn_cancel"), false, null);
+        sh.button(Words.t("btn_save"), true, () -> {
+            for (int n = 1; n <= 2; n++) {
+                String was = Drivers.phoneMac(this, n), now = pick[n] == null ? null : pick[n][0];
+                if (was == null ? now == null : was.equals(now)) continue;
+                Drivers.setPhone(this, n, now, pick[n] == null ? null : pick[n][1]);
+                if (on[0] && Drivers.phoneSync(this)) NagService.phonePicked(this, n);
+            }
+            if (on[0] != Drivers.phoneSync(this)) NagService.phoneFollow(this, on[0]);
+        }).show();
+    }
+
+    private static String phoneWord(String[] p) {
+        if (p == null) return Words.t("main_phone_none");
+        return p[1] == null || p[1].isEmpty() ? Words.t("main_phone_unnamed") : p[1];
+    }
+
+    /** Asks the car which phones it knows (a few seconds), then offers them. */
+    private void pickPhone(final int n, final String[][] pick, final TextView val) {
+        android.widget.Toast.makeText(this, Words.t("main_phone_asking"), android.widget.Toast.LENGTH_SHORT).show();
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            PhoneClient pc = new PhoneClient(app);
+            final List<PhonePlan.Phone> phones;
+            try {
+                phones = pc.phones();
+            } finally {
+                pc.disconnect();
+            }
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                Sheet p = new Sheet(this, Words.f("main_phone_pick_title", Drivers.name(this, n)));
+                if (phones == null || phones.isEmpty()) {
+                    p.note(Words.t(phones == null ? "main_phone_no_answer" : "main_phone_no_phones"));
+                }
+                final List<String[]> opts = new ArrayList<>();
+                opts.add(null);
+                if (phones != null) for (PhonePlan.Phone ph : phones) opts.add(new String[]{ph.mac, ph.name});
+                // the saved phone stays on the list even if the car doesn't list it now
+                if (pick[n] != null) {
+                    boolean listed = false;
+                    for (String[] o : opts) if (o != null && PhonePlan.sameMac(o[0], pick[n][0])) listed = true;
+                    if (!listed) opts.add(pick[n]);
+                }
+                for (final String[] o : opts) {
+                    boolean chosen = o == null ? pick[n] == null : pick[n] != null && PhonePlan.sameMac(o[0], pick[n][0]);
+                    TextView t = text(phoneWord(o), 17, TEXT, true);
+                    t.setSingleLine(true);
+                    t.setGravity(Gravity.CENTER_VERTICAL);
+                    t.setPadding(dp(14), 0, dp(14), 0);
+                    t.setClickable(true);
+                    paintPick(t, chosen);
+                    t.setOnClickListener(v -> {
+                        pick[n] = o;
+                        val.setText(phoneWord(o));
+                        p.dismiss();
+                    });
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(50));
+                    lp.topMargin = dp(6);
+                    p.body().addView(t, lp);
+                }
+                p.button(Words.t("btn_cancel"), false, null).show();
+            });
+        }, "phone-list").start();
     }
 
     void drivingFeelSheet() {

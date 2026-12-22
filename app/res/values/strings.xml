@@ -1271,4 +1271,17 @@
     <string name="start_wifi_saved_note">"One minute after the car starts, Nag Killer switches Wi-Fi on and asks the car to join this saved network. It starts from the next car start. Android only shows an app the saved networks if it has location access, so picking one gives Nag Killer that. It never reads where you are or any password."</string>
     <string name="start_wifi_saved_empty">"No saved networks found. Join the network once in the car's Wi-Fi settings, check Wi-Fi is on, then open this list again."</string>
     <string name="start_wifi_saved_denied">"Couldn't get access to the saved networks. Check the background helper is set up, then try again."</string>
+    <!-- #50: phone follows the driver (test build). -->
+    <string name="main_phone">"Phone"</string>
+    <string name="main_phone_on">"Follows the driver"</string>
+    <string name="main_phone_off">"Off"</string>
+    <string name="main_phone_note">"Test build. In Park, the car's Bluetooth moves to the driver's phone when you switch driver and once at each start, and the other phone is disconnected. Both phones must be paired with the car."</string>
+    <string name="main_phone_switch">"Phone follows the driver"</string>
+    <string name="main_phone_switch_sub">"Only in Park. Calls on the other phone are cut."</string>
+    <string name="main_phone_none">"No phone"</string>
+    <string name="main_phone_unnamed">"Phone with no name"</string>
+    <string name="main_phone_asking">"Asking the car for its phones..."</string>
+    <string name="main_phone_pick_title">"%1$s's phone"</string>
+    <string name="main_phone_no_answer">"The car's phone service didn't answer. Try again in a moment."</string>
+    <string name="main_phone_no_phones">"The car doesn't list any phones. Pair the phone in the car's Bluetooth settings first."</string>
 </resources>
