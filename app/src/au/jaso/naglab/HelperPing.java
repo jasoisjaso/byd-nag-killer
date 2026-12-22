@@ -26,7 +26,20 @@ public class HelperPing extends BroadcastReceiver {
                 .putLong(KEY_BOOT, bootId())
                 .apply();
         Log.w(DmsClient.TAG, "helper ping");
+        // The watchdog's fallback start (D63): on the Sealion 5 `am start-foreground-service`
+        // from the shell fails, but the app may start its own service (targetSdk 28), as its
+        // boot receiver does after an update. NagService is exported anyway, so this opens
+        // nothing new.
+        if (i != null && i.getBooleanExtra(EXTRA_START, false) && NagService.shouldRun(c)) {
+            try {
+                c.startForegroundService(new Intent(c, NagService.class).putExtra("why", "watchdog ping"));
+            } catch (RuntimeException e) {
+                Log.w(DmsClient.TAG, "helper ping start failed: " + e);
+            }
+        }
     }
+
+    static final String EXTRA_START = "start";
 
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE);

@@ -17,9 +17,18 @@ setup() {
 #!/bin/sh
 [ -f "$T/state/running" ]
 EOF
+  # state/fgs_fails = start-foreground-service fails like on the Sealion 5 (D63);
+  # state/bc_fails = the broadcast fails too.
   cat > "$T/bin/am" <<EOF
 #!/bin/sh
 echo "\$*" >> "$T/state/am.log"
+case "\$1" in
+  start-foreground-service)
+    if [ -f "$T/state/fgs_fails" ]; then echo "Error: Not allowed to start service Intent { cmp=au.jaso.naglab/.NagService }"; exit 255; fi ;;
+  broadcast)
+    if [ -f "$T/state/bc_fails" ]; then echo "Exception occurred while executing 'broadcast'"; exit 255; fi
+    echo "Broadcast completed: result=0" ;;
+esac
 exit 0
 EOF
   cat > "$T/bin/pm" <<EOF
@@ -44,7 +53,7 @@ EOF
 
 # Starts the watchdog in its own session (it ends with kill 0 on its process group).
 run_wd() {
-  PATH="$T/bin:$PATH" NAGLAB_WD_STEP=0.05 NAGLAB_WD_QUICK="${QUICK_ENV:-60}" perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' \
+  PATH="$T/bin:$PATH" NAGLAB_WD_STEP=0.05 NAGLAB_WD_QUICK="${QUICK_ENV:-60}" NAGLAB_WD_FAIL_WAIT="${FAIL_WAIT_ENV:-30}" perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' \
     sh "$T/naglab_watchdog.sh" > /dev/null 2>&1 &
   WDPID=$!
   disown "$WDPID"
@@ -136,6 +145,33 @@ sleep 1
 rm -f "$T/state/svc"
 wait_for '[ "$(starts)" -ge 2 ]' 20
 check '[ "$(starts)" -eq 2 ]' "service gone again after running: started again (got $(starts))"
+stop_wd
+rm -rf "$T"
+
+# 7. Sealion 5 (D63, DAPBEX): start-foreground-service fails every time. The error is logged
+# once, the app is asked through the HelperPing broadcast instead, and that counts as a start.
+setup
+touch "$T/state/fgs_fails"
+run_wd
+wait_for 'grep -q "start true" "$T/state/am.log" 2>/dev/null' 20
+sleep 1
+check 'grep -q -- "-n au.jaso.naglab/.HelperPing -f 0x20 --ez start true" "$T/state/am.log"' "fgs fails: asked the app by broadcast"
+check '[ "$(grep -c "start-foreground-service failed" "$T/naglab_watchdog.log")" -eq 1 ]' "fgs fails: error logged once"
+check 'grep -q "Not allowed to start service" "$T/naglab_watchdog.log"' "fgs fails: the car's own error text is in the log"
+check 'grep -q "NagService started" "$T/naglab_watchdog.log"' "fgs fails: broadcast route counts as a start"
+stop_wd
+rm -rf "$T"
+
+# 8. Both routes fail: not a crash loop (that's what kept D63's watchdog in 2-min holds), one
+# log line, and tries again after FAIL_WAIT, not every step.
+setup
+touch "$T/state/fgs_fails" "$T/state/bc_fails"
+FAIL_WAIT_ENV=1 run_wd
+sleep 4
+check '! grep -q "crash loop" "$T/naglab_watchdog.log"' "both fail: no crash loop"
+check '[ "$(grep -c "could not start NagService" "$T/naglab_watchdog.log")" -eq 1 ]' "both fail: logged once"
+n=$(starts)
+check '[ "$n" -ge 2 ] && [ "$n" -le 6 ]' "both fail: retried about every FAIL_WAIT s, not every step (got $n tries in 4 s)"
 stop_wd
 rm -rf "$T"
 

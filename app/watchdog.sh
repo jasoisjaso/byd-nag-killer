@@ -44,7 +44,28 @@ ping_app() { am broadcast -n "$PKG/.HelperPing" -f 0x20 >/dev/null 2>&1; }
 
 # Start (or poke) NagService; harmless if it is already running (re-opens its fast-poll
 # window, which is what we want right after a power-on).
-start_app() { am start-foreground-service -n "$PKG/.NagService" --es why watchdog >/dev/null 2>&1; }
+# On the Sealion 5 (D63, report DAPBEX) `am start-foreground-service` from the shell fails every
+# time. Then: log why (once per different error), and ask the app to start its own service
+# through the HelperPing receiver instead (it can: its boot receiver does the same after an
+# update). Fails only when both fail.
+AM_ERR_SEEN=
+start_app() {
+  out=$(am start-foreground-service -n "$PKG/.NagService" --es why watchdog 2>&1)
+  rc=$?
+  case "$out" in *Error*|*Exception*|*rror:*) [ "$rc" -eq 0 ] && rc=1 ;; esac
+  [ "$rc" -eq 0 ] && return 0
+  first=$(printf '%s\n' "$out" | grep -v '^$' | grep -iE 'error|exception|denied|not allowed' | head -n 1)
+  [ -n "$first" ] || first=$(printf '%s\n' "$out" | grep -v '^$' | head -n 1)
+  if [ "$first" != "$AM_ERR_SEEN" ]; then
+    AM_ERR_SEEN=$first
+    echo "[$(date)] am start-foreground-service failed (rc $rc): ${first:-no output}" >> "$LOG"
+  fi
+  out=$(am broadcast -n "$PKG/.HelperPing" -f 0x20 --ez start true 2>&1)
+  case "$out" in
+    *Error*|*Exception*) return 1 ;;
+  esac
+  return 0
+}
 
 wake_overdrive() {
   [ -f "$OD_MARKER" ] || return 0
@@ -109,6 +130,8 @@ GONE=0
 # Service check while the process is up: every SVC_EVERY checks (~10 s on the car).
 SVC_EVERY=${NAGLAB_WD_SVC_EVERY:-2}
 SVC_TRIED=0
+# Both start routes failed: wait this long before the next try (the tests shorten it).
+FAIL_WAIT=${NAGLAB_WD_FAIL_WAIT:-30}
 
 stop_all() {   # $1 = why
   echo "[$(date)] $1, exiting" >> "$LOG"
@@ -150,14 +173,21 @@ while true; do
       sleep "$STEP"
       continue
     fi
-    LAST_START=$NOW
     if start_app; then
+      LAST_START=$NOW
       echo "[$(date)] app was not running (BYD force-stop?) -> NagService started" >> "$LOG"
       sleep 2
       ping_app
-    elif [ "$FAILED" != 1 ]; then
-      echo "[$(date)] could not start NagService (am failed)" >> "$LOG"
-      FAILED=1
+    else
+      # A start that never happened is not a crash (D63: it was counted as one, so the
+      # watchdog sat in "crash loop" holds all day). Try again in FAIL_WAIT s.
+      LAST_START=0
+      QUICK_DEATHS=0
+      HOLD_UNTIL=$((NOW + FAIL_WAIT))
+      if [ "$FAILED" != 1 ]; then
+        echo "[$(date)] could not start NagService (am failed, broadcast too)" >> "$LOG"
+        FAILED=1
+      fi
     fi
   else
     FAILED=0
