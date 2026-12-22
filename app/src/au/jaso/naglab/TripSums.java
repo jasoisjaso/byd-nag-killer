@@ -113,17 +113,18 @@ final class TripSums {
     }
 
     /** The trip in progress, from 0 at every car start (pama84, #81). No trip yet (the car's
-     *  counters not in, or halfway through resetting at the start) is 0 too, never the last trip. */
+     *  counters not in, or halfway through resetting at the start) is 0 too, and so is the last
+     *  drive still in hand: loaded from its file, its old counters still up (Trip.extend), or a
+     *  #28 ghost. Never the last trip. */
     private static Sum sinceStart(List<Trips.Trip> done, Trips.Trip cur, Reset reset) {
         Sum s = new Sum();
         s.km = 0;
         s.min = 0;
-        Trips.Trip t = cur;
-        if (t == null) return s;
-        s.from = t.start;
-        Reset r = reset.wall > t.start ? reset : Reset.NONE;   // a car start after the reset wins
+        if (!counts(done, cur) || cur.unseen || cur.stale) return s;
+        s.from = cur.start;
+        Reset r = reset.wall > cur.start ? reset : Reset.NONE;   // a car start after the reset wins
         s.resetAt = r.wall;
-        s.add(t, r);
+        s.add(cur, r);
         return s;
     }
 

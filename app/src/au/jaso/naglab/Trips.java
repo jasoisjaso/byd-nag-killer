@@ -151,6 +151,8 @@ final class Trips {
         boolean stale;
         /** The battery went up with the car standing: charging after the drive (see extend). Not stored. */
         boolean charged;
+        /** Read back from trip-current.tsv and the car not looked at since. Not stored. */
+        boolean unseen;
         /** The battery kWh figure moves in 0.2 steps; more than this up while standing = charging. */
         static final float BAT_RISE = 0.4f;
 
@@ -160,7 +162,7 @@ final class Trips {
             t.start = start; t.end = end; t.km = km; t.kwh = kwh; t.odoStart = odoStart; t.odoEnd = odoEnd;
             t.batStart = batStart; t.batEnd = batEnd; t.gridStart = gridStart; t.gridEnd = gridEnd;
             t.min = min; t.socStart = socStart; t.socEnd = socEnd; t.rise = rise;
-            t.merged = merged; t.live = live; t.driver = driver; t.seen = seen; t.stale = stale; t.charged = charged;
+            t.merged = merged; t.live = live; t.driver = driver; t.seen = seen; t.stale = stale; t.charged = charged; t.unseen = unseen;
             return t;
         }
 
@@ -188,6 +190,10 @@ final class Trips {
             // early then made a whole drive count as late: issue #28, a drive shown "72% → 72%".)
             long last = seen != 0 ? seen : end;   // loaded from the file: where it was last saved
             boolean climbed = r.km > km + 0.05f;
+            unseen = false;
+            // Ahead of the charge checks below, which return early: last night's counters with
+            // tonight's charge in the battery are old ones too (Since start reads this, #81).
+            if (!climbed && last != 0 && r.wall - last > (r.min - min + 2) * 60_000L) stale = true;
             // Plugged in straight after the drive, with the screen still awake (issue #39, 13 Dec
             // 2026: 18% -> 78% overnight, no charge listed): the looks come a minute apart, so the
             // gap rule never fires and the drive took the battery all the way up. A battery that
@@ -504,7 +510,9 @@ final class Trips {
 
     static Trip loadCurrent(File f) {
         List<Trip> l = load(f);
-        return l.isEmpty() ? null : l.get(0);
+        if (l.isEmpty()) return null;
+        l.get(0).unseen = true;
+        return l.get(0);
     }
 
     // ---- Summaries

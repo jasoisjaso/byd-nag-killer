@@ -38,6 +38,9 @@ public class TripSumsTest {
         sinceCharge();
         sinceStart();
         sinceStartAtCarStart();
+        sinceStartOldCounters();
+        sinceStartAppRestartMidDrive();
+        sinceStartGhost();
         noChargeYet();
         longTerm();
         resetLongTerm();
@@ -73,6 +76,67 @@ public class TripSumsTest {
         check(near(s.km, 0f) && s.min == 0, "since start, car just started: 0 km 0 min, not the last trip (got " + s.km + " km " + s.min + " min)");
         TripSums.Sum n = TripSums.of(done, null, car(2000, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.START];
         check(near(n.km, 0f) && n.min == 0, "since start, counters not in yet: 0, not the last trip (got " + n.km + " km " + n.min + " min)");
+    }
+
+    static float startKm(List<Trips.Trip> done, Trips.Trip cur) {
+        return TripSums.of(done, cur, car(1100, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.START].km;
+    }
+
+    /** The next morning the app loads last night's trip from its file and the car still shows that
+     *  trip's counters for a few seconds (Trip.extend). None of that is this drive. */
+    static void sinceStartOldCounters() {
+        List<Trips.Trip> done = new ArrayList<>();
+        done.add(trip(0, 20, 12.0f, 2.4f, 40, 35));
+        for (int soc : new int[]{30, 80}) {   // 80: charged overnight
+            try {
+                java.io.File f = java.io.File.createTempFile("trip-now", ".tsv");
+                f.deleteOnExit();
+                Trips.saveCurrent(f, trip(60, 30, 25.0f, 4.0f, 35, 30));
+                Trips.Tracker t = new Trips.Tracker();
+                t.current = Trips.loadCurrent(f);
+                String night = soc == 80 ? ", charged overnight" : "";
+                float km = startKm(done, t.current.copy());
+                check(near(km, 0f), "since start, last drive just loaded, car not read yet: 0" + night + " (got " + km + ")");
+                long morning = T0 + 24 * 60 * MIN;
+                // the car's counters are usually a bit further along than the last save
+                for (int look = 0; look < 2; look++) {
+                    t.update(TripsTest.r(morning + look * 5_000L, 25.3f, 30, 4.0f, 1085.3f, soc, Trips.GEAR_P));
+                    km = startKm(done, t.current.copy());
+                    check(near(km, 0f), "since start, old counters still up, look " + (look + 1) + night + ": 0 (got " + km + ")");
+                }
+            } catch (java.io.IOException e) {
+                check(false, "temp trip file: " + e);
+            }
+        }
+    }
+
+    /** The app restarted in the middle of a drive (an update): the car's trip clock moved as far as
+     *  the time did, so it is this drive and Since start shows it. */
+    static void sinceStartAppRestartMidDrive() {
+        try {
+            java.io.File f = java.io.File.createTempFile("trip-now", ".tsv");
+            f.deleteOnExit();
+            Trips.saveCurrent(f, trip(60, 30, 25.0f, 4.0f, 35, 30));
+            Trips.Tracker t = new Trips.Tracker();
+            t.current = Trips.loadCurrent(f);
+            t.update(TripsTest.r(T0 + 95 * MIN, 27.0f, 35, 4.3f, 1087, 29, Trips.GEAR_P));
+            float km = startKm(new ArrayList<Trips.Trip>(), t.current.copy());
+            check(near(km, 27.0f), "since start, app restarted mid-drive: the whole drive (got " + km + ")");
+        } catch (java.io.IOException e) {
+            check(false, "temp trip file: " + e);
+        }
+    }
+
+    /** The #28 night wake: counters up again, odometer unmoved. Not a drive since this start. */
+    static void sinceStartGhost() {
+        List<Trips.Trip> done = new ArrayList<>();
+        Trips.Trip a = trip(0, 45, 30.0f, 5.1f, 78, 72);
+        done.add(a);
+        Trips.Trip ghost = trip(2 * 60, 45, 30.0f, 5.1f, 72, 72);
+        ghost.odoStart = Float.NaN;
+        ghost.odoEnd = a.odoEnd;
+        float km = startKm(done, ghost);
+        check(near(km, 0f), "since start, ghost counters: 0 (got " + km + ")");
     }
 
     /** Long term = a trip meter over the recorded trips (pama84, #81): everything since

@@ -384,19 +384,19 @@ public class ScreensTest {
         MainActivity a = openTab(MainActivity.TAB_TRIPS);
         List<TextView> shown = look(a, name);
         if (!exactly(shown, "Record trips") || !exactly(shown, "On")) fail(name + ": Record trips (On) isn't shown while driving");
+        TextView rec = null;
+        for (TextView t : shown) if (t.getText().toString().equals("Record trips")) rec = t;
+        View row = (View) rec.getParent().getParent();
         if (atBottom) {
-            TextView rec = null;
-            for (TextView t : shown) if (t.getText().toString().equals("Record trips")) rec = t;
-            View row = (View) rec.getParent().getParent();
             int[] xy = new int[2];
             row.getLocationInWindow(xy);
             int bottom = xy[1] + row.getHeight(), screen = a.getWindow().getDecorView().getHeight();
             int room = Math.round(32 * app().getResources().getDisplayMetrics().density);
             if (screen - bottom > room) fail(name + ": Record trips ends " + (screen - bottom) + " px above the bottom of the screen");
-            row.performClick();
-            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-            if (!exactly(look(a, name + "-tapped"), "On") || !NagService.tripsOn(app())) fail(name + ": a tap while driving turned Record trips off");
         }
+        row.performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        if (!exactly(look(a, name + "-tapped"), "On") || !NagService.tripsOn(app())) fail(name + ": a tap while driving turned Record trips off");
     }
 
     @Test
