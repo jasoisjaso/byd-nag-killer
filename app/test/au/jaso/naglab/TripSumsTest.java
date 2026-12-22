@@ -40,6 +40,7 @@ public class TripSumsTest {
         sinceStartAtCarStart();
         sinceStartOldCounters();
         sinceStartAppRestartMidDrive();
+        sinceStartQuickRestart();
         sinceStartGhost();
         noChargeYet();
         longTerm();
@@ -120,8 +121,29 @@ public class TripSumsTest {
             Trips.Tracker t = new Trips.Tracker();
             t.current = Trips.loadCurrent(f);
             t.update(TripsTest.r(T0 + 95 * MIN, 27.0f, 35, 4.3f, 1087, 29, Trips.GEAR_P));
+            t.update(TripsTest.r(T0 + 96 * MIN, 27.5f, 36, 4.4f, 1087.5f, 29, Trips.GEAR_P));
             float km = startKm(new ArrayList<Trips.Trip>(), t.current.copy());
-            check(near(km, 27.0f), "since start, app restarted mid-drive: the whole drive (got " + km + ")");
+            check(near(km, 27.5f), "since start, app restarted mid-drive: the whole drive (got " + km + ")");
+        } catch (java.io.IOException e) {
+            check(false, "temp trip file: " + e);
+        }
+    }
+
+    /** Off and on again within two minutes: the old counters show for a few seconds, and the gap
+     *  is too short to mark them old. Still not this drive. */
+    static void sinceStartQuickRestart() {
+        try {
+            java.io.File f = java.io.File.createTempFile("trip-now", ".tsv");
+            f.deleteOnExit();
+            Trips.Trip saved = trip(60, 30, 25.0f, 4.0f, 35, 30);
+            Trips.saveCurrent(f, saved);
+            Trips.Tracker t = new Trips.Tracker();
+            t.current = Trips.loadCurrent(f);
+            for (int look = 0; look < 3; look++) {
+                t.update(TripsTest.r(saved.end + 60_000L + look * 5_000L, 25.3f, 30, 4.0f, 1085.3f, 30, Trips.GEAR_P));
+                float km = startKm(new ArrayList<Trips.Trip>(), t.current.copy());
+                check(near(km, 0f), "since start, back on within 2 min, look " + (look + 1) + ": 0 (got " + km + ")");
+            }
         } catch (java.io.IOException e) {
             check(false, "temp trip file: " + e);
         }

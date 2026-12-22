@@ -331,6 +331,11 @@ final class TripsScreen {
         sumEff.setText(Trips.one(s.eff()));
         float v = s.speed();
         sumSpeed.setText(Float.isNaN(v) ? "–" : String.valueOf(Math.round(v)));
+        // Five across: a long drive ("10:18", "101.2") goes a size down so they don't run together.
+        TextView[] values = {sumKm, sumTime, sumKwh, sumEff, sumSpeed};
+        int longest = 0;
+        for (TextView t : values) longest = Math.max(longest, t.length());
+        for (TextView t : values) t.setTextSize(longest >= 5 ? 23 : 28);
         sumSpeedUnit.setText(Units.miles() ? Words.t("unit_mph") : Words.t("unit_kmh"));
         String note;
         if (s.resetAt > 0) {
@@ -480,7 +485,7 @@ final class TripsScreen {
         String endClock = (!current && t.end > t.start) ? Trips.clock(t.end, cal).replace(' ', '\u00A0') : "";
         boolean hasRange = !endClock.isEmpty() && !endClock.equals(startClock);
         String range = hasRange ? startClock + " → " + endClock : startClock;
-        String when = current ? day + "  " + range + "  ·  " + Words.t("trips_now")
+        String when = current ? day + "\n" + range + "  ·  " + Words.t("trips_now")   // two lines, as the finished ones
                 : (hasRange ? day + "\n" + range : day + "  " + range);
         TextView whenView = a.text(when, 20, MainActivity.TEXT, true);
         if (t.driver > 0 && Drivers.two(a)) {
@@ -507,7 +512,8 @@ final class TripsScreen {
             l.addView(whenView);
         }
         String sub = Trips.duration(t.min);
-        if (t.socStart >= 0 && t.socEnd >= 0) sub += "  ·  " + t.socStart + "%\u00A0→\u00A0" + t.socEnd + "%";
+        if (t.socStart >= 0 && t.socEnd >= 0) // An hour and up is too long to share the line: battery under it, no dot left hanging.
+            sub += (t.min >= 60 ? "\n" : "  ·  ") + t.socStart + "%\u00A0→\u00A0" + t.socEnd + "%";
         TextView s = a.text(sub, 18, MainActivity.SUB, false);
         s.setPadding(0, a.dp(4), 0, 0);
         l.addView(s);
@@ -516,6 +522,7 @@ final class TripsScreen {
         LinearLayout rr = new LinearLayout(a);
         rr.setOrientation(LinearLayout.VERTICAL);
         rr.setGravity(Gravity.END);
+        rr.setPadding(a.dp(16), 0, 0, 0);   // long drives: keep clear of the battery % beside it
         TextView kmT = a.text(Trips.km(t.km) + " " + Words.t("unit_km"), 28, MainActivity.TEXT, true);
         kmT.setGravity(Gravity.END);
         rr.addView(kmT, new LinearLayout.LayoutParams(-1, -2));
@@ -637,7 +644,10 @@ final class TripsScreen {
         // Hero: the trip in progress if it has gone anywhere, else the last finished one.
         Trips.Trip hero = cur;
         boolean last = false;
-        if ((hero == null || hero.km < Trips.MIN_KM) && !moving) {
+        // Just after a car start the drive in hand can still be the last one (#81): say so.
+        if (hero != null && hero.km >= Trips.MIN_KM && (hero.unseen || hero.stale) && !moving) {
+            last = true;
+        } else if ((hero == null || hero.km < Trips.MIN_KM) && !moving) {
             if (done == null) {
                 done = Trips.load(new File(a.getFilesDir(), NagService.TRIPS_FILE));
                 lastShown = Trips.lastShown(done);
@@ -669,7 +679,8 @@ final class TripsScreen {
             }
             if (!last && r != null && r.range >= 0) {
                 if (foot.length() > 0) foot.append("  ·  ");
-                foot.append(Words.f("trips_left", Trips.rangeText(r.range, realKm)));
+                // kept in one piece: a line break mustn't part the number from its km
+                foot.append(Words.f("trips_left", Trips.rangeText(r.range, realKm)).replace(' ', '\u00A0'));
             }
             heroFoot.setText(last ? "" : foot);   // a finished trip's battery figures are in the list
             heroFoot.setVisibility(last ? View.GONE : View.VISIBLE);

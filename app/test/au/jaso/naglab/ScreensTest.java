@@ -7,6 +7,7 @@ import android.graphics.Rect;
 import android.os.SystemClock;
 import android.text.Layout;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
@@ -224,7 +225,35 @@ public class ScreensTest {
     public void tripsDrivingLong() throws Exception {
         store(history());
         driving(412f, 618, 101.2f, 100, 4, 12);
-        check("trips-driving-412km", MainActivity.TAB_TRIPS);
+        List<TextView> shown = check("trips-driving-412km", MainActivity.TAB_TRIPS);
+        // the five figures on the summary card keep clear of each other
+        TextView kwh = null;
+        for (TextView t : shown) if (t.getText().toString().equals("101.2")) kwh = t;
+        if (kwh == null) {
+            fail("trips-driving-412km: no kWh figure on the summary card");
+        } else {
+            LinearLayout cells = (LinearLayout) kwh.getParent().getParent();
+            float gap = 10 * app().getResources().getDisplayMetrics().density;
+            for (int i = 0; i < cells.getChildCount(); i++) {
+                TextView v = (TextView) ((LinearLayout) cells.getChildAt(i)).getChildAt(0);
+                float spare = cells.getChildAt(i).getWidth() - v.getPaint().measureText(v.getText().toString());
+                if (spare < gap) fail("trips-driving-412km: \"" + v.getText() + "\" has " + spare + " px to the next figure");
+            }
+        }
+    }
+
+    /** #81: the car has just started and the last drive's counters are still up. The big figures
+     *  say it's the last trip, not this one, and Since start is 0. */
+    @Test
+    public void tripsOldCountersAtCarStart() throws Exception {
+        store(history());
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        NagService.tripNow.unseen = true;
+        NagService.live.gear = Trips.GEAR_P;
+        NagService.live.speed = 0;
+        List<TextView> shown = check("trips-old-counters", MainActivity.TAB_TRIPS);
+        if (exactly(shown, "This trip")) fail("trips-old-counters: the last drive is shown as this trip");
+        if (!exactly(shown, "10.8") || !exactly(shown, "0.0")) fail("trips-old-counters: last trip 10.8 km and Since start 0.0 expected");
     }
 
     /** A 61 minute drive that an earlier build stored as two trips (cut at the hour, the second
