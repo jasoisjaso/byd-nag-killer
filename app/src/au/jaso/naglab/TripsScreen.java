@@ -329,12 +329,13 @@ final class TripsScreen {
         sumSpeedUnit.setText(Units.miles() ? Words.t("unit_mph") : Words.t("unit_kmh"));
         String note;
         if (s.resetAt > 0) {
-            note = Words.f("trips_sum_reset_at", Trips.day(s.resetAt, now, cal), Trips.clock(s.resetAt, cal));
+            note = Words.f("trips_sum_reset_at", Trips.day(s.resetAt, now, cal), Trips.clock(s.resetAt, cal).replace(' ', '\u00A0'));
         } else if (sumTab == TripSums.START) {
             note = s.last ? Words.t("trips_sum_last") : Words.t("trips_sum_now");   // the date is in the heading above
         } else if (sumTab == TripSums.CHARGE) {
             note = s.socTo < 0 ? Words.t("trips_sum_charge_none")
-                    : Words.f("trips_sum_charge_from", s.socFrom, s.socTo, Trips.day(s.from, now, cal), Trips.clock(s.from, cal));
+                    : Words.f("trips_sum_charge_from", s.socFrom, s.socTo, Trips.day(s.from, now, cal),
+                            Trips.clock(s.from, cal).replace(' ', '\u00A0'));   // "8:20 am" stays on one line
         } else {
             note = Words.t("trips_sum_life_note");
         }
