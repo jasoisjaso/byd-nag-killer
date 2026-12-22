@@ -329,6 +329,7 @@ final class CarReport {
         String listeners = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
         top.append("  revive grant   ").append(listeners != null && listeners.contains(c.getPackageName())
                 ? "yes" : "no").append('\n');
+        helperShell(c, top);
         String first = NagService.openPick(c, true), second = NagService.openPick(c, false),
                 media = NagService.openMediaPick(c);
         top.append("  open at start  ").append(!NagService.openOn(c) ? "off"
@@ -483,6 +484,41 @@ final class CarReport {
         }
         for (String line : summary.split("\n")) Log.w(DmsClient.TAG, "report: " + line);
         return new String[]{summary, where, full};
+    }
+
+    /** Read only, as the shell user: is the watchdog there, is NagService there, and the end of
+     *  the watchdog's own log. Shows why the app did or didn't come back after the car was off
+     *  (D63: on the Sealion 5 every start so far was the owner opening the app). */
+    static final String HELPER_SHELL =
+            "for d in /data/local/tmp /sdcard/Download/.naglab; do [ -f \"$d/naglab_watchdog.log\" ] || continue; "
+            + "p=$(cat \"$d/naglab_watchdog.pid\" 2>/dev/null); "
+            + "if [ -n \"$p\" ] && grep -q naglab_watchdog \"/proc/$p/cmdline\" 2>/dev/null; then echo \"watchdog running, pid $p, in $d\"; "
+            + "else echo \"watchdog NOT running (pid file: ${p:-none}), in $d\"; fi; "
+            + "echo \"app process: $(pidof au.jaso.naglab || echo none)\"; "
+            + "dumpsys activity services au.jaso.naglab/.NagService 2>/dev/null | grep -q ServiceRecord "
+            + "&& echo 'NagService: running' || echo 'NagService: not running'; "
+            + "echo 'watchdog log, last 20 lines:'; tail -n 20 \"$d/naglab_watchdog.log\"; exit 0; done; "
+            + "echo 'no watchdog log found'";
+
+    private static void helperShell(Context c, StringBuilder top) {
+        top.append("  helper (shell view):\n");
+        String out;
+        AdbLocal adb = null;
+        try {
+            adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(c), "naglab@sealion7", 3000,
+                    false, 15_000, null);
+            out = adb.shell(HELPER_SHELL + " 2>&1");
+        } catch (Throwable t) {
+            out = "can't look: " + t;
+        } finally {
+            if (adb != null) adb.close();
+        }
+        String[] lines = out == null ? new String[0] : out.split("\n");
+        int n = 0;
+        for (String l : lines) {
+            if (++n > 26) break;
+            top.append("    ").append(l.replace("\r", "")).append('\n');
+        }
     }
 
     /** A raw reading, or "no answer" when the car has no such command or didn't reply. */

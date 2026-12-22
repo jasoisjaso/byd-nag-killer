@@ -31,6 +31,13 @@ if [ -f "$T/state/fail_left" ]; then
 fi
 echo "package:/data/app/au.jaso.naglab/base.apk"
 EOF
+  # Service state: state/svc = NagService running, state/nodump = dumpsys gives nothing useful.
+  cat > "$T/bin/dumpsys" <<EOF
+#!/bin/sh
+[ -f "$T/state/nodump" ] && exit 1
+echo "ACTIVITY MANAGER SERVICES (dumpsys activity services)"
+if [ -f "$T/state/svc" ]; then echo "  * ServiceRecord{1 u0 au.jaso.naglab/.NagService}"; else echo "  (nothing)"; fi
+EOF
   printf '#!/bin/sh\nexec sleep 3600\n' > "$T/bin/logcat"
   chmod +x "$T/bin/"*
 }
@@ -108,10 +115,36 @@ rm -rf "$T"
 
 # 4. App running: nothing started.
 setup
-touch "$T/state/running"
+touch "$T/state/running" "$T/state/svc"
 run_wd
 sleep 1
 check '[ "$(starts)" -eq 0 ]' "app running: nothing started"
+stop_wd
+rm -rf "$T"
+
+# 5. Process up, NagService gone (D63): started once, not again while it stays gone (a
+# service with nothing to do stops itself); once seen running and then gone again, started again.
+setup
+touch "$T/state/running"
+run_wd
+wait_for '[ "$(starts)" -ge 1 ]' 20
+sleep 1
+check '[ "$(starts)" -eq 1 ]' "service gone: started exactly once (got $(starts))"
+check 'grep -q "NagService not running" "$T/naglab_watchdog.log"' "service gone: logged"
+touch "$T/state/svc"
+sleep 1
+rm -f "$T/state/svc"
+wait_for '[ "$(starts)" -ge 2 ]' 20
+check '[ "$(starts)" -eq 2 ]' "service gone again after running: started again (got $(starts))"
+stop_wd
+rm -rf "$T"
+
+# 6. dumpsys unusable: nothing started while the process is up.
+setup
+touch "$T/state/running" "$T/state/nodump"
+run_wd
+sleep 1
+check '[ "$(starts)" -eq 0 ]' "no dumpsys: nothing started"
 stop_wd
 rm -rf "$T"
 

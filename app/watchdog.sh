@@ -106,6 +106,9 @@ HOLD_UNTIL=0
 # away for a moment, and must not end us.
 GONE_CHECKS=60
 GONE=0
+# Service check while the process is up: every SVC_EVERY checks (~10 s on the car).
+SVC_EVERY=${NAGLAB_WD_SVC_EVERY:-2}
+SVC_TRIED=0
 
 stop_all() {   # $1 = why
   echo "[$(date)] $1, exiting" >> "$LOG"
@@ -158,6 +161,26 @@ while true; do
     fi
   else
     FAILED=0
+    # The process can be up with NagService gone (suspected on the Sealion 5, D63: there the app
+    # only came back when the owner opened it, never by the watchdog). Then pidof alone never
+    # starts it. Every SVC_EVERY checks,
+    # ask the system whether the service is there; if it isn't, start it. A service with nothing
+    # to do stops itself again, so after one start we wait until we've seen it running before
+    # we'd start it again (no loop). Unknown dumpsys output (no header) = do nothing.
+    if [ $((TICK % SVC_EVERY)) -eq 0 ]; then
+      OUT=$(dumpsys activity services "$PKG/.NagService" 2>/dev/null)
+      case "$OUT" in
+        *ServiceRecord*) SVC_TRIED=0 ;;
+        *"ACTIVITY MANAGER SERVICES"*)
+          if [ "$SVC_TRIED" = 0 ]; then
+            SVC_TRIED=1
+            if start_app; then
+              echo "[$(date)] app process up but NagService not running -> started" >> "$LOG"
+            fi
+          fi
+          ;;
+      esac
+    fi
   fi
   # keep the log small
   if [ "$(wc -c < "$LOG" 2>/dev/null)" -gt 65536 ] 2>/dev/null; then
