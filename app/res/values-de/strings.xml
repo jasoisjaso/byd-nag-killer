@@ -70,14 +70,15 @@
     <string name="trips_sum_life">"Langzeit"</string>
     <string name="trips_sum_reset">"Zurücksetzen"</string>
     <string name="trips_sum_now">"Diese Fahrt. Beginnt bei jedem Autostart neu."</string>
-    <string name="trips_sum_last">"Letzte Fahrt. Beginnt beim nächsten Autostart neu."</string>
     <string name="trips_sum_charge_from">"Geladen %1$d%% → %2$d%%, gezählt ab %3$s %4$s."</string>
     <string name="trips_sum_charge_none">"Noch keine Ladung gesehen. Eine Ladung erscheint bei der nächsten Fahrt am Akku-%%."</string>
-    <string name="trips_sum_life_note">"Strecke und Durchschnitt des Autos seit neu."</string>
+    <string name="trips_sum_life_note">"Aufgezeichnete Fahrten seit %1$s. Seit Neu: Tab %2$s."</string>
+    <string name="trips_sum_life_none">"Noch keine Fahrten aufgezeichnet. Seit Neu: Tab %1$s."</string>
     <string name="trips_sum_reset_at">"Gezählt seit dem Zurücksetzen, %1$s %2$s."</string>
     <string name="trips_sum_reset_title">"%1$s zurücksetzen?"</string>
     <string name="trips_sum_reset_start">"Zählt ab jetzt neu. Beginnt außerdem bei jedem Autostart von selbst neu."</string>
     <string name="trips_sum_reset_charge">"Zählt ab jetzt neu. Beginnt außerdem nach jeder Ladung von selbst neu."</string>
+    <string name="trips_sum_reset_life">"Zählt ab jetzt neu. Laden und Autostart setzen es nicht zurück, nur dieser Knopf."</string>
     <string name="on">"An"</string>
     <string name="off">"Aus"</string>
     <string name="period_week">"Woche"</string>

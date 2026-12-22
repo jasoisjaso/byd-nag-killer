@@ -78,14 +78,15 @@
     <string name="trips_sum_life">"Długoterminowo"</string>
     <string name="trips_sum_reset">"Resetuj"</string>
     <string name="trips_sum_now">"Ta jazda. Liczy od nowa przy każdym uruchomieniu auta."</string>
-    <string name="trips_sum_last">"Ostatnia trasa. Liczy od nowa przy następnym uruchomieniu."</string>
     <string name="trips_sum_charge_from">"Naładowano %1$d%% → %2$d%%, liczone od %3$s %4$s."</string>
     <string name="trips_sum_charge_none">"Jeszcze nie widać ładowania. Ładowanie pojawi się przy następnej jeździe, z %% baterii."</string>
-    <string name="trips_sum_life_note">"Przebieg i średnia auta od nowości."</string>
+    <string name="trips_sum_life_note">"Zapisane trasy od %1$s. Od nowości: karta %2$s."</string>
+    <string name="trips_sum_life_none">"Brak zapisanych tras. Od nowości: karta %1$s."</string>
     <string name="trips_sum_reset_at">"Liczone od resetu, %1$s %2$s."</string>
     <string name="trips_sum_reset_title">"Zresetować: %1$s?"</string>
     <string name="trips_sum_reset_start">"Liczy od nowa od teraz. Zaczyna też sam od nowa przy każdym uruchomieniu auta."</string>
     <string name="trips_sum_reset_charge">"Liczy od nowa od teraz. Zaczyna też sam od nowa po każdym ładowaniu."</string>
+    <string name="trips_sum_reset_life">"Liczy od nowa od teraz. Ładowanie i uruchomienie auta go nie zerują, tylko ten przycisk."</string>
     <string name="on">"Wł."</string>
     <string name="off">"Wył."</string>
     <string name="period_week">"Tydzień"</string>

@@ -37,8 +37,11 @@ public class TripSumsTest {
         Trips.setCar(CarModel.SEALION_7);
         sinceCharge();
         sinceStart();
+        sinceStartAtCarStart();
         noChargeYet();
         longTerm();
+        resetLongTerm();
+        longTermGhost();
         resetCharge();
         resetStart();
         resetSaved();
@@ -53,28 +56,76 @@ public class TripSumsTest {
         List<Trips.Trip> done = new ArrayList<>();
         done.add(trip(0, 20, 12.0f, 2.4f, 40, 35));
         Trips.Trip cur = trip(60, 30, 25.0f, 4.0f, 35, 30);
-        TripSums.Sum d = TripSums.of(done, cur, car(1100, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.START];
+        TripSums.Sum d = TripSums.of(done, cur, car(1100, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.START];
         check(near(d.km, 25.0f) && d.min == 30, "since start, driving: the trip in progress (got " + d.km + " km " + d.min + " min)");
-        check(!d.last, "since start, driving: not marked as the last trip");
-
-        done.add(trip(120, 10, 5.0f, 1.0f, 30, 29));
-        done.add(trip(139, 10, 6.0f, 1.0f, 29, 28));   // 9 min after: merged with the one before
-        TripSums.Sum p = TripSums.of(done, null, car(1100, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.START];
-        check(near(p.km, 11.0f) && p.min == 29, "since start, parked: the last trip as the list shows it, 11 km in 29 min door to door (got " + p.km + " km " + p.min + " min)");
-        check(p.last && p.from == T0 + 120 * MIN, "since start, parked: marked as the last trip, from its start");
     }
 
-    /** Long term = the car's odometer and its own lifetime average (owner's car 12,163 km at
-     *  16.9). The car gives no lifetime driving time, so time and speed stay unknown, not 0. */
+    /** pama84 (#81, 22 Dec): "Since start = 0 at every car start". The car was just started and
+     *  hasn't moved: 0 km 0 min, not the last trip (it used to show until the new one passed
+     *  0.1 km). Before the car's counters come in (no trip yet) it's 0 as well. */
+    static void sinceStartAtCarStart() {
+        List<Trips.Trip> done = new ArrayList<>();
+        done.add(trip(0, 20, 12.0f, 2.4f, 40, 35));
+        done.add(trip(120, 10, 5.0f, 1.0f, 35, 34));
+        Trips.Trip cur = trip(24 * 60, 0, 0f, 0f, 34, 34);
+        cur.odoStart = cur.odoEnd = 2000f;   // the odometer has gone on since the last trip: a real start
+        TripSums.Sum s = TripSums.of(done, cur, car(2000, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.START];
+        check(near(s.km, 0f) && s.min == 0, "since start, car just started: 0 km 0 min, not the last trip (got " + s.km + " km " + s.min + " min)");
+        TripSums.Sum n = TripSums.of(done, null, car(2000, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.START];
+        check(near(n.km, 0f) && n.min == 0, "since start, counters not in yet: 0, not the last trip (got " + n.km + " km " + n.min + " min)");
+    }
+
+    /** Long term = a trip meter over the recorded trips (pama84, #81): everything since
+     *  recording began, through charges, until the owner taps Reset. Not the odometer and not
+     *  the car's own lifetime average (Seali7Aut's since-new figure is on the Health page). */
     static void longTerm() {
+        List<Trips.Trip> done = new ArrayList<>();
+        done.add(trip(0, 20, 12.0f, 2.4f, 40, 35));
+        done.add(trip(60, 30, 18.0f, 3.6f, 35, 30));
+        done.add(trip(24 * 60, 15, 10.0f, 1.5f, 80, 78));   // after a charge: Long term goes on
+        Trips.Trip cur = trip(24 * 60 + 40, 15, 8.0f, 1.4f, 78, 76);
         Trips.Reading r = car(12163f, 16.9f);
-        r.life = 2249f;   // kWh since new: counts more than driving, never shown as an average
-        TripSums.Sum l = TripSums.of(new ArrayList<Trips.Trip>(), null, r, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.LIFE];
-        check(near(l.km, 12163f), "long term: the odometer (got " + l.km + ")");
-        check(near(l.eff(), 16.9f), "long term: the car's own lifetime average, not kWh/odo (got " + l.eff() + ")");
-        check(l.min < 0 && Float.isNaN(l.speed()), "long term: no time, no average speed");
-        TripSums.Sum none = TripSums.of(new ArrayList<Trips.Trip>(), null, null, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.LIFE];
-        check(Float.isNaN(none.km) && Float.isNaN(none.eff()), "long term, car not read yet: unknown");
+        r.life = 2249f;
+        TripSums.Sum l = TripSums.of(done, cur, r, TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.LIFE];
+        check(near(l.km, 48.0f) && l.min == 80, "long term: 12 + 18 + 10 + 8 km in progress = 48 km in 80 min, across the charge (got " + l.km + " km " + l.min + " min)");
+        check(near(l.kwh, 8.9f), "long term: 2.4 + 3.6 + 1.5 + 1.4 = 8.9 kWh (got " + l.kwh + ")");
+        check(near(l.eff(), 8.9f / 48.0f * 100f), "long term: kWh/100km from the trips, not the car's 16.9 (got " + l.eff() + ")");
+        check(near(l.speed(), 36.0f), "long term: average speed 48 km in 1:20 = 36 (got " + l.speed() + ")");
+        check(l.from == T0 && l.resetAt == 0, "long term: from the first recorded trip");
+        TripSums.Sum none = TripSums.of(new ArrayList<Trips.Trip>(), null, r, TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.LIFE];
+        check(Float.isNaN(none.km) && none.min < 0 && Float.isNaN(none.eff()), "long term, nothing recorded yet: unknown, not 0");
+    }
+
+    /** Reset on Long term mid-drive: the rest of that drive and what follows, charges or not. */
+    static void resetLongTerm() {
+        List<Trips.Trip> done = new ArrayList<>();
+        done.add(trip(0, 20, 12.0f, 2.4f, 40, 35));
+        Trips.Trip cur = trip(60, 20, 6.0f, 1.0f, 35, 33);
+        TripSums.Reset reset = TripSums.Reset.at(cur.start + 20 * MIN, cur);
+        cur.km = 20.0f;
+        cur.min = 50;
+        cur.kwh = 3.0f;
+        TripSums.Sum l = TripSums.of(done, cur, car(1100, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE, reset)[TripSums.LIFE];
+        check(near(l.km, 14.0f) && l.min == 30 && l.resetAt == reset.wall, "long term reset mid-drive: 14 km 30 min after it (got " + l.km + " km " + l.min + " min)");
+        done.add(trip(60, 50, 20.0f, 3.0f, 35, 30));
+        done.add(trip(48 * 60, 10, 4.0f, 0.8f, 90, 89));   // charged overnight: no new start for Long term
+        TripSums.Sum l2 = TripSums.of(done, null, car(1100, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE, reset)[TripSums.LIFE];
+        check(near(l2.km, 18.0f) && l2.resetAt == reset.wall, "long term: a charge doesn't restart it, 14 + 4 = 18 km (got " + l2.km + ")");
+        TripSums.Sum l3 = TripSums.of(done, null, car(1100, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE,
+                TripSums.Reset.at(T0 + 72 * 60 * MIN, null))[TripSums.LIFE];
+        check(near(l3.km, 0f) && l3.min == 0, "long term reset, nothing driven since: 0 (got " + l3.km + ")");
+    }
+
+    /** The #28 ghost (last drive's counters read again) isn't counted twice in Long term. */
+    static void longTermGhost() {
+        List<Trips.Trip> done = new ArrayList<>();
+        Trips.Trip a = trip(0, 45, 30.0f, 5.1f, 78, 72);
+        done.add(a);
+        Trips.Trip ghost = trip(2 * 60, 45, 30.0f, 5.1f, 72, 72);
+        ghost.odoStart = Float.NaN;
+        ghost.odoEnd = a.odoEnd;
+        TripSums.Sum l = TripSums.of(done, ghost, car(a.odoEnd, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.LIFE];
+        check(near(l.km, 30.0f) && l.min == 45, "long term, ghost: 30 km once (got " + l.km + ")");
     }
 
     /** Reset on Since charge partway through a drive: counts the rest of that drive and what
@@ -88,14 +139,14 @@ public class TripSumsTest {
         cur.km = 20.0f;   // the drive goes on to 20 km, 50 min, 3.0 kWh
         cur.min = 50;
         cur.kwh = 3.0f;
-        TripSums.Sum c = TripSums.of(done, cur, car(1100, 16.9f), TripSums.Reset.NONE, r)[TripSums.CHARGE];
+        TripSums.Sum c = TripSums.of(done, cur, car(1100, 16.9f), TripSums.Reset.NONE, r, TripSums.Reset.NONE)[TripSums.CHARGE];
         check(near(c.km, 14.0f) && c.min == 30, "reset mid-drive: only what came after, 14 km 30 min (got " + c.km + " km " + c.min + " min)");
         check(near(c.eff(), 2.0f / 14.0f * 100f), "reset mid-drive: kWh after the reset only (got " + c.eff() + ")");
         check(c.resetAt == r.wall, "reset mid-drive: the summary says when it was reset");
 
         done.add(trip(24 * 60 + 40, 50, 20.0f, 3.0f, 78, 70));   // that drive, finished
         done.add(trip(48 * 60, 10, 4.0f, 0.8f, 90, 89));          // charged again overnight, one trip
-        TripSums.Sum c2 = TripSums.of(done, null, car(1100, 16.9f), TripSums.Reset.NONE, r)[TripSums.CHARGE];
+        TripSums.Sum c2 = TripSums.of(done, null, car(1100, 16.9f), TripSums.Reset.NONE, r, TripSums.Reset.NONE)[TripSums.CHARGE];
         check(near(c2.km, 4.0f) && c2.socTo == 90 && c2.resetAt == 0, "a charge after the reset wins: only the 4 km since 70% -> 90% (got " + c2.km + ")");
     }
 
@@ -104,10 +155,10 @@ public class TripSumsTest {
         List<Trips.Trip> done = new ArrayList<>();
         done.add(trip(0, 20, 12.0f, 2.4f, 40, 35));
         TripSums.Reset r = TripSums.Reset.at(T0 + 60 * MIN, null);
-        TripSums.Sum p = TripSums.of(done, null, car(1100, 16.9f), r, TripSums.Reset.NONE)[TripSums.START];
-        check(Float.isNaN(p.km) && p.min < 0, "reset since start while parked: nothing until the next drive (got " + p.km + ")");
+        TripSums.Sum p = TripSums.of(done, null, car(1100, 16.9f), r, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.START];
+        check(near(p.km, 0f) && p.min == 0, "reset since start, no drive since: 0 until the next drive (got " + p.km + ")");
         Trips.Trip cur = trip(120, 10, 7.0f, 1.2f, 35, 34);
-        TripSums.Sum d = TripSums.of(done, cur, car(1100, 16.9f), r, TripSums.Reset.NONE)[TripSums.START];
+        TripSums.Sum d = TripSums.of(done, cur, car(1100, 16.9f), r, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.START];
         check(near(d.km, 7.0f) && d.min == 10, "the next drive after a reset counts in full (got " + d.km + ")");
     }
 
@@ -137,7 +188,7 @@ public class TripSumsTest {
         ghost.odoStart = Float.NaN;
         ghost.odoEnd = b.odoEnd;   // the odometer didn't move
         Trips.Reading r = car(b.odoEnd, 16.9f);
-        TripSums.Sum c = TripSums.of(done, ghost, r, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.CHARGE];
+        TripSums.Sum c = TripSums.of(done, ghost, r, TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.CHARGE];
         float battery = Trips.sinceCharge(done, ghost, r)[0];
         check(near(c.km, 40.0f) && near(c.km, battery), "ghost after a drive: 40 km, same as the Battery page's " + battery + " (got " + c.km + ")");
         check(c.min == 60, "ghost after a drive: its 45 min aren't driving time, 60 min (got " + c.min + ")");
@@ -147,7 +198,7 @@ public class TripSumsTest {
     static void noChargeYet() {
         List<Trips.Trip> done = new ArrayList<>();
         done.add(trip(0, 20, 12.0f, 2.4f, 40, 35));
-        TripSums.Sum c = TripSums.of(done, null, car(1100, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.CHARGE];
+        TripSums.Sum c = TripSums.of(done, null, car(1100, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.CHARGE];
         check(Float.isNaN(c.km) && c.min < 0 && Float.isNaN(c.eff()) && Float.isNaN(c.speed()) && c.socTo < 0,
                 "no charge seen yet: everything unknown, nothing shows 0");
     }
@@ -161,7 +212,7 @@ public class TripSumsTest {
         done.add(trip(24 * 60, 15, 10.0f, 1.5f, 80, 78));          // next morning, after the charge
         done.add(trip(24 * 60 + 40, 45, 30.0f, 5.1f, 78, 72));
         Trips.Trip cur = trip(24 * 60 + 120, 15, 8.0f, 1.4f, 72, 70);
-        TripSums.Sum[] s = TripSums.of(done, cur, car(1100, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE);
+        TripSums.Sum[] s = TripSums.of(done, cur, car(1100, 16.9f), TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE);
         TripSums.Sum c = s[TripSums.CHARGE];
         check(near(c.km, 48.0f), "since charge: 10 + 30 + 8 km in progress = 48 km (got " + c.km + ")");
         check(c.min == 75, "since charge: 15 + 45 + 15 min = 75 (got " + c.min + ")");

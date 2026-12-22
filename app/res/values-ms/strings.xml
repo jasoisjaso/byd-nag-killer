@@ -55,14 +55,15 @@
     <string name="trips_sum_life">"Jangka panjang"</string>
     <string name="trips_sum_reset">"Set semula"</string>
     <string name="trips_sum_now">"Perjalanan ini. Bermula semula setiap kali kereta dihidupkan."</string>
-    <string name="trips_sum_last">"Perjalanan terakhir. Bermula semula bila kereta dihidupkan."</string>
     <string name="trips_sum_charge_from">"Dicas %1$d%% → %2$d%%, dikira dari %3$s %4$s."</string>
     <string name="trips_sum_charge_none">"Belum nampak sebarang cas. Cas akan muncul pada perjalanan seterusnya, dari %% bateri."</string>
-    <string name="trips_sum_life_note">"Jarak dan purata kereta sejak baharu."</string>
+    <string name="trips_sum_life_note">"Perjalanan direkod sejak %1$s. Sejak baharu: tab %2$s."</string>
+    <string name="trips_sum_life_none">"Belum ada perjalanan direkod. Sejak baharu: tab %1$s."</string>
     <string name="trips_sum_reset_at">"Dikira sejak anda set semula, %1$s %2$s."</string>
     <string name="trips_sum_reset_title">"Set semula %1$s?"</string>
     <string name="trips_sum_reset_start">"Kira semula dari sekarang. Ia juga bermula semula sendiri setiap kali kereta dihidupkan."</string>
     <string name="trips_sum_reset_charge">"Kira semula dari sekarang. Ia juga bermula semula sendiri selepas setiap cas."</string>
+    <string name="trips_sum_reset_life">"Kira semula dari sekarang. Cas dan menghidupkan kereta tidak set semula, hanya butang ini."</string>
     <string name="on">"Hidup"</string>
     <string name="off">"Mati"</string>
     <string name="period_week">"Minggu"</string>

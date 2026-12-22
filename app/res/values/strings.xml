@@ -97,14 +97,15 @@
     <string name="trips_sum_life">"Long term"</string>
     <string name="trips_sum_reset">"Reset"</string>
     <string name="trips_sum_now">"This drive. Starts again at every car start."</string>
-    <string name="trips_sum_last">"Last trip. Starts again at the next car start."</string>
     <string name="trips_sum_charge_from">"Charged %1$d%% → %2$d%%, counted from %3$s %4$s."</string>
     <string name="trips_sum_charge_none">"No charge seen yet. A charge shows up from the battery %% at the next drive."</string>
-    <string name="trips_sum_life_note">"The car\'s own distance and average since new."</string>
+    <string name="trips_sum_life_note">"Recorded trips since %1$s. Since new: %2$s tab."</string>
+    <string name="trips_sum_life_none">"No trips recorded yet. Since new: %1$s tab."</string>
     <string name="trips_sum_reset_at">"Counting since you reset it, %1$s %2$s."</string>
     <string name="trips_sum_reset_title">"Reset %1$s?"</string>
     <string name="trips_sum_reset_start">"Counts again from now. It also starts again by itself at every car start."</string>
     <string name="trips_sum_reset_charge">"Counts again from now. It also starts again by itself after every charge."</string>
+    <string name="trips_sum_reset_life">"Counts again from now. Charges and car starts don\'t reset it, only this button."</string>
     <string name="unit_kmh">"km/h"</string>
     <!-- unit_mph: speed when the car shows miles (km/h would come out as "mi/h") -->
     <string name="unit_mph">"mph"</string>

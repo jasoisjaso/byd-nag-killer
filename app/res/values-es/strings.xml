@@ -55,14 +55,15 @@
     <string name="trips_sum_life">"Largo plazo"</string>
     <string name="trips_sum_reset">"Reiniciar"</string>
     <string name="trips_sum_now">"Este viaje. Empieza de nuevo en cada arranque."</string>
-    <string name="trips_sum_last">"Último viaje. Empieza de nuevo en el próximo arranque."</string>
     <string name="trips_sum_charge_from">"Cargado %1$d%% → %2$d%%, contado desde %3$s %4$s."</string>
     <string name="trips_sum_charge_none">"Aún no se ha visto ninguna carga. Una carga aparece en el próximo viaje, por el %% de batería."</string>
-    <string name="trips_sum_life_note">"Distancia y media del coche desde nuevo."</string>
+    <string name="trips_sum_life_note">"Trayectos registrados desde %1$s. Desde nuevo: pestaña %2$s."</string>
+    <string name="trips_sum_life_none">"Aún no hay trayectos registrados. Desde nuevo: pestaña %1$s."</string>
     <string name="trips_sum_reset_at">"Contando desde que lo reiniciaste, %1$s %2$s."</string>
     <string name="trips_sum_reset_title">"¿Reiniciar %1$s?"</string>
     <string name="trips_sum_reset_start">"Vuelve a contar desde ahora. También empieza de nuevo solo en cada arranque."</string>
     <string name="trips_sum_reset_charge">"Vuelve a contar desde ahora. También empieza de nuevo solo después de cada carga."</string>
+    <string name="trips_sum_reset_life">"Vuelve a contar desde ahora. Ni las cargas ni los arranques lo reinician, solo este botón."</string>
     <string name="on">"Activado"</string>
     <string name="off">"Apagado"</string>
     <string name="period_week">"Semana"</string>

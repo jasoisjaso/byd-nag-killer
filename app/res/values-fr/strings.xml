@@ -55,14 +55,15 @@
     <string name="trips_sum_life">"Long terme"</string>
     <string name="trips_sum_reset">"Réinitialiser"</string>
     <string name="trips_sum_now">"Ce trajet. Repart de zéro à chaque démarrage."</string>
-    <string name="trips_sum_last">"Dernier trajet. Repart de zéro au prochain démarrage."</string>
     <string name="trips_sum_charge_from">"Chargé %1$d%% → %2$d%%, compté depuis %3$s %4$s."</string>
     <string name="trips_sum_charge_none">"Aucune charge vue pour l\'instant. Une charge apparaît au prochain trajet, d\'après le %% de batterie."</string>
-    <string name="trips_sum_life_note">"Distance et moyenne de la voiture depuis neuve."</string>
+    <string name="trips_sum_life_note">"Trajets enregistrés depuis %1$s. Depuis neuve : onglet %2$s."</string>
+    <string name="trips_sum_life_none">"Aucun trajet enregistré pour l\'instant. Depuis neuve : onglet %1$s."</string>
     <string name="trips_sum_reset_at">"Compté depuis la remise à zéro, %1$s %2$s."</string>
     <string name="trips_sum_reset_title">"Réinitialiser « %1$s » ?"</string>
     <string name="trips_sum_reset_start">"Recompte à partir de maintenant. Repart aussi de zéro tout seul à chaque démarrage."</string>
     <string name="trips_sum_reset_charge">"Recompte à partir de maintenant. Repart aussi de zéro tout seul après chaque charge."</string>
+    <string name="trips_sum_reset_life">"Recompte à partir de maintenant. Ni les charges ni les démarrages ne le remettent à zéro, seulement ce bouton."</string>
     <string name="on">"Activé"</string>
     <string name="off">"Désactivé"</string>
     <string name="period_week">"Semaine"</string>

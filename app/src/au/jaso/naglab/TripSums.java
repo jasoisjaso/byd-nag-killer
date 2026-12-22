@@ -66,9 +66,8 @@ final class TripSums {
     static final class Sum {
         float km = Float.NaN, kwh = Float.NaN;
         int min = -1, socFrom = -1, socTo = -1;
-        /** Since start: the finished last trip (parked), and when it began. Since charge: when
-         *  the charge ended (the start of the first trip after it). */
-        boolean last;
+        /** Since start: when the drive began. Since charge: when the charge ended (the start of
+         *  the first trip after it). Long term: the first recorded trip, or the reset. */
         long from;
         /** When the owner's Reset is what this counts from, else 0 (the car start or the charge). */
         long resetAt;
@@ -80,11 +79,7 @@ final class TripSums {
         }
         /** km of the trips that had a kWh figure: what kwh is divided by. */
         float kmWithKwh;
-        /** An average the car gives itself (Long term), used instead of kwh / km. */
-        float carAvg = Float.NaN;
-
         float eff() {
-            if (!Float.isNaN(carAvg)) return carAvg;
             return kmWithKwh >= 1 && !Float.isNaN(kwh) ? kwh / kmWithKwh * 100f : Float.NaN;
         }
 
@@ -104,21 +99,26 @@ final class TripSums {
         }
     }
 
-    static Sum[] of(List<Trips.Trip> done, Trips.Trip cur, Trips.Reading r, Reset start, Reset charge) {
-        return new Sum[]{sinceStart(done, cur, start), sinceCharge(done, cur, r, charge), longTerm(r)};
+    /** The tabs as the card shows them, left to right (pama84: Start, Long term, Charge). */
+    static final int[] ORDER = {START, LIFE, CHARGE};
+
+    static Sum[] of(List<Trips.Trip> done, Trips.Trip cur, Trips.Reading r, Reset start, Reset charge, Reset life) {
+        return new Sum[]{sinceStart(done, cur, start), sinceCharge(done, cur, r, charge), longTerm(done, cur, life)};
     }
 
-    /** The trip in progress once it has gone anywhere, else the last one as the list shows it. */
+    /** The drive in progress, unless it's the last drive's counters seen again (issue #28). */
+    private static boolean counts(List<Trips.Trip> done, Trips.Trip cur) {
+        return cur != null && !done.contains(cur)
+                && !Trips.ghost(done.isEmpty() ? null : done.get(done.size() - 1), cur);
+    }
+
+    /** The trip in progress, from 0 at every car start (pama84, #81). No trip yet (the car's
+     *  counters not in, or halfway through resetting at the start) is 0 too, never the last trip. */
     private static Sum sinceStart(List<Trips.Trip> done, Trips.Trip cur, Reset reset) {
         Sum s = new Sum();
+        s.km = 0;
+        s.min = 0;
         Trips.Trip t = cur;
-        if (t == null || t.km < Trips.MIN_KM) {
-            Trips.Trip l = Trips.lastShown(done);
-            if (l != null) {
-                t = l;
-                s.last = true;
-            }
-        }
         if (t == null) return s;
         s.from = t.start;
         Reset r = reset.wall > t.start ? reset : Reset.NONE;   // a car start after the reset wins
@@ -127,14 +127,19 @@ final class TripSums {
         return s;
     }
 
-    /** The odometer and the car's own lifetime average. Not the car's kWh-since-new over the
-     *  odometer: that counter takes in more than driving (comes out 7-9% high). No lifetime
-     *  driving time from the car, so time and speed stay unknown. */
-    private static Sum longTerm(Trips.Reading r) {
+    /** A trip meter (pama84, #81): every recorded trip, through charges and car starts, until
+     *  the owner taps Reset. The car's own since-new figures (odometer, lifetime kWh) are the
+     *  Health page's "Since new" line, not this. Nothing recorded and no reset: unknown. */
+    private static Sum longTerm(List<Trips.Trip> done, Trips.Trip cur, Reset r) {
         Sum s = new Sum();
-        if (r == null) return s;
-        s.km = r.odo;
-        s.carAvg = r.life100;
+        boolean going = counts(done, cur);
+        if (done.isEmpty() && !going && r.wall == 0) return s;
+        s.resetAt = r.wall;
+        s.from = r.wall > 0 ? r.wall : !done.isEmpty() ? done.get(0).start : cur.start;
+        s.km = 0;
+        s.min = 0;
+        for (Trips.Trip t : done) s.add(t, r);
+        if (going) s.add(cur, r);
         return s;
     }
 
@@ -154,9 +159,7 @@ final class TripSums {
         s.km = 0;   // counting from a known point: nothing driven yet is 0, not unknown
         s.min = 0;
         for (Trips.Trip t : done) if (t.start >= from || t.start == r.tripStart) s.add(t, r);
-        // the last drive's counters seen again (issue #28) are no drive
-        boolean ghost = cur != null && Trips.ghost(done.isEmpty() ? null : done.get(done.size() - 1), cur);
-        if (cur != null && !ghost && !done.contains(cur) && (cur.start >= from || cur.start == r.tripStart)) s.add(cur, r);
+        if (counts(done, cur) && (cur.start >= from || cur.start == r.tripStart)) s.add(cur, r);
         if (r == Reset.NONE) {
             // the km the Battery page shows: off the odometer, so the two pages always agree
             float odoKm = Trips.sinceCharge(done, cur, live)[0];

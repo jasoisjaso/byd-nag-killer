@@ -78,7 +78,7 @@ public class ScreensTest {
                 .remove(Share.KEY_DUE_FOR).remove(Share.KEY_FORGET).remove(BatteryScreen.KEY_PACK)
                 .remove(Drivers.KEY_COUNT).remove(Drivers.KEY_CURRENT).remove(Drivers.KEY_BUTTON).remove(DmsMode.KEY)
                 .remove(LaneMode.KEY).remove(LaneMode.ALERT_KEY)
-                .remove(TripsScreen.KEY_SUM_TAB).remove(TripsScreen.KEY_RESET_START).remove(TripsScreen.KEY_RESET_CHARGE)
+                .remove(TripsScreen.KEY_SUM_TAB).remove(TripsScreen.KEY_RESET_START).remove(TripsScreen.KEY_RESET_CHARGE).remove(TripsScreen.KEY_RESET_LIFE)
                 .remove(Drivers.KEY_NAME + 1).remove(Drivers.KEY_NAME + 2)
                 .remove(Drivers.KEY_COLOUR + 1).remove(Drivers.KEY_COLOUR + 2)
                 // the helper counts as running: the screen must not go looking for the car's adb
@@ -281,16 +281,94 @@ public class ScreensTest {
         sumTab(TripSums.CHARGE);
         List<TextView> shown = check("trips-since-charge", MainActivity.TAB_TRIPS);
         if (!shows(shown, "94.4") || !shows(shown, "52% → 57%")) fail("trips-since-charge: 94.4 km since 52% → 57% isn't shown");
+        // pama84: kWh on all three. Today's six trips: 0.9 + 2.3 + 1.5 + 1.1 + 2.1 + 8.28
+        if (!exactly(shown, "16.2")) fail("trips-since-charge: the 16.2 kWh used since the charge isn't shown");
     }
 
-    /** Long term: the odometer and the car's own average, no time or speed. */
-    @Test
-    public void tripsLongTerm() throws Exception {
+    /** Long term (pama84, #81): a trip meter over the recorded trips, with Reset. The 15 trips
+     *  of the 46.5 km scene: 151.4 km, 4 h 54 min, 27.68 kWh, 18.3 kWh/100km. Not the odometer. */
+    private void longTermShown(String name) throws Exception {
         tripsParkedAfter46kmScene();
         sumTab(TripSums.LIFE);
-        List<TextView> shown = check("trips-long-term", MainActivity.TAB_TRIPS);
-        if (!shows(shown, "12,163") || !shows(shown, "16.9")) fail("trips-long-term: odometer 12,163 or the car's 16.9 isn't shown");
-        if (shows(shown, "Reset")) fail("trips-long-term: Long term has no Reset");
+        List<TextView> shown = check(name, MainActivity.TAB_TRIPS);
+        if (!exactly(shown, "151") || !exactly(shown, "4:54") || !exactly(shown, "27.7") || !exactly(shown, "18.3")) {
+            fail(name + ": 151 km, 4:54, 27.7 kWh, 18.3 kWh/100km of the recorded trips aren't all shown");
+        }
+        if (shows(shown, "12,163")) fail(name + ": Long term is the trips, not the odometer");
+        if (!exactly(shown, "Reset")) fail(name + ": Long term resets by hand, so it has Reset");
+        // pama84's order: Since start, Long term, Since charge
+        int s = at(shown, "Since start")[0], l = at(shown, "Long term")[0], c = at(shown, "Since charge")[0];
+        if (!(s < l && l < c)) fail(name + ": tabs not in the order Since start, Long term, Since charge");
+        // Record trips sits under the card (pama84: smaller, at the bottom)
+        if (at(shown, "Record trips")[1] <= at(shown, "4:54")[1]) fail(name + ": Record trips isn't under the summaries");
+    }
+
+    @Test
+    public void tripsLongTerm() throws Exception {
+        longTermShown("trips-long-term");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsUprightLongTerm() throws Exception {
+        longTermShown("trips-upright-long-term");
+    }
+
+    /** pama84: Since start is 0 at every car start. The car's just been started after the
+     *  46.5 km trip: the big figures still show that trip, the card 0. */
+    private void carJustStarted(String name) throws Exception {
+        tripsParkedAfter46kmScene();
+        Trips.Trip t = new Trips.Trip();
+        t.start = System.currentTimeMillis() - 30_000L;
+        t.end = System.currentTimeMillis();
+        t.km = 0;
+        t.min = 0;
+        t.kwh = 0;
+        t.socStart = t.socEnd = 34;
+        t.odoStart = t.odoEnd = 12163f;
+        NagService.tripNow = t;
+        List<TextView> shown = check(name, MainActivity.TAB_TRIPS);
+        if (!exactly(shown, "46.5")) fail(name + ": the big figures should still show the last trip");
+        if (!exactly(shown, "0.0") || !exactly(shown, "0")) fail(name + ": Since start isn't 0 km 0 min at the car start");
+    }
+
+    @Test
+    public void tripsSinceStartAtCarStart() throws Exception {
+        carJustStarted("trips-since-start-car-start");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsUprightSinceStartAtCarStart() throws Exception {
+        carJustStarted("trips-upright-since-start-car-start");
+    }
+
+    /** pama84 (IMG_4576): Record trips hid while driving and the card under it jumped up. The
+     *  same trip stopped at the lights (P) and moving off: the summaries, and upright the week
+     *  card under them, stay where they were. */
+    private void nothingJumps(String name) throws Exception {
+        store(history());
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        NagService.live.gear = Trips.GEAR_P;
+        NagService.live.speed = 0;
+        List<TextView> stopped = check(name + "-stopped", MainActivity.TAB_TRIPS);
+        int[] sumStopped = at(stopped, "Since start"), weekStopped = at(stopped, "Week");
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        List<TextView> moving = check(name + "-moving", MainActivity.TAB_TRIPS);
+        int[] sumMoving = at(moving, "Since start"), weekMoving = at(moving, "Week");
+        if (sumStopped[1] != sumMoving[1]) fail(name + ": the summaries move " + (sumStopped[1] - sumMoving[1]) + " px when the car moves off");
+        if (weekStopped[1] != weekMoving[1]) fail(name + ": the week card moves " + (weekStopped[1] - weekMoving[1]) + " px when the car moves off");
+    }
+
+    @Test
+    public void tripsNothingJumpsWhenDriving() throws Exception {
+        nothingJumps("trips-jump");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsUprightNothingJumpsWhenDriving() throws Exception {
+        nothingJumps("trips-upright-jump");
     }
 
     /** pama84's language (Ab Start / Ab Laden / Langzeit), the longest words of the lot. */
@@ -3688,6 +3766,24 @@ public class ScreensTest {
     private static boolean shows(List<TextView> shown, String text) {
         for (TextView t : shown) if (t.getText().toString().contains(text)) return true;
         return false;
+    }
+
+    /** Some piece of text on the screen is exactly this. */
+    private static boolean exactly(List<TextView> shown, String text) {
+        for (TextView t : shown) if (t.getText().toString().equals(text)) return true;
+        return false;
+    }
+
+    /** Where the first piece of text that is exactly this sits in the window (x, y). */
+    private static int[] at(List<TextView> shown, String text) {
+        for (TextView t : shown) {
+            if (!t.getText().toString().equals(text)) continue;
+            int[] xy = new int[2];
+            t.getLocationInWindow(xy);
+            return xy;
+        }
+        fail("\"" + text + "\" isn't on the screen");
+        return null;
     }
 
     /** Some piece of text on the screen is, as a whole, of this form. */
