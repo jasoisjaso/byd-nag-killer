@@ -227,19 +227,19 @@ final class TripsScreen {
             TextView t = a.text(Words.t(SUM_NAMES[i]), 15, MainActivity.SUB, true);
             t.setGravity(Gravity.CENTER);
             t.setSingleLine(true);
-            t.setPadding(a.dp(10), 0, a.dp(10), 0);
+            t.setPadding(a.dp(6), 0, a.dp(6), 0);
+            // three equal shares of the row; a long word ("Długoterminowo") shrinks a little
+            t.setAutoSizeTextTypeUniformWithConfiguration(11, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             t.setClickable(true);
             t.setOnClickListener(v -> {
                 sumTab = which;
                 prefs().edit().putInt(KEY_SUM_TAB, which).apply();
                 showSums();
             });
-            seg.addView(t, new LinearLayout.LayoutParams(-2, a.dp(48)));
+            seg.addView(t, new LinearLayout.LayoutParams(0, a.dp(48), 1f));
             sumTabs[i] = t;
         }
         head.addView(seg, new LinearLayout.LayoutParams(0, -2, 1f));
-        sumReset = a.btn(Words.t("trips_sum_reset"), this::askReset);
-        head.addView(sumReset, new LinearLayout.LayoutParams(-2, a.dp(40)));
         card.addView(head);
 
         LinearLayout four = new LinearLayout(a);
@@ -253,10 +253,15 @@ final class TripsScreen {
         sumSpeed = sp[0];
         sumSpeedUnit = sp[1];
         card.addView(four);
+        LinearLayout foot = new LinearLayout(a);
+        foot.setGravity(Gravity.CENTER_VERTICAL);
         sumNote = a.text("", 14, MainActivity.SUB, false);
-        sumNote.setPadding(a.dp(8), a.dp(2), 0, 0);
+        sumNote.setPadding(a.dp(8), a.dp(2), a.dp(12), 0);
         sumNote.setMaxLines(2);
-        card.addView(sumNote);
+        foot.addView(sumNote, new LinearLayout.LayoutParams(0, -2, 1f));
+        sumReset = a.btn(Words.t("trips_sum_reset"), this::askReset);
+        foot.addView(sumReset, new LinearLayout.LayoutParams(-2, a.dp(40)));
+        card.addView(foot);
         return card;
     }
 
@@ -324,7 +329,7 @@ final class TripsScreen {
         sumNote.setText(note);
         // Reset is a setting: parked only, and Long term is the car's own (never resets).
         boolean moving = NagService.live != null && NagService.live.moving();
-        sumReset.setVisibility(sumTab != TripSums.LIFE && !moving ? View.VISIBLE : View.INVISIBLE);
+        sumReset.setVisibility(sumTab != TripSums.LIFE && !moving ? View.VISIBLE : View.GONE);
     }
 
     private void askReset() {
