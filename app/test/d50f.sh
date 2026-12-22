@@ -15,13 +15,13 @@ CP=$(printf '%s:' "$LIB"/*.jar)
 # the app's code (without R: these classes don't use it) against android.jar + the fake SDK
 "$J/bin/javac" --release 8 -nowarn -Xlint:-options -classpath "$ANDROID_JAR:$OUT/fake" -d "$OUT/classes" \
   src/au/jaso/naglab/D50fPlan.java src/au/jaso/naglab/D50fCar.java src/au/jaso/naglab/D50fShell.java \
-  src/au/jaso/naglab/D50fTest.java src/au/jaso/naglab/D50fProbe.java src/au/jaso/naglab/CarFamily.java \
+  src/au/jaso/naglab/D50fTest.java src/au/jaso/naglab/D50fKeep.java src/au/jaso/naglab/D50fKeepPlan.java src/au/jaso/naglab/D50fProbe.java src/au/jaso/naglab/CarFamily.java \
   src/au/jaso/naglab/AdbLocal.java src/au/jaso/naglab/HelperSetup.java src/au/jaso/naglab/HelperScript.java \
   -sourcepath src:build/gen
-"$J/bin/javac" -nowarn -classpath "$OUT/classes:$OUT/fake:$ANDROID_JAR:$CP" -d "$OUT/classes" test/au/jaso/naglab/D50fCarTest.java
+"$J/bin/javac" -nowarn -classpath "$OUT/classes:$OUT/fake:$ANDROID_JAR:$CP" -d "$OUT/classes" test/au/jaso/naglab/D50fCarTest.java test/au/jaso/naglab/D50fKeepCarTest.java test/au/jaso/naglab/D50fKeepPlanTest.java
 cat > "$OUT/cfg/com/android/tools/test_config.properties" <<CFG
 android_merged_manifest=$PWD/AndroidManifest.xml
 android_custom_package=au.jaso.naglab
 CFG
 "$J/bin/java" -Drobolectric.dependency.dir="$LIB" -cp "$OUT/classes:$OUT/fake:$OUT/cfg:$CP$ANDROID_JAR" \
-  org.junit.runner.JUnitCore au.jaso.naglab.D50fCarTest
+  org.junit.runner.JUnitCore au.jaso.naglab.D50fCarTest au.jaso.naglab.D50fKeepCarTest

@@ -410,6 +410,7 @@ final class D50fTest {
     /** Put the two warnings back on (write 1). The master's on value isn't known: he puts that
      *  back in BYD's settings, or the next start does it anyway. */
     static boolean putBack(final Context c, final Progress p) {
+        if (D50fKeep.on(c)) D50fKeep.set(c, false);
         synchronized (D50fTest.class) {
             if (busy) {
                 log(c, "put back refused: something is still running");
@@ -476,6 +477,7 @@ final class D50fTest {
         for (Map.Entry<String, List<String>> e : D50fPlan.timeline(ch).entrySet()) {
             sb.append("  ").append(e.getKey()).append(": ").append(String.join(", ", e.getValue())).append('\n');
         }
+        sb.append(D50fKeep.report(c));
         String log = read(file(c, LOG));
         String[] lines = log.split("\n");
         sb.append("test log (last ").append(Math.min(120, lines.length)).append(" lines):\n");

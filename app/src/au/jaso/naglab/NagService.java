@@ -431,7 +431,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 || p.getInt(KEY_HOT_MASK, 0) != 0
                 || keepWifiOn(c) || !startupWifiSsid(c).isEmpty() || tripsOn(c) || openOn(c) || Drivers.two(c)
                 || p.getBoolean(KEY_LIVE_DASH, false) || p.getBoolean(KEY_LIVE_MINI, false)
-                || ShareClient.dailyOn(c);
+                || ShareClient.dailyOn(c) || D50fKeep.on(c);
     }
 
     // ---- Trips: copies of the car's own trip counters (see Trips). No extra polling: one
@@ -784,7 +784,9 @@ public class NagService extends Service implements DmsClient.Listener {
         long slept = sleeps.look(SystemClock.elapsedRealtime(), SystemClock.uptimeMillis());
         if (slept <= 0) return;
         Log.w(TAG, "head unit slept " + SleepGap.span(slept) + " with the app running");
+        D50fKeep.kick();
         keepWifi.reset();
+        wifiJoin.reset();
         wifiGaveUpLogged = false;
         lastWifiLook = 0;
         // a wake from a night parked is a car start for "Join this Wi-Fi at start" too (#74)
@@ -854,6 +856,11 @@ public class NagService extends Service implements DmsClient.Listener {
                 } else if (d == KeepWifi.GO || d == KeepWifi.RESTORE) {
                     String out = adb.shell(KeepWifi.SWITCH_ON);
                     if (d == KeepWifi.GO) keepWifi.switchedOn(now);
+                    h.post(() -> {   // #53: did it join a network after this?
+                        wifiJoin.switchedOn(SystemClock.elapsedRealtime());
+                        h.removeCallbacks(wifiJoinCheck);
+                        h.postDelayed(wifiJoinCheck, 8_000L);
+                    });
                     wifiNote((d == KeepWifi.GO
                             ? "keep-wifi: switched back on after CarPlay/AA turned it off"
                             : "keep-wifi: CarPlay/AA ended, Wi-Fi switched back on")
@@ -926,6 +933,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 return;
             }
             checkHelperLater(20_000);
+            D50fKeep.kick();
             h.post(new Runnable() {
                 @Override
                 public void run() {
@@ -961,6 +969,7 @@ public class NagService extends Service implements DmsClient.Listener {
         loadDmsMode(this);
         if (justUpdated(this)) Log.w(TAG, "first run after an install: the car being on now is not a start");
         new java.io.File(getFilesDir(), OLD_TICKS_FILE).delete();
+        D50fKeep.start(this);   // Sealion 5 only, and only when he turned it on
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Nag Killer",
                 NotificationManager.IMPORTANCE_MIN));
@@ -2624,6 +2633,7 @@ public class NagService extends Service implements DmsClient.Listener {
         startupWifi.reset();
         h.removeCallbacks(startupWifiCheck);
         keepWifi.reset();
+        wifiJoin.reset();
         wifiGaveUpLogged = false;
         driveDone = false;
         dashDone = false;
@@ -3670,10 +3680,70 @@ public class NagService extends Service implements DmsClient.Listener {
         });
     }
 
+    /** #53 (Marcus, 21 Dec): Wi-Fi on but joined to no network. Rules in WifiJoin. */
+    private final WifiJoin wifiJoin = new WifiJoin();
+    private final Runnable wifiJoinCheck = this::wifiJoinTick;
+
+    /** Has the car's Wi-Fi joined a network (supplicant COMPLETED)? Needs no location access,
+     *  and no network name is read or noted. state[0] gets the supplicant state for the note. */
+    private boolean wifiJoined(String[] state) {
+        try {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager)
+                    getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            android.net.wifi.WifiInfo info = wm == null ? null : wm.getConnectionInfo();
+            android.net.wifi.SupplicantState s = info == null ? null : info.getSupplicantState();
+            state[0] = s == null ? "unknown" : s.toString();
+            return s == android.net.wifi.SupplicantState.COMPLETED;
+        } catch (Throwable t) {
+            state[0] = "unreadable";
+            return false;
+        }
+    }
+
+    /** On the handler thread, from every poll and 8 s after a Keep Wi-Fi switch-on. */
+    private void wifiJoinTick() {
+        h.removeCallbacks(wifiJoinCheck);
+        if (!keepWifiOn(this) || !adas.isReady() || adas.powerRaw() != AdasClient.POWER_ON_RAW) return;
+        long now = SystemClock.elapsedRealtime();
+        boolean enabled = !wifiIsOff();
+        String[] st = {""};
+        boolean joined = enabled && wifiJoined(st);
+        int a = wifiJoin.look(now, enabled, joined);
+        if (a == WifiJoin.JOINED) {
+            wifiNote("keep-wifi: Wi-Fi joined a network after " + wifiJoin.lastJoinMs() / 1000 + " s");
+        } else if (a == WifiJoin.TRY) {
+            StringBuilder did = new StringBuilder();
+            try {
+                android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager)
+                        getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                // targetSdk 28: both still work for this app
+                did.append("reconnect ").append(wm.reconnect() ? "asked" : "refused");
+                did.append(", scan ").append(wm.startScan() ? "asked" : "refused");
+            } catch (Throwable t) {
+                did.append("Android refused (").append(t.getClass().getSimpleName()).append(')');
+            }
+            String name = startupWifiSsid(this);
+            if (!name.isEmpty()) {
+                try {
+                    did.append(", picked network: ").append(new SavedWifi(this).request(name));
+                } catch (Throwable t) {
+                    did.append(", picked network: no saved-network access");
+                }
+            }
+            wifiNote("keep-wifi: Wi-Fi on but no network joined for " + wifiJoin.unjoinedFor(now) / 1000 + " s (" + st[0]
+                    + "), try " + wifiJoin.tries() + "/" + WifiJoin.MAX_TRIES + ": " + did);
+        } else if (a == WifiJoin.GAVE_UP) {
+            wifiNote("keep-wifi: still no network joined after " + WifiJoin.MAX_TRIES + " tries (" + st[0] + "), leaving it to Android this drive");
+        }
+        // while it's on and unjoined, don't wait for the slow poll
+        if (enabled && !joined && wifiJoin.tries() < WifiJoin.MAX_TRIES) h.postDelayed(wifiJoinCheck, 10_000L);
+    }
+
     private void tick() {
         sleepCheck();
         adasTick();
         wifiNudge();
+        wifiJoinTick();
         if (!client.isReady()) {
             client.connect();
             return;

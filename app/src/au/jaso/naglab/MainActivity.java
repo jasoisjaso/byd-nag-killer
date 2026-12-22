@@ -1755,8 +1755,35 @@ public class MainActivity extends Activity {
                 .button("DMS off once", false, () -> d50fTryAsk(D50fPlan.DMS_SET))
                 .button("Child presence off once", false, () -> d50fTryAsk(new D50fPlan.Sw[]{D50fPlan.CPD}))
                 .button("Lane keeping off once", false, () -> d50fTryAsk(new D50fPlan.Sw[]{D50fPlan.ELKA}))
+                .button((D50fKeep.on(this) ? "Keep off at every start: ON" : "Keep off at every start: off"), false, this::d50fKeepAsk)
                 .button("Put warnings back", false, this::d50fBack)
                 .button(Words.t("btn_close"), true, null).show();
+    }
+
+    /** D63: keep the switches Try off once proved off, off at every start. */
+    private void d50fKeepAsk() {
+        final android.content.Context c = getApplicationContext();
+        if (D50fKeep.on(c)) {
+            D50fKeep.set(c, false);
+            d50fText("Keep off at every start", "Off. The app won't change anything at the next start.");
+            return;
+        }
+        java.util.Map<String, D50fKeepPlan.Proof> p = D50fKeep.proofs(c);
+        if (p.isEmpty()) {
+            d50fText("Keep off at every start", "Nothing to keep off yet. Use the Try off once buttons first, parked: only switches that read back off on this car are kept off.");
+            return;
+        }
+        StringBuilder names = new StringBuilder();
+        for (D50fPlan.Sw s : D50fPlan.ALL) if (p.containsKey(s.key)) names.append("\n- ").append(s.label);
+        new Sheet(this, "Keep off at every start")
+                .text("At every start the app switches these off again, the way Try off once did on this car:" + names)
+                .note("Only while parked, and each one is read back. Put warnings back turns this off. Everything goes into the car report.")
+                .button("Turn it on", true, () -> {
+                    D50fKeep.set(c, true);
+                    NagService.sync(c);
+                    d50fText("Keep off at every start", "On. Turn the car off and on again, wait a minute in P, then check the car's settings and send a car report.");
+                })
+                .button("Back", false, this::d50fSheet).show();
     }
 
     private void d50fText(String title, String body) {
