@@ -388,6 +388,27 @@ reads and changes nothing; the car report says which. Got another BYD? Don't ins
 covered) with the model, year and country in [this discussion](https://github.com/jasoisjaso/byd-nag-killer/discussions/57). Everyone who helps test gets
 their name here and in the release notes.
 
+## What car reports have shown
+
+Owners who send car reports (About > Car report) help everyone. These are things seen on
+several cars, not just one. Last updated 22 Dec 2026, from 21 cars.
+
+* **The Sealion 7's screen restarts by itself around 2:30 am** on most nights, in Australia and
+  Europe and on every BYD software version seen so far. Nag Killer came back on its own after
+  every one of these restarts in the reports.
+* **The 12 V battery is only reported in whole volts** (13 V on every car so far), so the app
+  can't track 12 V battery health.
+* **The power figure on the dash** updates about every 1.5 seconds on a Sealion 7 and every
+  2 to 4 seconds on a Shark 6. That's how often the car gives a new reading.
+* **The trip counter's energy use** comes to 90 to 98% of what the battery reports for the same
+  drives, depending on the car.
+* **Drive mode per driver and seat position per driver** work on the Sealion 7 (drive mode per
+  driver also on the Shark 6 in the 0.10.23 test builds). One Sealion 7 on older 2604 software
+  didn't move the seat; if yours is on that version, a car report would help.
+* **Many testers are a few test builds behind.** The app only looks for a new version when you
+  tap Check for update, or at every start if you switch on Check at every start in About. If
+  you're testing a fix, check you're on the newest test build first.
+
 ## Related projects
 
 * [Driver Profiles](https://github.com/chrisfriday/build-your-profiles) by chrisfriday: a fork of Nag Killer that focuses on driver profiles (seat, mirrors, climate, phone and CarPlay per driver). Tested on an Australian Sealion 7 Premium.
