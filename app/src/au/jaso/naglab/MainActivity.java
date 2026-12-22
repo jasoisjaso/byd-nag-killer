@@ -679,7 +679,7 @@ public class MainActivity extends Activity {
     /** Asks the car which phones it knows (a few seconds), then offers them. */
     private void pickPhone(final int n, final String[][] pick, final TextView val) {
         android.widget.Toast.makeText(this, Words.t("main_phone_asking"), android.widget.Toast.LENGTH_SHORT).show();
-        final Context app = getApplicationContext();
+        final android.content.Context app = getApplicationContext();
         new Thread(() -> {
             PhoneClient pc = new PhoneClient(app);
             final List<PhonePlan.Phone> phones;
