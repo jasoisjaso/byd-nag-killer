@@ -319,6 +319,11 @@ final class CarReport {
         StringBuilder kept = new StringBuilder();
         for (String n : NagService.NAGS) if (NagService.killed(c, n)) kept.append(n).append(' ');
         top.append("  kept off       ").append(kept.length() == 0 ? "nothing" : kept.toString().trim()).append('\n');
+        // #83: what lane Keep off does, and the Alert Mode (read 0 Vibration, 1 Audio, 2 Both)
+        top.append("  lane keep off  ").append(NagService.laneMode == LaneMode.WARNING ? "steering only (Warning)" : "completely")
+                .append(", mode read ").append(ans(NagService.lane)).append(", alert read ").append(ans(NagService.alarm))
+                .append(", alert wanted ").append(NagService.laneAlert == LaneMode.ALERT_LEAVE ? "car's own" : String.valueOf(NagService.laneAlert))
+                .append('\n');
         top.append("  service        ").append(NagService.running ? "running" : "not running").append('\n');
         top.append("  helper         ").append(HelperPing.isAlive(c) ? "alive" : "not seen").append('\n');
         String helperErr = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(HelperSetup.KEY_LAST_ERROR, null);
