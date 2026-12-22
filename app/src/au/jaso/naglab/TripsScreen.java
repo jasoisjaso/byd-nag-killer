@@ -242,8 +242,6 @@ final class TripsScreen {
             t.setGravity(Gravity.CENTER);
             t.setSingleLine(true);
             t.setPadding(a.dp(6), 0, a.dp(6), 0);
-            // three equal shares of the row; a long word ("Długoterminowo") shrinks a little
-            t.setAutoSizeTextTypeUniformWithConfiguration(11, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             t.setClickable(true);
             t.setOnClickListener(v -> {
                 sumTab = which;
@@ -254,34 +252,39 @@ final class TripsScreen {
             sumTabs[i] = t;
         }
         head.addView(seg, new LinearLayout.LayoutParams(0, -2, 1f));
+        card.addView(head);   // the tabs get the whole row: long words ("Długoterminowo") fit
+
         // pama84: "the heading and reset button at the top, with the values underneath"
+        LinearLayout top = new LinearLayout(a);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(0, a.dp(4), 0, 0);
+        sumNote = a.text("", 14, MainActivity.SUB, false);
+        sumNote.setPadding(a.dp(8), 0, a.dp(12), 0);
+        sumNote.setMaxLines(2);
+        sumNote.setMinLines(2);   // the card keeps its height whichever tab is open
+        top.addView(sumNote, new LinearLayout.LayoutParams(0, -2, 1f));
         sumReset = a.btn(Words.t("trips_sum_reset"), this::askReset);
         sumReset.setPadding(a.dp(14), 0, a.dp(14), 0);
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, a.dp(40));
-        rl.leftMargin = a.dp(6);
-        head.addView(sumReset, rl);
-        card.addView(head);
+        top.addView(sumReset, new LinearLayout.LayoutParams(-2, a.dp(40)));
+        card.addView(top);
 
         LinearLayout four = new LinearLayout(a);
         four.setPadding(a.dp(8), a.dp(4), 0, 0);
-        sumKm = sumCell(four, Words.t("unit_km"))[0];
-        TextView[] t = sumCell(four, Words.t("unit_min"));
+        // km gets a little more: the odometer runs to six figures ("12,163")
+        sumKm = sumCell(four, Words.t("unit_km"), 1.25f)[0];
+        TextView[] t = sumCell(four, Words.t("unit_min"), 0.95f);
         sumTime = t[0];
         sumTimeUnit = t[1];
-        sumEff = sumCell(four, Words.t("unit_kwh_100km"))[0];
-        TextView[] sp = sumCell(four, "");
+        sumEff = sumCell(four, Words.t("unit_kwh_100km"), 1f)[0];
+        TextView[] sp = sumCell(four, "", 0.8f);
         sumSpeed = sp[0];
         sumSpeedUnit = sp[1];
         card.addView(four);
-        sumNote = a.text("", 14, MainActivity.SUB, false);
-        sumNote.setPadding(a.dp(8), a.dp(2), 0, 0);
-        sumNote.setMaxLines(2);
-        sumNote.setMinLines(2);   // the card keeps its height whichever tab is open
-        card.addView(sumNote);
+
         return card;
     }
 
-    private TextView[] sumCell(LinearLayout row, String unit) {
+    private TextView[] sumCell(LinearLayout row, String unit, float weight) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(0, a.dp(2), a.dp(6), a.dp(2));
@@ -292,7 +295,7 @@ final class TripsScreen {
         u.setSingleLine(true);
         c.addView(v);
         c.addView(u);
-        row.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));   // four equal columns
+        row.addView(c, new LinearLayout.LayoutParams(0, -2, weight));
         return new TextView[]{v, u};
     }
 

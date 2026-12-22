@@ -272,14 +272,14 @@ public class ScreensTest {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(TripsScreen.KEY_SUM_TAB, tab).commit();
     }
 
-    /** Since charge after the 46.5 km trip: today's six trips since the overnight 52% -> 57%,
-     *  6.9 + 12.2 + 9.7 + 4.8 + 12.7 + 46.5 = 92.8 km. */
+    /** Since charge after the 46.5 km trip: since the overnight 52% -> 57%, off the odometer like
+     *  the Battery page: 12,163 now - 12,068.6 at the first drive after it = 94.4 km. */
     @Test
     public void tripsSinceCharge() throws Exception {
         tripsParkedAfter46kmScene();
         sumTab(TripSums.CHARGE);
         List<TextView> shown = check("trips-since-charge", MainActivity.TAB_TRIPS);
-        if (!shows(shown, "92.8") || !shows(shown, "52% → 57%")) fail("trips-since-charge: 92.8 km since 52% → 57% isn't shown");
+        if (!shows(shown, "94.4") || !shows(shown, "52% → 57%")) fail("trips-since-charge: 94.4 km since 52% → 57% isn't shown");
     }
 
     /** Long term: the odometer and the car's own average, no time or speed. */
