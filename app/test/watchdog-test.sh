@@ -159,6 +159,9 @@ check 'grep -q -- "-n au.jaso.naglab/.HelperPing -f 0x20 --ez start true" "$T/st
 check '[ "$(grep -c "start-foreground-service failed" "$T/naglab_watchdog.log")" -eq 1 ]' "fgs fails: error logged once"
 check 'grep -q "Not allowed to start service" "$T/naglab_watchdog.log"' "fgs fails: the car's own error text is in the log"
 check 'grep -q "NagService started" "$T/naglab_watchdog.log"' "fgs fails: broadcast route counts as a start"
+wait_for '[ -s "$T/naglab_watchdog_why.log" ]' 20
+check 'grep -q "start refused: Error: Not allowed" "$T/naglab_watchdog_why.log"' "fgs fails: what the car said is saved for the report"
+check 'grep -q "broadcast said: Broadcast completed" "$T/naglab_watchdog_why.log"' "fgs fails: broadcast answer saved too"
 stop_wd
 rm -rf "$T"
 

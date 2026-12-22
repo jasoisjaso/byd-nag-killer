@@ -497,7 +497,10 @@ final class CarReport {
             + "echo \"app process: $(pidof au.jaso.naglab || echo none)\"; "
             + "dumpsys activity services au.jaso.naglab/.NagService 2>/dev/null | grep -q ServiceRecord "
             + "&& echo 'NagService: running' || echo 'NagService: not running'; "
-            + "echo 'watchdog log, last 20 lines:'; tail -n 20 \"$d/naglab_watchdog.log\"; exit 0; done; "
+            + "echo 'watchdog log, last 20 lines:'; tail -n 20 \"$d/naglab_watchdog.log\"; "
+            // D63: what the car said the first time it refused a start (watchdog writes it).
+            + "if [ -f \"$d/naglab_watchdog_why.log\" ]; then echo 'first refused start, what the car said:'; "
+            + "head -n 24 \"$d/naglab_watchdog_why.log\"; fi; exit 0; done; "
             + "echo 'no watchdog log found'";
 
     private static void helperShell(Context c, StringBuilder top) {
@@ -516,8 +519,58 @@ final class CarReport {
         String[] lines = out == null ? new String[0] : out.split("\n");
         int n = 0;
         for (String l : lines) {
-            if (++n > 26) break;
+            if (++n > 52) break;
             top.append("    ").append(l.replace("\r", "")).append('\n');
+        }
+        exitReasons(c, top);
+    }
+
+    /** D63: Android's own record of why the app's process ended, and by what (API 30+). Read only. */
+    static void exitReasons(Context c, StringBuilder top) {
+        if (Build.VERSION.SDK_INT < 30) return;
+        top.append("  app stopped (Android's record, newest first):\n");
+        try {
+            android.app.ActivityManager am = c.getSystemService(android.app.ActivityManager.class);
+            java.util.List<android.app.ApplicationExitInfo> list = am == null ? null
+                    : am.getHistoricalProcessExitReasons(null, 0, 8);
+            if (list == null || list.isEmpty()) {
+                top.append("    nothing recorded\n");
+                return;
+            }
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("MM-dd HH:mm:ss", Locale.US);
+            for (android.app.ApplicationExitInfo e : list) {
+                String d = e.getDescription();
+                top.append("    ").append(f.format(new java.util.Date(e.getTimestamp())))
+                        .append("  ").append(exitReason(e.getReason()))
+                        .append(", importance ").append(e.getImportance())
+                        .append(", status ").append(e.getStatus())
+                        .append(d == null || d.isEmpty() ? "" : ", " + d.replace("\n", " "))
+                        .append('\n');
+            }
+        } catch (Throwable t) {
+            top.append("    can't read: ").append(t).append('\n');
+        }
+    }
+
+    static String exitReason(int r) {
+        switch (r) {
+            case 1: return "exited itself";
+            case 2: return "signalled (killed)";
+            case 3: return "low memory";
+            case 4: return "crash";
+            case 5: return "native crash";
+            case 6: return "not responding";
+            case 7: return "failed to start";
+            case 8: return "permission changed";
+            case 9: return "too much resource use";
+            case 10: return "user requested (force stop)";
+            case 11: return "user stopped";
+            case 12: return "dependency died";
+            case 13: return "other";
+            case 14: return "frozen";
+            case 15: return "package state changed";
+            case 16: return "package updated";
+            default: return "unknown (" + r + ")";
         }
     }
 

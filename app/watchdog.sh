@@ -61,10 +61,34 @@ start_app() {
     echo "[$(date)] am start-foreground-service failed (rc $rc): ${first:-no output}" >> "$LOG"
   fi
   out=$(am broadcast -n "$PKG/.HelperPing" -f 0x20 --ez start true 2>&1)
+  why_snapshot "$first" "$out"
   case "$out" in
     *Error*|*Exception*) return 1 ;;
   esac
   return 0
+}
+
+# D63 (AJFRTS): on the Sealion 5 the car answers "Not found; no service started" and the
+# broadcast doesn't bring the app up either. Once per watchdog run, a few seconds after the first
+# refused start, write down what the car itself says (read only) for the car report.
+WHY=$DIR/naglab_watchdog_why.log
+WHY_DONE=
+why_snapshot() {
+  [ -z "$WHY_DONE" ] || return 0
+  WHY_DONE=1
+  (
+    sleep 3
+    {
+      echo "[$(date)] start refused: ${1:-?}"
+      echo "broadcast said: $(printf '%s' "$2" | tr '\n' ' ' | cut -c1-160)"
+      echo "app process 3 s later: $(pidof "$PKG" || echo none)"
+      echo "package: $(dumpsys package "$PKG" 2>/dev/null | grep -oE '(stopped|enabled|suspended|hidden|installed|notLaunched)=[a-z0-9]+' | sort -u | tr '\n' ' ')"
+      echo "appops: $(cmd appops get "$PKG" 2>/dev/null | grep -iE 'BACKGROUND|FOREGROUND|START' | tr '\n' ';' | cut -c1-200)"
+      echo "standby bucket: $(am get-standby-bucket "$PKG" 2>/dev/null)"
+      echo "car logcat (naglab / app start):"
+      logcat -d -t 600 2>/dev/null | grep -iE 'naglab|appstart|startmanag' | grep -v ' NagLab ' | tail -n 15
+    } > "$WHY" 2>&1
+  ) &
 }
 
 wake_overdrive() {
