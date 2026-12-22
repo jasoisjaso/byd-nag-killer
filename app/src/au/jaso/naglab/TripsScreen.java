@@ -511,10 +511,7 @@ final class TripsScreen {
         } else {
             l.addView(whenView);
         }
-        String sub = Trips.duration(t.min);
-        if (t.socStart >= 0 && t.socEnd >= 0) // An hour and up is too long to share the line: battery under it, no dot left hanging.
-            sub += (t.min >= 60 ? "\n" : "  ·  ") + t.socStart + "%\u00A0→\u00A0" + t.socEnd + "%";
-        TextView s = a.text(sub, 18, MainActivity.SUB, false);
+        TextView s = a.text(rowSub(t), 18, MainActivity.SUB, false);
         s.setPadding(0, a.dp(4), 0, 0);
         l.addView(s);
         r.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -523,28 +520,65 @@ final class TripsScreen {
         rr.setOrientation(LinearLayout.VERTICAL);
         rr.setGravity(Gravity.END);
         rr.setPadding(a.dp(16), 0, 0, 0);   // long drives: keep clear of the battery % beside it
-        TextView kmT = a.text(Trips.km(t.km) + " " + Words.t("unit_km"), 28, MainActivity.TEXT, true);
+        TextView kmT = a.text(rowKm(t), 28, MainActivity.TEXT, true);
         kmT.setGravity(Gravity.END);
         rr.addView(kmT, new LinearLayout.LayoutParams(-1, -2));
         float e = t.efficiency();
-        boolean hasKwh = !Float.isNaN(t.kwh) && t.kwh > 0;
-        String rightSub;
-        if (hasKwh && !Float.isNaN(e)) {
-            rightSub = Trips.one(t.kwh) + " kWh  ·  " + Trips.one(e) + " " + Words.t("unit_kwh_100km");
-        } else if (hasKwh) {
-            rightSub = Trips.one(t.kwh) + " kWh";
-        } else if (!Float.isNaN(e)) {
-            rightSub = Trips.one(e) + " " + Words.t("unit_kwh_100km");
-        } else {
-            rightSub = " ";
-        }
-        TextView es = a.text(rightSub, 18, MainActivity.SUB, false);
+        TextView es = a.text(rowRight(t), 18, MainActivity.SUB, false);
         es.setGravity(Gravity.END);
         rr.addView(es);
         r.addView(rr);
         r.setContentDescription(Words.f("trips_row_spoken", when, Trips.km(t.km), Trips.duration(t.min))
                 + (Float.isNaN(e) ? "" : ", " + Words.f("trips_eff_spoken", Trips.one(e))));
+        if (current) liveRow = new LiveRow(r, when, s, kmT, es);
         return r;
+    }
+
+    /** The drive in progress's row in the list: rewritten as the drive goes on (#81, pama84:
+     *  "the value on the right does not update"), without rebuilding the list, so nothing jumps. */
+    private static final class LiveRow {
+        final View row;
+        final String when;
+        final TextView sub, km, right;
+
+        LiveRow(View row, String when, TextView sub, TextView km, TextView right) {
+            this.row = row;
+            this.when = when;
+            this.sub = sub;
+            this.km = km;
+            this.right = right;
+        }
+    }
+    private LiveRow liveRow;
+
+    private void updateLiveRow(Trips.Trip t) {
+        if (liveRow == null || t == null) return;
+        liveRow.sub.setText(rowSub(t));
+        liveRow.km.setText(rowKm(t));
+        liveRow.right.setText(rowRight(t));
+        float e = t.efficiency();
+        liveRow.row.setContentDescription(Words.f("trips_row_spoken", liveRow.when, Trips.km(t.km), Trips.duration(t.min))
+                + (Float.isNaN(e) ? "" : ", " + Words.f("trips_eff_spoken", Trips.one(e))));
+    }
+
+    private static String rowSub(Trips.Trip t) {
+        String sub = Trips.duration(t.min);
+        // An hour and up is too long to share the line: battery under it, no dot left hanging.
+        if (t.socStart >= 0 && t.socEnd >= 0) sub += (t.min >= 60 ? "\n" : "  ·  ") + t.socStart + "%\u00A0→\u00A0" + t.socEnd + "%";
+        return sub;
+    }
+
+    private static String rowKm(Trips.Trip t) {
+        return Trips.km(t.km) + " " + Words.t("unit_km");
+    }
+
+    private static String rowRight(Trips.Trip t) {
+        float e = t.efficiency();
+        boolean hasKwh = !Float.isNaN(t.kwh) && t.kwh > 0;
+        if (hasKwh && !Float.isNaN(e)) return Trips.one(t.kwh) + " kWh  ·  " + Trips.one(e) + " " + Words.t("unit_kwh_100km");
+        if (hasKwh) return Trips.one(t.kwh) + " kWh";
+        if (!Float.isNaN(e)) return Trips.one(e) + " " + Words.t("unit_kwh_100km");
+        return " ";
     }
 
     private View chargeRow(Trips.Charge c) {
@@ -567,6 +601,7 @@ final class TripsScreen {
         List<Trips.Charge> charges = Trips.charges(done, cur);
         lastShown = Trips.lastShown(done);
         list.removeAllViews();
+        liveRow = null;
         if (all.isEmpty()) {
             TextView e = a.text(NagService.tripsOn(a)
                     ? Words.t("trips_none_yet")
@@ -710,6 +745,7 @@ final class TripsScreen {
             periodKm = curKm;
             if (cur != null) cur.live = true;
             showPeriod(Trips.period(Trips.newestFirst(done, cur), now, cal, period));
+            updateLiveRow(cur);
         }
         updateSums(cur, r);
     }

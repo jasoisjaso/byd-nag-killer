@@ -439,6 +439,33 @@ public class ScreensTest {
         recordTripsAlwaysThere("trips-upright-record-driving", false);
     }
 
+    /** pama84 (#81, IMG_4574, 22 Dec 22:05): "both Since Start and the view on the far right show
+     *  the mileage, but the value on the right does not update". That's the drive's own row at the
+     *  top of the trip list (its km at the far right). Page left open, the drive goes from 10.8 km
+     *  to 20.8 km: the row says 20.8 km, like Since start beside it. */
+    private void tripRowKeepsUp(String name) throws Exception {
+        store(history());
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        MainActivity a = openTab(MainActivity.TAB_TRIPS);
+        if (!exactly(look(a, name + "-10.8km"), "10.8 km")) fail(name + ": the drive's row doesn't show 10.8 km");
+        driving(20.8f, 18, 4.4f, 45, 40, 220);
+        ShadowLooper.idleMainLooper(2500, TimeUnit.MILLISECONDS);   // two refreshes
+        List<TextView> shown = look(a, name + "-20.8km");
+        if (!exactly(shown, "20.8 km")) fail(name + ": the drive's row in the list stayed at 10.8 km while Since start went on to 20.8");
+        if (exactly(shown, "10.8 km")) fail(name + ": the old 10.8 km is still on screen");
+    }
+
+    @Test
+    public void tripsTripRowKeepsUpWhileDriving() throws Exception {
+        tripRowKeepsUp("trips-row-live");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsUprightTripRowKeepsUpWhileDriving() throws Exception {
+        tripRowKeepsUp("trips-upright-row-live");
+    }
+
     @Test
     public void tripsWeekLineKeepsUpWhileDriving() throws Exception {
         weekLineKeepsUp("trips-week-live");
