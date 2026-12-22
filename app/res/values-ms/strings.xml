@@ -55,7 +55,7 @@
     <string name="trips_sum_life">"Jangka panjang"</string>
     <string name="trips_sum_reset">"Set semula"</string>
     <string name="trips_sum_now">"Perjalanan ini. Bermula semula setiap kali kereta dihidupkan."</string>
-    <string name="trips_sum_last">"Perjalanan terakhir, %1$s %2$s. Bermula semula bila kereta dihidupkan nanti."</string>
+    <string name="trips_sum_last">"Perjalanan terakhir. Bermula semula bila kereta dihidupkan."</string>
     <string name="trips_sum_charge_from">"Dicas %1$d%% → %2$d%%, dikira dari %3$s %4$s."</string>
     <string name="trips_sum_charge_none">"Belum nampak sebarang cas. Cas akan muncul pada perjalanan seterusnya, dari %% bateri."</string>
     <string name="trips_sum_life_note">"Jarak dan purata kereta sejak baharu."</string>

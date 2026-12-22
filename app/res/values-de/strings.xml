@@ -70,7 +70,7 @@
     <string name="trips_sum_life">"Langzeit"</string>
     <string name="trips_sum_reset">"Zurücksetzen"</string>
     <string name="trips_sum_now">"Diese Fahrt. Beginnt bei jedem Autostart neu."</string>
-    <string name="trips_sum_last">"Letzte Fahrt, %1$s %2$s. Beginnt beim nächsten Autostart neu."</string>
+    <string name="trips_sum_last">"Letzte Fahrt. Beginnt beim nächsten Autostart neu."</string>
     <string name="trips_sum_charge_from">"Geladen %1$d%% → %2$d%%, gezählt ab %3$s %4$s."</string>
     <string name="trips_sum_charge_none">"Noch keine Ladung gesehen. Eine Ladung erscheint bei der nächsten Fahrt am Akku-%%."</string>
     <string name="trips_sum_life_note">"Strecke und Durchschnitt des Autos seit neu."</string>

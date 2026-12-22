@@ -318,8 +318,7 @@ final class TripsScreen {
         if (s.resetAt > 0) {
             note = Words.f("trips_sum_reset_at", Trips.day(s.resetAt, now, cal), Trips.clock(s.resetAt, cal));
         } else if (sumTab == TripSums.START) {
-            note = s.last ? Words.f("trips_sum_last", Trips.day(s.from, now, cal), Trips.clock(s.from, cal))
-                    : Words.t("trips_sum_now");
+            note = Words.t(s.last ? "trips_sum_last" : "trips_sum_now");   // the date is in the heading above
         } else if (sumTab == TripSums.CHARGE) {
             note = s.socTo < 0 ? Words.t("trips_sum_charge_none")
                     : Words.f("trips_sum_charge_from", s.socFrom, s.socTo, Trips.day(s.from, now, cal), Trips.clock(s.from, cal));

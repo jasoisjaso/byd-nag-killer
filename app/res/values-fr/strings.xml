@@ -55,7 +55,7 @@
     <string name="trips_sum_life">"Long terme"</string>
     <string name="trips_sum_reset">"Réinitialiser"</string>
     <string name="trips_sum_now">"Ce trajet. Repart de zéro à chaque démarrage."</string>
-    <string name="trips_sum_last">"Dernier trajet, %1$s %2$s. Repart de zéro au prochain démarrage."</string>
+    <string name="trips_sum_last">"Dernier trajet. Repart de zéro au prochain démarrage."</string>
     <string name="trips_sum_charge_from">"Chargé %1$d%% → %2$d%%, compté depuis %3$s %4$s."</string>
     <string name="trips_sum_charge_none">"Aucune charge vue pour l\'instant. Une charge apparaît au prochain trajet, d\'après le %% de batterie."</string>
     <string name="trips_sum_life_note">"Distance et moyenne de la voiture depuis neuve."</string>

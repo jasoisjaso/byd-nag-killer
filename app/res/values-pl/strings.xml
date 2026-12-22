@@ -78,7 +78,7 @@
     <string name="trips_sum_life">"Długoterminowo"</string>
     <string name="trips_sum_reset">"Resetuj"</string>
     <string name="trips_sum_now">"Ta jazda. Liczy od nowa przy każdym uruchomieniu auta."</string>
-    <string name="trips_sum_last">"Ostatnia trasa, %1$s %2$s. Liczy od nowa przy następnym uruchomieniu."</string>
+    <string name="trips_sum_last">"Ostatnia trasa. Liczy od nowa przy następnym uruchomieniu."</string>
     <string name="trips_sum_charge_from">"Naładowano %1$d%% → %2$d%%, liczone od %3$s %4$s."</string>
     <string name="trips_sum_charge_none">"Jeszcze nie widać ładowania. Ładowanie pojawi się przy następnej jeździe, z %% baterii."</string>
     <string name="trips_sum_life_note">"Przebieg i średnia auta od nowości."</string>

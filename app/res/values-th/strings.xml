@@ -55,7 +55,7 @@
     <string name="trips_sum_life">"ระยะยาว"</string>
     <string name="trips_sum_reset">"รีเซ็ต"</string>
     <string name="trips_sum_now">"ทริปนี้ เริ่มนับใหม่ทุกครั้งที่สตาร์ทรถ"</string>
-    <string name="trips_sum_last">"ทริปล่าสุด %1$s %2$s เริ่มนับใหม่เมื่อสตาร์ทรถครั้งถัดไป"</string>
+    <string name="trips_sum_last">"ทริปล่าสุด เริ่มนับใหม่เมื่อสตาร์ทรถครั้งถัดไป"</string>
     <string name="trips_sum_charge_from">"ชาร์จ %1$d%% → %2$d%% นับตั้งแต่ %3$s %4$s"</string>
     <string name="trips_sum_charge_none">"ยังไม่เห็นการชาร์จ การชาร์จจะแสดงจาก %% แบตเตอรี่ในการขับครั้งถัดไป"</string>
     <string name="trips_sum_life_note">"ระยะทางและค่าเฉลี่ยของรถตั้งแต่ใหม่"</string>
