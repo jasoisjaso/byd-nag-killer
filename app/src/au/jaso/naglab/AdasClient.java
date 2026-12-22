@@ -84,6 +84,7 @@ final class AdasClient {
      *  have setCpdStatus at 190, not 185). */
     static final String[][] BUILT_IN = {
             {"getLaneAssistType", "11"}, {"setLaneAssistType", "12"},
+            {"getAlarmType", "13"}, {"setAlarmType", "14"},
             {"getTsrLitSpdChgSwitchState", "64"}, {"setTsrLitSpdChgSwitchState", "65"},
             {"setIntelligentSpeedLimitAlertState", "22"},
             {"getIntelligentSpeedLimitAlert2D5State", "71"}, {"getIntelligentSpeedLimitAlert2B4State", "72"},
@@ -517,6 +518,15 @@ final class AdasClient {
 
     int setLane(int v) {
         return call("setLaneAssistType", v);
+    }
+
+    /** Lane assist Alert Mode (#83): READ 0 Vibration, 1 Audio, 2 Both; WRITE 1 / 2 / 3 (see LaneMode). */
+    int alarm() {
+        return call("getAlarmType", null);
+    }
+
+    int setAlarm(int v) {
+        return call("setAlarmType", v);
     }
 
     int setTone(int v) {

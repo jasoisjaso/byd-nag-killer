@@ -92,6 +92,60 @@ public class NagService extends Service implements DmsClient.Listener {
         if (s != null && was != dmsMode && killed(app, NAG_DMS)) s.h.post(() -> s.act(NAG_DMS, true));
     }
 
+    /** What Keep off does to lane assist (#83): LaneMode.OFF or WARNING; and the Alert Mode to
+     *  keep (LaneMode.ALERT_*, LEAVE = the car's own). */
+    static volatile int laneMode = LaneMode.OFF, laneAlert = LaneMode.ALERT_LEAVE;
+    /** Alert Mode as read: 0 Vibration, 1 Audio, 2 Both; MIN = no answer (row not on this car). */
+    static volatile int alarm = Integer.MIN_VALUE;
+    private long alertTried;
+
+    static void loadLaneMode(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        laneMode = LaneMode.clean(p.getInt(LaneMode.KEY, LaneMode.OFF));
+        laneAlert = LaneMode.cleanAlert(p.getInt(LaneMode.ALERT_KEY, LaneMode.ALERT_LEAVE));
+    }
+
+    /** From the Nags page. Applies at once when lane assist is kept off. */
+    static void setLaneMode(Context c, int mode) {
+        Context app = c.getApplicationContext();
+        app.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(LaneMode.KEY, LaneMode.clean(mode)).apply();
+        int was = laneMode;
+        loadLaneMode(app);
+        Log.w(TAG, "lane assist: keep off " + (laneMode == LaneMode.WARNING ? "steering only (Warning)" : "everything"));
+        final NagService s = self;
+        if (s == null || was == laneMode || !killed(app, NAG_LANE)) return;
+        s.h.post(() -> {
+            // already fully off and now Warning is wanted: put Warning back now, not at the next start
+            if (laneMode == LaneMode.WARNING && lane == 0) {
+                Log.w(TAG, "lane assist 0 -> warning only: " + s.adas.setLane(LaneMode.write(laneMode)));
+                s.adasRead();
+            } else {
+                s.act(NAG_LANE, true);
+            }
+        });
+    }
+
+    static void setLaneAlert(Context c, int want) {
+        Context app = c.getApplicationContext();
+        app.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(LaneMode.ALERT_KEY, LaneMode.cleanAlert(want)).apply();
+        loadLaneMode(app);
+        Log.w(TAG, "lane assist alert: keep " + laneAlert);
+        final NagService s = self;
+        if (s != null) s.h.post(() -> {
+            s.alertTried = 0;
+            s.adasRead();
+        });
+    }
+
+    /** Alert Mode differs from the one picked: write it, at most once a minute (the car keeps it). */
+    private void keepAlert() {
+        if (!LaneMode.alertNeeds(laneAlert, alarm)) return;
+        long now = SystemClock.elapsedRealtime();
+        if (alertTried != 0 && now - alertTried < 60_000) return;
+        alertTried = now;
+        Log.w(TAG, "lane assist alert " + alarm + " -> " + laneAlert + ": " + adas.setAlarm(LaneMode.alertWrite(laneAlert)));
+    }
+
     /** Switch driver monitoring off the way the owner picked. */
     private boolean killDms() {
         int[] t = DmsMode.target(dmsMode);
@@ -1042,6 +1096,7 @@ public class NagService extends Service implements DmsClient.Listener {
         installCrashHook(this);
         Lang.apply(this);
         loadDmsMode(this);
+        loadLaneMode(this);
         if (justUpdated(this)) Log.w(TAG, "first run after an install: the car being on now is not a start");
         new java.io.File(getFilesDir(), OLD_TICKS_FILE).delete();
         D50fKeep.start(this);   // Sealion 5 only, and only when he turned it on
@@ -2076,7 +2131,7 @@ public class NagService extends Service implements DmsClient.Listener {
             case NAG_DMS:
                 return DmsMode.state(dmsMode, dms, fatigue, attention);
             case NAG_LANE:
-                return lane == Integer.MIN_VALUE ? -1 : (lane == 0 ? 0 : 1);
+                return LaneMode.state(laneMode, lane);
             case NAG_CHIME:
                 if (tone < 0 && slw < 0) return -1;
                 return tone == 1 || slw == 1 ? 1 : 0;
@@ -2113,6 +2168,10 @@ public class NagService extends Service implements DmsClient.Listener {
         elka = s32 == 1 || s2f == 1 ? 1 : s32 == 0 || s2f == 0 ? 0 : -1;
         int ab = adas.aeb();                        // read: 1 on (car menu), 0 or 2 off (unverified)
         aeb = ab == 1 ? 1 : ab == 0 || ab == 2 ? 0 : -1;
+        int oldAlarm = alarm;
+        alarm = adas.alarm();                       // Alert Mode: 0 Vibration, 1 Audio, 2 Both (#83)
+        if (alarm != oldAlarm) Log.w(TAG, "lane assist alert mode " + alarm);
+        keepAlert();
         if (lane != oldLane || tone != oldTone || slw != oldSlw || cpd != oldCpd
                 || fctb != oldFctb || elka != oldElka || aeb != oldAeb) {
             Log.w(TAG, "adas lane=" + lane + " tone=" + tone + " slw=" + slw + " cpd=" + cpd
@@ -2136,7 +2195,8 @@ public class NagService extends Service implements DmsClient.Listener {
         switch (nag) {
             case NAG_LANE:
                 if (state(NAG_LANE) != 1) return false;
-                Log.w(TAG, "lane assist " + lane + " -> off: " + adas.setLane(AdasClient.LANE_OFF_WRITE));
+                Log.w(TAG, "lane assist " + lane + (laneMode == LaneMode.WARNING ? " -> warning only: " : " -> off: ")
+                        + adas.setLane(LaneMode.write(laneMode)));
                 return true;
             case NAG_CHIME:
                 boolean sent = false;
@@ -3943,7 +4003,7 @@ public class NagService extends Service implements DmsClient.Listener {
      *  off when killed is not switched on by "back on"). */
     private void snapshot(String nag) {
         SharedPreferences.Editor e = getSharedPreferences(PREFS, MODE_PRIVATE).edit();
-        if (NAG_LANE.equals(nag) && lane >= 1 && lane <= 3) e.putInt("snap_lane", lane);
+        if (NAG_LANE.equals(nag) && LaneMode.remember(laneMode, lane)) e.putInt("snap_lane", lane);
         if (NAG_CPD.equals(nag) && (cpdRaw == AdasClient.CPD_ON || cpdRaw == AdasClient.CPD_DELAY)) {
             e.putInt("snap_cpd", cpdRaw);
         }

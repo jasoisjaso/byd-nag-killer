@@ -144,6 +144,7 @@ public class MainActivity extends Activity {
         NagService.installCrashHook(this);
         Lang.apply(this);   // the words, in the car's language or the one picked in About
         NagService.loadDmsMode(this);
+        NagService.loadLaneMode(this);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
@@ -1046,6 +1047,55 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    /** The lane row's second line: the car's mode, then what Keep off does (#83). */
+    static String laneSub() {
+        int ln = NagService.lane;
+        String mode = ln == 1 ? Words.t("main_lane_warning") : ln == 2 ? Words.t("main_lane_prevent")
+                : ln == 3 ? Words.t("main_lane_both") : null;
+        String base = Nag.get(Nag.LANE).sub();
+        if (mode != null) base = Words.f("main_sub_mode", base, mode);
+        return Words.f("main_dms_sub", base, NagService.laneMode == LaneMode.WARNING
+                ? Words.t("main_lane_keep_steering") : Words.t("main_lane_keep_all"));
+    }
+
+    /** #83: switch lane assist off completely, or only its steering (Assist Mode Warning). */
+    private void laneModeSheet() {
+        int now = NagService.laneMode;
+        Runnable done = () -> {
+            subs.get(NagService.NAG_LANE).setText(laneSub());
+            render();
+        };
+        Sheet sh = new Sheet(this, NagService.label(NagService.NAG_LANE))
+                .text(Words.t("main_lane_body"))
+                .button(Words.t("main_lane_all_btn"), now == LaneMode.OFF, () -> {
+                    NagService.setLaneMode(this, LaneMode.OFF);
+                    done.run();
+                })
+                .button(Words.t("main_lane_steering_btn"), now == LaneMode.WARNING, () -> {
+                    NagService.setLaneMode(this, LaneMode.WARNING);
+                    done.run();
+                });
+        int a = NagService.alarm;
+        if (a >= 0 && a <= 2) {   // only cars that show the Alert Mode row answer this
+            sh.button(Words.t("main_lane_alert_btn"), false, this::laneAlertSheet);
+        }
+        sh.show();
+    }
+
+    /** #83: the Alert Mode under lane assist. The car keeps it after a restart; the app only
+     *  puts it back when it changes. */
+    private void laneAlertSheet() {
+        int want = NagService.laneAlert;
+        Sheet sh = new Sheet(this, Words.t("main_lane_alert_title")).text(Words.t("main_lane_alert_body"));
+        int[] vals = {LaneMode.ALERT_LEAVE, LaneMode.ALERT_AUDIO, LaneMode.ALERT_VIBRATION, LaneMode.ALERT_BOTH};
+        String[] names = {"main_lane_alert_leave", "main_lane_alert_audio", "main_lane_alert_vibration", "main_lane_alert_both"};
+        for (int i = 0; i < vals.length; i++) {
+            final int v = vals[i];
+            sh.button(Words.t(names[i]), want == v, () -> NagService.setLaneAlert(this, v));
+        }
+        sh.show();
+    }
+
     private View buildNags() {
         LinearLayout pg = new LinearLayout(this);
         pg.setOrientation(LinearLayout.VERTICAL);
@@ -1213,6 +1263,12 @@ public class MainActivity extends Activity {
             s.setPadding(0, dp(10), dp(24), dp(10));
             s.setBackground(ripple());
             s.setOnClickListener(v -> dmsModeSheet());
+        }
+        if (NagService.NAG_LANE.equals(nag)) {
+            // #83: off completely, or steering only (warnings stay); plus the Alert Mode
+            s.setPadding(0, dp(10), dp(24), dp(10));
+            s.setBackground(ripple());
+            s.setOnClickListener(v -> laneModeSheet());
         }
         if (NagService.isSafety(nag)) {
             t.setOnChange(on -> {
@@ -2322,11 +2378,8 @@ public class MainActivity extends Activity {
                 kept.add(NagService.label(n));
             }
         }
-        int ln = NagService.lane;
-        String mode = ln == 1 ? Words.t("main_lane_warning") : ln == 2 ? Words.t("main_lane_prevent")
-                : ln == 3 ? Words.t("main_lane_both") : null;
-        String laneSub = Nag.get(Nag.LANE).sub(), cpdSub = Nag.get(Nag.CPD).sub();
-        subs.get(NagService.NAG_LANE).setText(mode != null ? Words.f("main_sub_mode", laneSub, mode) : laneSub);
+        String cpdSub = Nag.get(Nag.CPD).sub();
+        subs.get(NagService.NAG_LANE).setText(laneSub());
         subs.get(NagService.NAG_CPD).setText(NagService.cpd == 1 ? Words.f("main_sub_mode", cpdSub,
                 NagService.cpdRaw == AdasClient.CPD_DELAY ? Words.t("main_cpd_delay") : Words.t("main_cpd_standard")) : cpdSub);
 

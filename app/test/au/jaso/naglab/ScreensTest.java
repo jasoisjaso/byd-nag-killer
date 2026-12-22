@@ -77,6 +77,7 @@ public class ScreensTest {
                 .remove(Share.KEY_ON).remove(Share.KEY_SENT).remove(Share.KEY_REPLY).remove(Share.KEY_DUE)
                 .remove(Share.KEY_DUE_FOR).remove(Share.KEY_FORGET).remove(BatteryScreen.KEY_PACK)
                 .remove(Drivers.KEY_COUNT).remove(Drivers.KEY_CURRENT).remove(Drivers.KEY_BUTTON).remove(DmsMode.KEY)
+                .remove(LaneMode.KEY).remove(LaneMode.ALERT_KEY)
                 .remove(TripsScreen.KEY_SUM_TAB).remove(TripsScreen.KEY_RESET_START).remove(TripsScreen.KEY_RESET_CHARGE)
                 .remove(Drivers.KEY_NAME + 1).remove(Drivers.KEY_NAME + 2)
                 .remove(Drivers.KEY_COLOUR + 1).remove(Drivers.KEY_COLOUR + 2)
@@ -610,6 +611,51 @@ public class ScreensTest {
         List<TextView> shown = check("nags-dms-distraction", MainActivity.TAB_NAGS);
         if (!shows(shown, "All set")) fail("nags-dms-distraction: 1/1/0 should count as done");
         if (!shows(shown, "Off: distraction only")) fail("nags-dms-distraction: the row doesn't say what it switches off");
+    }
+
+    /** #83: lane assist kept off as steering only. The car reads 1 (Warning) = done. */
+    @Test
+    public void nagsLaneSteeringOnly() throws Exception {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(LaneMode.KEY, LaneMode.WARNING).commit();
+        NagService.laneMode = LaneMode.WARNING;
+        keep(NagService.NAG_LANE, NagService.NAG_CPD);
+        carSays(1, 1, 1, 0, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        try {
+            List<TextView> shown = check("nags-lane-steering", MainActivity.TAB_NAGS);
+            if (!shows(shown, "All set")) fail("nags-lane-steering: Warning should count as done");
+            if (!shows(shown, "Off: steering only")) fail("nags-lane-steering: the row doesn't say what it switches off");
+        } finally {
+            NagService.laneMode = LaneMode.OFF;
+        }
+    }
+
+    @Test
+    public void laneSheet() throws Exception {
+        NagService.alarm = 2;
+        try {
+            List<TextView> shown = sheet("lane-sheet", MainActivity.TAB_NAGS, "laneModeSheet");
+            if (!shows(shown, "Completely") || !shows(shown, "Steering only") || !shows(shown, "Alert Mode")) {
+                fail("lane-sheet: a choice is missing");
+            }
+        } finally {
+            NagService.alarm = Integer.MIN_VALUE;
+        }
+    }
+
+    @Test
+    public void laneSheetNoAlertRow() throws Exception {
+        NagService.alarm = Integer.MIN_VALUE;
+        List<TextView> shown = sheet("lane-sheet-no-alert", MainActivity.TAB_NAGS, "laneModeSheet");
+        if (shows(shown, "Alert Mode")) fail("lane-sheet-no-alert: a car without the Alert Mode row must not offer it");
+    }
+
+    @Test
+    public void laneAlertSheet() throws Exception {
+        List<TextView> shown = sheet("lane-alert-sheet", MainActivity.TAB_NAGS, "laneAlertSheet");
+        if (!shows(shown, "Sound") || !shows(shown, "Vibration") || !shows(shown, "As the car has it")) {
+            fail("lane-alert-sheet: a choice is missing");
+        }
     }
 
     @Test
