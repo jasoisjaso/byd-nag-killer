@@ -360,6 +360,67 @@ public class ScreensTest {
         if (weekStopped[1] != weekMoving[1]) fail(name + ": the week card moves " + (weekStopped[1] - weekMoving[1]) + " px when the car moves off");
     }
 
+    /** pama84 (#81, IMG_4574, 22 Dec 22:05): Since start counted on while driving and the week
+     *  line beside it stayed put until the tab was opened again. The page left open, the drive
+     *  goes from 10.8 km (2.4 kWh) to 20.8 km (4.4 kWh): the week's 92.2 km and 17.3 kWh of
+     *  history plus the drive = 113 km at 21.7 / 113 = 19.2 kWh/100km. */
+    private void weekLineKeepsUp(String name) throws Exception {
+        store(history());
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        MainActivity a = openTab(MainActivity.TAB_TRIPS);
+        if (!exactly(look(a, name + "-10.8km"), "103 km  ·  19.1 kWh/100km")) fail(name + ": week line at 10.8 km isn't 103 km at 19.1");
+        driving(20.8f, 18, 4.4f, 45, 40, 220);
+        ShadowLooper.idleMainLooper(2500, TimeUnit.MILLISECONDS);   // two refreshes
+        List<TextView> shown = look(a, name + "-20.8km");
+        if (!exactly(shown, "113 km  ·  19.2 kWh/100km")) fail(name + ": the week line didn't follow the drive to 113 km at 19.2");
+        if (!exactly(shown, "20.8")) fail(name + ": the big figures didn't follow the drive to 20.8 km");
+    }
+
+    /** pama84 (#81, IMG_4576): Record trips small, at the very bottom, shown while driving too.
+     *  It's a setting, so while moving a tap doesn't change it (it stays On). */
+    private void recordTripsAlwaysThere(String name, boolean atBottom) throws Exception {
+        store(history());
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        MainActivity a = openTab(MainActivity.TAB_TRIPS);
+        List<TextView> shown = look(a, name);
+        if (!exactly(shown, "Record trips") || !exactly(shown, "On")) fail(name + ": Record trips (On) isn't shown while driving");
+        if (atBottom) {
+            TextView rec = null;
+            for (TextView t : shown) if (t.getText().toString().equals("Record trips")) rec = t;
+            View row = (View) rec.getParent().getParent();
+            int[] xy = new int[2];
+            row.getLocationInWindow(xy);
+            int bottom = xy[1] + row.getHeight(), screen = a.getWindow().getDecorView().getHeight();
+            int room = Math.round(32 * app().getResources().getDisplayMetrics().density);
+            if (screen - bottom > room) fail(name + ": Record trips ends " + (screen - bottom) + " px above the bottom of the screen");
+            row.performClick();
+            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+            if (!exactly(look(a, name + "-tapped"), "On") || !NagService.tripsOn(app())) fail(name + ": a tap while driving turned Record trips off");
+        }
+    }
+
+    @Test
+    public void tripsRecordAtTheBottomWhileDriving() throws Exception {
+        recordTripsAlwaysThere("trips-record-driving", true);
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsUprightRecordWhileDriving() throws Exception {
+        recordTripsAlwaysThere("trips-upright-record-driving", false);
+    }
+
+    @Test
+    public void tripsWeekLineKeepsUpWhileDriving() throws Exception {
+        weekLineKeepsUp("trips-week-live");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsUprightWeekLineKeepsUpWhileDriving() throws Exception {
+        weekLineKeepsUp("trips-upright-week-live");
+    }
+
     @Test
     public void tripsNothingJumpsWhenDriving() throws Exception {
         nothingJumps("trips-jump");
@@ -3727,10 +3788,19 @@ public class ScreensTest {
     // ---- Drawing and checking
 
     private List<TextView> check(String name, int tab) throws Exception {
+        return look(openTab(tab), name);
+    }
+
+    private static MainActivity openTab(int tab) {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
                 .putInt(MainActivity.KEY_TAB, tab).commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);   // tab fade, bars, one refresh
+        return a;
+    }
+
+    /** Draws the screen as it is now on an activity that's already open, and checks it. */
+    private List<TextView> look(MainActivity a, String name) throws Exception {
         View decor = a.getWindow().getDecorView();
 
         File out = new File(System.getProperty("screens.out", "build/screens"));

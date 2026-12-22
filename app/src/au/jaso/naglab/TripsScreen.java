@@ -32,6 +32,8 @@ final class TripsScreen {
     private int shownVersion = -1;
     private long listBuiltWall;
     private float shownCurKm = -2;
+    /** The drive's km the week line was last written for. */
+    private float periodKm = -2;
     private List<Trips.Trip> done;
     private final Calendar cal = Calendar.getInstance();
 
@@ -159,9 +161,12 @@ final class TripsScreen {
 
         // #81: Since start | Long term | Since charge, straight under the trip.
         col.addView(buildSums(), new LinearLayout.LayoutParams(-1, -2));
+        // Landscape: Record trips at the very bottom (pama84). Upright the page scrolls, so the
+        // bottom would be under the trip list: there it stays under the card.
+        if (!a.portrait) col.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
 
-        // Record trips on/off, small, under the summaries (pama84, #81). It's a setting, so it
-        // can't be changed while moving, but it keeps its place: nothing on the page jumps.
+        // Record trips on/off, small, under the summaries (pama84, #81). Shown while driving too,
+        // but it's a setting: while moving it's dimmed and a tap does nothing.
         LinearLayout rr = new LinearLayout(a);
         rr.setGravity(Gravity.CENTER_VERTICAL);
         rr.setPadding(a.dp(16), 0, 0, 0);
@@ -575,6 +580,21 @@ final class TripsScreen {
         Trips.Period p = Trips.period(all, now, cal, period);
         String[] spoken = {Words.t("trips_chart_week_spoken"), Words.t("trips_chart_month_spoken"), Words.t("trips_chart_year_spoken")};
         bars.set(p.bars, p.labels, spoken[period], p.now);
+        showPeriod(p);
+        for (int i = 0; i < periodTabs.length; i++) {
+            boolean on = i == period;
+            periodTabs[i].setTextColor(on ? MainActivity.TEXT : MainActivity.SUB);
+            periodTabs[i].setBackground(on ? MainActivity.round(MainActivity.RAISED, a.dp(14)) : null);
+            periodTabs[i].setContentDescription(periodTabs[i].getText() + (on ? ", " + Words.t("selected") : ""));
+        }
+        shownVersion = NagService.tripsVersion;
+        listBuiltWall = now;
+    }
+
+    /** The week (month, year) line, its stats and the petrol line. Cheap: rewritten as the drive
+     *  goes on, so it keeps up with Since start beside it (#81, pama84); the bars and the list
+     *  wait for rebuildList, so they never jump while driving. */
+    private void showPeriod(Trips.Period p) {
         weekSum.setText(p.km <= 0 ? Words.t("trips_no_driving")
                 : Trips.km(p.km) + " " + Words.t("unit_km") + (Float.isNaN(p.eff) ? "" : "  ·  " + Trips.one(p.eff) + " " + Words.t("unit_kwh_100km")));
         StringBuilder st = new StringBuilder();
@@ -605,14 +625,6 @@ final class TripsScreen {
             saving.setVisibility(View.GONE);
         }
         periodStats.setText(st);
-        for (int i = 0; i < periodTabs.length; i++) {
-            boolean on = i == period;
-            periodTabs[i].setTextColor(on ? MainActivity.TEXT : MainActivity.SUB);
-            periodTabs[i].setBackground(on ? MainActivity.round(MainActivity.RAISED, a.dp(14)) : null);
-            periodTabs[i].setContentDescription(periodTabs[i].getText() + (on ? ", " + Words.t("selected") : ""));
-        }
-        shownVersion = NagService.tripsVersion;
-        listBuiltWall = now;
     }
 
     /** Called about once a second while the tab is on screen. */
@@ -664,9 +676,13 @@ final class TripsScreen {
         }
 
         // Week and list show while driving too (#53, owner 21 Dec); the settings row only parked.
-        // INVISIBLE, not GONE: it keeps its space, so the week card under it upright doesn't jump
-        // (#81, pama84). While moving the list is rebuilt only when a trip is added.
-        recRow.setVisibility(moving ? View.INVISIBLE : View.VISIBLE);
+        // Always shown, so nothing under it jumps (#81, pama84); locked while moving. While
+        // moving the list is rebuilt only when a trip is added.
+        if (recToggle.isEnabled() == moving) {
+            recToggle.setEnabled(!moving);
+            recRow.setEnabled(!moving);
+            recRow.setAlpha(moving ? 0.6f : 1f);
+        }
         rightParked.setVisibility(View.VISIBLE);
         rightNote.setVisibility(View.GONE);
         rangeVal.setText(r != null && r.range >= 0 ? String.valueOf(r.range) : "–");
@@ -678,6 +694,11 @@ final class TripsScreen {
                 || (!moving && curKm != shownCurKm && now - listBuiltWall > 30_000)) {
             shownCurKm = curKm;
             rebuildList(now);
+            periodKm = curKm;
+        } else if (curKm != periodKm && done != null) {
+            periodKm = curKm;
+            if (cur != null) cur.live = true;
+            showPeriod(Trips.period(Trips.newestFirst(done, cur), now, cal, period));
         }
         updateSums(cur, r);
     }
