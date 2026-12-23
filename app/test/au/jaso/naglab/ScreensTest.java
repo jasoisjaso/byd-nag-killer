@@ -1197,6 +1197,57 @@ public class ScreensTest {
         }
     }
 
+    /** #50: the switch log is in the report's phone section, and doesn't push the app events out. */
+    @Test
+    public void carReportListsThePhoneLooksInThePhoneSection() throws Exception {
+        java.io.File dir = app().getFilesDir();
+        long t = System.currentTimeMillis();
+        EventLog.add(dir, t, "app started: SYNC");
+        for (int i = 0; i < 45; i++) EventLog.add(dir, t, "phone log #1 8s: Phone Two 2202 connected n " + i);
+        String full = CarReport.make(app())[2];
+        int head = full.indexOf("phone follows the driver (#50)"), looks = full.indexOf("phone log #1 8s:");
+        int after = full.indexOf("DMS keep off switches off"), events = full.indexOf("App events");
+        if (head < 0 || looks < head || looks > after) fail("car report: phone looks aren't in the phone section");
+        if (full.indexOf("app started: SYNC", events) < 0) fail("car report: phone looks pushed the events out");
+        if (full.indexOf("phone log #", events) >= 0) fail("car report: phone looks are listed twice");
+    }
+
+    /** #50: what the phone service sends back is kept as it came. */
+    @Test
+    public void phoneCommandsKeepTheCarsRawAnswer() throws Exception {
+        PhoneClient pc = new PhoneClient(app());
+        PhonePlan.Phone p = new PhonePlan.Phone("AA:BB:CC:00:22:02", "x", false, false);
+        java.util.Map<String, Integer> codes = new java.util.HashMap<>();
+        for (String u : PhoneClient.USED) codes.put(u, 1);
+        org.robolectric.util.ReflectionHelpers.setStaticField(PhoneClient.class, "codes", codes);
+        try {
+            if (!"no service".equals(pc.setFavorite(p).raw)) fail("phone: no service isn't said");
+            phoneAnswers(pc, (reply) -> {
+                reply.writeNoException();
+                reply.writeInt(0);
+            });
+            PhoneFollow.Reply r = pc.connect(p);
+            if (r.ok || !"0".equals(r.raw)) fail("phone: a 0 answer came out as " + r.raw);
+            phoneAnswers(pc, (reply) -> reply.writeException(new SecurityException("no AA:BB:CC:00:22:02")));
+            r = pc.disconnectOthers(p);
+            if (r.ok || !r.raw.startsWith("threw") || !r.raw.contains("SecurityException") || r.raw.contains("00:22")) {
+                fail("phone: a refusal came out as " + r.raw);
+            }
+        } finally {
+            org.robolectric.util.ReflectionHelpers.setStaticField(PhoneClient.class, "codes", null);
+        }
+    }
+
+    private static void phoneAnswers(PhoneClient pc, java.util.function.Consumer<android.os.Parcel> answer) {
+        org.robolectric.util.ReflectionHelpers.setField(pc, "svc", new android.os.Binder() {
+            @Override
+            protected boolean onTransact(int code, android.os.Parcel data, android.os.Parcel reply, int flags) {
+                answer.accept(reply);
+                return true;
+            }
+        });
+    }
+
     /** About, with the sharing switch in it. */
     @Test
     public void aboutSheet() throws Exception {
