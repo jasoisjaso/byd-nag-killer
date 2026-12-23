@@ -28,7 +28,8 @@ import java.util.regex.Pattern;
  * and the app's own state. Read-only: it never writes to the car.
  *
  * Saved to /sdcard/Android/data/au.jaso.naglab/files/car-report.txt (adb pull) and shown on
- * screen. No VIN, serial numbers, MAC addresses or phone names go in it.
+ * screen. No VIN, serial numbers or full MAC addresses go in it; for #50 the phone section
+ * has each paired phone's short name and the last 4 of its address.
  */
 final class CarReport {
     static final String FILE = "car-report.txt";
@@ -260,7 +261,8 @@ final class CarReport {
                 .append(NagService.dms).append('/').append(NagService.fatigue).append('/')
                 .append(NagService.attention).append(NagService.connected ? "" : "  (not connected)")
                 .append('\n');
-        // #50: phone follows the driver. Counts only: no phone names or addresses leave the car.
+        // #50: phone follows the driver. The counts, then what each switch logged, which does
+        // name the phones (short name, last 4 of the address).
         {
             PhoneClient pc = new PhoneClient(c);
             String miss = pc.missing();
@@ -286,6 +288,11 @@ final class CarReport {
             top.append(String.format(Locale.US, "  %-40s %s, picked %s/%s; car: %s%n", "phone follows the driver (#50)",
                     Drivers.phoneSync(c) ? "on" : "off", Drivers.phoneMac(c, 1) != null ? "yes" : "no",
                     Drivers.phoneMac(c, 2) != null ? "yes" : "no", svc));
+            String looks = EventLog.tail(c.getFilesDir(), 80, PhoneFollow.LOG, true);
+            if (!looks.isEmpty()) {
+                top.append("  phone switches, every paired phone at 0, 8 and 20 s, newest last:\n");
+                for (String l : looks.split("\n")) top.append("    ").append(l).append('\n');
+            }
         }
         top.append("  DMS keep off switches off                ")
                 .append(NagService.dmsMode == DmsMode.DISTRACTION ? "distraction only (1/1/0)" : "everything (0/0/0)")
@@ -385,7 +392,7 @@ final class CarReport {
                         .getInt(NagService.KEY_HOT_MASK, 0)).append("\n");
 
         if (crash != null) rest.append("\nLast crash:\n").append(crash);
-        String events = EventLog.tail(c.getFilesDir(), 40);
+        String events = EventLog.tail(c.getFilesDir(), 40, PhoneFollow.LOG, false);
         rest.append("\nApp events, newest last (kept across screen reboots):\n")
                 .append(events.isEmpty() ? "  none yet\n" : events);
 

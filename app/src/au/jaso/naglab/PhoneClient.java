@@ -25,7 +25,7 @@ import ts.car.dcm.common.data.ConnDevice;
  * can't be found, nothing is sent (a wrong number is a different command). Blocking: call it off
  * the main thread.
  */
-final class PhoneClient {
+final class PhoneClient implements PhoneFollow.Car {
     private static final String TAG = DmsClient.TAG;
     private static final String DESC = "ts.car.dcm.common.aidl.IConnectionManagementService";
     static final String PKG = "com.ts.car.dcm.dccontroller";
@@ -62,7 +62,8 @@ final class PhoneClient {
     }
 
     /** Null when every command is there, else what's missing (for the log and car report). */
-    String missing() {
+    @Override
+    public String missing() {
         synchronized (PhoneClient.class) {
             if (codes == null || codes.isEmpty()) codes = Codes.inPackage(ctx, PKG, STUB);
         }
@@ -101,7 +102,8 @@ final class PhoneClient {
         }
     }
 
-    void disconnect() {
+    @Override
+    public void disconnect() {
         synchronized (lock) {
             if (bound) {
                 try {
@@ -116,13 +118,21 @@ final class PhoneClient {
 
     /** Car-side id per phone, kept from the last phones() (the write calls need it). */
     private final Map<String, String> ids = new java.util.HashMap<>();
+    private boolean onlineKnown;
+
+    @Override
+    public boolean onlineKnown() {
+        return onlineKnown;
+    }
 
     /** Phones with a Bluetooth address, null if the car didn't answer. */
-    List<PhonePlan.Phone> phones() {
+    @Override
+    public List<PhonePlan.Phone> phones() {
         if (missing() != null || !connect(4000)) return null;
         Map<String, ConnDevice> all = bundle(codes.get("getDevices"));
         if (all == null) return null;
         Map<String, ConnDevice> online = bundle(codes.get("getOnlineDevices"));
+        onlineKnown = online != null;
         List<PhonePlan.Phone> out = new ArrayList<>();
         ids.clear();
         for (Map.Entry<String, ConnDevice> e : all.entrySet()) {
@@ -134,34 +144,51 @@ final class PhoneClient {
         return out;
     }
 
-    /** Carry out a PREFER plan. Returns words for the event log (no names or addresses). */
-    String prefer(PhonePlan.Plan p) {
-        String id = p.phone == null ? null : ids.get(p.phone.mac.toUpperCase(java.util.Locale.ROOT));
-        if (id == null) return "lost the car's id for the phone";
-        StringBuilder sb = new StringBuilder();
-        sb.append("favourite ").append(bool(codes.get("setFavoritePhone"), id, null) ? "set" : "refused");
-        if (p.connect) sb.append(", connect ").append(bool(codes.get("connectBtDevice"), id, p.phone.mac) ? "asked" : "refused");
-        if (p.dropOthers) sb.append(", other phone ").append(bool(codes.get("disconnectOtherBtDevices"), id, p.phone.mac) ? "dropped" : "not dropped");
-        return sb.toString();
+    private String id(PhonePlan.Phone p) {
+        return ids.get(p.mac.toUpperCase(java.util.Locale.ROOT));
     }
 
-    private boolean bool(int code, String a, String b) {
+    @Override
+    public boolean knows(PhonePlan.Phone p) {
+        return id(p) != null;
+    }
+
+    @Override
+    public PhoneFollow.Reply setFavorite(PhonePlan.Phone p) {
+        return call(codes.get("setFavoritePhone"), id(p), null);
+    }
+
+    @Override
+    public PhoneFollow.Reply connect(PhonePlan.Phone p) {
+        return call(codes.get("connectBtDevice"), id(p), p.mac);
+    }
+
+    @Override
+    public PhoneFollow.Reply disconnectOthers(PhonePlan.Phone p) {
+        return call(codes.get("disconnectOtherBtDevices"), id(p), p.mac);
+    }
+
+    /** Done = the service answered a non-zero int; raw says exactly what happened instead. */
+    private PhoneFollow.Reply call(int code, String a, String b) {
         IBinder s;
         synchronized (lock) {
             s = svc;
         }
-        if (s == null) return false;
+        if (s == null) return new PhoneFollow.Reply(false, "no service");
         Parcel d = Parcel.obtain(), r = Parcel.obtain();
         try {
             d.writeInterfaceToken(DESC);
             d.writeString(a);
             if (b != null) d.writeString(b);
-            if (!s.transact(code, d, r, 0)) return false;
+            if (!s.transact(code, d, r, 0)) return new PhoneFollow.Reply(false, "transact false");
             r.readException();
-            return r.readInt() != 0;
+            int v = r.readInt();
+            return new PhoneFollow.Reply(v != 0, String.valueOf(v));
         } catch (Exception e) {
             Log.w(TAG, "phone service " + code + ": " + e);
-            return false;
+            // the car's message may quote the address: this line ends up in the car report
+            return new PhoneFollow.Reply(false, "threw " + String.valueOf(e)
+                    .replaceAll("(?:[0-9A-Fa-f]{2}[:_-]){5}[0-9A-Fa-f]{2}", "(address)"));
         } finally {
             d.recycle();
             r.recycle();

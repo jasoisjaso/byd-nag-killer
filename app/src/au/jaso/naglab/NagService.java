@@ -349,35 +349,10 @@ public class NagService extends Service implements DmsClient.Listener {
         if (phoneBusy) return false;
         phoneBusy = true;
         final Context app = getApplicationContext();
-        new Thread(() -> {
-            PhoneClient pc = new PhoneClient(app);
-            String line;
-            try {
-                String miss = pc.missing();
-                if (miss != null) {
-                    line = "phone for driver " + n + " (" + why + "): " + miss;
-                } else {
-                    PhonePlan.Plan p = PhonePlan.plan(pc.phones(), mac);
-                    if (p.step != PhonePlan.Step.PREFER) {
-                        line = "phone for driver " + n + " (" + why + "): " + p.words();
-                    } else {
-                        String did = pc.prefer(p);
-                        SystemClock.sleep(8000);   // Bluetooth takes a few seconds to move
-                        Boolean on = PhonePlan.landed(pc.phones(), mac);
-                        line = "phone for driver " + n + " (" + why + "): " + did + "; after 8 s "
-                                + (on == null ? "the car didn't say" : on ? "their phone is the one connected"
-                                : "their phone is NOT the only one connected");
-                    }
-                }
-            } catch (RuntimeException e) {
-                line = "phone for driver " + n + " (" + why + ") stopped: " + e;
-            } finally {
-                pc.disconnect();
-                phoneBusy = false;
-            }
+        new Thread(() -> PhoneFollow.run(new PhoneClient(app), mac, n, why, SystemClock::sleep, line -> {
             Log.w(TAG, line);
             event(app, line);
-        }, "phone-follow").start();
+        }, () -> phoneBusy = false), "phone-follow").start();
         return true;
     }
 

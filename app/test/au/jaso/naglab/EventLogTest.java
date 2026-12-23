@@ -42,6 +42,16 @@ public final class EventLogTest {
         check(crash != null && crash.contains("EventLogTest"), "and the stack");
         check(EventLog.tail(dir, 1).contains("crash: java.lang.IllegalStateException on naglab"), "event log notes it");
 
+        // #50: the phone lines have their own section in the car report and don't push events out of it
+        File split = Files.createTempDirectory("nk-eventlog-split").toFile();
+        EventLog.add(split, t, "app started: SYNC");
+        for (int i = 0; i < 100; i++) EventLog.add(split, t + i, "phone log #1 8s: line " + i);
+        String phones = EventLog.tail(split, 80, "phone log #", true);
+        String rest = EventLog.tail(split, 40, "phone log #", false);
+        check(phones.split("\n").length == 80 && phones.trim().endsWith("line 99") && !phones.contains("app started"),
+                "only the phone lines, newest kept");
+        check(rest.contains("app started: SYNC") && !rest.contains("phone log"), "the others without them");
+
         // A folder that can't be written: no exception.
         EventLog.add(new File(dir, "missing/sub"), t, "x");
         EventLog.crash(new File(dir, "missing/sub"), t, "v", "th", new RuntimeException());
