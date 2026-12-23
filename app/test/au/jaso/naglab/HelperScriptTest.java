@@ -236,6 +236,18 @@ public class HelperScriptTest {
         String gr = sh(g).trim();
         check(gr.startsWith("NAGLAB_GRANTS "), "grants reports -> " + gr);
 
+        // a11yWant(): the marker that tells the watchdog to keep the accessibility hook on
+        // (Sealion 5 only, D63). On: written; off: gone; both safe to repeat.
+        File ad = Files.createTempDirectory("nk-a11y").toFile();
+        File want = new File(ad, "naglab_a11y.want");
+        sh(HelperScript.a11yWant(ad.getAbsolutePath(), true));
+        sh(HelperScript.a11yWant(ad.getAbsolutePath(), true));
+        check(want.exists(), "a11yWant on: marker written");
+        sh(HelperScript.a11yWant(ad.getAbsolutePath(), false));
+        check(!want.exists(), "a11yWant off: marker removed");
+        sh(HelperScript.a11yWant(ad.getAbsolutePath(), false));
+        check(!want.exists(), "a11yWant off twice: still fine");
+
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

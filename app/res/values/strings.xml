@@ -1314,4 +1314,6 @@
     <string name="main_phone_pick_title">"%1$s's phone"</string>
     <string name="main_phone_no_answer">"The car's phone service didn't answer. Try again in a moment."</string>
     <string name="main_phone_no_phones">"The car doesn't list any phones. Pair the phone in the car's Bluetooth settings first."</string>
+    <!-- Sealion 5 boot hook (NagAccess), shown in Android's accessibility list -->
+    <string name="access_desc">"Starts Nag Killer after the screen restarts. Reads nothing on the screen."</string>
 </resources>

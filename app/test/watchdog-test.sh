@@ -50,6 +50,15 @@ EOF
 echo "ACTIVITY MANAGER SERVICES (dumpsys activity services)"
 if [ -f "$T/state/svc" ]; then echo "  * ServiceRecord{1 u0 au.jaso.naglab/.NagService}"; else echo "  (nothing)"; fi
 EOF
+  # Secure settings: state/set_<key> holds the value ("null" when there is none, like Android);
+  # every put is logged to state/settings.log.
+  cat > "$T/bin/settings" <<EOF
+#!/bin/sh
+case "\$1 \$2" in
+  "get secure") if [ -f "$T/state/set_\$3" ]; then cat "$T/state/set_\$3"; else echo null; fi ;;
+  "put secure") echo "\$4" > "$T/state/set_\$3"; echo "put \$3 \$4" >> "$T/state/settings.log" ;;
+esac
+EOF
   printf '#!/bin/sh\nexec sleep 3600\n' > "$T/bin/logcat"
   chmod +x "$T/bin/"*
 }
@@ -213,6 +222,61 @@ touch "$T/state/running" "$T/state/nodump"
 run_wd
 sleep 1
 check '[ "$(starts)" -eq 0 ]' "no dumpsys: nothing started"
+stop_wd
+rm -rf "$T"
+
+# 11. Sealion 5 (D63, EGT3XC): the app wants its accessibility hook kept on (marker file). BYD's
+# force-stop takes it out of the list, so after bringing the app back the watchdog puts it in
+# again: here the list is empty, so it ends up just ours, with accessibility on.
+export OURS=au.jaso.naglab/au.jaso.naglab.NagAccess   # read inside check's eval'd strings
+a11y() { cat "$T/state/set_enabled_accessibility_services" 2>/dev/null; }
+setup
+touch "$T/naglab_a11y.want"
+run_wd
+wait_for '[ -n "$(a11y)" ] && [ -f "$T/state/set_accessibility_enabled" ]' 20   # list first, then the switch
+check '[ "$(a11y)" = "$OURS" ]' "a11y: empty list -> ours (got '$(a11y)')"
+check '[ "$(cat "$T/state/set_accessibility_enabled" 2>/dev/null)" = 1 ]' "a11y: accessibility switched on"
+stop_wd
+rm -rf "$T"
+
+# 12. Someone else's accessibility service is in the list already (BYD's own, Overdrive): ours
+# goes on the end, theirs stays.
+setup
+touch "$T/naglab_a11y.want"
+echo "com.byd.voice/com.byd.voice.VoiceAccess" > "$T/state/set_enabled_accessibility_services"
+run_wd
+wait_for 'grep -q enabled_accessibility_services "$T/state/settings.log" 2>/dev/null' 20
+check '[ "$(a11y)" = "com.byd.voice/com.byd.voice.VoiceAccess:$OURS" ]' "a11y: others kept, ours added (got '$(a11y)')"
+stop_wd
+rm -rf "$T"
+
+# 13. Already there (Android may keep the short form): the list is never written again.
+setup
+touch "$T/naglab_a11y.want" "$T/state/running" "$T/state/svc"
+echo "x.y/.Z:au.jaso.naglab/.NagAccess" > "$T/state/set_enabled_accessibility_services"
+echo 1 > "$T/state/set_accessibility_enabled"
+run_wd
+sleep 3
+check '! grep -q enabled_accessibility_services "$T/state/settings.log" 2>/dev/null' "a11y: already on, list left alone"
+stop_wd
+rm -rf "$T"
+
+# 14. App already up when the watchdog starts (after a reboot the owner opened it, or the
+# notification listener brought it back): no revive happens, so the hook still goes back on.
+setup
+touch "$T/naglab_a11y.want" "$T/state/running" "$T/state/svc"
+run_wd
+wait_for '[ -n "$(a11y)" ]' 20
+check '[ "$(a11y)" = "$OURS" ]' "a11y: app already up -> ours added anyway (got '$(a11y)')"
+stop_wd
+rm -rf "$T"
+
+# 15. Every other car (no marker): accessibility settings never touched.
+setup
+run_wd
+wait_for 'grep -q "NagService started" "$T/naglab_watchdog.log" 2>/dev/null' 20
+sleep 2
+check '[ ! -f "$T/state/settings.log" ]' "a11y: no marker, no settings written"
 stop_wd
 rm -rf "$T"
 

@@ -10,6 +10,12 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         Log.w(DmsClient.TAG, "boot receiver: " + i.getAction());
+        // D63: no car report has ever shown a boot start. Write down that it came at all (the
+        // listener or watchdog may have started the app first, and only the first start is logged).
+        if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
+            NagService.event(c.getApplicationContext(), "boot broadcast came, up "
+                    + android.os.SystemClock.elapsedRealtime() / 60_000 + " min since screen boot");
+        }
         if (NagService.shouldRun(c)) {
             c.startForegroundService(new Intent(c, NagService.class).putExtra("why", "boot receiver: " + i.getAction()));
             // After an update, a watchdog that is already running keeps running the OLD script

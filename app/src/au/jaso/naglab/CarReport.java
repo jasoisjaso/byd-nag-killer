@@ -352,6 +352,15 @@ final class CarReport {
         String listeners = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
         top.append("  revive grant   ").append(listeners != null && listeners.contains(c.getPackageName())
                 ? "yes" : "no").append('\n');
+        if (D50fTest.here()) {
+            // D63: the Sealion 5's boot hook. "in list" = Android binds it at the next boot.
+            String a11y = Settings.Secure.getString(c.getContentResolver(), "enabled_accessibility_services");
+            boolean in = a11y != null && (a11y.contains(c.getPackageName() + "/.NagAccess")
+                    || a11y.contains(c.getPackageName() + "/" + c.getPackageName() + ".NagAccess"));
+            top.append("  boot hook      ").append(in ? "in Android's list" : "not in the list")
+                    .append(", accessibility ").append(Settings.Secure.getInt(c.getContentResolver(),
+                            "accessibility_enabled", 0) == 1 ? "on" : "off").append('\n');
+        }
         helperShell(c, top);
         String first = NagService.openPick(c, true), second = NagService.openPick(c, false),
                 media = NagService.openMediaPick(c);

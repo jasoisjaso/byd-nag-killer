@@ -18,7 +18,8 @@ public class NagListener extends NotificationListenerService {
         Log.w(DmsClient.TAG, "listener connected (system revive)");
         if (NagService.shouldRun(this)) {
             try {
-                startForegroundService(new Intent(this, NagService.class));
+                // named, so the car report tells this start from the boot hook and the watchdog
+                startForegroundService(new Intent(this, NagService.class).putExtra("why", "notification listener"));
             } catch (RuntimeException e) {
                 Log.w(DmsClient.TAG, "listener: could not start NagService: " + e);
             }

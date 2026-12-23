@@ -94,6 +94,9 @@ final class HelperSetup {
                 throw e;
             }
             Log.w(TAG, "helper folder: " + dir);
+            // Sealion 5 only (D63): ask the watchdog to keep the boot hook (NagAccess) on.
+            // Everywhere else the marker is removed, so the watchdog never touches the list.
+            adb.shell(HelperScript.a11yWant(dir, D50fTest.here()));
             final String NEW = dir + "/naglab_watchdog.sh.new";
             String script = readAsset(ctx, "naglab_watchdog.sh");
             byte[] bytes = script.getBytes(StandardCharsets.UTF_8);

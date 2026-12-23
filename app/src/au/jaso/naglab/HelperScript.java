@@ -29,6 +29,17 @@ final class HelperScript {
                 + "echo NAGLAB_GRANTS $L $O";
     }
 
+    /**
+     * Sealion 5 (D63, EGT3XC): the marker that tells the watchdog to keep the app's accessibility
+     * hook (NagAccess) in Android's list. Android binds it at boot, so it brings the app back after
+     * a full head-unit reboot that the watchdog itself doesn't live through. The watchdog does
+     * the list itself (BYD's force-stop removes it at every car off); this only says yes or no.
+     */
+    static String a11yWant(String dir, boolean on) {
+        String f = quote(dir + "/naglab_a11y.want");
+        return on ? ": > " + f : "rm -f " + f;
+    }
+
     /** Android 11 gates saved-network names and selection behind location permission.
      * No GPS API is used. Only run when the owner opens the saved-network picker (#74, Mitch's
      * patch granted it at every helper setup; most owners never use it). */

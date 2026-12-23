@@ -88,6 +88,29 @@ WAKE_LAST=0
 WAKE_SEEN=
 WAKE_EVERY=${NAGLAB_WD_WAKE_EVERY:-60}
 
+# Sealion 5 (D63, EGT3XC): after a full head-unit reboot this watchdog is gone and the car never
+# brought the app up (no boot broadcast, the notification listener not bound for 20+ min). Android
+# binds an enabled accessibility service at boot, so the app has one that does nothing but start
+# it (NagAccess). BYD's force-stop at every car off takes it out of Android's list, so put it back
+# after each revive. Only where the app asked for it (marker file, written by the helper setup on
+# the Sealion 5); other services in the list are kept as they are.
+A11Y_WANT=$DIR/naglab_a11y.want
+A11Y_OURS=$PKG/$PKG.NagAccess
+a11y_keep() {
+  [ -f "$A11Y_WANT" ] || return 0
+  cur=$(settings get secure enabled_accessibility_services 2>/dev/null)
+  case ":$cur:" in
+    *":$A11Y_OURS:"*|*":$PKG/.NagAccess:"*) ;;
+    *)
+      case "$cur" in ""|null) new=$A11Y_OURS ;; *) new=$cur:$A11Y_OURS ;; esac
+      settings put secure enabled_accessibility_services "$new" >/dev/null 2>&1
+      ;;
+  esac
+  [ "$(settings get secure accessibility_enabled 2>/dev/null)" = 1 ] \
+    || settings put secure accessibility_enabled 1 >/dev/null 2>&1
+  return 0
+}
+
 # D63 (AJFRTS): on the Sealion 5 the car answers "Not found; no service started" and the
 # broadcast doesn't bring the app up either. Once per watchdog run, a few seconds after the first
 # refused start, write down what the car itself says (read only) for the car report.
@@ -186,7 +209,9 @@ stop_all() {   # $1 = why
 
 while true; do
   TICK=$((TICK + 1))
-  if [ $((TICK % 24)) -eq 0 ]; then ping_app; fi   # every ~2 min (app treats >6 min as dead)
+  # every ~2 min (app treats >6 min as dead); the accessibility hook too, for a force-stop the
+  # watchdog didn't see (the listener got the app back first) or an app already up at our start
+  if [ $((TICK % 24)) -eq 0 ]; then ping_app; a11y_keep; fi
   if [ -f "$OFF" ]; then
     stop_all "disabled marker found"
   fi
@@ -222,6 +247,7 @@ while true; do
       echo "[$(date)] app was not running (BYD force-stop?) -> NagService started" >> "$LOG"
       sleep 2
       ping_app
+      a11y_keep
     else
       # A start that never happened is not a crash (D63: it was counted as one, so the
       # watchdog sat in "crash loop" holds all day). Try again in FAIL_WAIT s.
