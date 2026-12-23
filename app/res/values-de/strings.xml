@@ -761,7 +761,7 @@
     <string name="batt_prices_note">"Lass eins leer, dann werden seine Werte nicht gezeigt. Die echte Rechnung ist etwas höher (Ladeverluste)."</string>
 
     <!-- ===== Health page: tested ===== -->
-    <string name="batt_health_label">"AKKUZUSTAND"</string>
+    <string name="batt_health_label">"SOH"</string>
     <string name="batt_test_again">"Erneut testen"</string>
     <string name="batt_tested">"Getestet am %1$s"</string>
     <string name="batt_tested_at">"Getestet am %1$s bei %2$s km"</string>
@@ -820,7 +820,7 @@
     <string name="batt_test_stop">"Test stoppen"</string>
     <string name="batt_keep_going">"Weitermachen"</string>
     <string name="batt_test_result">"Akkutest-Ergebnis"</string>
-    <string name="batt_test_result_body">"%1$s: Von %2$d%% bis 100%% nahm der Akku %3$s kWh auf. Ein voller Akku hat %4$s kWh, %5$d%% vom Neuwert."</string>
+    <string name="batt_test_result_body">"%1$s: Von %2$d%% bis 100%% nahm der Akku %3$s kWh auf. Ein voller Akku hat %4$s kWh, %5$s%% vom Neuwert."</string>
     <string name="batt_test_result_note">"Wenn der Lader zeigte, wie viele kWh er geliefert hat, gib es ein. Der Akku sollte 80 bis 95%% davon aufgenommen haben, und das kommt als externe Kontrolle in den Bericht."</string>
     <string name="batt_charger_kwh">"kWh laut Lader"</string>
     <string name="batt_charger_kwh_hint">"z. B. 86,4"</string>
@@ -844,7 +844,7 @@
 
     <!-- ===== Battery report box ===== -->
     <string name="batt_report_failed">"Bericht konnte nicht geschrieben werden: %1$s"</string>
-    <string name="batt_report_tested">"Akku getestet mit %1$d%% vom Neuwert am %2$s."</string>
+    <string name="batt_report_tested">"Akku getestet mit %1$s%% vom Neuwert am %2$s."</string>
     <string name="batt_report_untested">"Noch kein Akkutest, also enthält er nur deine Ladungen und Fahrten. Für einen Bericht, den du einem Käufer zeigen kannst, mach zuerst den Akkutest."</string>
     <string name="batt_report_open_wifi">"Öffne auf einem Handy im selben WLAN wie das Auto:"</string>
     <string name="batt_report_open_hotspot">"Oder verbinde dich mit dem Hotspot des Autos und öffne:"</string>
@@ -853,9 +853,9 @@
     <string name="batt_report_saved">"Im Auto gespeichert als %1$s"</string>
 
     <!-- ===== Health scale (the line from 60 to 100%) ===== -->
-    <string name="batt_scale_spoken">"Akkuzustand %1$d Prozent. BYDs Garantiegrenze ist %2$d Prozent."</string>
+    <string name="batt_scale_spoken">"Akkuzustand %1$s Prozent. BYDs Garantiegrenze ist %2$d Prozent."</string>
     <string name="batt_scale_warranty">"Garantie %1$d%%"</string>
-    <string name="batt_scale_yours">"Deiner %1$d%%"</string>
+    <string name="batt_scale_yours">"Deiner %1$s%%"</string>
 
     <!-- ##################### Floating buttons and the driver card ##################### -->
     <!-- ===== Driver button (floats over other apps) ===== -->

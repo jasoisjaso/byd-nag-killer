@@ -1145,7 +1145,7 @@
     <string name="batt_keep_going">"Kontynuuj"</string>
     <string name="batt_test_result">"Wynik testu akumulatora"</string>
     <!-- first go: needs checking -->
-    <string name="batt_test_result_body">"%1$s: od %2$d%% do 100%% akumulator przyjął %3$s kWh. Pełny akumulator to %4$s kWh, %5$d%% stanu nowego."</string>
+    <string name="batt_test_result_body">"%1$s: od %2$d%% do 100%% akumulator przyjął %3$s kWh. Pełny akumulator to %4$s kWh, %5$s%% stanu nowego."</string>
     <!-- first go: needs checking -->
     <string name="batt_test_result_note">"Jeśli ładowarka pokazała, ile kWh dostarczyła, wpisz tę wartość. Akumulator powinien przyjąć 80 do 95%% tej energii; trafi to do raportu jako niezależne potwierdzenie."</string>
     <string name="batt_charger_kwh">"kWh wskazane przez ładowarkę"</string>
@@ -1180,7 +1180,7 @@
     <!-- first go: needs checking -->
     <string name="batt_report_failed">"Nie udało się zapisać raportu: %1$s"</string>
     <!-- first go: needs checking -->
-    <string name="batt_report_tested">"Test akumulatora: %1$d%% stanu nowego, %2$s."</string>
+    <string name="batt_report_tested">"Test akumulatora: %1$s%% stanu nowego, %2$s."</string>
     <!-- first go: needs checking -->
     <string name="batt_report_untested">"Nie wykonano jeszcze testu akumulatora, więc raport zawiera tylko dane o ładowaniu i trasach. Jeśli raport ma być pokazany kupującemu, najpierw wykonaj test akumulatora."</string>
     <string name="batt_report_open_wifi">"Na telefonie połączonym z tą samą siecią Wi-Fi co samochód otwórz:"</string>
@@ -1194,11 +1194,11 @@
 
     <!-- ===== Health scale (the line from 60 to 100%) ===== -->
     <!-- first go: needs checking -->
-    <string name="batt_scale_spoken">"Kondycja akumulatora %1$d procent. Poziom gwarancyjny BYD to %2$d procent."</string>
+    <string name="batt_scale_spoken">"Kondycja akumulatora %1$s procent. Poziom gwarancyjny BYD to %2$d procent."</string>
     <!-- first go: needs checking -->
     <string name="batt_scale_warranty">"Gwarancja %1$d%%"</string>
     <!-- first go: needs checking -->
-    <string name="batt_scale_yours">"Twój %1$d%%"</string>
+    <string name="batt_scale_yours">"Twój %1$s%%"</string>
 
     <!-- ##################### Floating buttons and the driver card ##################### -->
     <!-- ===== Driver button (floats over other apps) ===== -->

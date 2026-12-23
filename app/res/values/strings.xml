@@ -1078,8 +1078,8 @@
     <string name="batt_keep_going">"Keep going"</string>
     <string name="batt_test_result">"Battery test result"</string>
     <!-- %1$s = date, %2$d = battery percent it started from, %3$s = kWh that went in,
-    %4$s = kWh a full battery holds, %5$d = percent of new -->
-    <string name="batt_test_result_body">"%1$s: from %2$d%% to 100%% the battery took %3$s kWh. A full battery is %4$s kWh, %5$d%% of new."</string>
+    %4$s = kWh a full battery holds, %5$s = percent of new, one decimal -->
+    <string name="batt_test_result_body">"%1$s: from %2$d%% to 100%% the battery took %3$s kWh. A full battery is %4$s kWh, %5$s%% of new."</string>
     <string name="batt_test_result_note">"If the charger showed how many kWh it delivered, type it in. The battery should have taken 80 to 95%% of it, and that goes on the report as an outside check."</string>
     <string name="batt_charger_kwh">"kWh the charger showed"</string>
     <!-- Grey hint inside the empty box. -->
@@ -1110,8 +1110,8 @@
     <!-- ===== Battery report box ===== -->
     <!-- %1$s = the error -->
     <string name="batt_report_failed">"Couldn't write the report: %1$s"</string>
-    <!-- %1$d = percent of new, %2$s = date -->
-    <string name="batt_report_tested">"Battery tested at %1$d%% of new on %2$s."</string>
+    <!-- %1$s = percent of new (one decimal), %2$s = date -->
+    <string name="batt_report_tested">"Battery tested at %1$s%% of new on %2$s."</string>
     <string name="batt_report_untested">"No battery test yet, so it only has your charging and trips. For a report worth showing a buyer, run the battery test first."</string>
     <!-- A web address follows each of these two lines. -->
     <string name="batt_report_open_wifi">"On a phone on the same Wi-Fi as the car, open:"</string>
@@ -1122,12 +1122,12 @@
     <string name="batt_report_saved">"Saved on the car as %1$s"</string>
 
     <!-- ===== Health scale (the line from 60 to 100%) ===== -->
-    <!-- Spoken by the screen reader. %1$d = this battery's health, %2$d = the warranty level -->
-    <string name="batt_scale_spoken">"Battery health %1$d percent. BYD's warranty level is %2$d percent."</string>
+    <!-- Spoken by the screen reader. %1$s = this battery's health (one decimal), %2$d = the warranty level -->
+    <string name="batt_scale_spoken">"Battery health %1$s percent. BYD's warranty level is %2$d percent."</string>
     <!-- Drawn under the warranty mark. Must stay short. %1$d = percent -->
     <string name="batt_scale_warranty">"Warranty %1$d%%"</string>
-    <!-- Drawn over this battery's spot on the line. Must stay short. %1$d = percent -->
-    <string name="batt_scale_yours">"Yours %1$d%%"</string>
+    <!-- Drawn over this battery's spot on the line. Must stay short. %1$s = percent, one decimal -->
+    <string name="batt_scale_yours">"Yours %1$s%%"</string>
 
     <!-- ##################### Floating buttons and the driver card ##################### -->
     <!-- ===== Driver button (floats over other apps) ===== -->

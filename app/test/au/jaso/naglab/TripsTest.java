@@ -476,7 +476,7 @@ public class TripsTest {
         check(!idle.update(b4, false) && idle.state == Trips.TestRun.IDLE, "nothing counts unless a test was started");
         check(Trips.TestRun.parse("1\t5\t0\t0\t-1\t57\tNaN\tNaN\tNaN\tNaN\t").state == Trips.TestRun.IDLE, "an old drive-it-down test is dropped");
         String rep2 = Trips.report(Arrays.asList(e1, e2), null, run, 86.0f, null, 6000f, 1100f, Float.NaN, "0.8.6", at(2026, 12, 3, 9, 0), CAL);
-        check(rep2.contains("Battery test") && rep2.contains("The charger's own display showed 86.0 kWh") && rep2.contains("98% of new")
+        check(rep2.contains("Battery test") && rep2.contains("The charger's own display showed 86.0 kWh") && rep2.contains("98.2% of new")
                 && rep2.contains("tested 2 Dec 2026 at 6,050 km") && !rep2.contains("on an AC charger") && rep2.contains("State of health") && !rep2.contains("Since the test") && rep2.contains("Use since new"),
                 "report leads with the test, the charger check, then day-to-day readings");
 
@@ -488,10 +488,24 @@ public class TripsTest {
         nov.endWall = at(2026, 11, 15, 8, 36); nov.fullKwh = (82.4f - 6.8f) / (100f - 8.5f) * 100f;
         String rep3 = Trips.report(new ArrayList<Trips.Trip>(), null, nov, 81.4f, null, 5684f, 1052f, 16.9f, "0.9.0",
                 at(2026, 11, 17, 9, 0), CAL);
-        check(rep3.contains("100% of new") && rep3.contains("tested 15 Nov 2026 at 5,560 km") && rep3.contains("75.6 kWh")
+        check(rep3.contains("100.0% of new") && rep3.contains("tested 15 Nov 2026 at 5,560 km") && rep3.contains("75.6 kWh")
                 && rep3.contains("82.6 kWh") && rep3.contains("93% of it reached the battery") && !rep3.contains("about 97"),
                 "report: the test result, the charger check, nothing else claiming a health figure");
-        check(Trips.pctOfNew(nov.fullKwh) == 100 && Trips.pctOfNew(66f) == 80, "percent of new, never over 100");
+        check(Trips.pctShown(nov.fullKwh).equals("100.0") && Trips.pctShown(66f).equals("79.9"), "percent of new, never over 100");
+
+        // #88: the test result has one decimal. 90.9 of 91.3 kWh is 99.6%, not 100%.
+        float wasPack = Trips.PACK_KWH;
+        Trips.PACK_KWH = 91.3f;
+        Trips.TestRun big = Trips.TestRun.parse(nov.line());
+        big.fullKwh = 90.9f;
+        String rep88 = Trips.report(new ArrayList<Trips.Trip>(), null, big, Float.NaN, null, 5684f, 1052f, 16.9f, "0.10.23",
+                at(2026, 11, 17, 9, 0), CAL);
+        check(rep88.contains("99.6% of new") && rep88.contains(">99.6%</text>"), "report and its ring: 99.6%");
+        big.fullKwh = 92f;
+        rep88 = Trips.report(new ArrayList<Trips.Trip>(), null, big, Float.NaN, null, 5684f, 1052f, 16.9f, "0.10.23",
+                at(2026, 11, 17, 9, 0), CAL);
+        check(rep88.contains("100.0% of new") && rep88.contains(">100.0%</text>"), "report: never over 100");
+        Trips.PACK_KWH = wasPack;
 
         // Formatting
         check(rep3.contains("<svg") && rep3.contains("warranty line"), "report has the ring picture");

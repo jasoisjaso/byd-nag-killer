@@ -551,8 +551,8 @@ final class BatteryScreen {
         int soc = NagService.live == null ? -1 : NagService.live.soc;
         if (done) {
             float pct = run.fullKwh / Trips.PACK_KWH * 100f;
-            int shown = Trips.pctOfNew(run.fullKwh);
-            hPct.setText(String.valueOf(shown));
+            String shown = Trips.pctShown(run.fullKwh);
+            hPct.setText(shown);
             hVerdict.setText(Trips.verdict(pct));
             hVerdict.setTextColor(pct < Trips.WARRANTY_PCT ? MainActivity.ACCENT_TEXT : MainActivity.TEXT);
             ((android.graphics.drawable.GradientDrawable) hDot.getBackground()).setColor(
@@ -934,7 +934,7 @@ final class BatteryScreen {
             sh.text(Words.f("batt_report_failed", err));
         } else {
             sh.text(test.state == Trips.TestRun.DONE
-                    ? Words.f("batt_report_tested", Trips.pctOfNew(test.fullKwh), Trips.dateShown(test.endWall, cal))
+                    ? Words.f("batt_report_tested", Trips.pctShown(test.fullKwh), Trips.dateShown(test.endWall, cal))
                     : Words.t("batt_report_untested"));
             if (server != null) {
                 sh.text(Words.t("batt_report_open_wifi")).big("http://" + ips.get(0) + ":" + ReportServer.PORT);
@@ -1102,7 +1102,7 @@ final class BatteryScreen {
         } else if (run.state == Trips.TestRun.DONE) {
             Sheet sh = new Sheet(a, Words.t("batt_test_result"))
                     .text(Words.f("batt_test_result_body", Trips.dateShown(run.endWall, cal), run.lowSoc,
-                            Trips.one(run.kwhIn()), Trips.one(run.fullKwh), Trips.pctOfNew(run.fullKwh)))
+                            Trips.one(run.kwhIn()), Trips.one(run.fullKwh), Trips.pctShown(run.fullKwh)))
                     .note(Words.t("batt_test_result_note"));
             float ch = testCharger(run.endWall);
             final android.widget.EditText eK = field(sh.body(), Words.t("batt_charger_kwh"), Words.t("batt_charger_kwh_hint"),

@@ -536,6 +536,18 @@ public class ScreensTest {
         }
     }
 
+    /** #88: one decimal, on the page and in the result box. 82.2 of 82.56 kWh is 99.6%. */
+    @Test
+    public void healthTestedDecimal() throws Exception {
+        testedScene();
+        long low = at(4, 20, 5), end = at(3, 7, 37);
+        batteryTest(Trips.TestRun.DONE + "\t" + low + "\t" + low + "\t" + end + "\t8\t100\t6.8\t5560.0\t82.4\t82.2\t\t5560.0");
+        List<TextView> shown = check("health-tested-decimal", MainActivity.TAB_HEALTH);
+        if (!exactly(shown, "99.6")) fail("health-tested-decimal: the figure isn't 99.6");
+        List<TextView> box = sheet("health-result-sheet", MainActivity.TAB_HEALTH, "testDialog");
+        if (!shows(box, "99.6% of new")) fail("health-result-sheet: the box doesn't say 99.6% of new");
+    }
+
     @Test
     public void healthNoTest() throws Exception {
         batteryTest(null);
@@ -2420,6 +2432,7 @@ public class ScreensTest {
     public void germanHealthTested() throws Exception {
         testedScene();
         List<TextView> shown = check("de-health-tested", MainActivity.TAB_HEALTH);
+        if (!exactly(shown, "SOH")) fail("de-health-tested: the heading isn't SOH (#88)");
         if (!shows(shown, "100") || !shows(shown, "Gesund") || !shows(shown, "Getestet")) {
             fail("de-health-tested: the figure, the verdict or the test date isn't on the screen");
         }

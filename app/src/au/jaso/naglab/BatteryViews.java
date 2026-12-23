@@ -134,7 +134,7 @@ final class BatteryViews {
     static final class Scale extends View {
         private static final float LO = 60f, HI = 100f;
         private float pct = Float.NaN;
-        private int shown;
+        private String shown;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
@@ -146,9 +146,9 @@ final class BatteryViews {
             sd = c.getResources().getDisplayMetrics().scaledDensity;
         }
 
-        /** pct = where the knob goes; shown = the whole number written over it. */
-        void set(float pct, int shown) {
-            if (pct == this.pct && shown == this.shown) return;
+        /** pct = where the knob goes; shown = the figure written over it. */
+        void set(float pct, String shown) {
+            if (pct == this.pct && shown.equals(this.shown)) return;
             this.pct = pct;
             this.shown = shown;
             setContentDescription(Words.f("batt_scale_spoken", shown, (int) Trips.WARRANTY_PCT));

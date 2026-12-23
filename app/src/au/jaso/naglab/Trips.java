@@ -911,10 +911,11 @@ final class Trips {
                 : Words.t("pure_health_below_warranty");
     }
 
-    /** Percent of new for a full-battery kWh, rounded and never above 100: a new pack often
-     *  tests a touch over its label, and "101% of new" reads like a mistake. */
-    static int pctOfNew(float kwh) {
-        return Math.round(Math.min(100f, kwh / PACK_KWH * 100f));
+    /** The test result as written: percent of new for a full-battery kWh, one decimal (#88), never
+     *  above 100: a new pack often tests a touch over its label, and "101% of new" reads like a
+     *  mistake. */
+    static String pctShown(float kwh) {
+        return one(Math.min(100f, kwh / PACK_KWH * 100f));
     }
 
     // ---- The battery test. The owner starts it, the app follows it step by step and says so,
@@ -1280,8 +1281,8 @@ final class Trips {
             String verdict = checks == 0 ? "<span class=\"verdict none\">Not cross-checked yet</span>"
                     : agree < checks ? "<span class=\"verdict warn\">A cross-check disagrees</span>"
                     : "<span class=\"verdict\">" + (checks == 2 ? "Checked two ways" : "Cross-checked") + "</span>";
-            h.append("<h2>State of health</h2><div class=\"row\">").append(ringSvg(tk / PACK_KWH * 100f))
-                    .append("<div><div class=\"big\">").append(pctOfNew(tk))
+            h.append("<h2>State of health</h2><div class=\"row\">").append(ringSvg(tk / PACK_KWH * 100f, pctShown(tk)))
+                    .append("<div><div class=\"big\">").append(pctShown(tk))
                     .append("% of new</div><div class=\"sub\">tested ").append(dateLong(test.endWall, cal))
                     .append(Float.isNaN(test.lowOdo) ? "" : String.format(Locale.US, " at %,.0f %s", test.lowOdo, Units.word()))
                     .append("<br><span class=\"small\">orange mark = the ").append((int) WARRANTY_PCT).append("% warranty line</span></div>")
@@ -1427,7 +1428,7 @@ final class Trips {
     }
 
     /** The health ring as a picture for the report (three quarters of a circle, notch at 70%). */
-    private static String ringSvg(float pct) {
+    private static String ringSvg(float pct, String figure) {
         double r = 52, len = 2 * Math.PI * r * 0.75;
         double shown = Math.max(0, Math.min(100, pct)) / 100.0 * len;
         double ang = Math.toRadians(135 + 270 * WARRANTY_PCT / 100.0);
@@ -1437,7 +1438,7 @@ final class Trips {
                 + "<line x1=\"" + (float) (65 + Math.cos(ang) * 44) + "\" y1=\"" + (float) (65 + Math.sin(ang) * 44)
                 + "\" x2=\"" + (float) (65 + Math.cos(ang) * 60) + "\" y2=\"" + (float) (65 + Math.sin(ang) * 60)
                 + "\" stroke=\"#e2620e\" stroke-width=\"3\"/>"
-                + "<text x=\"65\" y=\"74\" text-anchor=\"middle\" font-size=\"25\" font-weight=\"600\">" + Math.round(Math.min(100f, pct))
+                + "<text x=\"65\" y=\"74\" text-anchor=\"middle\" font-size=\"25\" font-weight=\"600\">" + figure
                 + "%</text><text x=\"65\" y=\"94\" text-anchor=\"middle\" font-size=\"11\" fill=\"#555\">of new</text></svg>";
     }
 
