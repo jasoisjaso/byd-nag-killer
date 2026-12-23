@@ -1101,6 +1101,7 @@ public class NagService extends Service implements DmsClient.Listener {
         client = new DmsClient(this, this);
         adas = new AdasClient(this);
         adas.connect();
+        handOverHelper();
 
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_SCREEN_ON);
@@ -3505,6 +3506,41 @@ public class NagService extends Service implements DmsClient.Listener {
             updateProcess = true;
             c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_UPDATE_SEEN).commit();
         }
+    }
+
+    static final String KEY_HELPER_VC = "helper_handed_vc";
+    static final String KEY_HELPER_TRY_VC = "helper_try_vc";
+    static final String KEY_HELPER_TRIES = "helper_tries";
+
+    /**
+     * Once per app version: hand the running watchdog this version's script (HelperHandoff).
+     * BootReceiver also does it on MY_PACKAGE_REPLACED, but that broadcast doesn't always come
+     * (D63 Sealion 5, exp24). 20 s after start, so it stays out of the start-up rush; automatic,
+     * so it never shows the debugging dialog.
+     */
+    private void handOverHelper() {
+        final Context c = getApplicationContext();
+        final long now;
+        try {
+            now = getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
+        } catch (Exception e) {
+            return;
+        }
+        final SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        final int tries = HelperHandoff.triesFor(p.getLong(KEY_HELPER_TRY_VC, 0), now, p.getInt(KEY_HELPER_TRIES, 0));
+        if (!HelperHandoff.due(p.getLong(KEY_HELPER_VC, 0), tries, now)) return;
+        h.postDelayed(() -> HelperSetup.start(c, false, new HelperSetup.Progress() {
+            @Override
+            public void step(String text) {
+            }
+
+            @Override
+            public void done(boolean ok, String text) {
+                if (ok) p.edit().putLong(KEY_HELPER_VC, now).apply();
+                else p.edit().putLong(KEY_HELPER_TRY_VC, now).putInt(KEY_HELPER_TRIES, tries + 1).apply();
+                event(c, "helper handed version " + now + ": " + (ok ? "ok" : "failed") + ", " + text);
+            }
+        }), 20_000);
     }
 
     private static boolean firstProcessAfterUpdate(Context c) {
