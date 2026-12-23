@@ -1599,6 +1599,16 @@ public class MainActivity extends Activity {
                 .button(Words.t("btn_close"), true, null).show();
     }
 
+    /** About > Car report > Anonymous ID: the ID every car report carries (CarId), what it is, and a
+     *  new one on a tap. Cancel is the white button: a new ID counts as another car. */
+    private void carIdSheet() {
+        new Sheet(this, Words.t("car_id_title"))
+                .text(Words.t("car_id_body"))
+                .text(NagService.carId(this))
+                .button(Words.t("car_id_new"), false, () -> NagService.resetCarId(this))
+                .button(Words.t("btn_cancel"), true, null).show();
+    }
+
     /** Shout me a coffee: nobody pays on the car's screen, so two QR codes for the phone, side by
      *  side. Stripe first (card, Apple Pay, Google Pay, no account), PayPal for those who'd rather.
      *  Each has its link written under it. 140 dp codes so it all fits the landscape screen
@@ -2108,7 +2118,9 @@ public class MainActivity extends Activity {
                 final String full = r.length > 2 ? r[2] : r[0];
                 Sheet sh = new Sheet(this, Words.t("main_car_report"));
                 sh.body().addView(dailySwitch(), new LinearLayout.LayoutParams(-1, -2));
-                sh.view(t).button(Words.t("btn_close"), false, null)
+                // the anonymous car ID the report carries, and a new one (About had no room left)
+                sh.view(t).button(Words.t("main_car_id_reset"), false, this::carIdSheet)
+                        .button(Words.t("btn_close"), false, null)
                         .button(Words.t("main_report_send"), true, () -> confirmSendReport(full)).show();
             });
         }, "naglab-report").start();

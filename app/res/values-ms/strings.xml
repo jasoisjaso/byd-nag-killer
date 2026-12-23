@@ -870,4 +870,9 @@
     <string name="main_phone_pick_title">"Telefon %1$s"</string>
     <string name="main_phone_no_answer">"Perkhidmatan telefon kereta tidak menjawab. Cuba lagi sebentar lagi."</string>
     <string name="main_phone_no_phones">"Kereta tidak mengenali sebarang telefon. Pasangkan telefon dalam tetapan Bluetooth kereta dahulu."</string>
+    <!-- 0.10.23: anonymous car ID (About) -->
+    <string name="main_car_id_reset">"ID tanpa nama"</string>
+    <string name="car_id_title">"ID kereta tanpa nama"</string>
+    <string name="car_id_body">"Laporan kereta membawa ID rawak ini, supaya laporan daripada kereta yang sama dikira sebagai satu kereta. Ia tidak dibuat daripada VIN anda atau apa-apa lagi tentang kereta atau anda. ID baharu dikira sebagai kereta baharu selepas itu."</string>
+    <string name="car_id_new">"Buat ID baharu"</string>
 </resources>

@@ -870,4 +870,9 @@
     <string name="main_phone_pick_title">"โทรศัพท์ของ %1$s"</string>
     <string name="main_phone_no_answer">"บริการโทรศัพท์ของรถไม่ตอบ ลองอีกครั้งในอีกสักครู่"</string>
     <string name="main_phone_no_phones">"รถไม่รู้จักโทรศัพท์เครื่องใดเลย จับคู่โทรศัพท์ในการตั้งค่าบลูทูธของรถก่อน"</string>
+    <!-- 0.10.23: anonymous car ID (About) -->
+    <string name="main_car_id_reset">"ID นิรนาม"</string>
+    <string name="car_id_title">"ID รถแบบนิรนาม"</string>
+    <string name="car_id_body">"รายงานรถมี ID แบบสุ่มนี้ เพื่อให้รายงานจากรถคันเดียวกันนับเป็นรถหนึ่งคัน ID นี้ไม่ได้สร้างจาก VIN หรือข้อมูลอื่นใดเกี่ยวกับรถหรือตัวคุณ ID ใหม่จะนับเป็นรถคันใหม่นับจากนั้น"</string>
+    <string name="car_id_new">"สร้าง ID ใหม่"</string>
 </resources>

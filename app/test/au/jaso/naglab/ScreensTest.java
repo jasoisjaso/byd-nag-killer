@@ -1197,6 +1197,72 @@ public class ScreensTest {
         }
     }
 
+    /** 0.10.23: every car report (the daily report is the same text) carries the anonymous car
+     *  ID, the same one each time, until About > Car report > Anonymous ID makes a new one. The box
+     *  shows the ID and says what it is; its buttons are on the screen. */
+    @Test
+    public void carReportCarriesTheAnonymousCarId() throws Exception {
+        Context c = app();
+        String id = carIdIn(CarReport.make(c)[2]);
+        if (!CarId.valid(id)) fail("car report: no anonymous car id line (got " + id + ")");
+        if (!id.equals(carIdIn(CarReport.make(c)[2]))) fail("car report: the car id changed between two reports");
+        if (!id.equals(NagService.carId(c))) fail("car report: not the car's saved id");
+        if (id.equals(c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(Share.KEY_ID, null))) {
+            fail("car report: the car id is the battery-sharing id");
+        }
+        // About > Car report has the button (About itself has no room left above the fold)
+        c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(MainActivity.KEY_TAB, MainActivity.TAB_NAGS).commit();
+        MainActivity act = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        java.lang.reflect.Method run = MainActivity.class.getDeclaredMethod("runReport");
+        run.setAccessible(true);
+        run.invoke(act);
+        for (int i = 0; i < 100 && org.robolectric.shadows.ShadowDialog.getLatestDialog() == null; i++) {
+            Thread.sleep(100);
+            ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS);
+        }
+        List<TextView> report = drawDialog("car-report-car-id");
+        if (!shows(report, "Anonymous ID")) fail("car report box: no Anonymous ID button on the screen");
+        List<TextView> box = sheet("car-id-sheet", MainActivity.TAB_NAGS, "carIdSheet");
+        if (!shows(box, id) || !shows(box, "Make a new ID") || !shows(box, "Cancel")) {
+            fail("car-id-sheet: the id or a button isn't on the screen");
+        }
+        for (TextView t : box) if ("Make a new ID".contentEquals(t.getText())) t.performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        String fresh = carIdIn(CarReport.make(c)[2]);
+        if (!CarId.valid(fresh) || fresh.equals(id)) fail("car id: Make a new ID left " + fresh + " (was " + id + ")");
+        if (EventLog.tail(c.getFilesDir(), 40).indexOf(id) >= 0) fail("event log: the old id is written in it");
+    }
+
+    private static String carIdIn(String report) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?m)^car id +(\\S+)").matcher(report);
+        return m.find() ? m.group(1) : null;
+    }
+
+    /** 0.10.23: a BYD software update (OTA) is logged once, "BYD software changed: OLD -> NEW",
+     *  survives the app being started again with the new one, and the car report shows it near
+     *  the top. A start where the car didn't say its version is not a change. */
+    @Test
+    public void bydSoftwareChangeIsLoggedAndReported() throws Exception {
+        Context c = app();
+        java.io.File dir = c.getFilesDir();
+        new java.io.File(dir, EventLog.FILE).delete();
+        NagService.softwareCheck(c, "51.1.4.2604130.1");   // first start with this app: only remembered
+        NagService.softwareCheck(c, "51.1.4.2604130.1");
+        NagService.softwareCheck(c, "");                   // the car didn't say
+        NagService.softwareCheck(c, "51.1.4.2611200.1");   // after the update
+        NagService.softwareCheck(c, "51.1.4.2611200.1");   // the next start
+        String log = new String(java.nio.file.Files.readAllBytes(new java.io.File(dir, EventLog.FILE).toPath()),
+                java.nio.charset.StandardCharsets.UTF_8);
+        String said = "BYD software changed: 51.1.4.2604130.1 -> 51.1.4.2611200.1";
+        int n = log.split(java.util.regex.Pattern.quote(said), -1).length - 1;
+        if (n != 1) fail("event log: the change is in it " + n + " times, want once: " + log);
+        if (log.contains("BYD software changed: 51.1.4.2604130.1 -> \n") || log.contains("->  ")) fail("event log: a silent car logged as a change");
+        String full = CarReport.make(c)[2];
+        int at = full.indexOf(said);
+        if (at < 0 || at > full.indexOf("Command numbers:")) fail("car report: the software change isn't near the top");
+    }
+
     /** D63: the Sealion 5 test page and its lane assist page, every button on the screen. */
     @Test
     public void sealion5Sheets() throws Exception {
@@ -1437,6 +1503,7 @@ public class ScreensTest {
      *  What's wrong is collected across all of them and reported together. */
     private void everySheet(String p) throws Exception {
         open(p + "about-sheet", MainActivity.TAB_NAGS, "about");
+        open(p + "car-id-sheet", MainActivity.TAB_NAGS, "carIdSheet");
         open(p + "tip-sheet", MainActivity.TAB_NAGS, "tip");
         open(p + "dms-sheet", MainActivity.TAB_NAGS, "dmsModeSheet");
         open(p + "language-sheet", MainActivity.TAB_NAGS, "languages");

@@ -1102,6 +1102,11 @@ public class NagService extends Service implements DmsClient.Listener {
         adas = new AdasClient(this);
         adas.connect();
         handOverHelper();
+        final Context appC = getApplicationContext();
+        h.post(() -> {
+            carId(appC);                              // made at the first start (0.10.23)
+            softwareCheck(appC, CarModel.firmware());  // an OTA update since the last start?
+        });
 
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_SCREEN_ON);
@@ -1926,6 +1931,44 @@ public class NagService extends Service implements DmsClient.Listener {
     /** One line in the app's own event log (kept across head-unit reboots, in the car report). */
     static void event(Context c, String what) {
         EventLog.add(c.getFilesDir(), System.currentTimeMillis(), what);
+    }
+
+    /** The anonymous car ID (CarId): made at the first start, from SecureRandom only, kept in
+     *  the settings. Any thread. */
+    static synchronized String carId(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        String id = p.getString(CarId.KEY, null);
+        if (CarId.valid(id)) return id;
+        id = CarId.newId(new java.security.SecureRandom());
+        p.edit().putString(CarId.KEY, id).commit();
+        return id;
+    }
+
+    /** About > Car report > Anonymous ID > Make a new ID: a new one from now on. The old one isn't written anywhere. */
+    static synchronized String resetCarId(Context c) {
+        String id = CarId.newId(new java.security.SecureRandom());
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(CarId.KEY, id).commit();
+        event(c, "anonymous car ID reset (About)");
+        return id;
+    }
+
+    /** BYD's software version against the last one seen (saved, so across reboots): a different
+     *  one is an OTA update, logged once and kept for the car report. now "" = the car didn't
+     *  say (not a change). Off the main thread: firmware() runs getprop. */
+    static synchronized void softwareCheck(Context c, String now) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        String saved = p.getString(CarId.KEY_SOFTWARE, null);
+        String change = CarId.softwareChange(saved, now);
+        SharedPreferences.Editor e = p.edit();
+        if (change != null) {
+            long wall = System.currentTimeMillis();
+            EventLog.add(c.getFilesDir(), wall, change);
+            e.putString(CarId.KEY_CHANGE, EventLog.stamp(wall) + "  " + change);
+            Log.w(TAG, change);
+        }
+        String keep = CarId.keep(saved, now);
+        if (keep != null && !keep.equals(saved)) e.putString(CarId.KEY_SOFTWARE, keep);
+        e.commit();
     }
 
     static String appVersion(Context c) {

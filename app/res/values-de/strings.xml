@@ -999,4 +999,9 @@
     <string name="main_phone_pick_title">"Handy von %1$s"</string>
     <string name="main_phone_no_answer">"Der Telefondienst des Autos hat nicht geantwortet. Gleich noch einmal versuchen."</string>
     <string name="main_phone_no_phones">"Das Auto kennt keine Handys. Koppel das Handy zuerst in den Bluetooth-Einstellungen des Autos."</string>
+    <!-- 0.10.23: anonymous car ID (About) -->
+    <string name="main_car_id_reset">"Anonyme ID"</string>
+    <string name="car_id_title">"Anonyme Fahrzeug-ID"</string>
+    <string name="car_id_body">"Fahrzeugberichte tragen diese zufällige ID, damit Berichte vom selben Auto als ein Auto zählen. Sie wird nicht aus deiner FIN oder sonst etwas über dein Auto oder dich gebildet. Eine neue ID zählt ab dann als neues Auto."</string>
+    <string name="car_id_new">"Neue ID erstellen"</string>
 </resources>

@@ -871,4 +871,9 @@
     <string name="main_phone_pick_title">"Teléfono de %1$s"</string>
     <string name="main_phone_no_answer">"El servicio de teléfono del coche no respondió. Inténtalo de nuevo en un momento."</string>
     <string name="main_phone_no_phones">"El coche no conoce ningún teléfono. Empareja primero el teléfono en los ajustes Bluetooth del coche."</string>
+    <!-- 0.10.23: anonymous car ID (About) -->
+    <string name="main_car_id_reset">"ID anónimo"</string>
+    <string name="car_id_title">"ID anónimo del coche"</string>
+    <string name="car_id_body">"Los informes del coche llevan este ID aleatorio, para que los informes del mismo coche cuenten como un solo coche. No se crea a partir de tu VIN ni de nada más sobre el coche o sobre ti. Un ID nuevo cuenta desde entonces como un coche nuevo."</string>
+    <string name="car_id_new">"Crear un ID nuevo"</string>
 </resources>

@@ -112,6 +112,10 @@ final class CarReport {
             top.append("car      taken for a ").append(Trips.CAR.name).append(" (battery new: ").append(Trips.CAR.sizes())
                     .append(" kWh), BYD software ").append(fw.isEmpty() ? "not given" : fw).append('\n');
         }
+        // 0.10.23: which reports are one car (random, CarId), and the last BYD software update seen
+        top.append(CarId.line(NagService.carId(c))).append('\n');
+        String change = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(CarId.KEY_CHANGE, null);
+        top.append("software ").append(change == null ? "no BYD software change seen (looked for since 0.10.23)" : change).append('\n');
         top.append("android  ").append(Build.VERSION.RELEASE).append(" (API ")
                 .append(Build.VERSION.SDK_INT).append("), patch ")
                 .append(Build.VERSION.SECURITY_PATCH).append('\n');

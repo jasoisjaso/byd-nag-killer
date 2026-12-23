@@ -1397,4 +1397,9 @@
     <string name="main_phone_pick_title">"Telefon: %1$s"</string>
     <string name="main_phone_no_answer">"Usługa telefonu w aucie nie odpowiedziała. Spróbuj za chwilę."</string>
     <string name="main_phone_no_phones">"Auto nie zna żadnego telefonu. Najpierw sparuj telefon w ustawieniach Bluetooth auta."</string>
+    <!-- 0.10.23: anonymous car ID (About) -->
+    <string name="main_car_id_reset">"Anonimowe ID"</string>
+    <string name="car_id_title">"Anonimowe ID auta"</string>
+    <string name="car_id_body">"Raporty auta mają to losowe ID, żeby raporty z tego samego auta liczyły się jako jedno auto. Nie powstaje z numeru VIN ani niczego innego o aucie czy o Tobie. Nowe ID liczy się odtąd jako nowe auto."</string>
+    <string name="car_id_new">"Utwórz nowe ID"</string>
 </resources>
