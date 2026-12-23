@@ -913,9 +913,10 @@ final class Trips {
 
     /** The test result as written: percent of new for a full-battery kWh, one decimal (#88), never
      *  above 100: a new pack often tests a touch over its label, and "101% of new" reads like a
-     *  mistake. */
+     *  mistake. At the cap it is a whole "100": a decimal there would claim a precision it lacks. */
     static String pctShown(float kwh) {
-        return one(Math.min(100f, kwh / PACK_KWH * 100f));
+        String s = one(Math.min(100f, kwh / PACK_KWH * 100f));
+        return s.equals("100.0") ? "100" : s;
     }
 
     // ---- The battery test. The owner starts it, the app follows it step by step and says so,

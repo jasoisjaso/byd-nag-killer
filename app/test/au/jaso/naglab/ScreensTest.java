@@ -531,7 +531,7 @@ public class ScreensTest {
     public void healthTested() throws Exception {
         testedScene();
         List<TextView> shown = check("health-tested", MainActivity.TAB_HEALTH);
-        if (!shows(shown, "100") || !shows(shown, "Healthy") || !shows(shown, "Tested")) {
+        if (!exactly(shown, "100") || !shows(shown, "Healthy") || !shows(shown, "Tested")) {
             fail("health-tested: the figure, the verdict or the test date isn't on the screen");
         }
     }
@@ -2433,7 +2433,7 @@ public class ScreensTest {
         testedScene();
         List<TextView> shown = check("de-health-tested", MainActivity.TAB_HEALTH);
         if (!exactly(shown, "SOH")) fail("de-health-tested: the heading isn't SOH (#88)");
-        if (!shows(shown, "100") || !shows(shown, "Gesund") || !shows(shown, "Getestet")) {
+        if (!exactly(shown, "100") || !shows(shown, "Gesund") || !shows(shown, "Getestet")) {
             fail("de-health-tested: the figure, the verdict or the test date isn't on the screen");
         }
         // the date and the grey line under the page were left in English ("8 Dec 2026", "Since new:")
