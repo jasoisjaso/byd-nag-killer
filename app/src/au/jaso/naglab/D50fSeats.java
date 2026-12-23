@@ -23,23 +23,27 @@ final class D50fSeats {
     private D50fSeats() {
     }
 
-    private static final Pattern NAMES = Pattern.compile("(?i)SEAT|MEMORY|LOCATION|POSITION");
+    private static final Pattern NAMES = Pattern.compile(
+            "(?i)SEAT|MEMORY|LOCATION|POSITION|MASSAGE|OCCUP|PASSENGER_STATUS");
+    private static final String SETTING = D50fCar.PKG + "setting.BYDAutoSettingDevice";
     private static final String BODYWORK = D50fCar.PKG + "bodywork.BYDAutoBodyworkDevice";
     private static final int MAX_NAMES = 150, MAX_METHODS = 150, MAX_FEATURES = 300;
+    private static final int MAX_CHARS = 29 * 1024;
 
     /** Driver seat positions: horizontal, backrest, height, sit point, leg holder, headrest h/v.
      *  Ids from OverDrive's table (third party), not yet seen on a D50F. */
     private static final int FIRST_AXIS = 988807176, AXES = 7, AXIS_STEP = 8;
     private static final int NOT_SUPPORTED = -10013;
 
-    /** Never throws. */
+    /** Never throws. The readings come first, then the names, methods and feature list, so the cap
+     *  only ever cuts the end of the lists. */
     static String report(Context c) {
         D50fCar.exempt();
         StringBuilder sb = new StringBuilder("Seats on this car (D50F, read only, nothing was changed):\n");
-        TreeMap<String, Integer> named = names(sb);
-        bodyworkMethods(sb);
+        StringBuilder lists = new StringBuilder();
+        TreeMap<String, Integer> named = names(sb, lists);
         positions(c, sb);
-        getters(c, sb, named);
+        getters(c, sb);
         String slot;
         try {
             slot = Settings.System.getString(c.getContentResolver(), "main_recover_position");
@@ -47,10 +51,20 @@ final class D50fSeats {
             slot = t.getClass().getSimpleName();
         }
         sb.append("  system main_recover_position: ").append(slot == null ? "not set" : slot).append('\n');
-        return sb.toString();
+        sb.append(lists);
+        bodyworkMethods(sb);
+        features(c, sb, named);
+        return capped(sb.toString());
     }
 
-    private static TreeMap<String, Integer> names(StringBuilder sb) {
+    /** Whole lines only; the text is plain ASCII, so characters are bytes. */
+    private static String capped(String s) {
+        if (s.length() <= MAX_CHARS) return s;
+        String cut = "    (cut here to keep the report small)\n";
+        return s.substring(0, s.lastIndexOf('\n', MAX_CHARS - cut.length()) + 1) + cut;
+    }
+
+    private static TreeMap<String, Integer> names(StringBuilder top, StringBuilder sb) {
         TreeMap<String, Integer> all = new TreeMap<>();
         try {
             Class<?> root = Class.forName(D50fCar.PKG + "BYDAutoFeatureIds", false, D50fSeats.class.getClassLoader());
@@ -65,12 +79,12 @@ final class D50fSeats {
         }
         for (String n : new String[]{"SET_LF_MEMORY_LOCATION_SET", "SET_LF_MEMORY_LOCATION_WAKE_SET"}) {
             Integer v = all.get("Setting." + n);
-            sb.append("  ").append(n).append(": ").append(v == null ? "no" : "yes (" + v + ")").append('\n');
+            top.append("  ").append(n).append(": ").append(v == null ? "no" : "yes (" + v + ")").append('\n');
         }
         // the cap must not cost the names that matter most
         List<String> ordered = new ArrayList<>(all.keySet());
         Collections.sort(ordered, (a, b) -> rank(a) != rank(b) ? rank(a) - rank(b) : a.compareTo(b));
-        sb.append("  feature ids named seat/memory/location/position: ").append(ordered.size()).append('\n');
+        sb.append("  feature ids named seat/memory/location/position/massage/occupant: ").append(ordered.size()).append('\n');
         for (int i = 0; i < ordered.size() && i < MAX_NAMES; i++) {
             sb.append("    ").append(ordered.get(i)).append(" = ").append(all.get(ordered.get(i))).append('\n');
         }
@@ -118,42 +132,61 @@ final class D50fSeats {
         if (unsupported == AXES) sb.append("    all 7 answer -10013 (not supported): no seat memory\n");
     }
 
-    /** Setting: the car's feature list and each seat's heat and vent. Safety belt: who is there.
-     *  The seat numbers 0..4 are tried as they are; what each one means is not known yet. */
-    private static void getters(Context c, StringBuilder sb, TreeMap<String, Integer> named) {
-        Object[] d = D50fProbe.device(c, D50fCar.PKG + "setting.BYDAutoSettingDevice");
+    /** Setting: each seat's heat, vent and massage, auto return and seat back. Safety belt: who is
+     *  there. The seat numbers 0..4 are tried as they are; what each one means is not known yet. */
+    private static void getters(Context c, StringBuilder sb) {
+        Object[] d = D50fProbe.device(c, SETTING);
         sb.append("  Setting device: ").append(d[1]).append('\n');
         if (d[0] != null) {
-            sb.append("    getFeatureList(): ").append(features(d[0], named)).append('\n');
-            for (String m : new String[]{"getSeatHeatingState", "getSeatHeatingState1", "getSeatVentilatingState"}) {
+            for (String m : new String[]{"getSeatHeatingState", "getSeatHeatingState1", "getSeatVentilatingState",
+                    "getMassageMode", "getMassageLevel"}) {
                 perSeat(sb, d[0], m);
+            }
+            for (String m : new String[]{"getDriverSeatAutoReturn", "getDriverSeatBack"}) {
+                sb.append("    ").append(m).append("(): ");
+                try {
+                    sb.append(d[0].getClass().getMethod(m).invoke(d[0]));
+                } catch (Throwable t) {
+                    sb.append(D50fCar.cause(t).getClass().getSimpleName());
+                }
+                sb.append('\n');
             }
         }
         d = D50fProbe.device(c, D50fCar.PKG + "safetybelt.BYDAutoSafetyBeltDevice");
         sb.append("  Safety belt device: ").append(d[1]).append('\n');
-        if (d[0] != null) perSeat(sb, d[0], "getPassengerStatus");
+        if (d[0] != null) {
+            perSeat(sb, d[0], "getPassengerStatus");
+            perSeat(sb, d[0], "getSafetyBeltStatus");
+        }
     }
 
     /** How many, the numbers, and which of them are one of the seat or memory ids. */
-    private static String features(Object dev, TreeMap<String, Integer> named) {
+    private static void features(Context c, StringBuilder sb, TreeMap<String, Integer> named) {
+        Object[] d = D50fProbe.device(c, SETTING);
+        if (d[0] == null) return;
+        sb.append("  getFeatureList(): ");
         try {
-            int[] list = (int[]) dev.getClass().getMethod("getFeatureList").invoke(dev);
-            if (list == null) return "null";
-            StringBuilder s = new StringBuilder().append(list.length).append(':');
-            for (int i = 0; i < list.length && i < MAX_FEATURES; i++) {
-                s.append(' ').append(list[i]);
-                for (Map.Entry<String, Integer> e : named.entrySet()) {
-                    if (e.getValue() == list[i]) {
-                        s.append(" (").append(e.getKey().substring(e.getKey().indexOf('.') + 1)).append(')');
-                        break;
+            int[] list = (int[]) d[0].getClass().getMethod("getFeatureList").invoke(d[0]);
+            if (list == null) {
+                sb.append("null");
+            } else {
+                sb.append(list.length).append(':');
+                for (int i = 0; i < list.length && i < MAX_FEATURES; i++) {
+                    if (i > 0 && i % 8 == 0) sb.append("\n   ");
+                    sb.append(' ').append(list[i]);
+                    for (Map.Entry<String, Integer> e : named.entrySet()) {
+                        if (e.getValue() == list[i]) {
+                            sb.append(" (").append(e.getKey().substring(e.getKey().indexOf('.') + 1)).append(')');
+                            break;
+                        }
                     }
                 }
+                if (list.length > MAX_FEATURES) sb.append(" (").append(list.length - MAX_FEATURES).append(" more not listed)");
             }
-            if (list.length > MAX_FEATURES) s.append(" (").append(list.length - MAX_FEATURES).append(" more not listed)");
-            return s.toString();
         } catch (Throwable t) {
-            return D50fCar.cause(t).getClass().getSimpleName();
+            sb.append(D50fCar.cause(t).getClass().getSimpleName());
         }
+        sb.append('\n');
     }
 
     private static void perSeat(StringBuilder sb, Object dev, String method) {

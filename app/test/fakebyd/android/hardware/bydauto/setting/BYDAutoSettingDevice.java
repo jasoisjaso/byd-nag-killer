@@ -32,10 +32,19 @@ public class BYDAutoSettingDevice extends AbsBYDAutoDevice {
 
     public static synchronized void forget() {
         sInstance = null;
+        longFeatureList = false;
     }
+
+    /** For the size check: a car that lists very many features with long names. */
+    public static boolean longFeatureList;
 
     /** Seat getters as in DV8244's method list (the values are made up). */
     public int[] getFeatureList() {
+        if (longFeatureList) {
+            int[] all = new int[400];
+            for (int i = 0; i < all.length; i++) all[i] = 900000000 + i;
+            return all;
+        }
         return new int[]{5, 1276186678};
     }
 
@@ -49,6 +58,22 @@ public class BYDAutoSettingDevice extends AbsBYDAutoDevice {
 
     public int getSeatVentilatingState(int seat) {
         return 30 + seat;
+    }
+
+    public int getMassageMode(int seat) {
+        return 40 + seat;
+    }
+
+    public int getMassageLevel(int seat) {
+        return 50 + seat;
+    }
+
+    public int getDriverSeatAutoReturn() {
+        return 61;
+    }
+
+    public int getDriverSeatBack() {
+        return 62;
     }
 
     public int setSeatHeatingState(int seat, int level) {

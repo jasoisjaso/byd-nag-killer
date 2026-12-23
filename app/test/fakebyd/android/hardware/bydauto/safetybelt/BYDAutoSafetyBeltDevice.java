@@ -26,6 +26,10 @@ public class BYDAutoSafetyBeltDevice extends AbsBYDAutoDevice {
         return 1042;
     }
 
+    public int getSafetyBeltStatus(int seat) {
+        return 70 + seat;
+    }
+
     /** 0 nobody, 1 somebody (the classic SDK's meaning is unconfirmed; the app prints it raw). */
     public int getPassengerStatus(int seat) {
         return seat == 1 ? 1 : 0;

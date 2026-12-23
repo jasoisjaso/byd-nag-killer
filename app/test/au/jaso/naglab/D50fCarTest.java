@@ -123,6 +123,32 @@ public class D50fCarTest {
     }
 
     @Test
+    public void seatReportReadsMassageAutoReturnSeatBackAndBelts() {
+        String r = D50fSeats.report(c);
+        assertTrue(r, r.contains("getMassageMode(0..4): 40 41 42 43 44"));
+        assertTrue(r, r.contains("getMassageLevel(0..4): 50 51 52 53 54"));
+        assertTrue(r, r.contains("getDriverSeatAutoReturn(): 61"));
+        assertTrue(r, r.contains("getDriverSeatBack(): 62"));
+        assertTrue(r, r.contains("getSafetyBeltStatus(0..4): 70 71 72 73 74"));
+        assertTrue(r, r.contains("Other.SETTING_MASSAGE_STATE = 11"));
+        assertTrue(r, r.contains("Other.SAFETY_OCCUPANT_STATE = 12"));
+        assertTrue(r, r.contains("Other.SAFETY_PASSENGER_STATUS = 13"));
+    }
+
+    /** It sits near the top of a report that is cut at 98,304: under 30 KB whatever the car lists,
+     *  and what goes is the long lists, never a reading. */
+    @Test
+    public void seatReportStaysUnder30KbAndKeepsTheReadings() {
+        BYDAutoSettingDevice.longFeatureList = true;
+        String r = D50fSeats.report(c);
+        assertTrue("" + r.length(), r.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 30 * 1024);
+        assertTrue(r, r.contains("no seat memory"));
+        assertTrue(r, r.contains("getSafetyBeltStatus(0..4): 70"));
+        assertTrue(r, r.contains("system main_recover_position:"));
+        assertTrue(r, r.endsWith("(cut here to keep the report small)\n"));
+    }
+
+    @Test
     public void dmsOffOnceInTheOrderBydUses() throws Exception {
         List<D50fPlan.Change> none = new ArrayList<>();
         for (D50fPlan.Sw s : D50fPlan.DMS_SET) {
