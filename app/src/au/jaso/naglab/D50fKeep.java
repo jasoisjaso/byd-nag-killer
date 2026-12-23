@@ -36,6 +36,28 @@ final class D50fKeep {
         if (on) start(c);
     }
 
+    static final String LANE_KEY = "d50f_lane";
+
+    /** The lane assist choice: D50fKeepPlan.LANE_LEAVE (none), LANE_OFF or LANE_WARNING. */
+    static int lane(Context c) {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(LANE_KEY, D50fKeepPlan.LANE_LEAVE);
+    }
+
+    static void setLane(Context c, int target) {
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(LANE_KEY, target).apply();
+        D50fTest.log(c, "keep: lane choice " + choiceName(target));
+        kick();
+    }
+
+    static String choiceName(int target) {
+        return target == D50fKeepPlan.LANE_OFF ? "Off" : target == D50fKeepPlan.LANE_WARNING ? "Warning only" : "none";
+    }
+
+    /** What Try once proved for lane assist on this car: choice -> write value. */
+    static Map<Integer, Integer> laneProofs(Context c) {
+        return D50fKeepPlan.laneProofs(D50fTest.read(D50fTest.file(c, D50fTest.LOG)));
+    }
+
     /** What Try off once proved on this car, from the test log. */
     static Map<String, D50fKeepPlan.Proof> proofs(Context c) {
         return D50fKeepPlan.proofs(D50fTest.read(D50fTest.file(c, D50fTest.LOG)));
@@ -86,7 +108,8 @@ final class D50fKeep {
     static void pass(Context c, Map<String, Integer> fails, Set<String> said, Map<String, Integer> last, long started)
             throws InterruptedException {
         Map<String, D50fKeepPlan.Proof> proofs = proofs(c);
-        if (proofs.isEmpty()) {
+        int target = lane(c);
+        if (proofs.isEmpty() && target == D50fKeepPlan.LANE_LEAVE) {
             status = "nothing proven yet (run Try off once)";
             return;
         }
@@ -140,10 +163,51 @@ final class D50fKeep {
                     Thread.sleep(300);   // BYD's own page spaces writes to one group
                 }
             }
+            if (target != D50fKeepPlan.LANE_LEAVE) st.append(keepLane(c, car, target, fails, said, last, t));
             status = "on, last look app up " + t + " s: " + st.toString().trim();
         } finally {
             D50fTest.busy = false;
         }
+    }
+
+    /** The lane assist choice, with the value a Try once on this car proved. Only in P, read back. */
+    private static String keepLane(Context c, D50fCar car, int target, Map<String, Integer> fails, Set<String> said,
+                                   Map<String, Integer> last, long t) throws InterruptedException {
+        int now = car.read("Adas", D50fTest.LANE_STATUS);
+        Integer before = last.put("lane", now);
+        if (before != null && before >= 0 && before <= target && now > target && now <= 3) {
+            D50fTest.log(c, "keep: lane: the car put it back (reads " + now + "), app up " + t + " s");
+        }
+        Integer write = laneProofs(c).get(target);
+        int f = fails.containsKey("lane") ? fails.get("lane") : 0;
+        boolean parked = D50fKeepPlan.laneParked(car.gear(), car.speed());
+        int a = D50fKeepPlan.laneAction(target, write, now, parked, f);
+        if (a == D50fKeepPlan.UNKNOWN) {
+            if (said.add("lane unknown " + target)) {
+                D50fTest.log(c, "keep: lane: no Try once on this car proved " + choiceName(target) + ": left alone");
+            }
+        } else if (a == D50fKeepPlan.WAIT) {
+            if (said.add("lane wait")) D50fTest.log(c, "keep: lane: reads " + now + ", waiting until parked in P");
+        } else if (a == D50fKeepPlan.GAVE_UP) {
+            if (said.add("lane gave up")) {
+                D50fTest.log(c, "keep: lane: " + D50fKeepPlan.MAX_FAILS + " writes didn't take, stopped until the next start");
+            }
+        } else if (a == D50fKeepPlan.WRITE) {
+            String w = car.write("Adas", D50fTest.LANE_SET, write);
+            int after = D50fPlan.UNREAD;
+            long until = D50fCar.now() + 3000;
+            while (D50fCar.now() < until) {
+                Thread.sleep(500);
+                after = car.read("Adas", D50fTest.LANE_STATUS);
+                if (after == target) break;
+            }
+            last.put("lane", after);
+            boolean ok = after == target;
+            if (!ok) fails.put("lane", f + 1);
+            D50fTest.log(c, "keep: lane: reads " + now + ", app up " + t + " s, parked, wrote " + D50fTest.LANE_SET + " = "
+                    + write + " (" + w + "), reads " + D50fPlan.show(after) + (ok ? ": kept " + choiceName(target) : ": didn't take"));
+        }
+        return "lane=" + D50fPlan.show(now);
     }
 
     /** Lines for the car report. */
@@ -152,6 +216,17 @@ final class D50fKeep {
         Map<String, D50fKeepPlan.Proof> p = proofs(c);
         sb.append("  proven on this car by Try off once: ").append(p.isEmpty() ? "none" : p.values().toString()).append('\n');
         sb.append("  status: ").append(status).append('\n');
+        String log = D50fTest.read(D50fTest.file(c, D50fTest.LOG));
+        java.util.List<String> tries = D50fKeepPlan.laneTries(log);
+        StringBuilder proven = new StringBuilder();
+        for (Map.Entry<Integer, Integer> e : D50fKeepPlan.laneProofs(log).entrySet()) {
+            if (proven.length() > 0) proven.append(", ");
+            proven.append(choiceName(e.getKey())).append(" = write ").append(e.getValue());
+        }
+        sb.append("lane assist: reads now ").append(D50fPlan.show(new D50fCar(c, "app").read("Adas", D50fTest.LANE_STATUS)))
+                .append(", choice ").append(choiceName(lane(c)))
+                .append(", tried: ").append(tries.isEmpty() ? "none" : tries.toString())
+                .append(", proven: ").append(proven.length() == 0 ? "none" : proven).append('\n');
         return sb.toString();
     }
 }

@@ -32,6 +32,61 @@ public class D50fKeepPlanTest {
             "21:50:16  elka: set(ADAS_ELKA_SWITCH_SET=944767046, 1) -> 0",
             "21:50:17  elka: read back 0 = OFF, it took");
 
+    /** Lane assist (D63): reads are Off 0, Warning 1, Prevention 2, Both 3 (kosmos5457's reports
+     *  DU3GVC, WZTHFZ, HQ2PNV, AX8TTD). No write was ever seen, so only a Try once proves one. */
+    static void lane() {
+        int off = D50fKeepPlan.LANE_OFF, warn = D50fKeepPlan.LANE_WARNING;
+        check(off == 0 && warn == 1, "the choice is what the car reads: Off 0, Warning 1");
+        check(D50fKeepPlan.laneProofs(LOG).isEmpty(), "the other switches' tries prove nothing for lane assist");
+
+        String worked = String.join("\n",
+                "10:00:00  lane try: reads 3, parked, writing ADAS_LKS_MODE_SET = 1 (candidate for Off)",
+                "10:00:03  lane try: from 3, wrote 1, read 0 after 3 s",
+                "10:01:03  lane try: from 0, wrote 2, read 1 after 3 s");
+        check(D50fKeepPlan.laneProofs(worked).toString().equals("{0=1, 1=2}"),
+                "what was read back says what a write does: " + D50fKeepPlan.laneProofs(worked));
+        check(D50fKeepPlan.proofs(worked).isEmpty(), "lane tries are not switch proofs");
+
+        String other = "10:00:03  lane try: from 3, wrote 2, read 2 after 3 s";
+        check(!D50fKeepPlan.laneProofs(other).containsKey(warn) && !D50fKeepPlan.laneProofs(other).containsKey(off),
+                "write 2 that reads Prevention proves neither Off nor Warning");
+        check(D50fKeepPlan.laneProofs("10:00:03  lane try: from 3, wrote 1, read 3 after 3 s").isEmpty(),
+                "nothing changed: nothing proven");
+        check(D50fKeepPlan.laneProofs("10:00:03  lane try: from 3, wrote 1, read no answer after 3 s").isEmpty(),
+                "no answer: nothing proven");
+        check(D50fKeepPlan.laneProofs(worked + "\n11:00:00  lane try: from 3, wrote 1, read 3 after 3 s").toString()
+                .equals("{1=2}"), "a later try where the same write did nothing takes the proof back");
+        check(D50fKeepPlan.laneProofs(worked + "\n11:00:00  lane try: from 3, wrote 1, read 1 after 3 s").toString()
+                .equals("{1=1}"), "one write value only ever stands for the newest thing it did");
+        check(D50fKeepPlan.laneTries(worked).toString().equals("[from 3 wrote 1 read 0, from 0 wrote 2 read 1]"),
+                "the report's list of tries: " + D50fKeepPlan.laneTries(worked));
+
+        // the values Try once tries: one more than the car reads, as BYD does it on the Sealion 7
+        check(D50fKeepPlan.laneCandidate(off) == 1 && D50fKeepPlan.laneCandidate(warn) == 2, "candidates 1 and 2");
+
+        // stricter than the other switches: in P, not merely standing
+        check(D50fKeepPlan.laneParked(1, 0) && D50fKeepPlan.laneParked(1, Double.NaN), "gear P: parked");
+        check(!D50fKeepPlan.laneParked(4, 0), "stopped at the lights in D is not parked");
+        check(!D50fKeepPlan.laneParked(1, 20), "a speed reading wins over P");
+        check(!D50fKeepPlan.laneParked(Integer.MIN_VALUE, 0), "gear unknown: not parked");
+
+        Integer w = 1;
+        for (int now = 1; now <= 3; now++) {
+            check(D50fKeepPlan.laneAction(off, w, now, true, 0) == D50fKeepPlan.WRITE, "keep Off: reads " + now + ", write");
+        }
+        check(D50fKeepPlan.laneAction(off, w, 0, true, 0) == D50fKeepPlan.OK, "keep Off: reads 0, done");
+        check(D50fKeepPlan.laneAction(warn, w, 3, true, 0) == D50fKeepPlan.WRITE, "Warning only: Both, write");
+        check(D50fKeepPlan.laneAction(warn, w, 2, true, 0) == D50fKeepPlan.WRITE, "Warning only: Prevention, write");
+        check(D50fKeepPlan.laneAction(warn, w, 1, true, 0) == D50fKeepPlan.OK, "Warning only: reads 1, done");
+        check(D50fKeepPlan.laneAction(warn, w, 0, true, 0) == D50fKeepPlan.OK, "Warning only never switches warnings back on over Off");
+        check(D50fKeepPlan.laneAction(off, null, 3, true, 0) == D50fKeepPlan.UNKNOWN, "no proven write: never write");
+        check(D50fKeepPlan.laneAction(D50fKeepPlan.LANE_LEAVE, w, 3, true, 0) == D50fKeepPlan.OK, "no choice made: leave it");
+        check(D50fKeepPlan.laneAction(off, w, 3, false, 0) == D50fKeepPlan.WAIT, "not parked: wait");
+        check(D50fKeepPlan.laneAction(off, w, 65535, true, 0) == D50fKeepPlan.UNREAD, "no value: leave it");
+        check(D50fKeepPlan.laneAction(off, w, 7, true, 0) == D50fKeepPlan.UNREAD, "not a lane mode: leave it");
+        check(D50fKeepPlan.laneAction(off, w, 3, true, D50fKeepPlan.MAX_FAILS) == D50fKeepPlan.GAVE_UP, "3 fails: stop");
+    }
+
     public static void main(String[] a) {
         Map<String, D50fKeepPlan.Proof> p = D50fKeepPlan.proofs(LOG);
         check(p.size() == 5, "all five proven on his car: " + p.keySet());
@@ -75,6 +130,8 @@ public class D50fKeepPlanTest {
                 "every 5 s for the first 3 minutes");
         check(D50fKeepPlan.delay(D50fKeepPlan.QUICK_FOR_MS) == D50fKeepPlan.SLOW_MS, "then every minute");
         check(D50fKeepPlan.QUICK_MS == 5_000 && D50fKeepPlan.SLOW_MS == 60_000 && D50fKeepPlan.QUICK_FOR_MS == 180_000, "the numbers");
+
+        lane();
 
         System.out.println(fails == 0 ? "OK D50fKeepPlanTest" : "FAILED D50fKeepPlanTest " + fails);
         if (fails > 0) System.exit(1);

@@ -1197,6 +1197,25 @@ public class ScreensTest {
         }
     }
 
+    /** D63: the Sealion 5 test page and its lane assist page, every button on the screen. */
+    @Test
+    public void sealion5Sheets() throws Exception {
+        String model = android.os.Build.MODEL;
+        org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class, "MODEL", "D50F_LC");
+        try {
+            List<TextView> main = sheet("d50f-sheet", MainActivity.TAB_NAGS, "d50fSheet");
+            if (!shows(main, "Lane mode") || !shows(main, "Put warnings back") || !shows(main, "Read now")) {
+                fail("d50f-sheet: a button is missing");
+            }
+            List<TextView> lane = sheet("d50f-lane-sheet", MainActivity.TAB_NAGS, "d50fLane");
+            if (!shows(lane, "Try Off once") || !shows(lane, "Keep: Warning only")) {
+                fail("d50f-lane-sheet: a button is missing");
+            }
+        } finally {
+            org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class, "MODEL", model);
+        }
+    }
+
     /** About, with the sharing switch in it. */
     @Test
     public void aboutSheet() throws Exception {

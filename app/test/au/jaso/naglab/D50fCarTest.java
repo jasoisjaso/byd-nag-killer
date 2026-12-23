@@ -342,4 +342,75 @@ public class D50fCarTest {
         String log = D50fTest.read(D50fTest.file(c, D50fTest.LOG));
         assertTrue(log, log.contains("switch test stopped early"));
     }
+
+    // ------------------------------------------------------------- lane assist Try once (D63)
+
+    private String d50fLog() {
+        return D50fTest.read(D50fTest.file(c, D50fTest.LOG));
+    }
+
+    private BYDAutoADASDevice adas() {
+        return BYDAutoADASDevice.getInstance(D50fCar.wrap(c));
+    }
+
+    @Test
+    public void laneOnceWritesTheCandidateAndLogsWhatItReadBack() throws Exception {
+        String r = D50fTest.laneOne(c, D50fKeepPlan.LANE_OFF);
+        assertEquals("[" + Adas.ADAS_LKS_MODE_SET + "=1]", adas().writes.toString());
+        assertTrue(r, r.contains("reads Off"));
+        assertTrue(d50fLog(), d50fLog().contains("lane try: reads 3, parked, writing ADAS_LKS_MODE_SET = 1"));
+        assertTrue(d50fLog(), d50fLog().contains("lane try: from 3, wrote 1, read 0 after 3 s"));
+        assertEquals("{0=1}", D50fKeepPlan.laneProofs(d50fLog()).toString());
+        D50fTest.laneOne(c, D50fKeepPlan.LANE_WARNING);
+        assertEquals("{0=1, 1=2}", D50fKeepPlan.laneProofs(d50fLog()).toString());
+    }
+
+    @Test
+    public void laneOnceThatDoesNothingProvesNothing() throws Exception {
+        adas();
+        BYDAutoADASDevice.lksTakes.clear();
+        String r = D50fTest.laneOne(c, D50fKeepPlan.LANE_OFF);
+        assertTrue(r, r.contains("still reads Both"));
+        assertTrue(d50fLog(), d50fLog().contains("lane try: from 3, wrote 1, read 3 after 3 s"));
+        assertTrue(D50fKeepPlan.laneProofs(d50fLog()).isEmpty());
+    }
+
+    @Test
+    public void laneOnceOnlyInPAndOnlyWhenThereIsSomethingToSee() throws Exception {
+        BYDAutoGearboxDevice.gear = 4;   // standing in D
+        String r = D50fTest.laneOne(c, D50fKeepPlan.LANE_OFF);
+        assertTrue(r, r.contains("not parked"));
+        BYDAutoGearboxDevice.gear = 1;
+        BYDAutoSpeedDevice.speed = 30;
+        D50fTest.laneOne(c, D50fKeepPlan.LANE_OFF);
+        BYDAutoSpeedDevice.speed = 0;
+        adas().values.put(Adas.ADAS_LKS_MODE, 0);
+        r = D50fTest.laneOne(c, D50fKeepPlan.LANE_OFF);
+        assertTrue(r, r.contains("already reads Off"));
+        adas().values.put(Adas.ADAS_LKS_MODE, 65535);
+        r = D50fTest.laneOne(c, D50fKeepPlan.LANE_OFF);
+        assertTrue(r, r.contains("can't read"));
+        assertTrue(adas().writes.toString(), adas().writes.isEmpty());
+    }
+
+    @Test
+    public void laneTryRunsOnItsOwnThread() throws Exception {
+        final String[] res = new String[1];
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        D50fTest.busy = false;
+        assertTrue(D50fTest.tryLane(c, D50fKeepPlan.LANE_OFF, new D50fTest.Progress() {
+            @Override
+            public void step(String s) {
+            }
+
+            @Override
+            public void done(String r) {
+                res[0] = r;
+                done.countDown();
+            }
+        }));
+        assertTrue(done.await(20, java.util.concurrent.TimeUnit.SECONDS));
+        assertTrue(res[0], res[0].contains("reads Off"));
+        assertTrue(!D50fTest.busy);
+    }
 }

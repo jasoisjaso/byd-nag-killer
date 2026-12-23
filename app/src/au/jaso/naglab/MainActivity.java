@@ -1904,11 +1904,62 @@ public class MainActivity extends Activity {
                 .button("Read now", false, this::d50fRead)
                 .button("Switch test", false, this::d50fWatchAsk)
                 .button("DMS off once", false, () -> d50fTryAsk(D50fPlan.DMS_SET))
+                .button("Lane mode", false, this::d50fLane)
                 .button("Child presence off once", false, () -> d50fTryAsk(new D50fPlan.Sw[]{D50fPlan.CPD}))
                 .button("Lane keeping off once", false, () -> d50fTryAsk(new D50fPlan.Sw[]{D50fPlan.ELKA}))
                 .button((D50fKeep.on(this) ? "Keep off at every start: ON" : "Keep off at every start: off"), false, this::d50fKeepAsk)
                 .button("Put warnings back", false, this::d50fBack)
                 .button(Words.t("btn_close"), true, null).show();
+    }
+
+    /** D63: lane assist. Try once finds out what a write does on this car; the choice is what
+     *  Keep off at every start then keeps. */
+    private void d50fLane() {
+        java.util.Map<Integer, Integer> proven = D50fKeep.laneProofs(this);
+        boolean off = proven.containsKey(D50fKeepPlan.LANE_OFF), warn = proven.containsKey(D50fKeepPlan.LANE_WARNING);
+        new Sheet(this, "Lane mode")
+                .text("Try once, parked in P: the app asks for Off or Warning one time and reads back what the car did. "
+                        + "First set lane assist to Both in the car's settings. Nobody has tried this on a Sealion 5 yet.")
+                .text("Then pick what to keep at every start. Proven on this car: Off " + (off ? "yes" : "not yet")
+                        + ", Warning only " + (warn ? "yes" : "not yet") + ". Picked: " + D50fKeep.choiceName(D50fKeep.lane(this)) + ".")
+                .button("Try Off once", false, () -> d50fLaneAsk(D50fKeepPlan.LANE_OFF))
+                .button("Try Warning once", false, () -> d50fLaneAsk(D50fKeepPlan.LANE_WARNING))
+                .button("Keep: Off", false, () -> d50fLanePick(D50fKeepPlan.LANE_OFF))
+                .button("Keep: Warning only", false, () -> d50fLanePick(D50fKeepPlan.LANE_WARNING))
+                .button("Keep: none", false, () -> d50fLanePick(D50fKeepPlan.LANE_LEAVE))
+                .button("Back", true, this::d50fSheet).show();
+    }
+
+    private void d50fLanePick(int target) {
+        D50fKeep.setLane(getApplicationContext(), target);
+        d50fLane();
+    }
+
+    private void d50fLaneAsk(final int target) {
+        String what = target == D50fKeepPlan.LANE_OFF ? "Off" : "Warning";
+        new Sheet(this, "Try once")
+                .text("The app asks the car for lane assist " + what + " one time, then reads it back after 3 seconds.")
+                .note("This is a safety feature, and the car may end up in a different mode than asked. Only try this parked, "
+                        + "and check the car's settings afterwards.")
+                .button(Words.t("btn_cancel"), false, null)
+                .button("I'm parked, try it", true, () -> d50fLaneTry(target)).show();
+    }
+
+    private void d50fLaneTry(int target) {
+        android.widget.Toast.makeText(this, D50fTest.watchThread != null ? "Ending the switch test, then trying, about 20 seconds..."
+                : "Trying, about 5 seconds...", android.widget.Toast.LENGTH_LONG).show();
+        boolean started = D50fTest.tryLane(getApplicationContext(), target, new D50fTest.Progress() {
+            @Override
+            public void step(String s) {
+            }
+
+            @Override
+            public void done(String result) {
+                ui.post(() -> d50fText("Result", result + "\n\nNow check the car's own settings, then make the car report."));
+            }
+        });
+        if (!started) android.widget.Toast.makeText(this, "Something is still running, try again in a moment",
+                android.widget.Toast.LENGTH_LONG).show();
     }
 
     /** D63: keep the switches Try off once proved off, off at every start. */
@@ -1920,14 +1971,17 @@ public class MainActivity extends Activity {
             return;
         }
         java.util.Map<String, D50fKeepPlan.Proof> p = D50fKeep.proofs(c);
-        if (p.isEmpty()) {
+        final int lane = D50fKeep.lane(c);
+        boolean laneProven = D50fKeep.laneProofs(c).containsKey(lane);
+        if (p.isEmpty() && !laneProven) {
             d50fText("Keep off at every start", "Nothing to keep off yet. Use the Try off once buttons first, parked: only switches that read back off on this car are kept off.");
             return;
         }
         StringBuilder names = new StringBuilder();
         for (D50fPlan.Sw s : D50fPlan.ALL) if (p.containsKey(s.key)) names.append("\n- ").append(s.label);
+        if (laneProven) names.append("\n- Lane assist: ").append(D50fKeep.choiceName(lane));
         new Sheet(this, "Keep off at every start")
-                .text("At every start the app switches these off again, the way Try off once did on this car:" + names)
+                .text("At every start the app sets these again, the way Try once did on this car:" + names)
                 .note("Only while parked, and each one is read back. Put warnings back turns this off. Everything goes into the car report.")
                 .button("Turn it on", true, () -> {
                     D50fKeep.set(c, true);

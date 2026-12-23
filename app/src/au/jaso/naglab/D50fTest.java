@@ -382,6 +382,80 @@ final class D50fTest {
                 + " via " + route;
     }
 
+    // ---------------------------------------------------------------------- lane assist (D63)
+
+    static final String LANE_STATUS = "ADAS_LKS_MODE", LANE_SET = "ADAS_LKS_MODE_SET";
+    static final String[] LANE_NAMES = {"Off", "Warning", "Prevention", "Both"};
+
+    static String laneName(int v) {
+        return v >= 0 && v < LANE_NAMES.length ? LANE_NAMES[v] : D50fPlan.show(v);
+    }
+
+    /** Try once for lane assist, on its own thread. Ends a running switch test first. */
+    static boolean tryLane(final Context c, final int target, final Progress p) {
+        if (busy && watchThread != null) {
+            new Thread(() -> {
+                try {
+                    stopWatch(c, 30_000);
+                } catch (InterruptedException ignored) {
+                }
+                if (!tryLane(c, target, p)) p.done("Something is still running, try again in a moment.");
+            }, "d50f-stop").start();
+            return true;
+        }
+        synchronized (D50fTest.class) {
+            if (busy) {
+                log(c, "lane: try refused: something is still running");
+                return false;
+            }
+            busy = true;
+        }
+        new Thread(() -> {
+            String res;
+            try {
+                res = laneOne(c, target);
+            } catch (Throwable t) {
+                res = "stopped: " + t;
+                log(c, "lane: try stopped: " + t);
+            }
+            busy = false;
+            p.done(res);
+        }, "d50f-lane").start();
+        return true;
+    }
+
+    /**
+     * One write of the candidate value for target (D50fKeepPlan.laneCandidate: never seen on a
+     * D50F), only in P, read back after 3 s. The "lane try:" result line is what laneProofs reads.
+     * App route only, the one Keep off writes on.
+     */
+    static String laneOne(Context c, int target) throws InterruptedException {
+        D50fCar car = new D50fCar(c, "app");
+        int now = car.read("Adas", LANE_STATUS);
+        int gear = car.gear();
+        double speed = car.speed();
+        String why = null;
+        if (now < 0 || now >= LANE_NAMES.length) why = "the app can't read lane assist (" + D50fPlan.show(now) + ")";
+        else if (now == target) why = "it already reads " + laneName(now) + ": set another mode in the car's settings first";
+        else if (!D50fKeepPlan.laneParked(gear, speed)) why = "the car is not parked in P (gear " + D50fPlan.show(gear) + ", speed " + speed + ")";
+        if (why != null) {
+            log(c, "lane: not written: " + why);
+            return "Lane assist: not changed, " + why;
+        }
+        int value = D50fKeepPlan.laneCandidate(target);
+        log(c, "lane try: reads " + now + ", parked, writing " + LANE_SET + " = " + value + " (candidate for " + laneName(target) + ")");
+        String w = car.write("Adas", LANE_SET, value);
+        log(c, "lane: " + w);
+        Thread.sleep(3000);
+        int after = car.read("Adas", LANE_STATUS);
+        int getter = car.getter("Adas", "getLKSMode");
+        log(c, "lane try: from " + now + ", wrote " + value + ", read " + D50fPlan.show(after) + " after 3 s");
+        log(c, "lane: getLKSMode() " + D50fPlan.show(getter));
+        if (after == target) return "Lane assist: now reads " + laneName(after) + " (wrote " + value + ")";
+        String left = after == now ? "still reads " : "now reads ";
+        return "Lane assist: asked for " + laneName(target) + ", wrote " + value + ", " + left + laneName(after);
+    }
+
     /** The first value of a shell "R" line for this name, or UNREAD. */
     static int field(String shellRead, String name) {
         for (String l : shellRead.split("\n")) {

@@ -1,6 +1,7 @@
 package au.jaso.naglab;
 
 import android.content.Context;
+import android.hardware.bydauto.BYDAutoFeatureIds.Adas;
 import android.hardware.bydauto.BYDAutoFeatureIds.Setting;
 import android.hardware.bydauto.adas.BYDAutoADASDevice;
 import android.hardware.bydauto.gearbox.BYDAutoGearboxDevice;
@@ -88,6 +89,92 @@ public class D50fKeepCarTest {
         pass();
         assertTrue(BYDAutoSettingDevice.getInstance(D50fCar.wrap(c)).writes.isEmpty());
         assertTrue(D50fKeep.status, D50fKeep.status.startsWith("nothing proven"));
+    }
+
+    // ------------------------------------------------------------- lane assist choice (D63)
+
+    private BYDAutoADASDevice adas() {
+        return BYDAutoADASDevice.getInstance(D50fCar.wrap(c));
+    }
+
+    /** A Try once that worked on this car, then the car starts again with lane assist on Both. */
+    private void triedAndRestarted(int target) throws Exception {
+        D50fTest.laneOne(c, target);
+        adas().values.put(Adas.ADAS_LKS_MODE, 3);
+        adas().writes.clear();
+    }
+
+    private String log() {
+        return D50fTest.read(D50fTest.file(c, D50fTest.LOG));
+    }
+
+    @Test
+    public void keepsTheLaneChoiceWithTheValueTryOnceProved() throws Exception {
+        triedAndRestarted(D50fKeepPlan.LANE_WARNING);
+        D50fKeep.setLane(c, D50fKeepPlan.LANE_WARNING);
+        pass();
+        assertEquals("[" + Adas.ADAS_LKS_MODE_SET + "=2]", adas().writes.toString());
+        assertEquals(Integer.valueOf(1), adas().values.get(Adas.ADAS_LKS_MODE));
+        assertTrue(log(), log().contains("keep: lane: reads 3") && log().contains("reads 1: kept"));
+    }
+
+    @Test
+    public void laneOffAloneIsEnoughToKeep() throws Exception {
+        D50fTest.file(c, D50fTest.LOG).delete();   // nothing else proven on this car
+        triedAndRestarted(D50fKeepPlan.LANE_OFF);
+        D50fKeep.setLane(c, D50fKeepPlan.LANE_OFF);
+        pass();
+        assertEquals("[" + Adas.ADAS_LKS_MODE_SET + "=1]", adas().writes.toString());
+        assertEquals(Integer.valueOf(0), adas().values.get(Adas.ADAS_LKS_MODE));
+    }
+
+    @Test
+    public void aChoiceWithoutAProofIsNeverWritten() throws Exception {
+        triedAndRestarted(D50fKeepPlan.LANE_WARNING);
+        D50fKeep.setLane(c, D50fKeepPlan.LANE_OFF);   // only Warning was proven
+        pass();
+        assertTrue(adas().writes.toString(), adas().writes.isEmpty());
+        assertTrue(log(), log().contains("keep: lane: no Try once on this car"));
+    }
+
+    @Test
+    public void noChoiceLeavesLaneAssistAlone() throws Exception {
+        triedAndRestarted(D50fKeepPlan.LANE_OFF);
+        pass();
+        assertTrue(adas().writes.toString(), adas().writes.isEmpty());
+    }
+
+    @Test
+    public void laneIsNeverWrittenOutOfP() throws Exception {
+        triedAndRestarted(D50fKeepPlan.LANE_OFF);
+        D50fKeep.setLane(c, D50fKeepPlan.LANE_OFF);
+        BYDAutoGearboxDevice.gear = 4;   // standing at the lights
+        pass();
+        assertTrue(adas().writes.toString(), adas().writes.isEmpty());
+        assertTrue(log(), log().contains("keep: lane: reads 3, waiting until parked in P"));
+    }
+
+    @Test
+    public void aWriteThatStopsWorkingIsReadBackAndGivenUpAfterThree() throws Exception {
+        triedAndRestarted(D50fKeepPlan.LANE_OFF);
+        D50fKeep.setLane(c, D50fKeepPlan.LANE_OFF);
+        BYDAutoADASDevice.lksTakes.clear();
+        Map<String, Integer> fails = new HashMap<>();
+        Set<String> said = new HashSet<>();
+        Map<String, Integer> last = new HashMap<>();
+        for (int i = 0; i < 5; i++) D50fKeep.pass(c, fails, said, last, 0);
+        assertEquals(3, adas().writes.size());
+        assertTrue(log(), log().contains("reads 3: didn't take"));
+    }
+
+    @Test
+    public void reportShowsTriedReadAndProven() throws Exception {
+        String r = D50fKeep.report(c);
+        assertTrue(r, r.contains("lane assist: reads now 3, choice none, tried: none, proven: none"));
+        triedAndRestarted(D50fKeepPlan.LANE_OFF);
+        D50fKeep.setLane(c, D50fKeepPlan.LANE_OFF);
+        r = D50fKeep.report(c);
+        assertTrue(r, r.contains("choice Off, tried: [from 3 wrote 1 read 0], proven: Off = write 1"));
     }
 
     @Test

@@ -440,6 +440,8 @@ public final class BYDAutoFeatureIds {
         public static int ADAS_ELKA_SWITCH_STATE = 854589482;
         public static int ADAS_ELKA_SWITCH_SET = 944767046;
         public static int ADAS_ELKA_CONFIG = 1126170647;
+        public static int ADAS_LKS_MODE = 828375054;
+        public static int ADAS_LKS_MODE_SET = 944767016;
         public static int ADAS_SLW_FUNC_SWITCH_STATE = 535834664;
     }
 }

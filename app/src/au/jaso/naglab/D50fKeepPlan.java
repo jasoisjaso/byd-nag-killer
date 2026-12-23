@@ -1,7 +1,10 @@
 package au.jaso.naglab;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -88,6 +91,65 @@ final class D50fKeepPlan {
         if (failures >= MAX_FAILS) return GAVE_UP;
         if (!"parked".equals(motion)) return WAIT;   // parked only, as in the test
         return WRITE;
+    }
+
+    // ---------------------------------------------------------------- lane assist (D63)
+
+    /** The lane assist choice, numbered as ADAS_LKS_MODE reads it: Off 0, Warning 1, Prevention 2,
+     *  Both 3 (kosmos5457's reports DU3GVC, WZTHFZ, HQ2PNV, AX8TTD). */
+    static final int LANE_LEAVE = -1, LANE_OFF = 0, LANE_WARNING = 1;
+
+    /** What Try once writes for a choice. NOT proven: no D50F report has ever shown a write of
+     *  ADAS_LKS_MODE_SET. One more than the reading is how the Sealion 7 takes it (LaneMode).
+     *  Keep off never uses these, only what a try read back (laneProofs). */
+    static int laneCandidate(int target) {
+        return target == LANE_WARNING ? 2 : 1;
+    }
+
+    // "10:00:03  lane try: from 3, wrote 1, read 0 after 3 s"
+    private static final Pattern LANE = Pattern.compile(
+            "(?m)^\\d\\d:\\d\\d:\\d\\d  lane try: from ([0-3]), wrote (\\d{1,3}), read ([0-3]) after 3 s$");
+
+    /** choice -> the value a try on this car wrote and then read as that choice. The newest try of
+     *  a value wins: one that changed nothing takes its proof back. */
+    static Map<Integer, Integer> laneProofs(String log) {
+        Map<Integer, Integer> out = new TreeMap<>();
+        if (log == null) return out;
+        Matcher m = LANE.matcher(log);
+        while (m.find()) {
+            int from = Integer.parseInt(m.group(1)), wrote = Integer.parseInt(m.group(2)),
+                    read = Integer.parseInt(m.group(3));
+            // unchanged: it says nothing only when the car already read what the value stands for
+            out.entrySet().removeIf(e -> e.getValue() == wrote && (from != read || e.getKey() != from));
+            if (from != read && read <= LANE_WARNING) out.put(read, wrote);
+        }
+        return out;
+    }
+
+    /** Every try, oldest first, for the car report. */
+    static List<String> laneTries(String log) {
+        List<String> out = new ArrayList<>();
+        if (log == null) return out;
+        Matcher m = Pattern.compile("(?m)^\\d\\d:\\d\\d:\\d\\d  lane try: from (\\d), wrote (\\d+), read (.+) after 3 s$")
+                .matcher(log);
+        while (m.find()) out.add("from " + m.group(1) + " wrote " + m.group(2) + " read " + m.group(3));
+        return out;
+    }
+
+    /** Lane assist is only written in P (standing in D is not parked) with no speed reading. */
+    static boolean laneParked(int gear, double speedKmh) {
+        return gear == D50fPlan.GEAR_P && !(speedKmh > 3);
+    }
+
+    /** What Keep off does with lane assist. write = the proven value for target, or null. */
+    static int laneAction(int target, Integer write, int now, boolean parked, int failures) {
+        if (target != LANE_OFF && target != LANE_WARNING) return OK;
+        if (write == null) return UNKNOWN;
+        if (now < 0 || now > 3) return UNREAD;
+        // Warning only takes the steering away; it never switches warnings back on over Off
+        if (now <= target) return OK;
+        if (failures >= MAX_FAILS) return GAVE_UP;
+        return parked ? WRITE : WAIT;
     }
 
     /** Look every QUICK_MS for QUICK_FOR_MS after a start or a wake (the car may put them back
