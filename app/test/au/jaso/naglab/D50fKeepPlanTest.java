@@ -43,6 +43,7 @@ public class D50fKeepPlanTest {
                 "10:00:00  lane try: reads 3, parked, writing ADAS_LKS_MODE_SET = 1 (candidate for Off)",
                 "10:00:03  lane try: from 3, wrote 1, read 0 after 3 s",
                 "10:01:03  lane try: from 0, wrote 2, read 1 after 3 s");
+        // a made-up car that takes "one more", as the Sealion 7 does: proofs follow what was read
         check(D50fKeepPlan.laneProofs(worked).toString().equals("{0=1, 1=2}"),
                 "what was read back says what a write does: " + D50fKeepPlan.laneProofs(worked));
         check(D50fKeepPlan.proofs(worked).isEmpty(), "lane tries are not switch proofs");
@@ -61,8 +62,31 @@ public class D50fKeepPlanTest {
         check(D50fKeepPlan.laneTries(worked).toString().equals("[from 3 wrote 1 read 0, from 0 wrote 2 read 1]"),
                 "the report's list of tries: " + D50fKeepPlan.laneTries(worked));
 
-        // the values Try once tries: one more than the car reads, as BYD does it on the Sealion 7
-        check(D50fKeepPlan.laneCandidate(off) == 1 && D50fKeepPlan.laneCandidate(warn) == 2, "candidates 1 and 2");
+        // kosmos5457's real tries, word for word from NCN4M9 + N5HDE4 (Sealion 5 D50F, exp21):
+        // the car takes ADAS_LKS_MODE_SET as the number it reads (1 -> Warning from Both and from
+        // Prevention, 2 on Prevention -> 2). Off by write 1 never happened.
+        String kosmos = String.join("\n",
+                "07:37:24  lane try: reads 3, parked, writing ADAS_LKS_MODE_SET = 1 (candidate for Off)",
+                "07:37:27  lane try: from 3, wrote 1, read 1 after 3 s",
+                "07:40:28  lane try: reads 2, parked, writing ADAS_LKS_MODE_SET = 2 (candidate for Warning)",
+                "07:40:31  lane try: from 2, wrote 2, read 2 after 3 s",
+                "07:42:06  lane try: reads 2, parked, writing ADAS_LKS_MODE_SET = 1 (candidate for Off)",
+                "07:42:09  lane try: from 2, wrote 1, read 1 after 3 s",
+                "07:43:20  lane try: reads 1, parked, writing ADAS_LKS_MODE_SET = 1 (candidate for Off)",
+                "07:43:23  lane try: from 1, wrote 1, read 1 after 3 s");
+        check(D50fKeepPlan.laneProofs(kosmos).toString().equals("{1=1}"),
+                "kosmos's car: Warning only = write 1 is proven, Off is not: " + D50fKeepPlan.laneProofs(kosmos));
+        check(D50fKeepPlan.laneTries(kosmos).toString().equals(
+                        "[from 3 wrote 1 read 1, from 2 wrote 2 read 2, from 2 wrote 1 read 1, from 1 wrote 1 read 1]"),
+                "his report's tried list: " + D50fKeepPlan.laneTries(kosmos));
+
+        // the values Try once and Put back write: the number the car reads (D50F, from his tries)
+        check(D50fKeepPlan.laneCandidate(off) == 0, "Off candidate is write 0, not 1 (1 gave Warning)");
+        check(D50fKeepPlan.laneCandidate(warn) == 1, "Warning is write 1, the value proven on his car");
+        check(D50fKeepPlan.LANE_BOTH == 3 && D50fKeepPlan.laneCandidate(D50fKeepPlan.LANE_BOTH) == 3,
+                "putting it back to Both writes 3");
+        check(D50fKeepPlan.laneProofs(kosmos + "\n08:00:03  lane try: from 3, wrote 0, read 0 after 3 s").toString()
+                .equals("{0=0, 1=1}"), "a write 0 that reads Off proves Off next to his Warning proof");
 
         // stricter than the other switches: in P, not merely standing
         check(D50fKeepPlan.laneParked(1, 0) && D50fKeepPlan.laneParked(1, Double.NaN), "gear P: parked");

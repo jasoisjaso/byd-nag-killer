@@ -1919,7 +1919,7 @@ public class MainActivity extends Activity {
         boolean off = proven.containsKey(D50fKeepPlan.LANE_OFF), warn = proven.containsKey(D50fKeepPlan.LANE_WARNING);
         new Sheet(this, "Lane mode")
                 .text("Try once, parked in P: the app asks for Off or Warning one time and reads back what the car did. "
-                        + "First set lane assist to Both in the car's settings. Nobody has tried this on a Sealion 5 yet.")
+                        + "First set lane assist to Both in the car's settings. Warning is proven on a Sealion 5, Off is not yet. Put warnings back sets it to Both again.")
                 .text("Then pick what to keep at every start. Proven on this car: Off " + (off ? "yes" : "not yet")
                         + ", Warning only " + (warn ? "yes" : "not yet") + ". Picked: " + D50fKeep.choiceName(D50fKeep.lane(this)) + ".")
                 .button("Try Off once", false, () -> d50fLaneAsk(D50fKeepPlan.LANE_OFF))

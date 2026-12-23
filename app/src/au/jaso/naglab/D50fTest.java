@@ -456,6 +456,32 @@ final class D50fTest {
         return "Lane assist: asked for " + laneName(target) + ", wrote " + value + ", " + left + laneName(after);
     }
 
+    /** Put back: lane assist to Both (write D50fKeepPlan.laneCandidate(LANE_BOTH) = 3), only in P,
+     *  read back. Its log lines are not "lane try:" lines, so it never proves anything for Keep. */
+    static String laneBack(Context c, D50fCar car) {
+        int now = car.read("Adas", LANE_STATUS);
+        if (now == D50fKeepPlan.LANE_BOTH || now < 0 || now >= LANE_NAMES.length)
+            return "Lane assist: left as it is (reads " + laneName(now) + ")";
+        if (!D50fKeepPlan.laneParked(car.gear(), car.speed())) {
+            log(c, "lane: put back: not written, reads " + now + ", not parked in P");
+            return "Lane assist: not changed, the car is not parked in P. Set it to Both in the car's settings.";
+        }
+        int value = D50fKeepPlan.laneCandidate(D50fKeepPlan.LANE_BOTH);
+        log(c, "lane: put back: reads " + now + ", parked, writing " + LANE_SET + " = " + value);
+        log(c, "lane: " + car.write("Adas", LANE_SET, value));
+        int after = now;
+        try {
+            for (int i = 0; i < 12 && after != D50fKeepPlan.LANE_BOTH; i++) {
+                Thread.sleep(500);
+                after = car.read("Adas", LANE_STATUS);
+            }
+        } catch (InterruptedException ignored) {
+        }
+        log(c, "lane: put back, reads " + D50fPlan.show(after));
+        return after == D50fKeepPlan.LANE_BOTH ? "Lane assist: back to Both (wrote " + value + ")"
+                : "Lane assist: wrote " + value + ", reads " + laneName(after) + ". Set it to Both in the car's settings.";
+    }
+
     /** The first value of a shell "R" line for this name, or UNREAD. */
     static int field(String shellRead, String name) {
         for (String l : shellRead.split("\n")) {
@@ -481,7 +507,8 @@ final class D50fTest {
         return "unknown";
     }
 
-    /** Put the two warnings back on (write 1). The master's on value isn't known: he puts that
+    /** Put the two warnings back on (write 1) and lane assist back to Both (laneBack, write 3).
+     *  The master's on value isn't known: he puts that
      *  back in BYD's settings, or the next start does it anyway. */
     static boolean putBack(final Context c, final Progress p) {
         if (D50fKeep.on(c)) D50fKeep.set(c, false);
@@ -514,6 +541,7 @@ final class D50fTest {
                 log(c, s.key + ": put back, reads " + D50fPlan.show(after));
                 res.append(s.label).append(after == 1 ? ": back ON\n" : ": reads " + D50fPlan.show(after) + "\n");
             }
+            res.append(laneBack(c, car)).append("\n");
             res.append("Driver Monitoring System itself: switch it back on in the car's settings (or it comes back at the next start).");
             busy = false;
             p.done(res.toString());

@@ -113,7 +113,7 @@ public class D50fKeepCarTest {
         triedAndRestarted(D50fKeepPlan.LANE_WARNING);
         D50fKeep.setLane(c, D50fKeepPlan.LANE_WARNING);
         pass();
-        assertEquals("[" + Adas.ADAS_LKS_MODE_SET + "=2]", adas().writes.toString());
+        assertEquals("[" + Adas.ADAS_LKS_MODE_SET + "=1]", adas().writes.toString());
         assertEquals(Integer.valueOf(1), adas().values.get(Adas.ADAS_LKS_MODE));
         assertTrue(log(), log().contains("keep: lane: reads 3") && log().contains("reads 1: kept"));
     }
@@ -124,7 +124,7 @@ public class D50fKeepCarTest {
         triedAndRestarted(D50fKeepPlan.LANE_OFF);
         D50fKeep.setLane(c, D50fKeepPlan.LANE_OFF);
         pass();
-        assertEquals("[" + Adas.ADAS_LKS_MODE_SET + "=1]", adas().writes.toString());
+        assertEquals("[" + Adas.ADAS_LKS_MODE_SET + "=0]", adas().writes.toString());
         assertEquals(Integer.valueOf(0), adas().values.get(Adas.ADAS_LKS_MODE));
     }
 
@@ -174,7 +174,7 @@ public class D50fKeepCarTest {
         triedAndRestarted(D50fKeepPlan.LANE_OFF);
         D50fKeep.setLane(c, D50fKeepPlan.LANE_OFF);
         r = D50fKeep.report(c);
-        assertTrue(r, r.contains("choice Off, tried: [from 3 wrote 1 read 0], proven: Off = write 1"));
+        assertTrue(r, r.contains("choice Off, tried: [from 3 wrote 0 read 0], proven: Off = write 0"));
     }
 
     @Test

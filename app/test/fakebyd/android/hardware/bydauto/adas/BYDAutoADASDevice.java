@@ -12,7 +12,8 @@ public class BYDAutoADASDevice extends AbsBYDAutoDevice {
      *  else {written, reads}. kosmos5457's car (6SCWHZ) reads 1 on / 0 off; what a write does is unknown. */
     public static int[] elkaWrite;
     /** Lane assist: written value -> what ADAS_LKS_MODE then reads; anything else does nothing.
-     *  No D50F has shown a write yet, so this is the test's own car, not a claim about BYD's. */
+     *  kosmos5457's Sealion 5 (NCN4M9, N5HDE4) reads what was written: 1 -> 1 from Both and from
+     *  Prevention, 2 -> 2. 0 -> 0 and 3 -> 3 are this fake's guess, not seen on a car yet. */
     public static final java.util.Map<Integer, Integer> lksTakes = new java.util.HashMap<>();
 
     private BYDAutoADASDevice(Context c) {
@@ -32,8 +33,7 @@ public class BYDAutoADASDevice extends AbsBYDAutoDevice {
         sInstance = null;
         elkaWrite = null;
         lksTakes.clear();
-        lksTakes.put(1, 0);
-        lksTakes.put(2, 1);
+        for (int v = 0; v <= 3; v++) lksTakes.put(v, v);
     }
 
     @Override

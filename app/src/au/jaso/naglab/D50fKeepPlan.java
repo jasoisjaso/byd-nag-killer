@@ -97,13 +97,15 @@ final class D50fKeepPlan {
 
     /** The lane assist choice, numbered as ADAS_LKS_MODE reads it: Off 0, Warning 1, Prevention 2,
      *  Both 3 (kosmos5457's reports DU3GVC, WZTHFZ, HQ2PNV, AX8TTD). */
-    static final int LANE_LEAVE = -1, LANE_OFF = 0, LANE_WARNING = 1;
+    static final int LANE_LEAVE = -1, LANE_OFF = 0, LANE_WARNING = 1, LANE_BOTH = 3;
 
-    /** What Try once writes for a choice. NOT proven: no D50F report has ever shown a write of
-     *  ADAS_LKS_MODE_SET. One more than the reading is how the Sealion 7 takes it (LaneMode).
+    /** What Try once (Off, Warning) and Put back (Both) write for a choice: the number the car
+     *  reads. kosmos5457's D50F (NCN4M9, N5HDE4) took write 1 as Warning from Both and from
+     *  Prevention and kept write 2 as Prevention, so the Sealion 7's "one more" (LaneMode) is not
+     *  how a D50F takes it. Warning = 1 is proven there; Off = 0 and Both = 3 are not yet.
      *  Keep off never uses these, only what a try read back (laneProofs). */
     static int laneCandidate(int target) {
-        return target == LANE_WARNING ? 2 : 1;
+        return target == LANE_WARNING ? 1 : target == LANE_BOTH ? 3 : 0;
     }
 
     // "10:00:03  lane try: from 3, wrote 1, read 0 after 3 s"

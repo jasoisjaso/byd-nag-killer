@@ -356,13 +356,66 @@ public class D50fCarTest {
     @Test
     public void laneOnceWritesTheCandidateAndLogsWhatItReadBack() throws Exception {
         String r = D50fTest.laneOne(c, D50fKeepPlan.LANE_OFF);
-        assertEquals("[" + Adas.ADAS_LKS_MODE_SET + "=1]", adas().writes.toString());
+        assertEquals("[" + Adas.ADAS_LKS_MODE_SET + "=0]", adas().writes.toString());
         assertTrue(r, r.contains("reads Off"));
-        assertTrue(d50fLog(), d50fLog().contains("lane try: reads 3, parked, writing ADAS_LKS_MODE_SET = 1"));
-        assertTrue(d50fLog(), d50fLog().contains("lane try: from 3, wrote 1, read 0 after 3 s"));
-        assertEquals("{0=1}", D50fKeepPlan.laneProofs(d50fLog()).toString());
+        assertTrue(d50fLog(), d50fLog().contains("lane try: reads 3, parked, writing ADAS_LKS_MODE_SET = 0"));
+        assertTrue(d50fLog(), d50fLog().contains("lane try: from 3, wrote 0, read 0 after 3 s"));
+        assertEquals("{0=0}", D50fKeepPlan.laneProofs(d50fLog()).toString());
         D50fTest.laneOne(c, D50fKeepPlan.LANE_WARNING);
-        assertEquals("{0=1, 1=2}", D50fKeepPlan.laneProofs(d50fLog()).toString());
+        assertEquals("{0=0, 1=1}", D50fKeepPlan.laneProofs(d50fLog()).toString());
+    }
+
+    /** kosmos5457's first try (N5HDE4 07:37), from Both: Try Warning now sends the 1 that worked. */
+    @Test
+    public void warningFromBothSendsTheValueProvenOnKosmossCar() throws Exception {
+        String r = D50fTest.laneOne(c, D50fKeepPlan.LANE_WARNING);
+        assertEquals("[" + Adas.ADAS_LKS_MODE_SET + "=1]", adas().writes.toString());
+        assertTrue(r, r.contains("now reads Warning (wrote 1)"));
+        assertEquals("{1=1}", D50fKeepPlan.laneProofs(d50fLog()).toString());
+    }
+
+    // ------------------------------------------------------------- Put warnings back: lane to Both
+
+    private String putBack() throws Exception {
+        final String[] res = new String[1];
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        D50fTest.busy = false;
+        assertTrue(D50fTest.putBack(c, new D50fTest.Progress() {
+            @Override
+            public void step(String s) {
+            }
+
+            @Override
+            public void done(String r) {
+                res[0] = r;
+                done.countDown();
+            }
+        }));
+        assertTrue(done.await(20, java.util.concurrent.TimeUnit.SECONDS));
+        return res[0];
+    }
+
+    @Test
+    public void putBackReturnsLaneAssistToBothWithWrite3() throws Exception {
+        adas().values.put(Adas.ADAS_LKS_MODE, 0);
+        String r = putBack();
+        assertEquals("[" + Adas.ADAS_LKS_MODE_SET + "=3]", adas().writes.toString());
+        assertEquals(Integer.valueOf(3), adas().values.get(Adas.ADAS_LKS_MODE));
+        assertTrue(r, r.contains("Lane assist: back to Both"));
+        assertTrue(d50fLog(), d50fLog().contains("lane: put back: reads 0, parked, writing ADAS_LKS_MODE_SET = 3"));
+        // a put back is not a Try once: it proves nothing for Keep off
+        assertTrue(D50fKeepPlan.laneProofs(d50fLog()).isEmpty());
+    }
+
+    @Test
+    public void putBackLeavesLaneAssistAloneWhenBothOrNotInP() throws Exception {
+        String r = putBack();   // the fake starts on Both
+        assertTrue(r, r.contains("Lane assist: left as it is (reads Both)"));
+        adas().values.put(Adas.ADAS_LKS_MODE, 1);
+        BYDAutoGearboxDevice.gear = 4;
+        r = putBack();
+        assertTrue(r, r.contains("Lane assist: not changed, the car is not parked in P"));
+        assertTrue(adas().writes.toString(), adas().writes.isEmpty());
     }
 
     @Test
@@ -371,7 +424,7 @@ public class D50fCarTest {
         BYDAutoADASDevice.lksTakes.clear();
         String r = D50fTest.laneOne(c, D50fKeepPlan.LANE_OFF);
         assertTrue(r, r.contains("still reads Both"));
-        assertTrue(d50fLog(), d50fLog().contains("lane try: from 3, wrote 1, read 3 after 3 s"));
+        assertTrue(d50fLog(), d50fLog().contains("lane try: from 3, wrote 0, read 3 after 3 s"));
         assertTrue(D50fKeepPlan.laneProofs(d50fLog()).isEmpty());
     }
 
