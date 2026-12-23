@@ -86,7 +86,7 @@ public class PhoneFollowTest {
         int dones;
 
         Run(final FakeCar car, String mac, int driver, String why) {
-            PhoneFollow.run(car, mac, driver, why, ms -> car.now += ms, line -> {
+            PhoneFollow.run(car, mac, ONE, TWO, driver, why, ms -> car.now += ms, line -> {
                 lines.add(line);
                 times.add(car.now);
             }, () -> {
@@ -135,13 +135,13 @@ public class PhoneFollowTest {
         check(r.find("setFavorite=1 connect=0 disconnectOthers=0") != null, "evening: the car's raw answers are logged");
 
         // the header names the switch and the chosen phone, then every paired phone on its own line
-        check(r.find("driver 2 (driver switch), chose 2202: setFavorite=1") != null, "evening: which phone was chosen");
-        check(r.has("0s: Phone One 1101 connected y favourite n", 0)
-                        && r.has("0s: Phone Two 2202 connected n favourite y", 0)
-                        && r.has("8s: Phone One 1101 connected y favourite n", 8000)
-                        && r.has("8s: Phone Two 2202 connected n favourite y", 8000)
-                        && r.has("20s: Phone One 1101 connected y favourite n", 20000)
-                        && r.has("20s: Phone Two 2202 connected n favourite y", 20000),
+        check(r.find("driver 2 (driver switch), chose driver 2's phone 2202: setFavorite=1") != null, "evening: which phone was chosen");
+        check(r.has("0s: driver 1's phone 1101 connected y favourite n", 0)
+                        && r.has("0s: driver 2's phone 2202 connected n favourite y", 0)
+                        && r.has("8s: driver 1's phone 1101 connected y favourite n", 8000)
+                        && r.has("8s: driver 2's phone 2202 connected n favourite y", 8000)
+                        && r.has("20s: driver 1's phone 1101 connected y favourite n", 20000)
+                        && r.has("20s: driver 2's phone 2202 connected n favourite y", 20000),
                 "evening: both phones at 0, 8 and 20 s");
         boolean full = false;
         for (String l : r.lines) full |= l.contains(ONE) || l.contains(TWO) || l.contains("00:11") || l.contains("00:22");
@@ -161,10 +161,10 @@ public class PhoneFollowTest {
                 + "after 8 s their phone is NOT the only one connected";
         check(g.lines.contains(same) && b.lines.contains(same), "morning: both cases give ENWCF6's line");
         check(g.find("connect=not asked disconnectOthers=1") != null, "morning: connect was not asked");
-        check(g.find("8s: Phone Two 2202 connected n") != null && g.find("8s: Phone One 1101 connected n") != null,
+        check(g.find("8s: driver 2's phone 2202 connected n") != null && g.find("8s: driver 1's phone 1101 connected n") != null,
                 "morning, chosen phone gone: the log says so");
-        check(b.find("0s: Phone One 1101 connected n") != null && b.find("8s: Phone One 1101 connected y") != null
-                && b.find("8s: Phone Two 2202 connected y") != null, "morning, other phone back: the log says so");
+        check(b.find("0s: driver 1's phone 1101 connected n") != null && b.find("8s: driver 1's phone 1101 connected y") != null
+                && b.find("8s: driver 2's phone 2202 connected y") != null, "morning, other phone back: the log says so");
 
         // nothing to ask (car start already on this phone): logged the same, and nobody waits for it
         FakeCar calm = new FakeCar();
@@ -173,13 +173,13 @@ public class PhoneFollowTest {
         Run al = new Run(calm, ONE, 1, "car start");
         check(al.lines.contains("phone for driver 1 (car start): already on this driver's phone") && calm.asked.isEmpty()
                 && al.dones == 1 && al.doneAt == 0, "already: same line, nothing asked, next switch not held back");
-        check(al.find("chose 1101: nothing asked (ALREADY)") != null && al.find("20s: Phone One 1101 connected y") != null,
+        check(al.find("chose driver 1's phone 1101: nothing asked (ALREADY)") != null && al.find("20s: driver 1's phone 1101 connected y") != null,
                 "already: the phones are still listed at 0, 8 and 20 s");
 
         // a switch that starts before the last one's 20 s look says so on that look
         final FakeCar first = evening();
         final List<String> lines = new ArrayList<>();
-        PhoneFollow.run(first, TWO, 2, "driver switch", ms -> {
+        PhoneFollow.run(first, TWO, ONE, TWO, 2, "driver switch", ms -> {
             first.now += ms;
             if (first.now == 20000) new Run(evening(), TWO, 2, "driver switch");
         }, lines::add, () -> { });
@@ -193,7 +193,7 @@ public class PhoneFollowTest {
         // the car not saying who is connected must not read as "not connected"
         FakeCar deaf = evening();
         deaf.onlineKnown = false;
-        check(new Run(deaf, TWO, 2, "driver switch").find("8s: Phone One 1101 connected ? favourite n") != null,
+        check(new Run(deaf, TWO, 2, "driver switch").find("8s: driver 1's phone 1101 connected ? favourite n") != null,
                 "no list of connected phones: ?, not n");
 
         // the extra looks are only for the log: one failing changes nothing the switch does
@@ -204,8 +204,30 @@ public class PhoneFollowTest {
                 && f.find("20s: the car didn't say") != null && flaky.disconnected && f.dones == 1,
                 "a failing last look: summary kept, service let go");
 
-        check("Christopher'".equals(PhoneFollow.shortName("  Christopher's  iPhone ")) && "(no name)".equals(
-                PhoneFollow.shortName("")), "short names");
+        // phones by role only: never their Bluetooth names, not even inside the car's answers
+        FakeCar alex = new FakeCar();
+        String ALEX = "AA:BB:CC:00:33:03", OTHER = "AA:BB:CC:00:44:04";
+        alex.con = new PhoneFollow.Reply(false, "threw java.lang.SecurityException: Alex's Pixel is busy");
+        alex.before = alex.at0 = alex.at8 = alex.at20 = Arrays.asList(ph(ALEX, "Alex's Pixel", true, true),
+                ph(TWO, "Phone Two", false, false), ph(OTHER, "Kid's iPad", false, false));
+        Run s = new Run(alex, TWO, 2, "driver switch");
+        boolean named = false;
+        for (String l : s.lines) {
+            String low = l.toLowerCase(java.util.Locale.ROOT);
+            named |= low.contains("alex") || low.contains("pixel") || low.contains("ipad") || low.contains("kid")
+                    || low.contains("phone two");
+        }
+        check(!s.lines.isEmpty() && !named, "no part of any phone's name in any line");
+        check(s.find("0s: other phone 1 3303 connected y favourite y") != null
+                && s.find("0s: driver 2's phone 2202 connected n") != null
+                && s.find("0s: other phone 2 4404 connected n") != null
+                && s.find("20s: other phone 1 3303") != null && s.find("20s: other phone 2 4404") != null,
+                "roles: driver's phone, then other phone 1, 2 the same through the switch");
+        check(s.find("connect=threw java.lang.SecurityException: (name) is busy") != null,
+                "a name inside the car's answer is scrubbed");
+        PhoneFollow.Roles roles = new PhoneFollow.Roles("aa:bb:cc:00:11:01", null);
+        check("driver 1's phone".equals(roles.of(ONE)) && "other phone 1".equals(roles.of(TWO))
+                && "other phone 1".equals(roles.of(TWO)), "roles: address case doesn't matter, numbers stick");
 
         System.out.println(fails == 0 ? "PhoneFollowTest: all passed" : "PhoneFollowTest: " + fails + " FAILED");
         if (fails > 0) System.exit(1);

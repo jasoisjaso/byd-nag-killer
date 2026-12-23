@@ -19,9 +19,8 @@ import java.util.Locale;
  * tested on the Mac by EventLogTest.
  *
  * Only app events go in: why the app was started, a crash, a setting the car undid, keep-off
- * backing off. Never places, VIN or readings that identify the car. The one exception to "no
- * names": the phone lines (#50, PhoneFollow) carry each paired phone's short name and the last 4
- * of its Bluetooth address.
+ * backing off. Never names, places, VIN or readings that identify the car. The phone lines (#50,
+ * PhoneFollow) name a phone by its role only ("driver 1's phone") plus the last 4 of its address.
  */
 final class EventLog {
     static final String FILE = "events.log";
@@ -84,6 +83,32 @@ final class EventLog {
             return s.toString();
         } catch (IOException | RuntimeException e) {
             return "";
+        }
+    }
+
+    /**
+     * Takes every line containing part out of the log (rewritten via a temp file and a rename).
+     * For exp20's phone lines, which had the phone's name in them. Never throws; does nothing
+     * when no line matches.
+     */
+    static synchronized void drop(File dir, String part) {
+        try {
+            File f = new File(dir, FILE);
+            if (!f.isFile()) return;
+            String all = new String(read(f), StandardCharsets.UTF_8);
+            if (!all.contains(part)) return;
+            StringBuilder keep = new StringBuilder();
+            for (String l : all.split("\n")) if (!l.isEmpty() && !l.contains(part)) keep.append(l).append('\n');
+            File tmp = new File(f.getPath() + ".tmp");
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(keep.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            if (!tmp.renameTo(f)) {
+                tmp.delete();
+                f.delete();   // can't rewrite it: losing the log beats keeping a name in it
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // nothing useful to do
         }
     }
 

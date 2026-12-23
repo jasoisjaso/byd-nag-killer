@@ -349,11 +349,16 @@ public class NagService extends Service implements DmsClient.Listener {
         if (phoneBusy) return false;
         phoneBusy = true;
         final Context app = getApplicationContext();
-        new Thread(() -> PhoneFollow.run(new PhoneClient(app), mac, n, why, SystemClock::sleep, line -> {
-            Log.w(TAG, line);
-            event(app, line);
-        }, () -> phoneBusy = false), "phone-follow").start();
+        final String one = Drivers.phoneMac(this, 1), two = Drivers.phoneMac(this, 2);
+        new Thread(() -> PhoneFollow.run(new PhoneClient(app), mac, one, two, n, why, SystemClock::sleep,
+                line -> phoneLine(app, line), () -> phoneBusy = false), "phone-follow").start();
         return true;
+    }
+
+    /** Where a phone switch's lines go: logcat and the event log (so the car report). */
+    static void phoneLine(Context c, String line) {
+        Log.w(TAG, line);
+        event(c, line);
     }
 
     /** Edit drivers > Follow the driver: switch Phone on/off. On = the current driver's phone now
@@ -1074,6 +1079,7 @@ public class NagService extends Service implements DmsClient.Listener {
         loadLaneMode(this);
         if (justUpdated(this)) Log.w(TAG, "first run after an install: the car being on now is not a start");
         new java.io.File(getFilesDir(), OLD_TICKS_FILE).delete();
+        EventLog.drop(getFilesDir(), PhoneFollow.OLD_LOG);   // exp20's phone lines named the phones
         D50fKeep.start(this);   // Sealion 5 only, and only when he turned it on
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Nag Killer",

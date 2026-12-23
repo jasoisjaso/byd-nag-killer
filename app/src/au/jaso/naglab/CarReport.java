@@ -28,8 +28,9 @@ import java.util.regex.Pattern;
  * and the app's own state. Read-only: it never writes to the car.
  *
  * Saved to /sdcard/Android/data/au.jaso.naglab/files/car-report.txt (adb pull) and shown on
- * screen. No VIN, serial numbers or full MAC addresses go in it; for #50 the phone section
- * has each paired phone's short name and the last 4 of its address.
+ * screen. No VIN, serial numbers, MAC addresses or phone names go in it; for #50 the phone section
+ * names each paired phone by its role ("driver 1's phone", "other phone 1") and the last 4 of
+ * its address.
  */
 final class CarReport {
     static final String FILE = "car-report.txt";
@@ -261,9 +262,10 @@ final class CarReport {
                 .append(NagService.dms).append('/').append(NagService.fatigue).append('/')
                 .append(NagService.attention).append(NagService.connected ? "" : "  (not connected)")
                 .append('\n');
-        // #50: phone follows the driver. The counts, then what each switch logged, which does
-        // name the phones (short name, last 4 of the address).
+        // #50: phone follows the driver. The counts, then what each switch logged: phones by role
+        // and the last 4 of the address, never their names.
         {
+            EventLog.drop(c.getFilesDir(), PhoneFollow.OLD_LOG);   // exp20's lines named the phones
             PhoneClient pc = new PhoneClient(c);
             String miss = pc.missing();
             String svc;

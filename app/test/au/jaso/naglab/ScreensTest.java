@@ -1222,13 +1222,84 @@ public class ScreensTest {
         java.io.File dir = app().getFilesDir();
         long t = System.currentTimeMillis();
         EventLog.add(dir, t, "app started: SYNC");
-        for (int i = 0; i < 45; i++) EventLog.add(dir, t, "phone log #1 8s: Phone Two 2202 connected n " + i);
+        for (int i = 0; i < 45; i++) EventLog.add(dir, t, "phone look #1 8s: driver 2's phone 2202 connected n " + i);
         String full = CarReport.make(app())[2];
-        int head = full.indexOf("phone follows the driver (#50)"), looks = full.indexOf("phone log #1 8s:");
+        int head = full.indexOf("phone follows the driver (#50)"), looks = full.indexOf("phone look #1 8s:");
         int after = full.indexOf("DMS keep off switches off"), events = full.indexOf("App events");
         if (head < 0 || looks < head || looks > after) fail("car report: phone looks aren't in the phone section");
         if (full.indexOf("app started: SYNC", events) < 0) fail("car report: phone looks pushed the events out");
-        if (full.indexOf("phone log #", events) >= 0) fail("car report: phone looks are listed twice");
+        if (full.indexOf("phone look #", events) >= 0) fail("car report: phone looks are listed twice");
+    }
+
+    /**
+     * #50: reports carry no names. A phone switch with "Alex's Pixel" paired, run through the
+     * app's own log path (logcat + event log), plus an exp20 line already in the event log: no
+     * part of the name may be in the car report text or in the log file.
+     */
+    @Test
+    public void phoneNamesNeverReachTheReportOrTheLog() throws Exception {
+        android.content.Context c = app();
+        java.io.File dir = c.getFilesDir();
+        new java.io.File(dir, EventLog.FILE).delete();
+        EventLog.add(dir, System.currentTimeMillis(), "phone log #1 0s: Alex's Pix 3303 connected y favourite y");
+        final String alex = "AA:BB:CC:00:33:03", mine = "AA:BB:CC:00:22:02";
+        final java.util.List<PhonePlan.Phone> before = java.util.Arrays.asList(
+                new PhonePlan.Phone(alex, "Alex's Pixel", true, true), new PhonePlan.Phone(mine, "Phone Two", false, false));
+        final java.util.List<PhonePlan.Phone> after = java.util.Arrays.asList(
+                new PhonePlan.Phone(alex, "Alex's Pixel", true, false), new PhonePlan.Phone(mine, "Phone Two", true, true));
+        PhoneFollow.Car car = new PhoneFollow.Car() {
+            int looks;
+
+            public String missing() {
+                return null;
+            }
+
+            public java.util.List<PhonePlan.Phone> phones() {
+                return looks++ == 0 ? before : after;
+            }
+
+            public boolean onlineKnown() {
+                return true;
+            }
+
+            public boolean knows(PhonePlan.Phone p) {
+                return true;
+            }
+
+            public PhoneFollow.Reply setFavorite(PhonePlan.Phone p) {
+                return new PhoneFollow.Reply(true, "1");
+            }
+
+            public PhoneFollow.Reply connect(PhonePlan.Phone p) {
+                return new PhoneFollow.Reply(false, "threw java.lang.IllegalStateException: Alex's Pixel holds the line");
+            }
+
+            public PhoneFollow.Reply disconnectOthers(PhonePlan.Phone p) {
+                return new PhoneFollow.Reply(false, "threw java.lang.SecurityException: Alex's Pixel");
+            }
+
+            public void disconnect() {
+            }
+        };
+        Drivers.setPhone(c, 2, mine, "Phone Two");
+        try {
+            PhoneFollow.run(car, mine, null, mine, 2, "driver switch", ms -> { }, line -> NagService.phoneLine(c, line), () -> { });
+            String[] report = CarReport.make(c);
+            String log = new String(java.nio.file.Files.readAllBytes(new java.io.File(dir, EventLog.FILE).toPath()),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            if (!log.contains("phone look #") || !log.contains("other phone 1 3303")) fail("phone log: the switch wasn't logged: " + log);
+            if (String.join("\n", report).indexOf("other phone 1 3303") < 0) fail("car report: the phone section lost the looks");
+            for (String part : new String[]{"Alex's Pixel", "Alex's", "Alex", "Pixel", "Pix"}) {
+                String p = part.toLowerCase(java.util.Locale.ROOT);
+                if (log.toLowerCase(java.util.Locale.ROOT).contains(p)) fail("phone log file has \"" + part + "\": " + log);
+                for (String r : report) {
+                    if (r != null && r.toLowerCase(java.util.Locale.ROOT).contains(p)) fail("car report has \"" + part + "\"");
+                }
+            }
+        } finally {
+            Drivers.setPhone(c, 2, null, null);
+            new java.io.File(dir, EventLog.FILE).delete();
+        }
     }
 
     /** #50: what the phone service sends back is kept as it came. */
