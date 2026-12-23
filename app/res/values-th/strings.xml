@@ -448,6 +448,7 @@
     <string name="live_mini_on">"เปิดหน้าต่างเล็ก"</string>
     <string name="live_ps_hint">"แตะหน้าปัดกำลังเพื่อสลับ kW หรือ PS"</string>
     <string name="live_dash_after1">"แสดงหลังช่วงแรก"</string>
+    <string name="live_dash_motor">"มอเตอร์ %1$s"</string>
     <string name="preheat_warming">"กำลังอุ่นแบตเตอรี่"</string>
     <string name="preheat_ready">"แบตเตอรี่พร้อมแล้ว"</string>
     <string name="preheat_btn">"อุ่นแบตเตอรี่"</string>

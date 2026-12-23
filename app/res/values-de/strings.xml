@@ -506,6 +506,7 @@
     <string name="live_mini_on">"Mini an"</string>
     <string name="live_ps_hint">"Leistungsanzeige antippen: kW oder PS"</string>
     <string name="live_dash_after1">"Erscheint nach der ersten Strecke"</string>
+    <string name="live_dash_motor">"Motor %1$s"</string>
     <string name="preheat_warming">"Akku wird vorgewärmt"</string>
     <string name="preheat_ready">"Akku vorgewärmt"</string>
     <string name="preheat_btn">"Akku vorwärmen"</string>

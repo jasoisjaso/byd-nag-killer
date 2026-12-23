@@ -203,8 +203,12 @@ final class LiveDash {
          *  with it instead of recent use (#53, syonius: Live.KEY_DASH_LONG). */
         float life100 = Float.NaN;
         boolean longTerm;
+        /** The app's own motor-only count for this drive (Live.drive). */
         double km;
         double outKwh, inKwh;
+        /** The car's trip counter for this drive (NagService.tripNow, a copy): the figure the
+         *  dash leads with when it's usable (#89, Live.driveUse). Null = motor only. */
+        Trips.Trip trip;
         /** The owner's layout, colours and side panels (DashStyle). */
         DashStyle style = DashStyle.DEFAULT;
         /** Battery preheating (Preheat.NONE / WARMING / READY): shown in the hub (#69). */
@@ -503,7 +507,16 @@ final class LiveDash {
             // what this drive is compared with: recent use, or the car's lifetime average (#53)
             float ref = v.longTerm ? v.life100 : v.per100;
             boolean recentOk = Live.consumptionOk(ref);
-            float mine = Live.per100(v.km, v.outKwh, v.inKwh);
+            // the car's trip counter, as the Trips tab; the motor-only figure beside the unit (#89)
+            Live.DriveUse use = Live.driveUse(v.trip, v.km, v.outKwh, v.inKwh);
+            float mine = use.per100;
+            String unit = "kWh/100 km";
+            if (use.motor100 >= 0) unit += "  \u00B7  " + Words.f("live_dash_motor", one(use.motor100));
+            unitC(c, unit, LX, 368, k.sub);
+            small.setTypeface(regular);
+            small.setTextSize(24);
+            float uw = small.measureText(unit);
+            if (uw > LX1 - LX0) over.add("unit line " + unit + " needs " + Math.round(uw));
             int regenText = k.day ? 0xFFC8580A : REGEN_COL;
             int better = k.day ? 0xFF0B7552 : 0xFF4FD6A0, worse = k.day ? 0xFFB5470C : 0xFFE8B45A;
             // left: the drive's figure, big
@@ -538,7 +551,7 @@ final class LiveDash {
                 c.drawLine(mx, SCALE_Y - 11, mx, SCALE_Y + 11, line);
                 line.setStrokeCap(Paint.Cap.BUTT);
             }
-            rowValue(c, kmText(v.km) + " km", LX1, 508, k.text);
+            rowValue(c, kmText(use.km) + " km", LX1, 508, k.text);
             if (v.back >= 0) {
                 rowValue(c, v.back + " %", LX1 - 30, 560, k.text);
                 bolt(c, LX1 - 9, 551, 22, regenText);
@@ -766,7 +779,7 @@ final class LiveDash {
             wing(c, k, true, acc);
             // left: this drive
             header(c, Words.t("live_tab_drive"), LX, 224, LX0, LX1, acc, text);
-            unitC(c, "kWh/100 km", LX, 368, sub);
+            // its unit line is drawn with the figures (drawSides): it carries the motor figure (#89)
             hair(c, LX0, LX1, 394, rule);
             rowLabel(c, Words.t(longTerm ? "live_dash_vs_long" : "live_dash_vs"), LX0, 424, sub);
             hair(c, LX0, LX1, 474, rule);

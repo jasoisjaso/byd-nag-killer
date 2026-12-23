@@ -1265,8 +1265,8 @@ public class NagService extends Service implements DmsClient.Listener {
             d.soc = miniSoc >= 0 ? miniSoc : r == null ? -1 : r.soc;
             d.real = r == null ? -1 : realRangeKm(NagService.this);
             float drive100;
-            synchronized (Live.drive) {
-                drive100 = Live.per100(Live.drive.km, Live.drive.outKwh, Live.drive.inKwh);
+            synchronized (Live.drive) {   // the car's trip counter when usable, as the dash (#89)
+                drive100 = Live.driveUse(tripNow, Live.drive.km, Live.drive.outKwh, Live.drive.inKwh).per100;
             }
             // this drive's use once it has a kilometre behind it, the car's recent use before that
             d.per100 = drive100 >= 0 ? drive100 : miniRecent;
@@ -1320,6 +1320,9 @@ public class NagService extends Service implements DmsClient.Listener {
     private int dashNav = Integer.MIN_VALUE;
     /** The car gave a power reading within the last DASH_LOST_MS. */
     private static volatile boolean dashCarOk;
+    /** When dashLoop last read the car's trip counter (#89); elapsedRealtime. */
+    private long dashTripAt = -DASH_TRIP_MS;
+    private static final long DASH_TRIP_MS = 10_000;
     /** The last try to put the picture up failed: said once in the event log, not every try. */
     private boolean dashFailed;
     /** This start's fresh picture has been seen to (dashAtStart); armed again in carOff. */
@@ -1606,6 +1609,18 @@ public class NagService extends Service implements DmsClient.Listener {
             }
             if (d.ok) dashOkAt = now;
             dashCarOk = dashOkAt >= 0 && now - dashOkAt < DASH_LOST_MS;
+            // The dash leads with the car's trip counter (#89), which the poll only reads once a
+            // minute after the first few: read it every 10 s while the dash is up and the car
+            // answers (the Trips tab reads it every 2 s while open). Same thread as the poll.
+            if (dashCarOk && dash != null && dash.showing() && !tripsVisible && now - dashTripAt >= DASH_TRIP_MS) {
+                dashTripAt = now;
+                try {
+                    tripTick();
+                } catch (Throwable t) {
+                    Log.w(TAG, "dash trip read: " + t);
+                }
+            }
+            d.trip = tripNow;   // a copy made by tripTick, never changed after
             d.mode = dashMode;
             d.regen = dashRegen;
             d.real = dashReal;

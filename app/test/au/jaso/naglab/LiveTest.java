@@ -240,6 +240,7 @@ public final class LiveTest {
                 "a dash that doesn't answer: 3 sends, 30 s of looking (" + navSends + " sends, gave up at look " + navLook + ")");
 
         driverSide();
+        driveUse();
 
         if (fails > 0) {
             System.out.println(fails + " FAILED");
@@ -281,4 +282,48 @@ public final class LiveTest {
                 "the owner's switch wins both ways");
         check(Live.driverLeft("eu", "31", null, 99) == Live.driverLeft("eu", "31", null, A), "a stray saved value counts as auto");
     }
+
+    /** #89 (prochford783, report GUDRTJ): the dash said 16.4 kWh/100 km over 5.9 km while the
+     *  Trips tab said 21.4 over 5.6 km (1.2 kWh) for the same drive. The dash only counted the
+     *  motor; the car's trip counter counts everything that left the battery (A/C was on). The
+     *  dash now leads with the car's trip, as the Trips tab does, and keeps the motor as a
+     *  second line. */
+    static void driveUse() {
+        Trips.Trip t = new Trips.Trip();
+        t.km = 5.6f;
+        t.kwh = 1.2f;
+        Live.DriveUse u = Live.driveUse(t, 5.9, 1.2, 0.232);
+        check(u.car && Math.abs(u.per100 - 21.4f) < 0.05f && Math.abs(u.km - 5.6f) < 1e-4,
+                "#89: the car's trip leads: 21.4 over 5.6 km, the Trips tab's figure");
+        check(Math.abs(u.motor100 - 16.4f) < 0.05f, "#89: the motor-only 16.4 kept as the second line");
+
+        Trips.Trip shortT = new Trips.Trip();
+        shortT.km = 0.6f;
+        shortT.kwh = 0.2f;
+        u = Live.driveUse(shortT, 0.7, 0.15, 0);
+        check(!u.car && u.per100 == -1 && Math.abs(u.km - 0.7f) < 1e-4 && u.motor100 == -1,
+                "under a km on the car's trip: no figure yet (as before), motor km, no second line");
+
+        Trips.Trip noKwh = new Trips.Trip();
+        noKwh.km = 8f;
+        u = Live.driveUse(noKwh, 8.2, 1.6, 0.2);
+        check(!u.car && Math.abs(u.per100 - Live.per100(8.2, 1.6, 0.2)) < 1e-4 && u.motor100 == -1,
+                "car gives no trip kWh: the motor figure, as before, and no second line");
+
+        Trips.Trip stale = t.copy();
+        stale.stale = true;
+        u = Live.driveUse(stale, 2.0, 0.4, 0.05);
+        check(!u.car && Math.abs(u.km - 2.0f) < 1e-4, "the last drive's counters read again after a start: not this drive");
+        Trips.Trip unseen = t.copy();
+        unseen.unseen = true;
+        check(!Live.driveUse(unseen, 2.0, 0.4, 0.05).car, "a trip read back from the file, not yet seen going on: not this drive");
+
+        u = Live.driveUse(null, 3.0, 0.6, 0.1);
+        check(!u.car && Math.abs(u.per100 - Live.per100(3.0, 0.6, 0.1)) < 1e-4, "no car trip at all: the motor figure");
+
+        u = Live.driveUse(t, 0.4, 0.1, 0);
+        check(u.car && u.motor100 == -1, "car's trip ready but under a km of motor count: no second line");
+        check(Live.driveUse(null, 0, 0, 0).per100 == -1, "nothing yet: no figure");
+    }
+
 }

@@ -283,6 +283,42 @@ final class Live {
         return (float) ((out - in) / km * 100);
     }
 
+    /** This drive's use as the dash and the mini window show it (#89). */
+    static final class DriveUse {
+        /** kWh/100 km, -1 until there's a kilometre to go on. */
+        float per100 = -1;
+        /** The distance shown with it. */
+        float km;
+        /** The motor-only figure, for a second line under the car's: -1 = no second line. */
+        float motor100 = -1;
+        /** per100 and km are the car's own trip counter's. */
+        boolean car;
+    }
+
+    /**
+     * #89: the car's own trip counter first, the same figure as the Trips tab's This trip. It
+     * counts everything that left the battery, aircon and all; the app's own sum (Energy) only
+     * counts the motor, so on prochford783's drive the dash said 16.4 and the Trips tab 21.4.
+     * The motor figure stays as a second line. trip = NagService.tripNow: not used while it is
+     * the last drive's counters read again (stale) or read back from the file and not yet seen
+     * going on (unseen), nor under a km or without a kWh figure; then it's the motor, as before.
+     */
+    static DriveUse driveUse(Trips.Trip trip, double motorKm, double out, double in) {
+        DriveUse u = new DriveUse();
+        float motor = per100(motorKm, out, in);
+        float carUse = trip == null || trip.stale || trip.unseen ? Float.NaN : trip.efficiency();
+        if (!Float.isNaN(carUse)) {
+            u.car = true;
+            u.per100 = carUse;
+            u.km = trip.km;
+            u.motor100 = motor;
+        } else {
+            u.per100 = motor;
+            u.km = (float) motorKm;
+        }
+        return u;
+    }
+
     /** Totals per drive mode and regen level, kept across drives (saved by the service), so
      *  Normal, Eco and Sport, Standard and High regen can be set side by side. */
     static final class Stats {

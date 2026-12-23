@@ -451,6 +451,7 @@
     <string name="live_mini_on">"Mini activée"</string>
     <string name="live_ps_hint">"Touchez le cadran de puissance pour kW ou ch"</string>
     <string name="live_dash_after1">"S'affiche après le premier tronçon"</string>
+    <string name="live_dash_motor">"Moteur %1$s"</string>
     <string name="preheat_warming">"Batterie en préchauffage"</string>
     <string name="preheat_ready">"Batterie prête"</string>
     <string name="preheat_btn">"Préchauffer la batterie"</string>

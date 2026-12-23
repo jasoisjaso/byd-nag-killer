@@ -3425,6 +3425,8 @@ public class ScreensTest {
 
     /** The look dashPicture draws in. */
     private DashStyle look = DashStyle.DEFAULT;
+    /** The car's trip counter the dash pictures get (#89); null = motor only, as before. */
+    private Trips.Trip dashTrip;
 
     /** The Shark 6's own mode numbers (#57): 3 is Normal there, 0 any terrain mode. */
     @Test
@@ -3940,6 +3942,32 @@ public class ScreensTest {
     /** #53 (pama84, IMG_4529): before driving, in PS, Sport, in each language. The "shows after the
      *  first stretch" line ran over the comparison scale in German, and the regen word ran into
      *  the -100 figure. */
+    /** #89 (prochford783, GUDRTJ): the dash leads with the car's trip counter, as the Trips tab,
+     *  and keeps the motor-only figure beside the unit. That line fits in every language, by
+     *  night and day, for his drive and for a long one with a worse motor figure. */
+    @Test
+    public void dashCarTripEveryLanguage() throws Exception {
+        Trips.Trip his = new Trips.Trip();
+        his.km = 5.6f;
+        his.kwh = 1.2f;
+        Trips.Trip longOne = new Trips.Trip();
+        longOne.km = 128.6f;
+        longOne.kwh = 30.1f;
+        try {
+            for (String lang : new String[]{"en", "de", "fr", "es", "pl", "ms", "th"}) {
+                Lang.pick(app(), lang);
+                dashTrip = his;
+                dashPicture("dash-89-" + lang, 0, 2, 42f, 5.9, 1.2, 0.232, 18.5f);
+                dashPicture("dash-89-day-" + lang, 0, 2, 42f, 5.9, 1.2, 0.232, 18.5f, true);
+                dashTrip = longOne;
+                dashPicture("dash-89-long-" + lang, 2, 2, -96f, 126.2, 35.8, 4.1, 18.5f);
+            }
+        } finally {
+            dashTrip = null;
+            Lang.pick(app(), null);
+        }
+    }
+
     @Test
     public void dashBeforeDriveEveryLanguage() throws Exception {
         dashPs = true;
@@ -3989,6 +4017,7 @@ public class ScreensTest {
         d.ps = dashPs;
         d.longTerm = dashLong;
         d.life100 = 16.9f;   // the owner's car's lifetime average
+        d.trip = dashTrip;
         LiveDash.Face f = new LiveDash.Face(app());
         f.look(day);
         f.set(d);
