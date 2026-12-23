@@ -3968,6 +3968,62 @@ public class ScreensTest {
         }
     }
 
+    /** Battery % on the dash pictures (#90: under 15 the range moves to the left column). */
+    private static int dashSoc = 72;
+
+    /** #90 (BeanDoge, AU Sealion 7): under 15% BYD's "plug car in on time" warning covers the
+     *  right of the dash, where the range is. Under 15% range and this drive swap columns, in
+     *  every language, by night and day, nothing cut off; above 20% they're back. By day (no
+     *  shading behind the columns) the swapped left column is the usual right one moved over,
+     *  pixel for pixel, and the other way round. */
+    @Test
+    public void dashRangeSideEveryLanguage() throws Exception {
+        try {
+            for (String lang : new String[]{"en", "de", "fr", "es", "pl", "ms", "th"}) {
+                Lang.pick(app(), lang);
+                dashSoc = 12;
+                dashPicture("dash-90-low-" + lang, 0, 2, 42f, 12.6, 3.1, 0.82, 18.5f);
+                Bitmap low = dashPicture("dash-90-low-day-" + lang, 0, 2, 42f, 12.6, 3.1, 0.82, 18.5f, true);
+                dashSoc = 72;
+                Bitmap usual = dashPicture("dash-90-usual-day-" + lang, 0, 2, 42f, 12.6, 3.1, 0.82, 18.5f, true);
+                // the columns: x 110..550 and 1370..1810 (1260 apart), y between the frame's lines
+                int moved = 1260;
+                float a = sameShare(low, 100, usual, 100 + moved), b = sameShare(low, 100 + moved, usual, 100);
+                if (a < 0.995f || b < 0.995f) {
+                    fail("dash-90-" + lang + ": columns not swapped under 15% (range now left: " + a + ", drive now right: " + b + ")");
+                }
+                if (sameShare(low, 100, usual, 100) > 0.98f) fail("dash-90-" + lang + ": the left column didn't change under 15%");
+            }
+        } finally {
+            dashSoc = 72;
+            Lang.pick(app(), null);
+        }
+        // the picture keeps its side between 15 and 20 (hysteresis) and comes back above 20
+        LiveDash.Face f = new LiveDash.Face(app());
+        StringBuilder seen = new StringBuilder();
+        for (int soc : new int[]{30, 14, 18, 20, 21, 17}) {
+            LiveDash.Data d = new LiveDash.Data();
+            d.soc = soc;
+            f.set(d);
+            seen.append(f.rangeLeft() ? 'L' : 'R');
+        }
+        if (!"RLLLRR".contentEquals(seen)) fail("dash-90: sides for 30,14,18,20,21,17% were " + seen + ", want RLLLRR");
+    }
+
+    /** Share of pixels alike (each colour within 24) in a column-sized box at ax in a and bx in b. */
+    private static float sameShare(Bitmap a, int ax, Bitmap b, int bx) {
+        int same = 0, all = 0;
+        for (int y = 200; y < 586; y++) {
+            for (int x = 0; x < 460; x++) {
+                int p = a.getPixel(ax + x, y), q = b.getPixel(bx + x, y);
+                all++;
+                if (Math.abs(((p >> 16) & 255) - ((q >> 16) & 255)) <= 24 && Math.abs(((p >> 8) & 255) - ((q >> 8) & 255)) <= 24
+                        && Math.abs((p & 255) - (q & 255)) <= 24) same++;
+            }
+        }
+        return same / (float) all;
+    }
+
     @Test
     public void dashBeforeDriveEveryLanguage() throws Exception {
         dashPs = true;
@@ -3995,7 +4051,7 @@ public class ScreensTest {
         dashPicture(name, mode, regen, kw, km, out, in, per100, false);
     }
 
-    private void dashPicture(String name, int mode, int regen, float kw, double km, double out, double in, float per100,
+    private Bitmap dashPicture(String name, int mode, int regen, float kw, double km, double out, double in, float per100,
             boolean day) throws Exception {
         Lang.apply(app());   // the words in this test's language, not the last one's
         LiveDash.Data d = new LiveDash.Data();
@@ -4012,7 +4068,7 @@ public class ScreensTest {
         d.peakOut = Math.max(0, kw) + 60;
         d.peakIn = 30;
         d.style = look;
-        d.soc = 72;
+        d.soc = dashSoc;
         d.preheat = preheat;
         d.ps = dashPs;
         d.longTerm = dashLong;
@@ -4039,6 +4095,7 @@ public class ScreensTest {
         try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
             b.compress(Bitmap.CompressFormat.PNG, 100, o);
         }
+        return b;
     }
 
     // ---- Drawing and checking
