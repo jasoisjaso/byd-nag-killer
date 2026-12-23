@@ -112,7 +112,7 @@ final class D50fProbe {
     private static final String[][] DEVICE_GROUPS = {
             {"android.hardware.bydauto.setting.BYDAutoSettingDevice", "Setting"},
             {"android.hardware.bydauto.adas.BYDAutoADASDevice", "Adas"},
-            {"android.hardware.bydauto.safetybelt.BYDAutoSafetyBeltDevice", "SafetyBelt"},
+            {"android.hardware.bydauto.safetybelt.BYDAutoSafetyBeltDevice", "Safety"},
             {"android.hardware.bydauto.instrument.BYDAutoInstrumentDevice", "Instrument"},
     };
 
@@ -220,7 +220,7 @@ final class D50fProbe {
         return null;
     }
 
-    private static String flat(Object v) {
+    static String flat(Object v) {
         if (v == null) return "null";
         if (v instanceof int[]) return java.util.Arrays.toString((int[]) v);
         if (v instanceof double[]) return java.util.Arrays.toString((double[]) v);

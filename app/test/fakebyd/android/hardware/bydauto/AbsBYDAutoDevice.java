@@ -35,6 +35,7 @@ public abstract class AbsBYDAutoDevice {
         BYDAutoEventValue v = new BYDAutoEventValue();
         Integer x = values.get(ids[0]);
         v.intValue = x == null ? -2147482648 : x;
+        v.doubleValue = v.intValue;
         return v;
     }
 

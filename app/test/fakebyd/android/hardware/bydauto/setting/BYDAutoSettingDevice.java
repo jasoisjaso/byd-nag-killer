@@ -34,6 +34,28 @@ public class BYDAutoSettingDevice extends AbsBYDAutoDevice {
         sInstance = null;
     }
 
+    /** Seat getters as in DV8244's method list (the values are made up). */
+    public int[] getFeatureList() {
+        return new int[]{5, 1276186678};
+    }
+
+    public int getSeatHeatingState(int seat) {
+        return 10 + seat;
+    }
+
+    public int getSeatHeatingState1(int seat) {
+        return 20 + seat;
+    }
+
+    public int getSeatVentilatingState(int seat) {
+        return 30 + seat;
+    }
+
+    public int setSeatHeatingState(int seat, int level) {
+        writes.add("heat " + seat + "=" + level);
+        return 0;
+    }
+
     @Override
     protected String perm() {
         return "android.permission.BYDAUTO_SETTING";

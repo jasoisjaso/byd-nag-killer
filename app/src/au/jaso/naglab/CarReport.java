@@ -123,6 +123,15 @@ final class CarReport {
         top.append("drivers  ").append(Drivers.count(c)).append(", driving: ")
                 .append(Drivers.current(c)).append('\n');
 
+        // D63: can this D50F have seat memory? This high up so the collector's limit can't cut it.
+        if (classic) {
+            try {
+                top.append('\n').append(D50fSeats.report(c));
+            } catch (Throwable t) {
+                top.append("\nSeats on this car (D50F) failed: ").append(t).append('\n');
+            }
+        }
+
         Codes codes = Codes.get();
         top.append("\nCommand numbers: ").append("car".equals(codes.source)
                 ? "read from this car (" + codes.assist.size() + " commands)"

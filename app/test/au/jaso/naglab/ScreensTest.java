@@ -1180,6 +1180,23 @@ public class ScreensTest {
         if (shows(shown, "5,560")) fail("share-sheet: shows the exact odometer, which isn't what is sent");
     }
 
+    /** D63: on a D50F the seat section comes right after the header, far inside the 98,304
+     *  characters the collector keeps (his reports are cut there). */
+    @Test
+    public void carReportPutsTheD50fSeatSectionNearTheTop() throws Exception {
+        String model = android.os.Build.MODEL;
+        org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class, "MODEL", "D50F_LC");
+        try {
+            String full = CarReport.make(app())[2];
+            int seats = full.indexOf("Seats on this car (D50F");
+            if (seats < 0 || seats > full.indexOf("Command numbers:")) {
+                fail("car report: the seat section isn't near the top (at " + seats + ")");
+            }
+        } finally {
+            org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class, "MODEL", model);
+        }
+    }
+
     /** About, with the sharing switch in it. */
     @Test
     public void aboutSheet() throws Exception {

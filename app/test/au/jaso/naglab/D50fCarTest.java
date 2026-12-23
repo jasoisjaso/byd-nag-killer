@@ -4,6 +4,7 @@ import android.content.Context;
 import android.hardware.bydauto.BYDAutoFeatureIds.Adas;
 import android.hardware.bydauto.BYDAutoFeatureIds.Setting;
 import android.hardware.bydauto.adas.BYDAutoADASDevice;
+import android.hardware.bydauto.bodywork.BYDAutoBodyworkDevice;
 import android.hardware.bydauto.gearbox.BYDAutoGearboxDevice;
 import android.hardware.bydauto.setting.BYDAutoSettingDevice;
 import android.hardware.bydauto.speed.BYDAutoSpeedDevice;
@@ -39,6 +40,7 @@ public class D50fCarTest {
         c = RuntimeEnvironment.getApplication();
         BYDAutoSettingDevice.forget();
         BYDAutoADASDevice.forget();
+        BYDAutoBodyworkDevice.forget();
         BYDAutoGearboxDevice.gear = 1;
         BYDAutoSpeedDevice.speed = 0;
         for (String f : new String[]{D50fTest.LOG, D50fTest.WATCH_APP, D50fTest.WATCH_SHELL}) D50fTest.file(c, f).delete();
@@ -73,6 +75,51 @@ public class D50fCarTest {
     public void probeNoLongerMakesAPlainDevice() {
         D50fProbe.run(c);
         assertEquals(2, new D50fCar(c, "app").read("Adas", D50fPlan.ELKA.status));
+    }
+
+    /** The belt device's ids live in group "Safety" (SAZF5M:1058), not "SafetyBelt". */
+    @Test
+    public void probeReadsTheSafetyGroupOnTheBeltDevice() {
+        String r = D50fProbe.run(c);
+        assertTrue(r, r.contains("Safety.SAFETY_BELT_ALARM_SWITCH (842006541)"));
+    }
+
+    /** D63 (kosmos5457): can this car have seat memory? The names, the Bodywork methods and the
+     *  7 seat-position reads, all answering "not supported" on a car without it. */
+    @Test
+    public void seatReportSaysNoSeatMemoryWhenAllSevenAreNotSupported() {
+        BYDAutoBodyworkDevice d = BYDAutoBodyworkDevice.getInstance(D50fCar.wrap(c));
+        String r = D50fSeats.report(c);
+        assertTrue(r, r.contains("Bodywork.BODYWORK_SEAT_HORIZONTAL = 988807176"));
+        assertTrue(r, r.contains("Setting.SET_LF_MEMORY_LOCATION_SET = 1276186678"));
+        assertTrue(r, r.contains("SET_LF_MEMORY_LOCATION_SET: yes (1276186678)"));
+        assertTrue(r, r.contains("SET_LF_MEMORY_LOCATION_WAKE_SET: no"));
+        assertTrue(r, !r.contains("WINDOW_STATE"));
+        assertTrue(r, r.contains("getSeatMemoryNothing()int"));
+        for (int id = 988807176; id <= 988807224; id += 8) assertTrue(r, r.contains(id + " "));
+        assertTrue(r, r.contains("all 7 answer -10013 (not supported): no seat memory"));
+        assertTrue(d.writes.isEmpty());
+    }
+
+    @Test
+    public void seatReportDoesNotCallItWhenOnePositionAnswers() {
+        BYDAutoBodyworkDevice.getInstance(D50fCar.wrap(c)).values.put(988807192, 75);
+        String r = D50fSeats.report(c);
+        assertTrue(r, r.contains("intValue=75"));
+        assertTrue(r, !r.contains("no seat memory"));
+    }
+
+    @Test
+    public void seatReportReadsTheGettersAndTheRememberedPosition() {
+        android.provider.Settings.System.putString(c.getContentResolver(), "main_recover_position", "2");
+        String r = D50fSeats.report(c);
+        assertTrue(r, r.contains("getFeatureList(): 2: 5 1276186678 (SET_LF_MEMORY_LOCATION_SET)"));
+        assertTrue(r, r.contains("getSeatHeatingState(0..4): 10 11 12 13 14"));
+        assertTrue(r, r.contains("getSeatHeatingState1(0..4): 20 21 22 23 24"));
+        assertTrue(r, r.contains("getSeatVentilatingState(0..4): 30 31 32 33 34"));
+        assertTrue(r, r.contains("getPassengerStatus(0..4): 0 1 0 0 0"));
+        assertTrue(r, r.contains("system main_recover_position: 2"));
+        assertTrue(BYDAutoSettingDevice.getInstance(D50fCar.wrap(c)).writes.isEmpty());
     }
 
     @Test
