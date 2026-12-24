@@ -777,6 +777,11 @@
     <string name="tip_paypal">"PayPal"</string>
     <!-- first go: needs checking -->
     <string name="tip_row_sub">"Drobna kwota pomoże utrzymać Nag Killera przy życiu"</string>
+    <!-- Christmas coffee, 1 Dec to 6 Jan (TipSeason) -->
+    <string name="tip_button_xmas">"Postaw mi świąteczną kawę"</string>
+    <string name="tip_body_xmas">"Wesołych Świąt! Nag Killer jest darmowy i taki zostanie. Jeśli w tym roku oszczędził Ci nerwów, świąteczna kawa pomoże. Zeskanuj kod."</string>
+    <string name="tip_row_sub_xmas">"Wesołych Świąt od Nag Killera"</string>
+    <string name="tip_menu_xmas">"Świąteczna kawa"</string>
     <string name="tip_hide">"Już postawione? Ukryj"</string>
     <string name="tip_unhide">"Pokaż znowu w menu"</string>
     <string name="tip_thanks">"Dzięki za kawę"</string>

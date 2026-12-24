@@ -28,6 +28,71 @@ final class Glyph extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
+    /** A small snowflake for the Christmas coffee line (TipSeason): six arms with a V on each,
+     *  drawn in the line's own grey so it stays quiet. size in px. */
+    static android.graphics.drawable.Drawable snow(final int color, final int size) {
+        return new android.graphics.drawable.Drawable() {
+            private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Path sq = new Path();
+
+            {
+                sp.setStyle(Paint.Style.STROKE);
+                sp.setStrokeCap(Paint.Cap.ROUND);
+                sp.setColor(color);
+                for (int i = 0; i < 6; i++) {
+                    double a = Math.PI / 3 * i;
+                    float cx = (float) Math.cos(a), cy = (float) Math.sin(a);
+                    sq.moveTo(12, 12);
+                    sq.lineTo(12 + 9 * cx, 12 + 9 * cy);
+                    // the V, two-thirds out
+                    float bx = 12 + 6 * cx, by = 12 + 6 * cy;
+                    for (int side = -1; side <= 1; side += 2) {
+                        double b = a + side * Math.PI / 4;
+                        sq.moveTo(bx, by);
+                        sq.lineTo(bx + 2.6f * (float) Math.cos(b), by + 2.6f * (float) Math.sin(b));
+                    }
+                }
+                setBounds(0, 0, size, size);
+            }
+
+            @Override
+            public void draw(Canvas c) {
+                float s = getBounds().width() / 24f;
+                c.save();
+                c.translate(getBounds().left, getBounds().top);
+                c.scale(s, s);
+                sp.setStrokeWidth(1.6f);
+                c.drawPath(sq, sp);
+                c.restore();
+            }
+
+            @Override
+            public int getIntrinsicWidth() {
+                return size;
+            }
+
+            @Override
+            public int getIntrinsicHeight() {
+                return size;
+            }
+
+            @Override
+            public void setAlpha(int alpha) {
+                sp.setAlpha(alpha);
+            }
+
+            @Override
+            public void setColorFilter(android.graphics.ColorFilter cf) {
+                sp.setColorFilter(cf);
+            }
+
+            @Override
+            public int getOpacity() {
+                return android.graphics.PixelFormat.TRANSLUCENT;
+            }
+        };
+    }
+
     void setColor(int color) {
         if (p.getColor() == color) return;
         p.setColor(color);

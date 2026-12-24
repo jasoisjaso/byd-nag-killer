@@ -526,6 +526,11 @@
     <string name="tip_card">"บัตร, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
     <string name="tip_row_sub">"เงินเล็กน้อยช่วยให้ Nag Killer ไปต่อได้"</string>
+    <!-- Christmas coffee, 1 Dec to 6 Jan (TipSeason) -->
+    <string name="tip_button_xmas">"เลี้ยงกาแฟคริสต์มาสผมสักแก้ว"</string>
+    <string name="tip_body_xmas">"สุขสันต์วันคริสต์มาส! Nag Killer ใช้ฟรีตลอดไป ถ้าปีนี้มันช่วยคุณได้ กาแฟคริสต์มาสช่วยให้ไปต่อได้ สแกนโค้ดด้วยโทรศัพท์"</string>
+    <string name="tip_row_sub_xmas">"สุขสันต์วันคริสต์มาสจาก Nag Killer"</string>
+    <string name="tip_menu_xmas">"กาแฟคริสต์มาส"</string>
     <string name="tip_hide">"เลี้ยงแล้ว? ซ่อนนี้"</string>
     <string name="tip_unhide">"แสดงในเมนูอีกครั้ง"</string>
     <string name="tip_thanks">"ขอบคุณสำหรับกาแฟ"</string>

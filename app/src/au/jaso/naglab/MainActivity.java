@@ -884,9 +884,13 @@ public class MainActivity extends Activity {
         foot.setPadding(dp(menuRight ? 14 : 18), 0, dp(menuRight ? 18 : 14), dp(10));
         helperLine = helperLine();
         foot.addView(helperLine, new LinearLayout.LayoutParams(-1, -2));
-        tipLine = text(Words.t("tip_button"), 15, SUB, false);
+        tipLine = text(Words.t(TipSeason.now() ? "tip_menu_xmas" : "tip_button"), 15, SUB, false);   // 1 Dec..6 Jan: Christmas coffee
         tipLine.setGravity(Gravity.CENTER_VERTICAL);
         tipLine.setPadding(dp(15), 0, 0, 0);
+        if (TipSeason.now()) {   // a small snowflake in front, December to 6 January
+            tipLine.setCompoundDrawablesRelative(Glyph.snow(SUB, dp(16)), null, null, null);
+            tipLine.setCompoundDrawablePadding(dp(8));
+        }
         tipLine.setClickable(true);
         tipLine.setOnClickListener(v -> tip());
         tipLine.setVisibility(tipHidden(this) ? View.GONE : View.VISIBLE);
@@ -1572,8 +1576,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
         tl.topMargin = dp(4);
         boolean thanked = tipHidden(this);
-        sh.body().addView(linkRow(Words.t(thanked ? "tip_thanks" : "tip_button"),
-                text(Words.t(thanked ? "tip_thanks_sub" : "tip_row_sub"), 15, SUB, false), this::tip), tl);
+        sh.body().addView(linkRow(Words.t(thanked ? "tip_thanks" : TipSeason.key("tip_button")),
+                text(Words.t(thanked ? "tip_thanks_sub" : TipSeason.key("tip_row_sub")), 15, SUB, false), this::tip), tl);
 
         sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS);
         if (D50fTest.here()) sh.button("Sealion 5 test", false, this::d50fSheet);
@@ -1597,7 +1601,7 @@ public class MainActivity extends Activity {
      *  Each has its link written under it. 140 dp codes so it all fits the landscape screen
      *  without scrolling (ScreensTest.tipSheet). Nothing is sent from the car. */
     private void tip() {
-        Sheet sh = new Sheet(this, Words.t("tip_button")).text(Words.t("tip_body"));
+        Sheet sh = new Sheet(this, Words.t(TipSeason.key("tip_button"))).text(Words.t(TipSeason.key("tip_body")));
         LinearLayout pair = new LinearLayout(this);
         pair.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         // two equal halves, so both fit the upright screen as well as the landscape one

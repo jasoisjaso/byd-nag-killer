@@ -527,6 +527,11 @@
     <string name="tip_card">"Tarjeta, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
     <string name="tip_row_sub">"Un par de euros ayudan a mantener Nag Killer"</string>
+    <!-- Christmas coffee, 1 Dec to 6 Jan (TipSeason) -->
+    <string name="tip_button_xmas">"Invítame a un café de Navidad"</string>
+    <string name="tip_body_xmas">"¡Feliz Navidad! Nag Killer es gratis y siempre lo será. Si este año te ahorró disgustos, un café de Navidad lo mantiene. Escanea un código."</string>
+    <string name="tip_row_sub_xmas">"Feliz Navidad de parte de Nag Killer"</string>
+    <string name="tip_menu_xmas">"Café de Navidad"</string>
     <string name="tip_hide">"¿Ya me invitaste? Ocultar"</string>
     <string name="tip_unhide">"Volver a mostrarlo en el menú"</string>
     <string name="tip_thanks">"Gracias por el café"</string>

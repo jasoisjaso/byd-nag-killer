@@ -1044,7 +1044,14 @@ public class ScreensTest {
      *  the screen without scrolling, so the owner can scan straight off the car. */
     @Test
     public void tipSheet() throws Exception {
-        List<TextView> shown = sheet("tip-sheet", MainActivity.TAB_NAGS, "tip");
+        TipSeason.force = false;   // the usual words, whatever today's date
+        List<TextView> shown;
+        try {
+            shown = sheet("tip-sheet", MainActivity.TAB_NAGS, "tip");
+        } finally {
+            TipSeason.force = null;
+        }
+        if (!shows(shown, "Shout me a coffee")) fail("tip-sheet: not the usual title out of season");
         for (String w : new String[] {"Card, Apple Pay, Google Pay", "PayPal", MainActivity.TIP_CARD_URL,
                 MainActivity.TIP_PAYPAL_URL, "No account or login", "Close"}) {
             if (!shows(shown, w)) fail("tip-sheet: \"" + w + "\" isn't on the screen without scrolling");
@@ -1055,6 +1062,67 @@ public class ScreensTest {
      *  the box can bring it back. */
     @Test
     public void tipHide() throws Exception {
+        TipSeason.force = false;
+        try {
+            tipHideScene();
+        } finally {
+            TipSeason.force = null;
+        }
+    }
+
+    /** Owner, 25 Dec 2026: a Christmas coffee from 1 Dec to 6 Jan. The menu line, the box and
+     *  About's row say so in every language, and the QR codes, links and Close still fit without
+     *  scrolling (landscape and upright). */
+    @Test
+    public void tipChristmas() throws Exception {
+        tipChristmasScenes("tip-xmas");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tipChristmasUpright() throws Exception {
+        tipChristmasScenes("tip-xmas-upright");
+    }
+
+    private void tipChristmasScenes(String scene) throws Exception {
+        TipSeason.force = true;
+        Context c = app();
+        boolean upright = scene.contains("upright");
+        try {
+            for (String lang : new String[]{"en", "de", "fr", "es", "pl", "ms", "th"}) {
+                Lang.pick(c, lang);
+                Lang.apply(c);
+                List<TextView> box = sheet(scene + "-" + lang, MainActivity.TAB_NAGS, "tip");
+                must(scene + "-" + lang, box, Words.t("tip_button_xmas"), MainActivity.TIP_CARD_URL, MainActivity.TIP_PAYPAL_URL,
+                        Words.t("btn_close"));
+                if (!shows(box, Words.t("tip_body_xmas").substring(0, 12))) fail(scene + "-" + lang + ": no Christmas words in the box");
+                List<TextView> about = sheet(scene + "-about-" + lang, MainActivity.TAB_NAGS, "about");
+                // landscape: About's lower half scrolls (the row is below the fold there)
+                if (upright && !shows(about, Words.t("tip_button_xmas"))) fail(scene + "-about-" + lang + ": About's row isn't the Christmas one");
+            }
+            Lang.pick(c, "en");
+            Lang.apply(c);
+            MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+            ShadowLooper.idleMainLooper();
+            List<TextView> all = new ArrayList<>();
+            collect(a.getWindow().getDecorView(), all);
+            // the coffee line is in the landscape menu (upright has the bottom bar, no line)
+            if (!upright && !exactly(all, "Christmas coffee")) fail(scene + ": the menu line isn't the Christmas one");
+            for (TextView t : all) {
+                if (t.getText().toString().equals("Christmas coffee") && t.getCompoundDrawablesRelative()[0] == null) {
+                    fail(scene + ": no snowflake on the Christmas coffee line");
+                }
+            }
+            snapshot(a.getWindow().getDecorView(), scene + "-menu");
+        } finally {
+            TipSeason.force = null;
+            Lang.pick(c, null);
+            Lang.apply(c);
+        }
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
+    private void tipHideScene() throws Exception {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         ShadowLooper.idleMainLooper();
         List<TextView> all = new ArrayList<>();
@@ -1062,6 +1130,7 @@ public class ScreensTest {
         TextView line = null;
         for (TextView t : all) if (Words.t("tip_button").contentEquals(t.getText())) line = t;
         if (line == null || line.getVisibility() != View.VISIBLE) fail("tip-hide: no menu line to start with");
+        if (line.getCompoundDrawablesRelative()[0] != null) fail("tip-hide: a snowflake out of season");
         List<TextView> box = sheet("tip-sheet-hide", MainActivity.TAB_NAGS, "tip");
         if (!shows(box, Words.t("tip_hide"))) fail("tip-hide: no Hide button in the box");
         a.setTipHidden(true);
