@@ -4337,7 +4337,7 @@ public class ScreensTest {
             root.layout(0, 0, root.getWidth(), root.getHeight());
             shown = new ArrayList<>();
             collect(root, shown);
-            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake", "live_driver_left"}) {
+            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "comfort_card", "live_dash", "live_dash_nav_wake", "live_driver_left"}) {
                 boolean found = false;
                 for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t(w))) found = true;
                 if (!found) fail(scene + ": settings box has no " + w);
@@ -4457,6 +4457,92 @@ public class ScreensTest {
     private static void snapshot(View root, String name) throws Exception {
         Bitmap b = Bitmap.createBitmap(Math.max(1, root.getWidth()), Math.max(1, root.getHeight()), Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(b));
+        File dir = new File(System.getProperty("screens.out", "build/screens"));
+        dir.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        }
+    }
+
+    /** #86 (sbormann): the comfort buttons card on the home screen. Right-hand drive with a
+     *  heated wheel (the passenger's pair left, the wheel, the driver's pair right), left-hand
+     *  drive without one, and a card with no readings yet (dashes, never "off"). Every caption
+     *  fits in every language, and a tap reaches the button under the finger. */
+    @Test
+    public void comfortCard() throws Exception {
+        String[] langs = {"en", "de", "fr", "es", "pl", "ms", "th"};
+        Context c = app();
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        final List<Integer> taps = new ArrayList<>();
+        ComfortCard m = new ComfortCard(c, taps::add);
+        try {
+            for (String lang : langs) {
+                Lang.pick(c, lang);
+                Lang.apply(c);
+                int[] rhd = Comfort.order(false, true), lhd = Comfort.order(true, false);
+                int[] lit = {2, 0, 3, 1, 2};   // driver heat high, fan off, wheel high, passenger heat low, fan high
+                int[] none = {-1, -1, -1, -1, -1};
+                comfortScene(m, "comfort-rhd-" + lang, rhd, lit, false);
+                comfortScene(m, "comfort-lhd-" + lang, lhd, lit, true);
+                comfortScene(m, "comfort-no-reading-" + lang, rhd, none, false);
+                String said = String.valueOf(m.card.getContentDescription());
+                if (!said.contains(Words.t("dp_no_reading")) || said.contains(Words.t("off") + ",")) {
+                    fail("comfort-no-reading-" + lang + ": a button with no reading isn't said as no reading: " + said);
+                }
+            }
+            Lang.pick(c, "en");
+            Lang.apply(c);
+            // a tap on each button of the right-hand drive card reaches that button
+            m.hide();
+            int[] rhd = Comfort.order(false, true);
+            m.show(rhd, new int[]{0, 0, 0, 0, 0}, false);
+            ComfortCard.Face v = m.card;
+            v.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
+            float dn = c.getResources().getDisplayMetrics().density;
+            for (int i = 0; i < rhd.length; i++) {
+                float x = (ComfortCard.PAD_DP + i * (ComfortCard.BTN_DP + ComfortCard.GAP_DP) + ComfortCard.BTN_DP / 2f) * dn;
+                touch(v, android.view.MotionEvent.ACTION_DOWN, x, 40 * dn);
+                touch(v, android.view.MotionEvent.ACTION_UP, x, 40 * dn);
+            }
+            if (!taps.toString().equals("[3, 4, 2, 0, 1]")) fail("comfort taps reached " + taps + ", want [3, 4, 2, 0, 1]");
+            // a swipe that starts on the card presses nothing
+            taps.clear();
+            touch(v, android.view.MotionEvent.ACTION_DOWN, 40 * dn, 40 * dn);
+            touch(v, android.view.MotionEvent.ACTION_MOVE, 200 * dn, 40 * dn);
+            touch(v, android.view.MotionEvent.ACTION_UP, 200 * dn, 40 * dn);
+            if (!taps.isEmpty()) fail("comfort: a swipe pressed " + taps);
+        } finally {
+            m.hide();
+            Lang.pick(c, null);
+            Lang.apply(c);
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        }
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
+    private static void touch(View v, int action, float x, float y) {
+        android.view.MotionEvent e = android.view.MotionEvent.obtain(0, 0, action, x, y, 0);
+        v.dispatchTouchEvent(e);
+        e.recycle();
+    }
+
+    private void comfortScene(ComfortCard m, String name, int[] order, int[] levels, boolean left) throws Exception {
+        m.hide();
+        if (!m.show(order, levels, left)) fail(name + ": not up with the overlay allowed: " + m.why);
+        ComfortCard.Face v = m.card;
+        v.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
+        float dn = app().getResources().getDisplayMetrics().density;
+        if (Math.abs(v.getWidth() - ComfortCard.widthDp(order.length) * dn) > 1) fail(name + ": " + v.getWidth() + " px wide, not its size");
+        if (ComfortCard.BTN_DP < 56) fail(name + ": buttons under 56 dp");
+        Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(b);
+        cv.drawColor(0xFF3A6EA5);   // something behind it
+        v.draw(cv);
+        if (!v.over.isEmpty()) problems.add(name + ": " + v.over);
         File dir = new File(System.getProperty("screens.out", "build/screens"));
         dir.mkdirs();
         try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) {

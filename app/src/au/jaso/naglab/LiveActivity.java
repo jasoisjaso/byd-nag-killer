@@ -60,7 +60,7 @@ public class LiveActivity extends Activity {
      *  window and its two settings, and Show on dash, behind one button in the top bar. */
     private View settingsBtn, settingsScrim;
     private LinearLayout settingsCard, miniMore;
-    private Toggle miniTg, homeTg, dashTg, navWakeTg, longTg, sideTg;
+    private Toggle miniTg, homeTg, comfortTg, dashTg, navWakeTg, longTg, sideTg;
     /** The driver sits on the left (#53): settings button bottom left, not top right. */
     private boolean driverLeft;
     private static volatile String propArea, propCode;
@@ -377,6 +377,7 @@ public class LiveActivity extends Activity {
         miniTg.setOn(mini, true);
         miniMore.setVisibility(mini ? View.VISIBLE : View.GONE);
         homeTg.setOn(NagService.miniHomeOnly(this), true);
+        comfortTg.setOn(NagService.comfortWanted(this), true);
         boolean dash = NagService.dashWanted(this);
         dashTg.setOn(dash, true);
         navWakeTg.setOn(NagService.navWakeOn(this), true);
@@ -524,7 +525,8 @@ public class LiveActivity extends Activity {
     private View buildSettings() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(28), dp(20), dp(28), dp(16));
+        // tighter top and bottom since the comfort buttons switch (#86) made it a row longer
+        card.setPadding(dp(28), dp(12), dp(28), dp(8));
         card.setBackground(MainActivity.round(0xFF232427, dp(18)));
         card.setElevation(dp(12));
         card.setClickable(true);   // a tap on the box itself doesn't close it
@@ -578,11 +580,14 @@ public class LiveActivity extends Activity {
         solid.addView(solidBar, bp);
         miniMore.addView(solid);
         main.addView(miniMore);
+        // #86: seat heat, seat fans and wheel heat as a card on the car's home screen
+        comfortTg = new Toggle(this);
+        main.addView(switchRow(Words.t("comfort_card"), comfortTg, on -> NagService.setComfort(this, on)));
         View line = new View(this);
         line.setBackgroundColor(MainActivity.RAISED);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
-        lp.topMargin = dp(4);
-        lp.bottomMargin = dp(4);
+        lp.topMargin = dp(2);
+        lp.bottomMargin = dp(2);
         main.addView(line, lp);
         dashTg = new Toggle(this);
         main.addView(switchRow(Words.t("live_dash"), dashTg, on -> {
@@ -603,8 +608,8 @@ public class LiveActivity extends Activity {
         View line3 = new View(this);
         line3.setBackgroundColor(MainActivity.RAISED);
         LinearLayout.LayoutParams l3 = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
-        l3.topMargin = dp(4);
-        l3.bottomMargin = dp(4);
+        l3.topMargin = dp(2);
+        l3.bottomMargin = dp(2);
         main.addView(line3, l3);
         // #53: which side this button sits; starts from the car's market, the owner can change it
         sideTg = new Toggle(this);

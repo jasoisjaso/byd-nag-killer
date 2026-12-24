@@ -1425,6 +1425,7 @@ public class NagService extends Service implements DmsClient.Listener {
         h.postDelayed(energyLoop, 5_000);
         if (dashWanted(this)) h.postDelayed(dashLoop, 3_000);
         if (miniWanted(this)) h.postDelayed(miniLoop, 3_000);
+        if (comfortWanted(this)) h.postDelayed(comfortLoop, 3_500);
         h.postDelayed(preheatLoop, 4_000);
         h.post(this::navAfterRestart);
     }
@@ -1592,6 +1593,178 @@ public class NagService extends Service implements DmsClient.Listener {
                 mini.update(d);
             });
             h.postDelayed(this, MINI_MS);
+        }
+    };
+
+    // ---- Comfort buttons on the home screen (#86): see Comfort and ComfortCard. Shown where the
+    // mini window would be with "Home screen only" on: the car's home screen, never over the
+    // app's own pages or BYD's pulled-down panel. The car is read every 2 s while it's up; a tap
+    // writes, then reads back 1.2 s later and logs whether the car took it.
+    static final String KEY_COMFORT = "comfort_card";
+    private static final long COMFORT_MS = 500, COMFORT_READ_MS = 2_000, COMFORT_BACK_MS = 1_200;
+    private static final String[] COMFORT_LOG = {"driver seat heat", "driver seat fan", "wheel heat",
+            "passenger seat heat", "passenger seat fan"};
+    private ComfortCard comfort;
+    /** The car's last readings per button (Comfort.UNKNOWN = none). Handler thread. */
+    private final int[] comfortLevel = {-1, -1, -1, -1, -1};
+    /** A part this car answers 0 for (no seat fans on this trim): no button. */
+    private final boolean[] comfortGone = new boolean[5], comfortSeen = new boolean[5];
+    private final Comfort.Pending comfortPending = new Comfort.Pending();
+    private long comfortReadAt = -COMFORT_READ_MS, comfortAppSeenAt = -10_000;
+    private boolean comfortFailed, comfortWheelAsked;
+
+    static boolean comfortWanted(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_COMFORT, false);
+    }
+
+    static void setComfort(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_COMFORT, on).apply();
+        Log.w(TAG, "comfort buttons: " + (on ? "wanted" : "not wanted"));
+        NagService s = self;
+        if (s != null) {
+            s.h.removeCallbacks(s.comfortLoop);
+            s.h.post(s.comfortLoop);
+        } else if (on) {
+            sync(c);
+        }
+    }
+
+    /** Reads every button from the car. Handler thread. */
+    private void comfortRead() {
+        comfortSeat(Comfort.D_HEAT, adas.readSetting("getSeatHeatingStateDriver"));
+        comfortSeat(Comfort.D_FAN, adas.readSetting("getSeatVentilatingState"));
+        comfortSeat(Comfort.P_HEAT, adas.readSetting("getSeatHeatingNotL1PState"));
+        comfortSeat(Comfort.P_FAN, adas.readSetting("getSeatVentilatingNotL1PState"));
+        if (hasWheelHeat(this) || !comfortWheelAsked) {
+            comfortWheelAsked = true;
+            int st = adas.readSetting("getSteeringWheelHeatingState");
+            if (Seats.fitted(st, 2) > 0 && !hasWheelHeat(this)) {
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_HAS_WHEEL, true).apply();
+                Log.w(TAG, "comfort buttons: heated steering wheel fitted (car says " + st + ")");
+            }
+            comfortLevel[Comfort.WHEEL] = Comfort.wheel(st, st == 2 ? adas.readSetting("getSteeringWheelHeatingGear") : -1);
+        }
+        comfortReadAt = SystemClock.elapsedRealtime();
+    }
+
+    private void comfortSeat(int kind, int raw) {
+        comfortLevel[kind] = Comfort.seat(raw);
+        // a 0 just after a wake on a car whose seat answered before is not "not fitted"
+        if (comfortLevel[kind] >= 0) comfortSeen[kind] = true;
+        comfortGone[kind] = !Comfort.fitted(raw) && !comfortSeen[kind];
+    }
+
+    /** The buttons this car gets, left to right. */
+    private int[] comfortOrder(boolean left) {
+        int[] all = Comfort.order(left, hasWheelHeat(this));
+        int n = 0;
+        for (int k : all) if (!comfortGone[k]) n++;
+        int[] o = new int[n];
+        int i = 0;
+        for (int k : all) if (!comfortGone[k]) o[i++] = k;
+        return o;
+    }
+
+    private int[] comfortShown() {
+        int[] lv = new int[5];
+        for (int k = 0; k < 5; k++) lv[k] = comfortPending.shown(k, comfortLevel[k]);
+        return lv;
+    }
+
+    /** A tap on the card (from the main thread). Handler thread from here. */
+    private void comfortTap(final int kind) {
+        final int ask = comfortPending.next(kind, comfortLevel[kind]);
+        if (ask == Comfort.UNKNOWN) {
+            // no reading: nothing is sent, the car is read again at once
+            event(this, "comfort: " + COMFORT_LOG[kind] + " tapped with no reading, read again");
+            comfortReadAt = -COMFORT_READ_MS;
+            h.removeCallbacks(comfortLoop);
+            h.post(comfortLoop);
+            return;
+        }
+        comfortPending.sent(kind, ask);
+        comfortDraw();
+        int r;
+        try {
+            switch (kind) {
+                case Comfort.D_HEAT: r = adas.setSeatHeat(true, ask); break;
+                case Comfort.D_FAN: r = adas.setSeatFan(true, ask); break;
+                case Comfort.P_HEAT: r = adas.setSeatHeat(false, ask); break;
+                case Comfort.P_FAN: r = adas.setSeatFan(false, ask); break;
+                default: r = adas.setSteeringWheelHeat(ask); break;
+            }
+        } catch (Throwable t) {
+            r = Integer.MIN_VALUE;
+            Log.w(TAG, "comfort write: " + t);
+        }
+        final int wrote = r;
+        h.postDelayed(() -> {
+            if (!running) return;
+            try {
+                comfortRead();   // all of them: heat on can switch the same seat's fan off
+            } catch (Throwable t) {
+                Log.w(TAG, "comfort read: " + t);
+            }
+            int back = comfortLevel[kind];
+            int v = Comfort.verdict(ask, back);
+            event(this, "comfort: " + COMFORT_LOG[kind] + " " + ask + " (" + (v == Comfort.TOOK ? "took"
+                    : v == Comfort.DIDNT_TAKE ? "didn't take, car reads " + back : "no reading back") + ", write " + wrote + ")");
+            comfortPending.answered(kind);
+            comfortDraw();
+        }, COMFORT_BACK_MS);
+    }
+
+    /** Puts what the buttons show on the card. Handler thread. */
+    private void comfortDraw() {
+        final boolean left = LiveActivity.sideLeft(this);
+        final int[] order = comfortOrder(left), lv = comfortShown();
+        mainH.post(() -> {
+            if (comfort != null) comfort.update(order, lv, left);
+        });
+    }
+
+    private final Runnable comfortLoop = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            if (!comfortWanted(NagService.this)) {
+                mainH.post(() -> {
+                    if (comfort != null) comfort.hide();
+                });
+                return;
+            }
+            long nowEl = SystemClock.elapsedRealtime();
+            if (uiOpen || liveOpen) comfortAppSeenAt = nowEl;
+            boolean off = nowEl - comfortAppSeenAt < 1_000 || panel.down(nowEl);
+            if (!off) {
+                if (foreground == null) foreground = new Foreground(NagService.this);
+                if (!foreground.allowed()) askUsage();
+                off = !Live.miniShown(true, foreground.front(System.currentTimeMillis()), foreground.home());
+            }
+            try {
+                if (!off && adas.isReady() && nowEl - comfortReadAt >= COMFORT_READ_MS) comfortRead();
+            } catch (Throwable t) {
+                Log.w(TAG, "comfort read: " + t);
+            }
+            final boolean hidden = off;
+            final boolean left = LiveActivity.sideLeft(NagService.this);
+            final int[] order = comfortOrder(left), lv = comfortShown();
+            mainH.post(() -> {
+                if (!running) return;
+                if (hidden) {
+                    if (comfort != null) comfort.hide();
+                    return;
+                }
+                if (comfort == null) comfort = new ComfortCard(NagService.this, k -> h.post(() -> comfortTap(k)));
+                if (!comfort.showing() && !comfort.show(order, lv, left)) {
+                    if (!comfortFailed) event(NagService.this, "comfort buttons: " + comfort.why);
+                    comfortFailed = true;
+                    return;
+                }
+                comfortFailed = false;
+                comfort.update(order, lv, left);
+            });
+            h.postDelayed(this, COMFORT_MS);
         }
     };
 
@@ -2079,6 +2252,10 @@ public class NagService extends Service implements DmsClient.Listener {
             if (miniWanted(NagService.this)) {   // at once, not at the next half-second tick
                 h.removeCallbacks(miniLoop);
                 h.post(miniLoop);
+            }
+            if (comfortWanted(NagService.this)) {
+                h.removeCallbacks(comfortLoop);
+                h.post(comfortLoop);
             }
         }
     };
@@ -4587,6 +4764,7 @@ public class NagService extends Service implements DmsClient.Listener {
         connected = false;
         if (dash != null) dash.close();
         if (mini != null) mini.hide();
+        if (comfort != null) comfort.hide();
         quick.hide();
         if (drivers != null) drivers.hide();
         if (chip != null) chip.hide();

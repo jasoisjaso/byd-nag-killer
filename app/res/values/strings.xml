@@ -684,6 +684,17 @@
     <string name="live_dash_on">"On dash"</string>
     <string name="live_top">"Top"</string>
     <string name="live_mini_home">"Home screen only"</string>
+    <!-- comfort buttons on the home screen (#86, Comfort) -->
+    <string name="comfort_card">"Comfort buttons"</string>
+    <string name="comfort_card_sub">"Seat heat, seat fans and wheel heat on the home screen. Tap to step, hold to move"</string>
+    <string name="comfort_driver">"Driver"</string>
+    <string name="comfort_passenger">"Passenger"</string>
+    <string name="comfort_d_heat">"Driver\'s seat heat"</string>
+    <string name="comfort_d_fan">"Driver\'s seat fan"</string>
+    <string name="comfort_wheel">"Steering wheel heat"</string>
+    <string name="comfort_p_heat">"Passenger seat heat"</string>
+    <string name="comfort_p_fan">"Passenger seat fan"</string>
+    <string name="comfort_spoken">"%1$s: %2$s"</string>
     <string name="live_dash_nav_wake">"Open BYD navigation at start"</string>
     <string name="live_mini_solid">"Background"</string>
     <!-- The button (and the box it opens) on the Live page with the mini window and Show on dash switches. -->

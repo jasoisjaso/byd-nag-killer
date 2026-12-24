@@ -527,6 +527,17 @@
     <string name="live_dash_on">"Im Kombiinstrument"</string>
     <string name="live_top">"Max."</string>
     <string name="live_mini_home">"Nur Startbildschirm"</string>
+    <!-- comfort buttons on the home screen (#86, Comfort) -->
+    <string name="comfort_card">"Komfort-Tasten"</string>
+    <string name="comfort_card_sub">"Sitzheizung, Sitzlüftung und Lenkradheizung auf dem Startbildschirm. Tippen ändert, halten verschiebt"</string>
+    <string name="comfort_driver">"Fahrer"</string>
+    <string name="comfort_passenger">"Beifahrer"</string>
+    <string name="comfort_d_heat">"Sitzheizung Fahrer"</string>
+    <string name="comfort_d_fan">"Sitzlüftung Fahrer"</string>
+    <string name="comfort_wheel">"Lenkradheizung"</string>
+    <string name="comfort_p_heat">"Sitzheizung Beifahrer"</string>
+    <string name="comfort_p_fan">"Sitzlüftung Beifahrer"</string>
+    <string name="comfort_spoken">"%1$s: %2$s"</string>
     <string name="live_dash_nav_wake">"BYD-Navigation beim Start öffnen"</string>
     <string name="live_mini_solid">"Hintergrund"</string>
     <!-- The button (and the box it opens) on the Live page with the mini window and Show on dash switches. -->
