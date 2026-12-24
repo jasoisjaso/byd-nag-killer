@@ -451,6 +451,13 @@ public class NagService extends Service implements DmsClient.Listener {
             // was already there, or the car ignored the recall; either way it goes in the log.
             h.postDelayed(() -> {
                 if (!adas.isReady()) return;
+                // A newer recall was asked for since: the seat now goes where that one sends it, so
+                // this read-back would name the wrong position (car test 25 Dec: "position 2, seat
+                // moved" for a move to 1). The newer recall says how it went.
+                if (gen != recallGen) {
+                    Log.w(TAG, "seat memory: position " + n + " (" + why + ") read-back skipped, a newer one came");
+                    return;
+                }
                 float after = adas.driverSeatPosition();
                 int res = Seats.moveResult(before, after);
                 String msg = res == Seats.MOVE_UNKNOWN
