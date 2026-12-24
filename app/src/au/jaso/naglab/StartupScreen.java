@@ -51,7 +51,24 @@ final class StartupScreen {
 
         LinearLayout seats = a.card();
         seats.setPadding(a.dp(23), a.dp(20), a.dp(23), a.dp(12));
-        seats.addView(a.text(Words.t("start_seats"), 23, MainActivity.TEXT, true));
+        // #86: the comfort buttons on the home screen live with the seats (owner, 25 Dec), at the end
+        // of the Seats heading: the card has no room for another row without scrolling
+        LinearLayout seatHead = new LinearLayout(a);
+        seatHead.setGravity(Gravity.CENTER_VERTICAL);
+        seatHead.addView(a.text(Words.t("start_seats"), 23, MainActivity.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout comfortLink = new LinearLayout(a);
+        comfortLink.setGravity(Gravity.CENTER_VERTICAL);
+        comfortLink.setMinimumHeight(a.dp(48));
+        comfortLink.setPadding(a.dp(14), 0, 0, 0);
+        comfortLink.addView(a.text(Words.t("comfort_card"), 18, MainActivity.TEXT, false));
+        comfortValue = a.text("", 18, MainActivity.SUB, false);
+        comfortValue.setPadding(a.dp(10), 0, a.dp(6), 0);
+        comfortLink.addView(comfortValue);
+        comfortLink.addView(a.text("\u203A", 26, MainActivity.SUB, false));
+        comfortLink.setClickable(true);
+        comfortLink.setOnClickListener(v -> comfortDialog());
+        seatHead.addView(comfortLink, new LinearLayout.LayoutParams(-2, -2));
+        seats.addView(seatHead, new LinearLayout.LayoutParams(-1, -2));
         seatNow = a.text("", 15, MainActivity.SUB, false);
         seatNow.setPadding(0, a.dp(4), 0, 0);
         seatNow.setMinLines(2);   // the Auto line runs to two: the rows under it don't jump
@@ -109,9 +126,6 @@ final class StartupScreen {
         LinearLayout.LayoutParams ar = new LinearLayout.LayoutParams(-1, -2);
         ar.topMargin = a.dp(12);
         seats.addView(a.linkRow(Words.t("start_auto_temps"), autoValue, this::autoDialog), ar);
-        // #86: the comfort buttons on the home screen live with the seats (owner, 25 Dec)
-        comfortValue = a.text("", 15, MainActivity.SUB, false);
-        seats.addView(a.linkRow(Words.t("comfort_card"), comfortValue, this::comfortDialog));
         // Rear seat heat and the heated steering wheel: only on a car that has them.
         extrasValue = a.text("", 15, MainActivity.SUB, false);
         LinearLayout er = a.linkRow("", extrasValue, this::extrasDialog);
