@@ -3099,6 +3099,38 @@ public class ScreensTest {
         if (Drivers.ambientColour(c, 1) != 12) fail("driver 1's light colour went with driver 2");
     }
 
+    /** Driver page: a change on the other driver's page is kept for them and nothing is sent
+     *  (the car is the driver at the wheel's). The answer says so. */
+    @Test
+    public void driverPageOtherDriversChangeIsKeptNotSent() {
+        Context c = app();
+        Drivers.add(c, "Jaso", 0, "Jess", 3);
+        final int[] got = new int[4];
+        NagService.driverTemp(c, 2, 24, r -> got[0] = r);
+        NagService.driverHud(c, 2, 14, 3, r -> got[1] = r);
+        NagService.driverLights(c, 2, 108, 0, r -> got[2] = r);
+        NagService.driverLights(c, 2, 0, 5, r -> got[3] = r);
+        ShadowLooper.idleMainLooper();
+        for (int r : got) if (r != DriverPage.KEPT) fail("other driver's change: answer " + r + ", want KEPT");
+        if (Drivers.temp(c, 2) != 24 || Drivers.ambientColour(c, 2) != 108 || Drivers.ambientBright(c, 2) != 5
+                || Drivers.hud(c, 2) == null || Drivers.hud(c, 2)[0] != 14) fail("other driver's change wasn't kept");
+    }
+
+    /** The driver at the wheel's change with the car connection down: "no car", and nothing is
+     *  kept as theirs (the car never had it). */
+    @Test
+    public void driverPageNoCarSaysSoAndKeepsNothing() {
+        Context c = app();
+        Drivers.add(c, "Jaso", 0, "Jess", 3);
+        final int[] got = new int[3];
+        NagService.driverTemp(c, 1, 24, r -> got[0] = r);
+        NagService.driverHud(c, 1, 14, 3, r -> got[1] = r);
+        NagService.driverLights(c, 1, 108, 0, r -> got[2] = r);
+        ShadowLooper.idleMainLooper();
+        for (int r : got) if (r != DriverPage.NO_CAR) fail("no car: answer " + r + ", want NO_CAR");
+        if (Drivers.temp(c, 1) != 0 || Drivers.ambientColour(c, 1) != 0 || Drivers.hud(c, 1) != null) fail("kept a change the car never got");
+    }
+
     /** #50: the second driver is removed and someone else is added later. The new driver 2 must
      *  not get the removed driver's phone (the car would connect a stranger's phone for them);
      *  driver 1's stays. */
