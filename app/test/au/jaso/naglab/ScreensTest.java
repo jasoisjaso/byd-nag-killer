@@ -3050,6 +3050,30 @@ public class ScreensTest {
                 .putBoolean("aeb_off", true).putBoolean("elka_off", true).commit();
     }
 
+    /** #50: the second driver is removed and someone else is added later. The new driver 2 must
+     *  not get the removed driver's phone (the car would connect a stranger's phone for them);
+     *  driver 1's stays. */
+    @Test
+    public void removedDriversPhoneIsForgotten() {
+        Context c = app();
+        try {
+            Drivers.add(c, "Jaso", 0, "Jess", 3);
+            Drivers.setPhone(c, 1, "AA:BB:CC:00:11:01", "Phone One");
+            Drivers.setPhone(c, 2, "AA:BB:CC:00:22:02", "Phone Two");
+            NagService.removeSecondDriver(c);
+            Drivers.add(c, "Jaso", 0, "Sam", 2);
+            if (Drivers.phoneMac(c, 2) != null) fail("the new driver 2 got the removed driver's phone: " + Drivers.phoneMac(c, 2));
+            if (!"".equals(Drivers.phoneName(c, 2))) fail("the new driver 2 got the removed driver's phone name: " + Drivers.phoneName(c, 2));
+            if (!"AA:BB:CC:00:11:01".equals(Drivers.phoneMac(c, 1)) || !"Phone One".equals(Drivers.phoneName(c, 1))) {
+                fail("driver 1's phone was lost with driver 2: " + Drivers.phoneMac(c, 1));
+            }
+        } finally {
+            NagService.removeSecondDriver(c);
+            Drivers.setPhone(c, 1, null, null);
+            Drivers.setPhone(c, 2, null, null);
+        }
+    }
+
     @Test
     public void driversNags() throws Exception {
         twoDrivers();

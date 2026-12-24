@@ -276,12 +276,14 @@ final class Drivers {
     }
 
     /** Back to one driver: driver 1 stays (switched to first if driver 2 was driving). Trips keep
-     *  their tags; they just aren't shown. */
+     *  their tags; they just aren't shown. Driver 2's phone goes with them: whoever is added next
+     *  must not get it. */
     static synchronized void removeSecond(Context c) {
         if (!two(c)) return;
         if (current(c) == 2) swapTo(c, 1);
         c.getSharedPreferences(STORE + 2, Context.MODE_PRIVATE).edit().clear().commit();
-        prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2).commit();
+        prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2)
+                .remove(KEY_PHONE_MAC + 2).remove(KEY_PHONE_NAME + 2).commit();
         Log.w(NagService.TAG, "drivers: second driver removed");
         NagService.send(c, NagService.ACTION_SYNC);
     }
