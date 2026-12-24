@@ -842,7 +842,9 @@ public class LiveActivity extends Activity {
 
         rawLine = text("", 12, SUB);
         rawLine.setPadding(dp(16), dp(6), 0, 0);
-        rawLine.setSingleLine(true);
+        // Up to two lines: on test builds "Test version" goes in front, and in Polish and Thai on
+        // an upright screen beside the left-hand settings button one line wasn't enough.
+        rawLine.setMaxLines(2);
         rawLine.setEllipsize(TextUtils.TruncateAt.END);
         rawLine.setAlpha(0.7f);
         root.addView(rawLine);
