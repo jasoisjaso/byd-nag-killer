@@ -26,7 +26,8 @@ final class Drivers {
             KEY_AMBIENT_SYNC = "driver_ambient_sync", KEY_AMBIENT_BEFORE = "driver_ambient_before",
             KEY_HUD_SYNC = "driver_hud_sync", KEY_HUD_HEIGHT = "driver_hud_height_",
             KEY_HUD_BRIGHT = "driver_hud_bright_", KEY_TEMP_SYNC = "driver_temp_sync",
-            KEY_TEMP = "driver_temp_", KEY_AMBIENT_BRIGHT = "driver_ambient_bright_";
+            KEY_TEMP = "driver_temp_", KEY_AMBIENT_BRIGHT = "driver_ambient_bright_",
+            KEY_AMBIENT_COLOUR = "driver_ambient_colour_";
     static final String STORE = "naglab_driver_";
 
     private static SharedPreferences prefs(Context c) {
@@ -196,6 +197,18 @@ final class Drivers {
         if (DriverKeys.ambientBrightOk(b)) prefs(c).edit().putInt(KEY_AMBIENT_BRIGHT + n, b).apply();
     }
 
+    /** Driver n's ambient light colour as the car numbers it (1-127), kept when they last drove
+     *  or set on their page (#67), or 0 = not kept (a switch then sends their profile colour's
+     *  nearest shade). A reading the car didn't give is never kept. */
+    static int ambientColour(Context c, int n) {
+        int v = prefs(c).getInt(KEY_AMBIENT_COLOUR + n, 0);
+        return DriverPage.colourOk(v) ? v : 0;
+    }
+
+    static void saveAmbientColour(Context c, int n, int raw) {
+        if (DriverPage.colourOk(raw)) prefs(c).edit().putInt(KEY_AMBIENT_COLOUR + n, raw).apply();
+    }
+
     /** The colour the car had before the lights first followed a driver (raw 1-127), or 0. */
     static int ambientBefore(Context c) {
         return prefs(c).getInt(KEY_AMBIENT_BEFORE, 0);
@@ -265,6 +278,9 @@ final class Drivers {
                 .putString(KEY_NAME + 1, DriverKeys.clean(name1, 1)).putInt(KEY_COLOUR + 1, colour1)
                 .putString(KEY_NAME + 2, DriverKeys.clean(name2, 2)).putInt(KEY_COLOUR + 2, colour2)
                 .putInt(KEY_CURRENT, 1).putBoolean(KEY_BUTTON, true).putBoolean(KEY_SEAT_SAVED + 2, false)
+                // Driver page (#67): a driver added from now on has their own lights, HUD and
+                // temperature. Cars that already had two drivers keep what they had.
+                .putBoolean(KEY_AMBIENT_SYNC, true).putBoolean(KEY_HUD_SYNC, true).putBoolean(KEY_TEMP_SYNC, true)
                 .putInt(KEY_COUNT, 2).commit();
         Log.w(NagService.TAG, "drivers: second driver added");
         NagService.send(c, NagService.ACTION_SYNC);
@@ -283,7 +299,9 @@ final class Drivers {
         if (current(c) == 2) swapTo(c, 1);
         c.getSharedPreferences(STORE + 2, Context.MODE_PRIVATE).edit().clear().commit();
         prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2)
-                .remove(KEY_PHONE_MAC + 2).remove(KEY_PHONE_NAME + 2).commit();
+                .remove(KEY_PHONE_MAC + 2).remove(KEY_PHONE_NAME + 2)
+                .remove(KEY_AMBIENT_COLOUR + 2).remove(KEY_AMBIENT_BRIGHT + 2).remove(KEY_TEMP + 2)
+                .remove(KEY_HUD_HEIGHT + 2).remove(KEY_HUD_BRIGHT + 2).commit();
         Log.w(NagService.TAG, "drivers: second driver removed");
         NagService.send(c, NagService.ACTION_SYNC);
     }
