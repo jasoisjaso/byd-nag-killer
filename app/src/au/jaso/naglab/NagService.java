@@ -1105,7 +1105,7 @@ public class NagService extends Service implements DmsClient.Listener {
         final Context appC = getApplicationContext();
         h.post(() -> {
             carId(appC);                              // made at the first start (0.10.23)
-            softwareCheck(appC, CarModel.firmware());  // an OTA update since the last start?
+            softwareCheck(appC, CarReport.bydSoftware());  // an OTA update since the last start?
         });
 
         IntentFilter f = new IntentFilter();
@@ -1954,7 +1954,8 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** BYD's software version against the last one seen (saved, so across reboots): a different
      *  one is an OTA update, logged once and kept for the car report. now "" = the car didn't
-     *  say (not a change). Off the main thread: firmware() runs getprop. */
+     *  say (not a change). now = CarReport.bydSoftware(), the version the car report shows (on
+     *  the Sealion 5 that is persist.sys.version). Off the main thread: it runs getprop. */
     static synchronized void softwareCheck(Context c, String now) {
         SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
         String saved = p.getString(CarId.KEY_SOFTWARE, null);

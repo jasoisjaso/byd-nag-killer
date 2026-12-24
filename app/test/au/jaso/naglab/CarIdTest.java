@@ -43,6 +43,20 @@ public final class CarIdTest {
         eq(CarId.keep("51.1.4.2604130.1", "51.1.4.2611200.1"), "51.1.4.2611200.1", "new one saved");
         eq(CarId.keep(null, "51.1.4.2604130.1"), "51.1.4.2604130.1", "first one saved");
 
+        // Which version that is. The Sealion 7 family: ro.product.version.soc.name. The Sealion 5
+        // (classic BYD SDK) keeps its version in persist.sys.version and often gives nothing for
+        // the other, so the check has to read what the car report's "car" line reads, or an
+        // update there is never seen. (The Sealion 5 values here are made up: none is on record.)
+        eq(CarId.software(false, "", "51.1.4.2604130.1"), "51.1.4.2604130.1", "Sealion 7 family: BYD's own version");
+        eq(CarId.software(false, "9.9", "51.1.4.2604130.1"), "51.1.4.2604130.1", "Sealion 7 family: the classic one is not looked at");
+        eq(CarId.software(false, "", ""), "", "Sealion 7 family, car silent");
+        eq(CarId.software(true, "D50F-13.1.32", ""), "D50F-13.1.32", "Sealion 5: its own version");
+        eq(CarId.software(true, "D50F-13.1.32", "SOC-1"), "D50F-13.1.32", "Sealion 5: its own version first");
+        eq(CarId.software(true, "", "SOC-1"), "SOC-1", "Sealion 5 without one: the other, as the report does");
+        eq(CarId.software(true, null, null), "", "Sealion 5, car silent");
+        eq(CarId.softwareChange(CarId.software(true, "D50F-13.1.32", ""), CarId.software(true, "D50F-13.1.40", "")),
+                "BYD software changed: D50F-13.1.32 -> D50F-13.1.40", "Sealion 5 OTA: event");
+
         if (fails > 0) {
             System.out.println("CarIdTest: " + fails + " FAIL");
             System.exit(1);

@@ -46,6 +46,15 @@ final class CarId {
         return "car id   " + id + " (random, made on this car; new one: About > Car report > Anonymous ID)";
     }
 
+    /** BYD's software version, the one the car report's "car" line shows and the update check
+     *  compares. The Sealion 7 family: firmware (ro.product.version.soc.name). The classic-SDK
+     *  cars (Sealion 5): classicVersion (persist.sys.version) when the car gives one, as it often
+     *  gives nothing for the other. "" = the car didn't say. */
+    static String software(boolean classic, String classicVersion, String firmware) {
+        if (classic && classicVersion != null && !classicVersion.isEmpty()) return classicVersion;
+        return firmware == null ? "" : firmware;
+    }
+
     /** The event for a BYD software update, or null: nothing saved yet (first sight), the same,
      *  or the car didn't say this time. */
     static String softwareChange(String saved, String now) {

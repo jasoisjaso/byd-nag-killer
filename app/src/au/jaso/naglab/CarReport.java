@@ -102,12 +102,11 @@ final class CarReport {
         // for goes by BYD's own software version: say both. The battery is what that model was
         // sold with, not the size the app works with: on a car sold with two, that one is only
         // settled once the Charging or Health page has been opened.
-        String fw = CarModel.firmware();
+        String fw = bydSoftware();
         boolean classic = D50fProbe.looksLikeClassicSdk();
         if (classic) {
-            String out = prop("persist.sys.version");
             top.append("car      NOT the Sealion 7 family: BYD classic SDK head unit (").append(Build.MODEL)
-                    .append("), BYD software ").append(out.isEmpty() ? (fw.isEmpty() ? "not given" : fw) : out).append('\n');
+                    .append("), BYD software ").append(fw.isEmpty() ? "not given" : fw).append('\n');
         } else {
             top.append("car      taken for a ").append(Trips.CAR.name).append(" (battery new: ").append(Trips.CAR.sizes())
                     .append(" kWh), BYD software ").append(fw.isEmpty() ? "not given" : fw).append('\n');
@@ -636,6 +635,14 @@ final class CarReport {
     }
 
     /** One system property, "" when missing. */
+    /** BYD's software version as this report shows it (CarId.software): the one the start-up
+     *  check for a BYD update compares too, so the Sealion 5 is covered. Runs getprop: not on
+     *  the main thread. */
+    static String bydSoftware() {
+        boolean classic = D50fProbe.looksLikeClassicSdk();
+        return CarId.software(classic, classic ? prop("persist.sys.version") : "", CarModel.firmware());
+    }
+
     private static String prop(String name) {
         try {
             Process p = new ProcessBuilder("getprop", name).redirectErrorStream(true).start();
