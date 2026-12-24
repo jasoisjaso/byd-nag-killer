@@ -5,7 +5,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ANDROID_JAR="${ANDROID_JAR:-../tools/platforms/android-30.jar}"
 LIB="${SCREEN_TOOLS:-../tools/screens}"
-J="${SCREENS_JAVA_HOME:-${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home}}"
+J="${SCREENS_JAVA_HOME:-${JAVA_HOME:-}}"
+if [ -z "$J" ]; then   # Homebrew JDK 21 on a Mac, else whatever java is on PATH (as run.sh and screens.sh do)
+  J=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+  [ -d "$J" ] || J=$(java -XshowSettings:properties -version 2>&1 | awk '/java.home/ {print $3}')
+fi
+[ -x "$J/bin/javac" ] || { echo "no javac at '$J' (set SCREENS_JAVA_HOME to a JDK 17 to 21)" >&2; exit 1; }
 OUT=build/d50f
 [ -d build/gen ] || { echo "run ./build.sh first (R.java)" >&2; exit 1; }
 rm -rf "$OUT" && mkdir -p "$OUT/classes" "$OUT/fake" "$OUT/cfg/com/android/tools"
