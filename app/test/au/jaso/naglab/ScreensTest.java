@@ -3050,6 +3050,55 @@ public class ScreensTest {
                 .putBoolean("aeb_off", true).putBoolean("elka_off", true).commit();
     }
 
+    /** Driver page (#67): a second driver added from this version on gets lights, HUD and
+     *  temperature that follow the driver. A car that already had two drivers keeps what it had
+     *  (off unless switched on): an update never changes the car by itself. */
+    @Test
+    public void newSecondDriverFollowsExistingSetupsDont() {
+        Context c = app();
+        c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(Drivers.KEY_COUNT, 2).commit();
+        if (Drivers.ambientSync(c) || Drivers.hudSync(c) || Drivers.tempSync(c)) fail("an existing two-driver car was switched to following");
+        c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(Drivers.KEY_COUNT, 1).commit();
+        Drivers.add(c, "Jaso", 0, "Jess", 3);
+        if (!Drivers.ambientSync(c) || !Drivers.hudSync(c) || !Drivers.tempSync(c)) {
+            fail("a new second driver should follow: lights " + Drivers.ambientSync(c) + " hud " + Drivers.hudSync(c) + " temp " + Drivers.tempSync(c));
+        }
+    }
+
+    /** Each driver's own light colour as the car numbers it. A reading the car didn't give (0,
+     *  out of range) is never kept: it would send a made-up colour at the next switch. */
+    @Test
+    public void lightColourPerDriverKeepsOnlyRealReadings() {
+        Context c = app();
+        Drivers.add(c, "Jaso", 0, "Jess", 3);
+        if (Drivers.ambientColour(c, 2) != 0) fail("a new driver has a light colour: " + Drivers.ambientColour(c, 2));
+        Drivers.saveAmbientColour(c, 2, 36);
+        Drivers.saveAmbientColour(c, 2, 0);
+        Drivers.saveAmbientColour(c, 2, 200);
+        Drivers.saveAmbientColour(c, 2, Integer.MIN_VALUE);
+        if (Drivers.ambientColour(c, 2) != 36) fail("a non-reading replaced the kept colour: " + Drivers.ambientColour(c, 2));
+    }
+
+    /** Removing driver 2 forgets their lights, temperature and HUD too, so someone added later
+     *  doesn't start with them. */
+    @Test
+    public void removedDriversLightsTempHudAreForgotten() {
+        Context c = app();
+        Drivers.add(c, "Jaso", 0, "Jess", 3);
+        Drivers.saveAmbientColour(c, 2, 108);
+        Drivers.saveAmbientBright(c, 2, 5);
+        Drivers.saveTemp(c, 2, 25);
+        Drivers.saveHud(c, 2, new int[]{14, 3});
+        Drivers.saveAmbientColour(c, 1, 12);
+        NagService.removeSecondDriver(c);
+        Drivers.add(c, "Jaso", 0, "Sam", 2);
+        if (Drivers.ambientColour(c, 2) != 0 || Drivers.ambientBright(c, 2) != 0 || Drivers.temp(c, 2) != 0 || Drivers.hud(c, 2) != null) {
+            fail("the new driver 2 got the removed driver's: colour " + Drivers.ambientColour(c, 2) + " bright " + Drivers.ambientBright(c, 2)
+                    + " temp " + Drivers.temp(c, 2) + " hud " + java.util.Arrays.toString(Drivers.hud(c, 2)));
+        }
+        if (Drivers.ambientColour(c, 1) != 12) fail("driver 1's light colour went with driver 2");
+    }
+
     /** #50: the second driver is removed and someone else is added later. The new driver 2 must
      *  not get the removed driver's phone (the car would connect a stranger's phone for them);
      *  driver 1's stays. */
