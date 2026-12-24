@@ -481,6 +481,48 @@
     <string name="main_follow">"Za kierowcą"</string>
     <!-- first go: needs checking -->
     <string name="main_follow_sub">"Oświetlenie, HUD, temperatura"</string>
+    <!-- driver page (#67) -->
+    <string name="dp_open">"Ustawienia kierowcy"</string>
+    <string name="dp_driving_now">"Teraz prowadzi"</string>
+    <string name="dp_next_time">"Gdy %1$s będzie prowadzić"</string>
+    <string name="dp_lights">"Oświetlenie"</string>
+    <string name="dp_temp">"Temperatura"</string>
+    <string name="dp_hud">"Wyświetlacz HUD"</string>
+    <string name="dp_seat">"Fotel"</string>
+    <string name="dp_drive">"Jazda"</string>
+    <string name="dp_height">"Wysokość"</string>
+    <string name="dp_brightness">"Jasność"</string>
+    <string name="dp_no_reading">"Brak odczytu"</string>
+    <string name="dp_not_kept">"Jeszcze nie zapisano"</string>
+    <string name="dp_shared">"Wspólne dla obu"</string>
+    <string name="dp_temp_note">"Strona kierowcy, przy włączonej klimatyzacji"</string>
+    <string name="dp_seat_saved">"Zapisano jako pozycję %1$d"</string>
+    <string name="dp_seat_not_saved">"Jeszcze nie zapisano"</string>
+    <string name="dp_seat_note">"Ustawia się po zmianie na %1$s, na P"</string>
+    <string name="dp_seat_other">"%1$s zapisuje go z fotela kierowcy"</string>
+    <string name="dp_seat_sent">"Wysłano jako pozycję %1$d. Auto tego nie potwierdza"</string>
+    <string name="dp_set_in_park">"Ustawiane na P"</string>
+    <string name="dp_change">"Zmień"</string>
+    <string name="dp_car_own">"Jak w aucie"</string>
+    <string name="dp_phone_off">"Wyłączone dla obu"</string>
+    <string name="dp_phone_note">"Łączy się, gdy prowadzi %1$s, na P"</string>
+    <string name="dp_car_colour">"Kolor auta %1$d"</string>
+    <string name="dp_cooler">"Chłodniej"</string>
+    <string name="dp_warmer">"Cieplej"</string>
+    <string name="dp_lower">"Niżej"</string>
+    <string name="dp_higher">"Wyżej"</string>
+    <string name="dp_dimmer">"Ciemniej"</string>
+    <string name="dp_brighter">"Jaśniej"</string>
+    <string name="dp_back">"Wstecz"</string>
+    <string name="dp_took">"Auto to przyjęło"</string>
+    <string name="dp_didnt_take">"Auto tego nie przyjęło"</string>
+    <string name="dp_not_read">"Wysłano. Auto nie podało, czy przyjęło"</string>
+    <string name="dp_kept">"Zapisano dla: %1$s. Ustawi się, gdy %1$s prowadzi"</string>
+    <string name="dp_wait_ac">"Ustawi się po włączeniu klimatyzacji"</string>
+    <string name="dp_wait_hot">"Ustawi się po minucie chłodzenia"</string>
+    <string name="dp_wait_moving">"Ustawi się na postoju"</string>
+    <string name="dp_wait_no_reading">"Czeka: auto nie podało odczytu"</string>
+    <string name="dp_no_car">"Auto jeszcze nie odpowiada. Spróbuj za chwilę"</string>
     <!-- first go: needs checking -->
     <string name="main_ambient">"Oświetlenie ambientowe w kolorze kierowcy"</string>
     <!-- first go: needs checking -->
