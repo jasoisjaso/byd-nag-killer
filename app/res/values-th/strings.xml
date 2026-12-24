@@ -299,6 +299,13 @@
     <string name="main_follow">"ตามผู้ขับ"</string>
     <string name="main_follow_sub">"ไฟบรรยากาศ HUD อุณหภูมิ"</string>
     <!-- driver page (#67) -->
+    <string name="dp_own">"แต่ละคนมีของตัวเอง"</string>
+    <string name="dp_own_sub">"ปิด: ใช้ร่วมกัน ไม่เปลี่ยนเมื่อสลับ"</string>
+    <!-- driver page (#67) -->
+    <string name="dp_switch_to">"สลับเป็น %1$s"</string>
+    <string name="dp_switched">"สลับเป็น %1$s แล้ว"</string>
+    <string name="dp_setup">"ตั้งค่าผู้ขับ"</string>
+    <!-- driver page (#67) -->
     <string name="dp_open">"การตั้งค่าผู้ขับ"</string>
     <string name="dp_driving_now">"กำลังขับ"</string>
     <string name="dp_next_time">"เมื่อ %1$s ขับครั้งหน้า"</string>

@@ -299,6 +299,13 @@
     <string name="main_follow">"Suivre le conducteur"</string>
     <string name="main_follow_sub">"Éclairage d'ambiance, HUD, température"</string>
     <!-- driver page (#67) -->
+    <string name="dp_own">"Chaque conducteur a les siens"</string>
+    <string name="dp_own_sub">"Désactivé : commun, inchangé au changement"</string>
+    <!-- driver page (#67) -->
+    <string name="dp_switch_to">"Passer à %1$s"</string>
+    <string name="dp_switched">"Passé à %1$s"</string>
+    <string name="dp_setup">"Réglage des conducteurs"</string>
+    <!-- driver page (#67) -->
     <string name="dp_open">"Réglages du conducteur"</string>
     <string name="dp_driving_now">"Au volant"</string>
     <string name="dp_next_time">"Quand %1$s conduira"</string>

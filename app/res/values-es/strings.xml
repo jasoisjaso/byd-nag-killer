@@ -299,6 +299,13 @@
     <string name="main_follow">"Seguir al conductor"</string>
     <string name="main_follow_sub">"Luz ambiental, HUD, temperatura"</string>
     <!-- driver page (#67) -->
+    <string name="dp_own">"Cada conductor tiene los suyos"</string>
+    <string name="dp_own_sub">"Apagado: compartido, no cambia al cambiar"</string>
+    <!-- driver page (#67) -->
+    <string name="dp_switch_to">"Cambiar a %1$s"</string>
+    <string name="dp_switched">"Cambiado a %1$s"</string>
+    <string name="dp_setup">"Configurar conductores"</string>
+    <!-- driver page (#67) -->
     <string name="dp_open">"Ajustes del conductor"</string>
     <string name="dp_driving_now">"Conduce ahora"</string>
     <string name="dp_next_time">"Cuando %1$s conduzca"</string>

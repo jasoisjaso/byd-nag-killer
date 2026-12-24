@@ -473,6 +473,13 @@
     <string name="main_follow">"Follow the driver"</string>
     <string name="main_follow_sub">"Ambient lights, HUD, temperature"</string>
     <!-- driver page (#67) -->
+    <string name="dp_own">"Each driver has their own"</string>
+    <string name="dp_own_sub">"Off: shared by both, left as it is when you switch"</string>
+    <!-- driver page (#67) -->
+    <string name="dp_switch_to">"Switch to %1$s"</string>
+    <string name="dp_switched">"Switched to %1$s"</string>
+    <string name="dp_setup">"Driver set-up"</string>
+    <!-- driver page (#67) -->
     <string name="dp_open">"Driver settings"</string>
     <string name="dp_driving_now">"Driving now"</string>
     <string name="dp_next_time">"When %1$s drives next"</string>

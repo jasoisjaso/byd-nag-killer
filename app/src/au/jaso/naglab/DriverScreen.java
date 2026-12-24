@@ -62,11 +62,15 @@ final class DriverScreen {
         android.util.DisplayMetrics m = a.getResources().getDisplayMetrics();
         upright = m.heightPixels > m.widthPixels;
         view = Drivers.current(a);
+        openedAs = who();
         d = new Dialog(a, android.R.style.Theme_DeviceDefault_NoActionBar);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         root = new FrameLayout(a);
         root.setBackgroundColor(BG);
         d.setContentView(root);
+        d.setOnDismissListener(x -> {
+            if (!closing && !openedAs.equals(who())) a.ui.postDelayed(a::recreate, 150);
+        });
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(BG));
@@ -106,6 +110,50 @@ final class DriverScreen {
         return view == Drivers.current(a);
     }
 
+    /** Just switched on this page: the car still reads the last driver's values until the
+     *  switch has gone in, so the kept ones show until the car is read again. */
+    private boolean switching;
+
+    private boolean fromCar() {
+        return live() && !switching;
+    }
+
+    /** Who's driving, names, colours and count when the page opened: the app behind is
+     *  rebuilt on close if any of it changed, so its menu shows the right driver. */
+    private final String openedAs;
+
+    private String who() {
+        StringBuilder b = new StringBuilder().append(Drivers.count(a)).append('/').append(Drivers.current(a));
+        for (int n = 1; n <= Drivers.count(a); n++) b.append('/').append(Drivers.name(a, n)).append(Drivers.colourIndex(a, n));
+        return b.toString();
+    }
+
+    /** Close without rebuilding the app (Remove driver rebuilds it itself). */
+    void close() {
+        closing = true;
+        d.dismiss();
+    }
+
+    private boolean closing;
+
+    /** One tap: this page's driver becomes the driver (seat in Park, the rest at once). */
+    private void switchHere() {
+        final int n = view;
+        NagService.switchDriver(a, n, "driver page");
+        switching = true;
+        status = Words.f("dp_switched", name());
+        statusColour = SUB;
+        freshPending();
+        render();
+        // read the car again once the switch has gone in (seat and drive mode wait for Park)
+        root.postDelayed(() -> NagService.readForDriver(a, got -> {
+            if (!d.isShowing() || view != n) return;
+            switching = false;
+            if (got != null) now = got;
+            render();
+        }), 2500);
+    }
+
     private String name() {
         return Drivers.name(a, view);
     }
@@ -113,22 +161,22 @@ final class DriverScreen {
     // ---- What each tile shows (DriverPage decides)
 
     private DriverPage.Shown lightsColour() {
-        boolean car = live() || !Drivers.ambientSync(a);
+        boolean car = fromCar() || !Drivers.ambientSync(a);
         return pColour.over(DriverPage.colour(car, now == null ? 0 : now.colour, Drivers.ambientColour(a, view)));
     }
 
     private DriverPage.Shown lightsBright() {
-        boolean car = live() || !Drivers.ambientSync(a);
+        boolean car = fromCar() || !Drivers.ambientSync(a);
         return pBright.over(DriverPage.bright(car, now == null ? 0 : now.bright, Drivers.ambientBright(a, view)));
     }
 
     private DriverPage.Shown temp() {
-        boolean car = live() || !Drivers.tempSync(a);
+        boolean car = fromCar() || !Drivers.tempSync(a);
         return pTemp.over(DriverPage.temp(car, now == null ? 0 : now.temp, Drivers.temp(a, view)));
     }
 
     private DriverPage.Shown hud() {
-        boolean car = live() || !Drivers.hudSync(a);
+        boolean car = fromCar() || !Drivers.hudSync(a);
         return pHud.over(DriverPage.hud(car, now == null ? null : now.hud, Drivers.hud(a, view)));
     }
 
@@ -173,11 +221,21 @@ final class DriverScreen {
             LinearLayout under = new LinearLayout(a);
             under.setOrientation(LinearLayout.VERTICAL);
             under.setPadding(a.dp(20), 0, a.dp(20), a.dp(12));
-            under.addView(tabs());
-            if (status != null) {
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(tabs());
+            row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
+            View sw = switchButton();
+            if (sw != null) row.addView(sw, new LinearLayout.LayoutParams(-2, a.dp(56)));
+            LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(a.dp(56), a.dp(56));
+            gl.leftMargin = a.dp(8);
+            row.addView(gear(), gl);
+            under.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            TextView st = statusLine();
+            if (st.getText().length() > 0) {
                 LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
                 sl.topMargin = a.dp(10);
-                under.addView(statusLine(), sl);
+                under.addView(st, sl);
             }
             page.addView(under, new LinearLayout.LayoutParams(-1, -2));
         }
@@ -216,16 +274,52 @@ final class DriverScreen {
             st.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
             st.setPadding(a.dp(12), 0, a.dp(20), 0);
             h.addView(st, new LinearLayout.LayoutParams(0, -2, 1f));
+            View sw = switchButton();
+            if (sw != null) {
+                LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, a.dp(56));
+                wl.rightMargin = a.dp(12);
+                h.addView(sw, wl);
+            }
             h.addView(tabs());
+            LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(a.dp(56), a.dp(56));
+            gl.leftMargin = a.dp(8);
+            h.addView(gear(), gl);
         }
         return h;
     }
 
     private TextView statusLine() {
-        TextView t = a.text(status == null ? "" : status, 15, statusColour, false);
+        String safety = DriverKeys.safetyLine(Drivers.safetyOff(a, view), Words.t("drv_safety_off"));
+        boolean warn = status == null && !safety.isEmpty();
+        TextView t = a.text(status != null ? status : safety, 15, warn ? MainActivity.ACCENT_TEXT : statusColour, false);
         t.setMaxLines(2);
         t.setEllipsize(TextUtils.TruncateAt.END);
         return t;
+    }
+
+    /** "Switch to Jess" on Jess's page while someone else drives: the one main button. */
+    private View switchButton() {
+        if (live()) return null;
+        final String label = Words.f("dp_switch_to", name());
+        TextView b = a.text(label, 18, BG, true);
+        b.setGravity(Gravity.CENTER);
+        b.setSingleLine(true);
+        b.setPadding(a.dp(22), 0, a.dp(22), 0);
+        b.setBackground(a.buttonBg(TEXT, 0xFFD6D8DC, TEXT, a.dp(14), 0));
+        b.setContentDescription(label);
+        b.setClickable(true);
+        b.setOnClickListener(v -> switchHere());
+        return b;
+    }
+
+    /** The gear: Driver set-up (names, colours, driver button, box at start, shared or own). */
+    private View gear() {
+        Icon g = new Icon(a, Icon.GEAR, SUB);
+        g.setContentDescription(Words.t("dp_setup"));
+        g.setBackground(a.ripple());
+        g.setClickable(true);
+        g.setOnClickListener(v -> a.driverSetupSheet(this::render));
+        return g;
     }
 
     private View tabs() {
@@ -611,7 +705,7 @@ final class DriverScreen {
     // ---- Line icons on a 24-unit grid, one stroke weight (no icon font on the car)
 
     static final class Icon extends View {
-        static final int BACK = 0, LIGHTS = 1, TEMP = 2, HUD = 3, SEAT = 4, DRIVE = 5, PHONE = 6, MINUS = 7, PLUS = 8, CHEV = 9;
+        static final int BACK = 0, LIGHTS = 1, TEMP = 2, HUD = 3, SEAT = 4, DRIVE = 5, PHONE = 6, MINUS = 7, PLUS = 8, CHEV = 9, GEAR = 10;
         private final int kind;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -636,6 +730,15 @@ final class DriverScreen {
             switch (kind) {
                 case BACK: q.moveTo(15, 5); q.lineTo(8, 12); q.lineTo(15, 19); break;
                 case CHEV: q.moveTo(9, 5); q.lineTo(16, 12); q.lineTo(9, 19); break;
+                case GEAR:
+                    q.addCircle(12, 12, 3, Path.Direction.CW);
+                    for (int i = 0; i < 8; i++) {
+                        double r = Math.PI / 4 * i;
+                        q.moveTo(12 + 6 * (float) Math.cos(r), 12 + 6 * (float) Math.sin(r));
+                        q.lineTo(12 + 9 * (float) Math.cos(r), 12 + 9 * (float) Math.sin(r));
+                    }
+                    q.addCircle(12, 12, 6, Path.Direction.CW);
+                    break;
                 case MINUS: q.moveTo(7, 12); q.lineTo(17, 12); break;
                 case PLUS: q.moveTo(7, 12); q.lineTo(17, 12); q.moveTo(12, 7); q.lineTo(12, 17); break;
                 case LIGHTS:

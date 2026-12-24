@@ -342,6 +342,13 @@
     <string name="main_follow">"Folgt dem Fahrer"</string>
     <string name="main_follow_sub">"Ambientelicht, HUD, Temperatur"</string>
     <!-- driver page (#67) -->
+    <string name="dp_own">"Jeder Fahrer hat eigene"</string>
+    <string name="dp_own_sub">"Aus: für beide gleich, bleibt beim Wechsel so"</string>
+    <!-- driver page (#67) -->
+    <string name="dp_switch_to">"Zu %1$s wechseln"</string>
+    <string name="dp_switched">"Zu %1$s gewechselt"</string>
+    <string name="dp_setup">"Fahrer einrichten"</string>
+    <!-- driver page (#67) -->
     <string name="dp_open">"Fahrereinstellungen"</string>
     <string name="dp_driving_now">"Fährt gerade"</string>
     <string name="dp_next_time">"Wenn %1$s das nächste Mal fährt"</string>

@@ -299,6 +299,13 @@
     <string name="main_follow">"Ikut pemandu"</string>
     <string name="main_follow_sub">"Lampu suasana, HUD, suhu"</string>
     <!-- driver page (#67) -->
+    <string name="dp_own">"Setiap pemandu ada sendiri"</string>
+    <string name="dp_own_sub">"Mati: dikongsi, kekal bila bertukar"</string>
+    <!-- driver page (#67) -->
+    <string name="dp_switch_to">"Tukar ke %1$s"</string>
+    <string name="dp_switched">"Ditukar ke %1$s"</string>
+    <string name="dp_setup">"Tetapan pemandu"</string>
+    <!-- driver page (#67) -->
     <string name="dp_open">"Tetapan pemandu"</string>
     <string name="dp_driving_now">"Sedang memandu"</string>
     <string name="dp_next_time">"Bila %1$s memandu nanti"</string>
