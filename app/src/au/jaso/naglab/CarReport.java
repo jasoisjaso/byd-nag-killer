@@ -281,11 +281,12 @@ final class CarReport {
                     if (p.online) online++;
                     if (p.favourite) fav++;
                 }
-                svc = ph == null ? "no answer" : ph.size() + " phones, " + online + " connected, " + fav + " favourite";
+                boolean said = pc.onlineKnown();   // false: the car didn't say who is connected (not "0 connected")
+                svc = ph == null ? "no answer" : ph.size() + " phones, " + (said ? String.valueOf(online) : "?") + " connected, " + fav + " favourite";
                 if (ph != null) for (int n = 1; n <= 2; n++) {
                     String mac = Drivers.phoneMac(c, n);
                     if (mac == null) continue;
-                    PhonePlan.Plan plan = PhonePlan.plan(ph, mac);
+                    PhonePlan.Plan plan = PhonePlan.plan(ph, mac, said);
                     svc += "; driver " + n + ": " + plan.step;
                 }
             }

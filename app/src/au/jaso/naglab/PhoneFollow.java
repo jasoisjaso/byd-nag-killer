@@ -8,6 +8,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * One phone switch (#50): plan it, ask the car, look again after 8 s. Pure Java; the car is behind
  * Car (PhoneClient), so a report's sequence can be replayed on the computer (PhoneFollowTest).
  *
+ * When the car lists the phones but can't say who is connected, that is "not known", not "not
+ * connected": only the favourite is set, and the summary says the car didn't say.
+ *
  * Besides the one summary line, each switch writes LOG lines: what the car answered to each
  * command, and every paired phone at 0, 8 and 20 s (its role, last 4 of its address, connected,
  * favourite), so "the chosen phone never connected" and "the other came back" differ.
@@ -166,7 +169,7 @@ final class PhoneFollow {
                 } else {
                     look = true;
                     Look first = Look.at(car, roles);
-                    PhonePlan.Plan p = PhonePlan.plan(first.phones, mac);
+                    PhonePlan.Plan p = PhonePlan.plan(first.phones, mac, first.onlineKnown);
                     String tag = LOG + id + " driver " + driver + " (" + why + "), chose " + roles.of(mac) + " " + tail(mac) + ": ";
                     if (p.step != PhonePlan.Step.PREFER) {
                         line = head + p.words();
@@ -178,8 +181,10 @@ final class PhoneFollow {
                         phones(log, id, "0s", Look.forLog(car, roles), roles);
                         sleeper.sleep(8000);   // Bluetooth takes a few seconds to move
                         eight = Look.at(car, roles);
-                        Boolean on = PhonePlan.landed(eight.phones, mac);
-                        line = head + did + "; after 8 s " + (on == null ? "the car didn't say"
+                        Boolean on = PhonePlan.landed(eight.phones, mac, eight.onlineKnown);
+                        // can't tell is never a failure: no answer, or no list of who is connected
+                        line = head + did + "; after 8 s " + (on == null
+                                ? (eight.phones == null ? "the car didn't say" : "the car didn't say who is connected")
                                 : on ? "their phone is the one connected" : "their phone is NOT the only one connected");
                     }
                 }
@@ -246,6 +251,7 @@ final class PhoneFollow {
         Reply drop = p.dropOthers ? car.disconnectOthers(p.phone) : null;
         log.line(tag + roles.scrub("setFavorite=" + raw(fav) + " connect=" + raw(con) + " disconnectOthers=" + raw(drop)));
         return "favourite " + (fav.ok ? "set" : "refused")
+                + (p.onlineKnown ? "" : ", nothing connected or dropped (the car didn't say who is connected)")
                 + (con == null ? "" : ", connect " + (con.ok ? "asked" : "refused"))
                 + (drop == null ? "" : ", other phone " + (drop.ok ? "dropped" : "not dropped"));
     }

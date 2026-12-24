@@ -32,6 +32,8 @@ public class PhoneFollowTest {
         }
 
         boolean onlineKnown = true;
+        /** from this stand-in time on the car can't say who is connected any more */
+        long deafFrom = -1;
         long failAt = -1;
         int looks;
 
@@ -43,7 +45,7 @@ public class PhoneFollowTest {
         }
 
         public boolean onlineKnown() {
-            return onlineKnown;
+            return onlineKnown && (deafFrom < 0 || now < deafFrom);
         }
 
         public boolean knows(PhonePlan.Phone p) {
@@ -193,8 +195,24 @@ public class PhoneFollowTest {
         // the car not saying who is connected must not read as "not connected"
         FakeCar deaf = evening();
         deaf.onlineKnown = false;
-        check(new Run(deaf, TWO, 2, "driver switch").find("8s: driver 1's phone 1101 connected ? favourite n") != null,
+        Run d = new Run(deaf, TWO, 2, "driver switch");
+        check(d.find("8s: driver 1's phone 1101 connected ? favourite n") != null,
                 "no list of connected phones: ?, not n");
+        // ... and nothing is moved blind: only the favourite is asked, and the summary doesn't
+        // report a failure the car never showed
+        check(deaf.asked.equals(Arrays.asList("setFavorite")), "no list of connected phones: no connect, no drop (asked " + deaf.asked + ")");
+        check(d.lines.contains("phone for driver 2 (driver switch): favourite set, nothing connected or dropped "
+                + "(the car didn't say who is connected); after 8 s the car didn't say who is connected"),
+                "no list of connected phones: the summary says so (" + d.find("phone for driver 2") + ")");
+        // the list was there when the switch was planned, gone at the 8 s look: asked as usual,
+        // and the look is "didn't say", not "NOT the only one connected"
+        FakeCar later = evening();
+        later.deafFrom = 8000;
+        Run dl = new Run(later, TWO, 2, "driver switch");
+        check(later.asked.equals(Arrays.asList("setFavorite", "connect", "disconnectOthers"))
+                && dl.lines.contains("phone for driver 2 (driver switch): favourite set, connect refused, other phone not dropped; "
+                + "after 8 s the car didn't say who is connected"),
+                "no list at the 8 s look: can't tell, not a failure (" + dl.find("phone for driver 2") + ")");
 
         // the extra looks are only for the log: one failing changes nothing the switch does
         FakeCar flaky = evening();

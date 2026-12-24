@@ -38,6 +38,9 @@ final class PhonePlan {
         NOT_LISTED,
         /** already the favourite, connected, and the only phone connected */
         ALREADY,
+        /** already the favourite, and the car didn't say who is connected: nothing to ask, and
+         *  not known to be on this driver's phone */
+        CANT_TELL,
         /** ask the car */
         PREFER
     }
@@ -46,12 +49,19 @@ final class PhonePlan {
         final Step step;
         final Phone phone;
         final boolean connect, dropOthers;
+        /** false: the car didn't say who is connected, so no connect or drop was planned */
+        final boolean onlineKnown;
 
         Plan(Step step, Phone phone, boolean connect, boolean dropOthers) {
+            this(step, phone, connect, dropOthers, true);
+        }
+
+        Plan(Step step, Phone phone, boolean connect, boolean dropOthers, boolean onlineKnown) {
             this.step = step;
             this.phone = phone;
             this.connect = connect;
             this.dropOthers = dropOthers;
+            this.onlineKnown = onlineKnown;
         }
 
         /** For the event log: no names, no addresses. */
@@ -61,7 +71,9 @@ final class PhonePlan {
                 case NO_ANSWER: return "the car's phone service didn't answer";
                 case NOT_LISTED: return "the car doesn't list this driver's phone (unpaired?)";
                 case ALREADY: return "already on this driver's phone";
+                case CANT_TELL: return "the car didn't say who is connected, left alone";
                 default:
+                    if (!onlineKnown) return "favourite only (the car didn't say who is connected)";
                     return "favourite" + (connect ? " + connect" : "") + (dropOthers ? " + drop the other phone" : "");
             }
         }
@@ -71,8 +83,15 @@ final class PhonePlan {
         return a != null && b != null && !a.isEmpty() && a.equalsIgnoreCase(b);
     }
 
-    /** @param car the car's phones, null = no answer; @param wantMac the driver's phone or null */
-    static Plan plan(List<Phone> car, String wantMac) {
+    /**
+     * @param car         the car's phones, null = no answer
+     * @param wantMac     the driver's phone or null
+     * @param onlineKnown false: the car listed the phones but couldn't say who is connected, so
+     *                    every Phone.online is false and means nothing. Then nothing is moved
+     *                    blind (no connect, no drop: a drop cuts the other phone's call); only the
+     *                    favourite, which the list does give, is set.
+     */
+    static Plan plan(List<Phone> car, String wantMac, boolean onlineKnown) {
         if (wantMac == null || wantMac.isEmpty()) return new Plan(Step.NONE_SET, null, false, false);
         if (car == null) return new Plan(Step.NO_ANSWER, null, false, false);
         Phone p = null;
@@ -82,13 +101,15 @@ final class PhonePlan {
             else if (x.online) othersOnline = true;
         }
         if (p == null) return new Plan(Step.NOT_LISTED, null, false, false);
+        if (!onlineKnown) return new Plan(p.favourite ? Step.CANT_TELL : Step.PREFER, p, false, false, false);
         if (p.online && p.favourite && !othersOnline) return new Plan(Step.ALREADY, p, false, false);
         return new Plan(Step.PREFER, p, !p.online, othersOnline);
     }
 
-    /** After asking: is the driver's phone the only one on now? null = can't tell (no answer). */
-    static Boolean landed(List<Phone> car, String wantMac) {
-        if (car == null) return null;
+    /** After asking: is the driver's phone the only one on now? null = can't tell: no answer,
+     *  or (onlineKnown false) the car listed the phones but not who is connected. */
+    static Boolean landed(List<Phone> car, String wantMac, boolean onlineKnown) {
+        if (car == null || !onlineKnown) return null;
         boolean mine = false, other = false;
         for (Phone x : car) {
             if (!x.online) continue;
