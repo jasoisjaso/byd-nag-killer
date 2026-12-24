@@ -40,6 +40,12 @@ public final class CarModelTest {
         eq(Trips.PACK_STD, 82.56f);
         eq(Trips.PACK_BIG, 91.3f);
 
+        // Drive mode per driver is set on both cars. On the Shark 6 only the reading differs
+        // (driveModes); Peter's Shark took Normal, Eco and Sport from driver profiles
+        // (discussion #57, 16 Dec, again on 22 Dec). It was switched off once by mistake (18 Dec).
+        eq(CarModel.SHARK_6.setsDriveMode, true);
+        eq(CarModel.SEALION_7.setsDriveMode, true);
+
         // No car to ask on this computer: nothing read, so the Sealion 7.
         eq(CarModel.firmware(), "");
         eq(CarModel.now(), CarModel.SEALION_7);
