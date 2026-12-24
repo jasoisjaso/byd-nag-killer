@@ -10,7 +10,7 @@ nothing on the car's system is changed.
 
 [![Latest release](https://img.shields.io/github/v/release/jasoisjaso/byd-nag-killer?label=download)](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/jasoisjaso/byd-nag-killer/total)](https://github.com/jasoisjaso/byd-nag-killer/releases)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+[![Licence: GPL 3.0](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 [![Shout me a coffee](https://img.shields.io/badge/shout_me_a_coffee-tip-orange)](#shout-me-a-coffee)
 
 <a href="https://youtu.be/Y4R-WaEi63g"><img src="img/video.jpg" width="640" alt="Video: what Nag Killer does, in two minutes"></a>
@@ -564,4 +564,13 @@ Use at your own risk. Driver monitoring, child detection, emergency braking, cro
 and emergency lane keeping are safety features. This app is for people who've decided they don't
 want them and are tired of the car ignoring that. You're still the driver.
 
-MIT licence. Not affiliated with BYD.
+## Licence
+
+Nag Killer is free and open source under [GPL 3.0](LICENSE). You're welcome to copy it, change
+it and build on it. If you share what you build, keep the notice in [NOTICE](NOTICE), credit
+Nag Killer, and release your version's source code under GPL 3.0 too.
+
+Releases up to and including 0.10.24-exp3 were MIT and stay MIT. Some contributed parts are
+still MIT, listed in [NOTICE](NOTICE).
+
+Not affiliated with BYD.

@@ -1,3 +1,5 @@
+// Part of Nag Killer, Copyright (C) 2026 jasoisjaso, GPL-3.0-or-later.
+// https://github.com/jasoisjaso/byd-nag-killer  Keep this notice in any copy.
 package au.jaso.naglab;
 
 import java.io.ByteArrayOutputStream;

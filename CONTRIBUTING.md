@@ -78,4 +78,4 @@ These aren't negotiable, because a mistake here happens in a moving car:
 ## Licence
 
 By sending a pull request you agree your code is released under the project's
-[MIT licence](LICENSE).
+[GPL 3.0 licence](LICENSE).
