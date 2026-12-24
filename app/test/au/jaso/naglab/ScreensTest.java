@@ -319,17 +319,61 @@ public class ScreensTest {
     private void longTermShown(String name) throws Exception {
         tripsParkedAfter46kmScene();
         sumTab(TripSums.LIFE);
-        List<TextView> shown = check(name, MainActivity.TAB_TRIPS);
+        MainActivity a = openTab(MainActivity.TAB_TRIPS);
+        List<TextView> shown = look(a, name);
         if (!exactly(shown, "151") || !exactly(shown, "4:54") || !exactly(shown, "27.7") || !exactly(shown, "18.3")) {
             fail(name + ": 151 km, 4:54, 27.7 kWh, 18.3 kWh/100km of the recorded trips aren't all shown");
         }
         if (shows(shown, "12,163")) fail(name + ": Long term is the trips, not the odometer");
-        if (!exactly(shown, "Reset")) fail(name + ": Long term resets by hand, so it has Reset");
+        if (resetButton(a) == null) fail(name + ": Long term resets by hand, so it has Reset");
+        if (exactly(shown, "Reset")) fail(name + ": Reset is an icon now (pama84), not the word");
         // pama84's order: Since start, Long term, Since charge
         int s = at(shown, "Since start")[0], l = at(shown, "Long term")[0], c = at(shown, "Since charge")[0];
         if (!(s < l && l < c)) fail(name + ": tabs not in the order Since start, Long term, Since charge");
         // Record trips sits under the card (pama84: smaller, at the bottom)
         if (at(shown, "Record trips")[1] <= at(shown, "4:54")[1]) fail(name + ": Record trips isn't under the summaries");
+    }
+
+    /** The Reset icon on the Trips card: found by its words (what a screen reader says), shown,
+     *  and big enough for a finger in a car. Null if it isn't there. */
+    private static View resetButton(MainActivity a) {
+        ArrayList<View> found = new ArrayList<>();
+        a.getWindow().getDecorView().findViewsWithText(found, "Reset", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        float dp = app().getResources().getDisplayMetrics().density;
+        for (View v : found) {
+            if (v.isShown() && v.isClickable() && v.getWidth() >= 44 * dp && v.getHeight() >= 44 * dp) return v;
+        }
+        return null;
+    }
+
+    /** pama84 (#81, 24 Dec): Reset has to work while driving, e.g. a passenger resetting Long
+     *  term mid-drive. It stays on screen and still asks first. */
+    private void resetWhileDriving(String name) throws Exception {
+        store(history());
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        sumTab(TripSums.LIFE);
+        MainActivity a = openTab(MainActivity.TAB_TRIPS);
+        look(a, name);
+        View reset = resetButton(a);
+        if (reset == null) fail(name + ": no Reset while driving");
+        reset.performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> box = draw(name + "-sheet");
+        if (!shows(box, "Cancel") || !exactly(box, "Reset")) fail(name + ": Reset while driving doesn't ask first");
+        if (app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).contains(TripsScreen.KEY_RESET_LIFE)) {
+            fail(name + ": Long term was reset before the sheet's Reset was tapped");
+        }
+    }
+
+    @Test
+    public void tripsResetWhileDriving() throws Exception {
+        resetWhileDriving("trips-reset-driving");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsUprightResetWhileDriving() throws Exception {
+        resetWhileDriving("trips-upright-reset-driving");
     }
 
     @Test

@@ -7,10 +7,11 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.view.View;
 
-/** The five menu icons, drawn as thin lines on a 24 x 24 grid. Plain Canvas: no picture files,
- *  and the colour follows the menu entry (white when it is the open tab, grey otherwise). */
+/** The five menu icons and the Trips card's Reset, drawn as thin lines on a 24 x 24 grid. Plain
+ *  Canvas: no picture files, and the colour follows the menu entry (white when it is the open
+ *  tab, grey otherwise). */
 final class Glyph extends View {
-    static final int NAGS = 0, START = 1, TRIPS = 2, CHARGING = 3, HEALTH = 4;
+    static final int NAGS = 0, START = 1, TRIPS = 2, CHARGING = 3, HEALTH = 4, RESET = 5;
 
     private final int kind;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -74,6 +75,18 @@ final class Glyph extends View {
                 path.lineTo(19, 10);
                 path.lineTo(12.8f, 10);
                 path.close();
+                break;
+            case RESET:   // an arrow going back round a 0 (#81): "back to zero" in any language.
+                // A bare circular arrow also reads as "refresh", and the card already keeps up
+                // by itself, so the 0 says what it does. Counter-clockwise = back.
+                r.set(4, 4, 20, 20);
+                path.addArc(r, -100, 290);   // the ring, open between 9:30 and just left of 12
+                // the head sits at the 12 o'clock end, pointing left (the way the arrow goes)
+                path.moveTo(13.6f, 5.9f);
+                path.lineTo(10.6f, 4.1f);
+                path.lineTo(12.9f, 1.4f);
+                r.set(9.7f, 8.4f, 14.3f, 15.6f);
+                path.addOval(r, Path.Direction.CW);
                 break;
             default:   // a battery with a pulse in it
                 r.set(3, 7, 19, 17);

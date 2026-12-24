@@ -228,7 +228,7 @@ final class TripsScreen {
     }
     private int sumTab;
     private TextView[] sumTabs;
-    private TextView sumReset, sumNote, sumKm, sumTime, sumTimeUnit, sumKwh, sumEff, sumSpeed, sumSpeedUnit;
+    private TextView sumNote, sumKm, sumTime, sumTimeUnit, sumKwh, sumEff, sumSpeed, sumSpeedUnit;
     private TripSums.Sum[] sums;
 
     private View buildSums() {
@@ -266,9 +266,17 @@ final class TripsScreen {
         sumNote.setMaxLines(2);
         sumNote.setMinLines(2);   // the card keeps its height whichever tab is open
         top.addView(sumNote, new LinearLayout.LayoutParams(0, -2, 1f));
-        sumReset = a.btn(Words.t("trips_sum_reset"), this::askReset);
-        sumReset.setPadding(a.dp(14), 0, a.dp(14), 0);
-        top.addView(sumReset, new LinearLayout.LayoutParams(-2, a.dp(40)));
+        // Reset as an icon (pama84), the word stays for screen readers. Always there, moving or
+        // not (#81): it only changes what the card counts from, and the sheet asks first.
+        FrameLayout reset = new FrameLayout(a);
+        reset.setBackground(a.buttonBg(MainActivity.RAISED, MainActivity.LINE, MainActivity.RAISED, a.dp(8), 0));
+        reset.setClickable(true);
+        reset.setContentDescription(Words.t("trips_sum_reset"));
+        reset.setOnClickListener(v -> askReset());
+        Glyph g = new Glyph(a, Glyph.RESET);
+        g.setColor(MainActivity.TEXT);
+        reset.addView(g, new FrameLayout.LayoutParams(a.dp(26), a.dp(26), Gravity.CENTER));
+        top.addView(reset, new LinearLayout.LayoutParams(a.dp(52), a.dp(44)));
         card.addView(top);
 
         LinearLayout five = new LinearLayout(a);
@@ -352,10 +360,6 @@ final class TripsScreen {
                     : Words.f("trips_sum_life_note", Trips.day(s.from, now, cal), Words.t("main_tab_health"));
         }
         sumNote.setText(note);
-        // Reset is a setting: parked only.
-        boolean moving = NagService.live != null && NagService.live.moving();
-        // INVISIBLE, not GONE: the note keeps its width, so nothing shifts
-        sumReset.setVisibility(!moving ? View.VISIBLE : View.INVISIBLE);
     }
 
     /** Four figures and up with a thousands comma ("3,412"), else as given. */
