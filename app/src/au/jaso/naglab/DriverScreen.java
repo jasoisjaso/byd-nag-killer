@@ -1,0 +1,637 @@
+package au.jaso.naglab;
+
+import android.app.Dialog;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/**
+ * The driver page (#67): one screen per driver, everything that's a person's own on it with
+ * its control right in the tile (lights, temperature, HUD, seat), and Driving and Phone one tap
+ * away in the app's usual boxes. Parked use, big targets, fits without scrolling both ways up.
+ *
+ * The tabs flip between the two drivers' pages without switching who's driving. The driver at
+ * the wheel's page shows what the car reads now; the other's shows what the app kept for them.
+ * What every tile shows, and what a tap writes, is decided in DriverPage (tested without
+ * Android); the car calls and their read-backs are in NagService.
+ *
+ * A full-screen window inside MainActivity, so the app's Sheets open over it.
+ */
+final class DriverScreen {
+    private static final int BG = MainActivity.BG, CARD = MainActivity.CARD, RAISED = MainActivity.RAISED,
+            LINE = MainActivity.LINE, TEXT = MainActivity.TEXT, SUB = MainActivity.SUB;
+
+    private final MainActivity a;
+    private final Dialog d;
+    private final boolean upright;
+    private final FrameLayout root;
+    private int view;
+    private NagService.CarNow now;
+    private boolean read;
+    /** The last change and what the car said about it, shown in the header. */
+    private String status;
+    private int statusColour = SUB;
+
+    DriverScreen(MainActivity a) {
+        this.a = a;
+        android.util.DisplayMetrics m = a.getResources().getDisplayMetrics();
+        upright = m.heightPixels > m.widthPixels;
+        view = Drivers.current(a);
+        d = new Dialog(a, android.R.style.Theme_DeviceDefault_NoActionBar);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        root = new FrameLayout(a);
+        root.setBackgroundColor(BG);
+        d.setContentView(root);
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(BG));
+            w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+            w.setStatusBarColor(BG);
+            w.setNavigationBarColor(BG);
+            // back from a Driving or Phone box: show what was saved there
+            w.getDecorView().getViewTreeObserver().addOnWindowFocusChangeListener(has -> {
+                if (has && d.isShowing()) render();
+            });
+        }
+    }
+
+    /** Open on the driver at the wheel's page and read the car. */
+    void open() {
+        render();
+        d.show();
+        NagService.readForDriver(a, got -> {
+            if (!d.isShowing()) return;
+            now = got;
+            read = true;
+            render();
+        });
+    }
+
+    /** Driver n's page with these car readings (null = no car connection). The screen test. */
+    void show(int n, NagService.CarNow carNow) {
+        view = n;
+        now = carNow;
+        read = true;
+        status = null;
+        render();
+    }
+
+    private boolean live() {
+        return view == Drivers.current(a);
+    }
+
+    private String name() {
+        return Drivers.name(a, view);
+    }
+
+    // ---- What each tile shows (DriverPage decides)
+
+    private DriverPage.Shown lightsColour() {
+        boolean car = live() || !Drivers.ambientSync(a);
+        return DriverPage.colour(car, now == null ? 0 : now.colour, Drivers.ambientColour(a, view));
+    }
+
+    private DriverPage.Shown lightsBright() {
+        boolean car = live() || !Drivers.ambientSync(a);
+        return DriverPage.bright(car, now == null ? 0 : now.bright, Drivers.ambientBright(a, view));
+    }
+
+    private DriverPage.Shown temp() {
+        boolean car = live() || !Drivers.tempSync(a);
+        return DriverPage.temp(car, now == null ? 0 : now.temp, Drivers.temp(a, view));
+    }
+
+    private DriverPage.Shown hud() {
+        boolean car = live() || !Drivers.hudSync(a);
+        return DriverPage.hud(car, now == null ? null : now.hud, Drivers.hud(a, view));
+    }
+
+    /** "No reading" / "Not kept yet" / null when there's a value. */
+    private static String missing(DriverPage.Shown s) {
+        return s.state == DriverPage.NO_READING ? Words.t("dp_no_reading")
+                : s.state == DriverPage.NOT_KEPT ? Words.t("dp_not_kept") : null;
+    }
+
+    // ---- A change and its answer
+
+    private void answered(String what, int result) {
+        status = what + ": " + DriverPage.say(result, name());
+        statusColour = result == DriverPage.DIDNT_TAKE ? MainActivity.ACCENT_TEXT
+                : result == DriverPage.NOT_READ || result == DriverPage.WAIT_NO_READING || result == DriverPage.NO_CAR
+                ? MainActivity.WARN : SUB;
+        // what the car reads now is the truth for the driver at the wheel's tiles
+        NagService.readForDriver(a, got -> {
+            if (!d.isShowing()) return;
+            if (got != null) now = got;
+            render();
+        });
+        render();
+    }
+
+    // ---- Building
+
+    private void render() {
+        root.removeAllViews();
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(header(), new LinearLayout.LayoutParams(-1, a.dp(upright ? 96 : 88)));
+        if (upright) {
+            LinearLayout under = new LinearLayout(a);
+            under.setOrientation(LinearLayout.VERTICAL);
+            under.setPadding(a.dp(20), 0, a.dp(20), a.dp(12));
+            under.addView(tabs());
+            if (status != null) {
+                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+                sl.topMargin = a.dp(10);
+                under.addView(statusLine(), sl);
+            }
+            page.addView(under, new LinearLayout.LayoutParams(-1, -2));
+        }
+        page.addView(grid(), new LinearLayout.LayoutParams(-1, 0, 1f));
+        root.addView(page, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private View header() {
+        LinearLayout h = new LinearLayout(a);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.setPadding(a.dp(12), 0, a.dp(20), 0);
+        Icon back = new Icon(a, Icon.BACK, TEXT);
+        back.setContentDescription(Words.t("dp_back"));
+        back.setBackground(a.ripple());
+        back.setClickable(true);
+        back.setOnClickListener(v -> d.dismiss());
+        h.addView(back, new LinearLayout.LayoutParams(a.dp(56), a.dp(56)));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(a.dp(52), a.dp(52));
+        al.leftMargin = a.dp(8);
+        h.addView(DriverOverlay.avatar(a, view, 24), al);
+        LinearLayout words = new LinearLayout(a);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setPadding(a.dp(16), 0, a.dp(12), 0);
+        TextView eb = a.eyebrow((live() ? Words.t("dp_driving_now") : Words.f("dp_next_time", name()))
+                .toUpperCase(Words.locale()));
+        eb.setSingleLine(true);
+        words.addView(eb);
+        TextView head = a.text(DriverKeys.settingsOf(name()), 36, TEXT, false);
+        head.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        head.setSingleLine(true);
+        head.setIncludeFontPadding(false);
+        words.addView(head);
+        h.addView(words, new LinearLayout.LayoutParams(-2, -2));
+        if (!upright) {
+            TextView st = statusLine();
+            st.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            st.setPadding(a.dp(12), 0, a.dp(20), 0);
+            h.addView(st, new LinearLayout.LayoutParams(0, -2, 1f));
+            h.addView(tabs());
+        }
+        return h;
+    }
+
+    private TextView statusLine() {
+        TextView t = a.text(status == null ? "" : status, 15, statusColour, false);
+        t.setMaxLines(2);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    private View tabs() {
+        LinearLayout tabs = new LinearLayout(a);
+        for (int n = 1; n <= Drivers.count(a); n++) {
+            final int nn = n;
+            boolean on = n == view;
+            LinearLayout t = new LinearLayout(a);
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setPadding(a.dp(6), 0, a.dp(20), 0);
+            t.setBackground(on ? MainActivity.round(CARD, a.dp(30)) : a.ripple());
+            TextView av = DriverOverlay.avatar(a, n, 18);
+            av.setAlpha(on ? 1f : 0.6f);
+            t.addView(av, new LinearLayout.LayoutParams(a.dp(44), a.dp(44)));
+            TextView nm = a.text(Drivers.name(a, n), 20, on ? TEXT : SUB, on);
+            nm.setSingleLine(true);
+            nm.setPadding(a.dp(12), 0, 0, 0);
+            t.addView(nm);
+            t.setClickable(true);
+            t.setContentDescription(Drivers.name(a, n));
+            t.setSelected(on);
+            t.setOnClickListener(v -> {
+                view = nn;
+                status = null;
+                render();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, a.dp(60));
+            if (n > 1) lp.leftMargin = a.dp(6);
+            tabs.addView(t, lp);
+        }
+        return tabs;
+    }
+
+    private View grid() {
+        String[] tiles = DriverPage.tiles(Trips.CAR);
+        java.util.List<String> have = java.util.Arrays.asList(tiles);
+        String[][] rows;
+        if (upright) {
+            rows = have.contains(DriverPage.SEAT)
+                    ? new String[][]{{DriverPage.LIGHTS}, {DriverPage.TEMP, DriverPage.HUD}, {DriverPage.SEAT, DriverPage.PHONE}, {DriverPage.DRIVE}}
+                    : new String[][]{{DriverPage.LIGHTS}, {DriverPage.TEMP, DriverPage.HUD}, {DriverPage.PHONE}, {DriverPage.DRIVE}};
+        } else {
+            rows = have.contains(DriverPage.SEAT)
+                    ? new String[][]{{DriverPage.LIGHTS, DriverPage.TEMP, DriverPage.HUD}, {DriverPage.SEAT, DriverPage.DRIVE, DriverPage.PHONE}}
+                    : new String[][]{{DriverPage.LIGHTS, DriverPage.TEMP, DriverPage.HUD}, {DriverPage.DRIVE, DriverPage.PHONE}};
+        }
+        LinearLayout g = new LinearLayout(a);
+        g.setOrientation(LinearLayout.VERTICAL);
+        g.setPadding(a.dp(20), 0, a.dp(20), a.dp(20));
+        for (int r = 0; r < rows.length; r++) {
+            LinearLayout row = new LinearLayout(a);
+            for (int i = 0; i < rows[r].length; i++) {
+                String k = rows[r][i];
+                // landscape: the first column a little wider (the lights' colours need it)
+                float wt = !upright && i == 0 ? 1.15f : 1f;
+                if (!upright && rows[r].length == 2 && i == 0) wt = 2.15f;   // no seat: Driving takes its room
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, wt);
+                if (i > 0) lp.leftMargin = a.dp(12);
+                row.addView(tile(k), lp);
+            }
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, 0, 1f);
+            if (r > 0) rp.topMargin = a.dp(12);
+            g.addView(row, rp);
+        }
+        return g;
+    }
+
+    private View tile(String k) {
+        switch (k) {
+            case DriverPage.LIGHTS: return lightsTile();
+            case DriverPage.TEMP: return tempTile();
+            case DriverPage.HUD: return hudTile();
+            case DriverPage.SEAT: return seatTile();
+            case DriverPage.DRIVE: return driveTile();
+            default: return phoneTile();
+        }
+    }
+
+    /** A tile: its name with a line icon, and on the right a small word (shared, set in Park). */
+    private LinearLayout box(int icon, String title, String corner) {
+        LinearLayout t = new LinearLayout(a);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setBackground(MainActivity.round(CARD, a.dp(22)));
+        t.setPadding(a.dp(20), a.dp(16), a.dp(20), a.dp(16));
+        LinearLayout h = new LinearLayout(a);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.addView(new Icon(a, icon, SUB), new LinearLayout.LayoutParams(a.dp(26), a.dp(26)));
+        TextView n = a.text(title, 20, TEXT, true);
+        n.setSingleLine(true);
+        n.setPadding(a.dp(12), 0, 0, 0);
+        h.addView(n, new LinearLayout.LayoutParams(-2, -2));
+        if (corner != null) {
+            TextView c = a.text(corner, 15, SUB, false);
+            c.setSingleLine(true);
+            c.setGravity(Gravity.END);
+            c.setPadding(a.dp(10), 0, 0, 0);
+            h.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        t.addView(h, new LinearLayout.LayoutParams(-1, -2));
+        return t;
+    }
+
+    /** The middle of a tile: takes the room left, its content centred up and down. */
+    private LinearLayout fill(LinearLayout t) {
+        LinearLayout f = new LinearLayout(a);
+        f.setOrientation(LinearLayout.VERTICAL);
+        f.setGravity(Gravity.CENTER_VERTICAL);
+        t.addView(f, new LinearLayout.LayoutParams(-1, 0, 1f));
+        return f;
+    }
+
+    private String sharedWord(boolean follows) {
+        return follows ? null : Words.t("dp_shared");
+    }
+
+    private View lightsTile() {
+        LinearLayout t = box(Icon.LIGHTS, Words.t("dp_lights"), sharedWord(Drivers.ambientSync(a)));
+        LinearLayout f = fill(t);
+        final DriverPage.Shown col = lightsColour(), br = lightsBright();
+        final String what = Words.t("dp_lights");
+        LinearLayout sw = new LinearLayout(a);
+        sw.setGravity(Gravity.CENTER_VERTICAL);
+        int ki = col.known() ? DriverPage.colourIndex(col.a) : -1;
+        for (int i = 0; i < DriverKeys.IAL_COLOURS.length; i++) {
+            final int raw = DriverKeys.IAL_COLOURS[i];
+            boolean chosen = i == ki;
+            View s = swatch(DriverKeys.COLOURS[i], chosen);
+            s.setContentDescription(DriverKeys.colourName(i));
+            s.setSelected(chosen);
+            s.setOnClickListener(v -> NagService.driverLights(a, view, raw, 0, r -> answered(what, r)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.dp(54), a.dp(54));
+            if (i > 0) lp.leftMargin = a.dp(14);
+            sw.addView(s, lp);
+        }
+        String other = missing(col);
+        if (other == null && ki < 0) other = Words.f("dp_car_colour", col.a);   // set in BYD's own menu
+        if (other != null) {
+            TextView o = a.text(other, 15, col.state == DriverPage.NO_READING ? MainActivity.WARN : SUB, false);
+            o.setSingleLine(true);
+            o.setPadding(a.dp(16), 0, 0, 0);
+            sw.addView(o, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        f.addView(sw);
+        String[] lv = {"1", "2", "3", "4", "5", "6"};
+        View seg = seg(lv, br.known() ? br.a - 1 : -1, i -> NagService.driverLights(a, view, 0, i + 1, r -> answered(what, r)));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
+        sl.topMargin = a.dp(16);
+        f.addView(seg, sl);
+        return t;
+    }
+
+    private View tempTile() {
+        LinearLayout t = box(Icon.TEMP, Words.t("dp_temp"), sharedWord(Drivers.tempSync(a)));
+        LinearLayout f = fill(t);
+        final DriverPage.Shown s = temp();
+        final String what = Words.t("dp_temp");
+        boolean can = s.state != DriverPage.NO_READING;
+        View st = stepper(s.known() ? s.a + "°" : "–", 56, a.dp(upright ? 60 : 64),
+                can && !(s.known() && s.a <= DriverKeys.TEMP_MIN), can && !(s.known() && s.a >= DriverKeys.TEMP_MAX),
+                Words.t("dp_cooler"), Words.t("dp_warmer"), dir -> {
+                    int v = DriverPage.tempStep(s, dir);
+                    if (v > 0) NagService.driverTemp(a, view, v, r -> answered(what, r));
+                });
+        f.addView(st, new LinearLayout.LayoutParams(-1, -2));
+        String miss = missing(s);
+        TextView n = a.text(miss != null ? miss : Words.t("dp_temp_note"), 15,
+                s.state == DriverPage.NO_READING ? MainActivity.WARN : SUB, false);
+        n.setMaxLines(2);
+        t.addView(n);
+        return t;
+    }
+
+    private View hudTile() {
+        LinearLayout t = box(Icon.HUD, Words.t("dp_hud"), sharedWord(Drivers.hudSync(a)));
+        LinearLayout f = fill(t);
+        final DriverPage.Shown s = hud();
+        final String what = Words.t("dp_hud");
+        boolean can = s.state != DriverPage.NO_READING;
+        for (int k = 0; k < 2; k++) {
+            final int which = k;
+            int max = k == 0 ? DriverKeys.HUD_HEIGHT_MAX : DriverKeys.HUD_BRIGHT_MAX;
+            int v = k == 0 ? s.a : s.b;
+            String shown = !s.known() ? "–" : k == 0 ? DriverPage.hudHeight(v) : String.valueOf(v);
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView l = a.text(Words.t(k == 0 ? "dp_height" : "dp_brightness"), 17, SUB, false);
+            l.setSingleLine(true);
+            row.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(stepper(shown, 24, a.dp(52), can && !(s.known() && v <= 1), can && !(s.known() && v >= max),
+                    Words.t(k == 0 ? "dp_lower" : "dp_dimmer"), Words.t(k == 0 ? "dp_higher" : "dp_brighter"), dir -> {
+                        int[] w = DriverPage.hudStep(s, which, dir);
+                        if (w != null) NagService.driverHud(a, view, w[0], w[1], r -> answered(what, r));
+                    }));
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+            if (k == 1) rl.topMargin = a.dp(10);
+            f.addView(row, rl);
+        }
+        String miss = missing(s);
+        if (miss != null) {
+            TextView n = a.text(miss, 15, s.state == DriverPage.NO_READING ? MainActivity.WARN : SUB, false);
+            n.setSingleLine(true);
+            t.addView(n);
+        }
+        return t;
+    }
+
+    private View seatTile() {
+        LinearLayout t = box(Icon.SEAT, Words.t("dp_seat"), null);
+        LinearLayout f = fill(t);
+        boolean saved = Drivers.seatSaved(a, view);
+        TextView s = a.text(saved ? Words.f("dp_seat_saved", view) : Words.t("dp_seat_not_saved"), 18, TEXT, false);
+        s.setSingleLine(true);
+        f.addView(s);
+        TextView n = a.text(live() ? Words.f("dp_seat_note", name()) : Words.f("dp_seat_other", name()), 15, SUB, false);
+        n.setMaxLines(2);
+        n.setPadding(0, a.dp(4), 0, 0);
+        f.addView(n);
+        if (live()) {
+            final int slot = view;
+            final String what = Words.t("dp_seat");
+            TextView b = a.btn(Words.t("main_save_seat"), () -> NagService.saveSeat(slot, res -> {
+                // Saving has no read-back: the car's seat memory can't be read. Say only what's known.
+                status = what + ": " + (res == NagService.MOVE_SENT ? Words.f("dp_seat_sent", slot)
+                        : res == NagService.MOVE_NOT_PARKED ? Words.t("main_park_first") : Words.t("no_answer"));
+                statusColour = res == NagService.MOVE_SENT ? SUB : MainActivity.WARN;
+                render();
+            }));
+            t.addView(b, new LinearLayout.LayoutParams(-2, a.dp(56)));
+        }
+        return t;
+    }
+
+    private View driveTile() {
+        LinearLayout t = box(Icon.DRIVE, Words.t("dp_drive"), Words.t("dp_set_in_park"));
+        // the whole tile opens the Driving box: a chevron says so
+        ((LinearLayout) t.getChildAt(0)).addView(new Icon(a, Icon.CHEV, SUB), new LinearLayout.LayoutParams(a.dp(24), a.dp(24)));
+        LinearLayout f = fill(t);
+        String[] keys = DriverPage.feelKeys(Trips.CAR);
+        for (int i = 0; i < keys.length; i++) {
+            int pick = Drivers.drivePick(a, view, keys[i]);
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(a.dp(34));
+            TextView l = a.text(feelLabel(keys[i]), 17, SUB, false);
+            l.setSingleLine(true);
+            row.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView v = a.text(pick == DriverKeys.LEAVE ? Words.t("dp_car_own") : feelWord(keys[i], pick), 17,
+                    pick == DriverKeys.LEAVE ? SUB : TEXT, pick != DriverKeys.LEAVE);
+            v.setSingleLine(true);
+            v.setPadding(a.dp(10), 0, 0, 0);
+            row.addView(v);
+            if (i > 0) {
+                View line = new View(a);
+                line.setBackgroundColor(LINE);
+                f.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, a.dp(1))));
+            }
+            f.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        }
+        t.setClickable(true);
+        t.setContentDescription(Words.t("dp_drive") + ", " + Words.t("dp_change"));
+        t.setOnClickListener(v -> a.drivingFeelSheet());
+        return t;
+    }
+
+    private View phoneTile() {
+        LinearLayout t = box(Icon.PHONE, Words.t("main_phone"), null);
+        LinearLayout f = fill(t);
+        String nm = Drivers.phoneMac(a, view) == null ? Words.t("main_phone_none")
+                : Drivers.phoneName(a, view).isEmpty() ? Words.t("main_phone_unnamed") : Drivers.phoneName(a, view);
+        TextView p = a.text(nm, 22, TEXT, false);
+        p.setSingleLine(true);
+        p.setEllipsize(TextUtils.TruncateAt.END);
+        f.addView(p);
+        TextView n = a.text(Drivers.phoneSync(a) ? Words.f("dp_phone_note", name()) : Words.t("dp_phone_off"), 15, SUB, false);
+        n.setMaxLines(2);
+        n.setPadding(0, a.dp(4), 0, 0);
+        f.addView(n);
+        TextView b = a.btn(Words.t("dp_change"), a::phoneSheet);
+        t.addView(b, new LinearLayout.LayoutParams(-2, a.dp(56)));
+        return t;
+    }
+
+    private static String feelLabel(String key) {
+        if (DriverKeys.KEY_DRIVE_MODE.equals(key)) return Words.t("main_drive_mode");
+        if (DriverKeys.KEY_REGEN.equals(key)) return Words.t("main_regen");
+        if (DriverKeys.KEY_STEER_FEEL.equals(key)) return Words.t("main_steer_feel");
+        return Words.t("main_brake_feel");
+    }
+
+    private static String feelWord(String key, int i) {
+        if (DriverKeys.KEY_DRIVE_MODE.equals(key)) return DriverKeys.driveWord(i);
+        if (DriverKeys.KEY_REGEN.equals(key)) return DriverKeys.regenWord(i);
+        if (DriverKeys.KEY_STEER_FEEL.equals(key)) return DriverKeys.steerWord(i);
+        return DriverKeys.brakeWord(i);
+    }
+
+    // ---- Controls
+
+    interface Pick {
+        void picked(int i);
+    }
+
+    private View swatch(int colour, boolean chosen) {
+        View v = new View(a);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(colour);
+        if (chosen) g.setStroke(a.dp(4), TEXT);
+        v.setBackground(g);
+        v.setClickable(true);
+        return v;
+    }
+
+    /** A row of choices, the chosen one white (DESIGN.md); chosen -1 = none (no reading). */
+    private View seg(String[] opts, int chosen, final Pick p) {
+        LinearLayout s = new LinearLayout(a);
+        s.setBackground(MainActivity.round(BG, a.dp(14)));
+        s.setPadding(a.dp(4), a.dp(4), a.dp(4), a.dp(4));
+        for (int i = 0; i < opts.length; i++) {
+            final int ii = i;
+            boolean on = i == chosen;
+            TextView b = a.text(opts[i], 18, on ? BG : SUB, on);
+            b.setGravity(Gravity.CENTER);
+            b.setSingleLine(true);
+            b.setBackground(on ? MainActivity.round(TEXT, a.dp(11)) : a.ripple());
+            b.setContentDescription(Words.t("dp_brightness") + " " + opts[i]);
+            b.setSelected(on);
+            b.setClickable(true);
+            b.setOnClickListener(v -> p.picked(ii));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.dp(52), a.dp(48));
+            if (i > 0) lp.leftMargin = a.dp(2);
+            s.addView(b, lp);
+        }
+        return s;
+    }
+
+    /** - value +, the value in the middle. A side that can't go further is dimmed and off. */
+    private View stepper(String value, float sp, int size, boolean less, boolean more, String lessName, String moreName,
+            final Pick step) {
+        LinearLayout r = new LinearLayout(a);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.addView(round(Icon.MINUS, lessName, less, () -> step.picked(-1)), new LinearLayout.LayoutParams(size, size));
+        TextView v = a.text(value, sp, TEXT, false);
+        v.setTypeface(Typeface.create(sp >= 36 ? "sans-serif-light" : "sans-serif", Typeface.NORMAL));
+        v.setGravity(Gravity.CENTER);
+        v.setFontFeatureSettings("tnum");
+        v.setIncludeFontPadding(false);
+        v.setSingleLine(true);
+        r.addView(v, sp >= 36 ? new LinearLayout.LayoutParams(0, -2, 1f) : new LinearLayout.LayoutParams(a.dp(56), -2));
+        r.addView(round(Icon.PLUS, moreName, more, () -> step.picked(1)), new LinearLayout.LayoutParams(size, size));
+        return r;
+    }
+
+    private View round(int kind, String name, boolean enabled, final Runnable tap) {
+        Icon i = new Icon(a, kind, TEXT);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(RAISED);
+        i.setBackground(g);
+        i.setContentDescription(name);
+        i.setAlpha(enabled ? 1f : 0.35f);
+        i.setEnabled(enabled);
+        i.setClickable(enabled);
+        if (enabled) i.setOnClickListener(v -> tap.run());
+        return i;
+    }
+
+    // ---- Line icons on a 24-unit grid, one stroke weight (no icon font on the car)
+
+    static final class Icon extends View {
+        static final int BACK = 0, LIGHTS = 1, TEMP = 2, HUD = 3, SEAT = 4, DRIVE = 5, PHONE = 6, MINUS = 7, PLUS = 8, CHEV = 9;
+        private final int kind;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Icon(Context c, int kind, int colour) {
+            super(c);
+            this.kind = kind;
+            p.setColor(colour);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float box = Math.min(Math.min(getWidth(), getHeight()), 26 * getResources().getDisplayMetrics().density);
+            float u = box / 24f;
+            c.save();
+            c.translate((getWidth() - box) / 2f, (getHeight() - box) / 2f);
+            c.scale(u, u);
+            p.setStrokeWidth(1.9f);
+            Path q = new Path();
+            switch (kind) {
+                case BACK: q.moveTo(15, 5); q.lineTo(8, 12); q.lineTo(15, 19); break;
+                case CHEV: q.moveTo(9, 5); q.lineTo(16, 12); q.lineTo(9, 19); break;
+                case MINUS: q.moveTo(7, 12); q.lineTo(17, 12); break;
+                case PLUS: q.moveTo(7, 12); q.lineTo(17, 12); q.moveTo(12, 7); q.lineTo(12, 17); break;
+                case LIGHTS:
+                    q.moveTo(3, 15); q.cubicTo(6, 12, 9, 12, 12, 15); q.cubicTo(15, 18, 18, 18, 21, 15);
+                    q.moveTo(3, 9.5f); q.cubicTo(6, 6.5f, 9, 6.5f, 12, 9.5f); q.cubicTo(15, 12.5f, 18, 12.5f, 21, 9.5f);
+                    break;
+                case TEMP:
+                    q.addRoundRect(new RectF(10, 3, 14, 15), 2, 2, Path.Direction.CW);
+                    q.addCircle(12, 17.5f, 3.5f, Path.Direction.CW);
+                    break;
+                case HUD:
+                    q.addRoundRect(new RectF(3, 5, 21, 15), 2, 2, Path.Direction.CW);
+                    q.moveTo(8, 19); q.lineTo(16, 19); q.moveTo(12, 15); q.lineTo(12, 19);
+                    break;
+                case SEAT:
+                    q.moveTo(8, 3); q.cubicTo(9.7f, 3, 10.6f, 4, 10.9f, 5.6f); q.lineTo(12.6f, 14); q.lineTo(18, 14);
+                    q.quadTo(20, 14, 20, 16); q.lineTo(20, 18); q.lineTo(9.5f, 18); q.quadTo(7.9f, 18, 7.5f, 16.4f);
+                    q.lineTo(5.6f, 6.4f); q.cubicTo(5.3f, 4.6f, 6.4f, 3, 8, 3); q.close();
+                    break;
+                case DRIVE:
+                    q.addCircle(12, 12, 9, Path.Direction.CW);
+                    q.addCircle(12, 12, 2.2f, Path.Direction.CW);
+                    q.moveTo(12, 3); q.lineTo(12, 9.8f); q.moveTo(4, 15.5f); q.lineTo(10, 13); q.moveTo(20, 15.5f); q.lineTo(14, 13);
+                    break;
+                default: // PHONE
+                    q.addRoundRect(new RectF(7, 3, 17, 21), 2.2f, 2.2f, Path.Direction.CW);
+                    q.moveTo(11, 18); q.lineTo(13, 18);
+            }
+            c.drawPath(q, p);
+            c.restore();
+        }
+    }
+}

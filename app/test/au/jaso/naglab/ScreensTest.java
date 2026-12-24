@@ -3131,6 +3131,116 @@ public class ScreensTest {
         if (Drivers.temp(c, 1) != 0 || Drivers.ambientColour(c, 1) != 0 || Drivers.hud(c, 1) != null) fail("kept a change the car never got");
     }
 
+    // ---- The driver page (#67): one screen per driver, every control in its tile
+
+    @Test
+    @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
+    public void driverPage() throws Exception {
+        driverPageScenes("driver-page", false);
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void driverPageUpright() throws Exception {
+        driverPageScenes("driver-page-upright", false);
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
+    public void driverPageShark() throws Exception {
+        Trips.setCar(CarModel.SHARK_6);
+        try {
+            driverPageScenes("driver-page-shark", false);
+        } finally {
+            Trips.setCar(CarModel.SEALION_7);
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
+    public void driverPageEveryLanguage() throws Exception {
+        driverPageScenes("driver-page", true);
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void driverPageUprightEveryLanguage() throws Exception {
+        driverPageScenes("driver-page-upright", true);
+    }
+
+    private void driverPageScenes(String scene, boolean languages) throws Exception {
+        twoDrivers();
+        Context c = app();
+        Drivers.saveTemp(c, 2, 23);
+        Drivers.saveAmbientColour(c, 2, 108);
+        Drivers.saveAmbientBright(c, 2, 6);
+        Drivers.setDrivePick(c, 1, NagService.KEY_DRIVE_MODE, 2);
+        Drivers.setDrivePick(c, 1, NagService.KEY_REGEN, 2);
+        Drivers.setDrivePick(c, 2, NagService.KEY_DRIVE_MODE, 3);
+        Drivers.setPhone(c, 1, "AA:BB:CC:00:11:01", "Pixel 8");
+        Drivers.setPhoneSync(c, true);
+        boolean shark = Trips.CAR == CarModel.SHARK_6;
+        String[] langs = languages ? new String[]{"en", "de", "fr", "es", "pl", "ms", "th"} : new String[]{"en"};
+        try {
+            for (String lang : langs) {
+                Lang.pick(c, lang);
+                String tag = scene + (languages ? "-" + lang : "");
+                // Jaso at the wheel, the car read: its values show
+                NagService.CarNow now = new NagService.CarNow();
+                now.colour = 12;
+                now.bright = 4;
+                now.temp = 21;
+                now.hud = new int[]{8, 11};
+                List<TextView> shown = driverPageAt(tag + "-jaso", 1, now);
+                if (lang.equals("en")) {
+                    must(tag + "-jaso", shown, "Jaso's settings", "DRIVING NOW", "21°", "\u22123", "11", "Eco", "High", "Pixel 8");
+                    if (!shark) must(tag + "-jaso", shown, "Save seat");
+                    if (shark && exactly(shown, "Seat")) fail(tag + ": a Seat tile on a car without seat memory");
+                }
+                // the car gave nothing: "No reading", never 0 or a kept value passed off as the car's
+                shown = driverPageAt(tag + "-no-reading", 1, new NagService.CarNow());
+                if (lang.equals("en")) {
+                    if (count(shown, "No reading") < 3) fail(tag + "-no-reading: temperature, HUD and lights should each say No reading");
+                    if (shows(shown, "0°")) fail(tag + "-no-reading: shows 0°");
+                }
+                // no car connection at all
+                shown = driverPageAt(tag + "-no-car", 1, null);
+                // Jess's page while Jaso drives: what's kept for her
+                shown = driverPageAt(tag + "-jess", 2, now);
+                if (lang.equals("en")) {
+                    must(tag + "-jess", shown, "Jess's settings", "WHEN JESS DRIVES NEXT", "23°", "Not kept yet", "Sport", "No phone");
+                    if (shows(shown, "21°")) fail(tag + "-jess: shows the car's temperature on Jess's page");
+                    if (!shark) must(tag + "-jess", shown, "Jess saves it from the driver's seat");
+                }
+            }
+            if (!problems.isEmpty()) fail(String.join("\n", problems));
+        } finally {
+            Lang.pick(c, null);
+        }
+    }
+
+    /** Opens the page on driver n's tab with these car readings and draws it. */
+    private List<TextView> driverPageAt(String name, int n, NagService.CarNow now) throws Exception {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(MainActivity.KEY_TAB, MainActivity.TAB_NAGS).commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        DriverScreen d = a.driverPage();
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        d.show(n, now);
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        return draw(name);
+    }
+
+    private static void must(String scene, List<TextView> shown, String... words) {
+        for (String w : words) if (!shows(shown, w)) fail(scene + ": no \"" + w + "\"");
+    }
+
+    private static int count(List<TextView> shown, String text) {
+        int n = 0;
+        for (TextView t : shown) if (t.getText().toString().equals(text)) n++;
+        return n;
+    }
+
     /** #50: the second driver is removed and someone else is added later. The new driver 2 must
      *  not get the removed driver's phone (the car would connect a stranger's phone for them);
      *  driver 1's stays. */
