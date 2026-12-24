@@ -999,6 +999,14 @@ final class AdasClient {
         return Trips.Reading.soc(orMinus(settingCall("getSocValue", null)));
     }
 
+    /** getBatteryManagementDeviceState alone, plug or not (the start-up read of why the last
+     *  charge stopped, Trips.ChargeStops.atStart). -1 = no answer. */
+    int bmsState() {
+        Codes c = Codes.get();
+        return orMinus(call(body, BODY_DESC, c.code(c.body, "getBatteryManagementDeviceState"),
+                "getBatteryManagementDeviceState", null));
+    }
+
     float[] readCharge() {
         Codes c = Codes.get();
         int plug = call(body, BODY_DESC, c.code(c.body, "getChargingGunState"), "getChargingGunState", null);

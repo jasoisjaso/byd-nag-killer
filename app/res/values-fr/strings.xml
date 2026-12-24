@@ -571,6 +571,10 @@
     <string name="start_saved_as">"Enregistré comme %1$s."</string>
     <string name="start_saved_as_position">"Enregistré en position %1$d."</string>
     <string name="start_park_first">"Mettez d'abord la voiture en P."</string>
+    <string name="start_seat_busy">"Le siège bouge encore. Touchez à nouveau quand il s'arrête."</string>
+    <string name="start_moved_to">"Déplacé vers %1$s."</string>
+    <string name="start_moved_to_position">"Déplacé en position %1$d."</string>
+    <string name="start_seat_stayed">"Le siège n'a pas bougé : il y était déjà, ou la voiture ne l'a pas pris."</string>
     <string name="start_move_seat_spoken">"Amener le siège conducteur sur %1$s. Maintenez pour enregistrer."</string>
     <string name="start_save_as_position_q">"Enregistrer en position %1$d ?"</string>
     <string name="start_save_replaces_position">"Enregistre la position actuelle du siège conducteur. Elle remplace celle enregistrée en position %1$d."</string>
@@ -658,6 +662,13 @@
     <string name="batt_parked">"Garée %1$s – %2$s"</string>
     <string name="batt_charging_from">"En charge depuis %1$s"</string>
     <string name="batt_charged_until">"Chargée jusqu'à %1$s"</string>
+    <string name="batt_stop_2">"La voiture dit : terminé"</string>
+    <string name="batt_stop_4">"La voiture dit : arrêté"</string>
+    <string name="batt_stop_5">"La voiture dit : défaut du système de charge"</string>
+    <string name="batt_stop_6">"La voiture dit : défaut de prise"</string>
+    <string name="batt_stop_7">"La voiture dit : défaut du chargeur"</string>
+    <string name="batt_stop_8">"La voiture dit : défaut AC"</string>
+    <string name="batt_stop_10">"La voiture dit : délai dépassé"</string>
     <string name="batt_kind_note">"AC : une wallbox, un chargeur portable ou une prise. DC : une borne rapide publique, le gros câble."</string>
     <string name="batt_paid_label">"Ce que cette charge vous a coûté, en euros"</string>
     <string name="batt_paid_hint">"laisser vide pour votre prix habituel"</string>

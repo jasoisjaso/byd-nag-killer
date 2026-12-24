@@ -568,6 +568,10 @@
     <string name="start_saved_as">"บันทึกเป็น %1$s แล้ว"</string>
     <string name="start_saved_as_position">"บันทึกเป็นตำแหน่ง %1$d แล้ว"</string>
     <string name="start_park_first">"เข้าเกียร์ P ก่อน"</string>
+    <string name="start_seat_busy">"เบาะยังเลื่อนอยู่ แตะอีกครั้งเมื่อหยุดแล้ว"</string>
+    <string name="start_moved_to">"เลื่อนไป %1$s แล้ว"</string>
+    <string name="start_moved_to_position">"เลื่อนไปตำแหน่ง %1$d แล้ว"</string>
+    <string name="start_seat_stayed">"เบาะไม่ได้เลื่อน: อยู่ตรงนั้นอยู่แล้ว หรือรถไม่รับคำสั่ง"</string>
     <string name="start_move_seat_spoken">"เลื่อนเบาะผู้ขับไป %1$s กดค้างเพื่อบันทึก"</string>
     <string name="start_save_as_position_q">"บันทึกเป็นตำแหน่ง %1$d?"</string>
     <string name="start_save_replaces_position">"บันทึกตำแหน่งเบาะผู้ขับตอนนี้ แทนที่ค่าที่บันทึกไว้ในตำแหน่ง %1$d"</string>
@@ -655,6 +659,13 @@
     <string name="batt_parked">"จอด %1$s – %2$s"</string>
     <string name="batt_charging_from">"ชาร์จตั้งแต่ %1$s"</string>
     <string name="batt_charged_until">"ชาร์จถึง %1$s"</string>
+    <string name="batt_stop_2">"รถแจ้ง: ชาร์จเสร็จ"</string>
+    <string name="batt_stop_4">"รถแจ้ง: หยุดชาร์จ"</string>
+    <string name="batt_stop_5">"รถแจ้ง: ระบบชาร์จขัดข้อง"</string>
+    <string name="batt_stop_6">"รถแจ้ง: หัวชาร์จขัดข้อง"</string>
+    <string name="batt_stop_7">"รถแจ้ง: เครื่องชาร์จขัดข้อง"</string>
+    <string name="batt_stop_8">"รถแจ้ง: ไฟ AC ขัดข้อง"</string>
+    <string name="batt_stop_10">"รถแจ้ง: หมดเวลา"</string>
     <string name="batt_kind_note">"AC: วอลล์บ็อกซ์ เครื่องชาร์จพกพา หรือปลั๊กไฟบ้าน DC: เครื่องชาร์จเร็วสาธารณะ สายเส้นใหญ่"</string>
     <string name="batt_paid_label">"ค่าชาร์จครั้งนี้ เป็นบาท"</string>
     <string name="batt_paid_hint">"เว้นว่างไว้เพื่อใช้ราคาปกติของคุณ"</string>

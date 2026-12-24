@@ -276,6 +276,29 @@ final class Seats {
         return gear == GEAR_PARK && !(speed > 0.5f);
     }
 
+    /** A second recall STOPS a moving seat (the car treats it like touching a seat switch, seen
+     *  8 Dec), so none within this of the last one. */
+    static final long RECALL_GAP_MS = 2_000;
+    static final int RECALL_GO = 0, RECALL_TOO_SOON = 1, RECALL_MOVING = 2;
+
+    /** May a recall go now? lastSent = when the last went (elapsedRealtime, 0 none); a and b =
+     *  the seat's position read twice, a moment apart (NaN = the car didn't say). Changing
+     *  positions = still moving (ours or the seat switch), so wait. Unreadable positions leave
+     *  only the gap. */
+    static int recallGate(long now, long lastSent, float a, float b) {
+        if (lastSent > 0 && now >= lastSent && now - lastSent < RECALL_GAP_MS) return RECALL_TOO_SOON;
+        if (!Float.isNaN(a) && !Float.isNaN(b) && a != b) return RECALL_MOVING;
+        return RECALL_GO;
+    }
+
+    static final int MOVED = 0, STAYED = 1, MOVE_UNKNOWN = 2;
+
+    /** What the positions read back say, before the recall and once it has had time to run. */
+    static int moveResult(float before, float after) {
+        if (Float.isNaN(before) || Float.isNaN(after)) return MOVE_UNKNOWN;
+        return before != after ? MOVED : STAYED;
+    }
+
     // ---- "Only when someone's sitting there" (issue #17, PR #16) ----
 
     static final int SEAT_PASSENGER = 0, SEAT_REAR_LEFT = 1, SEAT_REAR_RIGHT = 2;

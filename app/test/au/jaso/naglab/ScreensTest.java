@@ -609,6 +609,89 @@ public class ScreensTest {
         if (!shows(shown, "Parked 5:10 pm – 8:20 am")) fail("charging-parked: the charge time isn't marked as parked");
     }
 
+    /** Why the charge stopped, the car's word. The night's charge (parked 5:10 pm - 8:20 am) was
+     *  done with the car off; at the 8:20 start the car said 5, the longest reason in every
+     *  language. Any other charge row says nothing. */
+    private static void chargeStopScene() throws Exception {
+        store(history());
+        testedScene();
+        Trips.ChargeStops st = new Trips.ChargeStops();
+        st.atStart(at(0, 8, 20) + 30_000, 5, new ArrayList<>());
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(Trips.KEY_CHARGE_STOPS, st.save()).commit();
+    }
+
+    private void chargeStopShown(String name, int tab, String words) throws Exception {
+        List<TextView> shown = check(name, tab);
+        if (words.startsWith("batt_")) words = Words.t(words);   // in the scene's language, once it is set
+        int n = 0;
+        for (TextView v : shown) if (v.getText().toString().startsWith(words.substring(0, 6))) n++;
+        if (!shows(shown, words)) fail(name + ": the reason the charge stopped isn't shown (" + words + ")");
+        if (n != 1) fail(name + ": a reason on " + n + " rows, only the night's charge has one");
+    }
+
+    @Test
+    public void chargingStopReason() throws Exception {
+        chargeStopScene();
+        chargeStopShown("charging-stop-reason", MainActivity.TAB_BATTERY, "Car says: charging system fault");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void chargingStopReasonUpright() throws Exception {
+        chargeStopScene();
+        chargeStopShown("charging-stop-reason-upright", MainActivity.TAB_BATTERY, "Car says: charging system fault");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanChargingStopReason() throws Exception {
+        chargeStopScene();
+        chargeStopShown("de-charging-stop-reason", MainActivity.TAB_BATTERY, "batt_stop_5");
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w1280dp-h604dp-land-hdpi")
+    public void frenchChargingStopReason() throws Exception {
+        chargeStopScene();
+        chargeStopShown("fr-charging-stop-reason", MainActivity.TAB_BATTERY, "batt_stop_5");
+    }
+
+    @Test
+    @Config(qualifiers = "es-w1280dp-h604dp-land-hdpi")
+    public void spanishChargingStopReason() throws Exception {
+        chargeStopScene();
+        chargeStopShown("es-charging-stop-reason", MainActivity.TAB_BATTERY, "batt_stop_5");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishChargingStopReason() throws Exception {
+        chargeStopScene();
+        chargeStopShown("pl-charging-stop-reason", MainActivity.TAB_BATTERY, "batt_stop_5");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void polishChargingStopReasonUpright() throws Exception {
+        chargeStopScene();
+        chargeStopShown("pl-charging-stop-reason-upright", MainActivity.TAB_BATTERY, "batt_stop_5");
+    }
+
+    @Test
+    @Config(qualifiers = "ms-w1280dp-h604dp-land-hdpi")
+    public void malayChargingStopReason() throws Exception {
+        chargeStopScene();
+        chargeStopShown("ms-charging-stop-reason", MainActivity.TAB_BATTERY, "batt_stop_5");
+    }
+
+    @Test
+    @Config(qualifiers = "th-w1280dp-h604dp-land-hdpi")
+    public void thaiChargingStopReason() throws Exception {
+        chargeStopScene();
+        chargeStopShown("th-charging-stop-reason", MainActivity.TAB_BATTERY, "batt_stop_5");
+    }
+
     /** A Shark 6 (discussion #57): a plug-in hybrid with a 29.58 kWh battery, whose car doesn't
      *  give the kWh in it. Its charges are worked out from its own battery on every page (they
      *  came out at the Sealion 7's 82.56: "about 34.7 kWh" for 57% to 99%), and no real range is
@@ -1119,6 +1202,83 @@ public class ScreensTest {
     @Test
     public void seatMemorySheet() throws Exception {
         sheet("seat-memory-sheet", MainActivity.TAB_START, "memoryDialog");
+    }
+
+    /** After a tap the line under the buttons says what the car did: each answer the box can
+     *  give (the seat still moving, moved read back, didn't move) fits in the box. "Moved" only
+     *  ever comes from the positions read back (NagService.MOVE_MOVED), never from sending. */
+    private void seatMemorySaid(String name, boolean two) throws Exception {
+        List<TextView> shown = open(name, MainActivity.TAB_START, "memoryDialog");
+        String note = Words.t(two ? "start_memory_note_two" : "start_memory_note");
+        TextView said = null;
+        for (TextView v : shown) if (note.contentEquals(v.getText())) said = v;
+        if (said == null) fail(name + ": no line under the buttons");
+        // as the box names it (MainActivity.seatName)
+        String whose = two ? Words.f("main_seat_name", Drivers.name(app(), 1)) : Words.f("start_position_n", 1);
+        int[] answers = {NagService.MOVE_SENT, NagService.MOVE_MOVED, NagService.MOVE_STAYED, NagService.MOVE_BUSY};
+        String[] tags = {"sent", "moved", "stayed", "busy"};
+        for (int i = 0; i < answers.length; i++) {
+            String words = StartupScreen.recallSaid(answers[i], two, whose, 1);
+            said.setText(words);
+            ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS);
+            List<TextView> now = draw(name + "-" + tags[i]);
+            if (!shows(now, words)) fail(name + "-" + tags[i] + ": the answer isn't on the screen (" + words + ")");
+        }
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+        if (!StartupScreen.recallSaid(NagService.MOVE_SENT, false, whose, 1).equals(Words.f("start_moving_to_position", 1))) {
+            fail(name + ": sending says moved");
+        }
+    }
+
+    @Test
+    public void seatMemoryAnswers() throws Exception {
+        seatMemorySaid("seat-memory-said", false);
+        if (!"Moved to position 1.".equals(StartupScreen.recallSaid(NagService.MOVE_MOVED, false, "Position 1", 1))) {
+            fail("seat-memory-said: read back moved doesn't say moved");
+        }
+    }
+
+    @Test
+    public void seatMemoryAnswersTwoDrivers() throws Exception {
+        twoDrivers();
+        seatMemorySaid("drivers-seat-memory-said", true);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanSeatMemoryAnswers() throws Exception {
+        seatMemorySaid("de-seat-memory-said", false);
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w1280dp-h604dp-land-hdpi")
+    public void frenchSeatMemoryAnswers() throws Exception {
+        seatMemorySaid("fr-seat-memory-said", false);
+    }
+
+    @Test
+    @Config(qualifiers = "es-w1280dp-h604dp-land-hdpi")
+    public void spanishSeatMemoryAnswers() throws Exception {
+        seatMemorySaid("es-seat-memory-said", false);
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void polishSeatMemoryAnswers() throws Exception {
+        twoDrivers();
+        seatMemorySaid("pl-drivers-seat-memory-said", true);
+    }
+
+    @Test
+    @Config(qualifiers = "ms-w1280dp-h604dp-land-hdpi")
+    public void malaySeatMemoryAnswers() throws Exception {
+        seatMemorySaid("ms-seat-memory-said", false);
+    }
+
+    @Test
+    @Config(qualifiers = "th-w1280dp-h604dp-land-hdpi")
+    public void thaiSeatMemoryAnswers() throws Exception {
+        seatMemorySaid("th-seat-memory-said", false);
     }
 
     // ---- Health: the other states

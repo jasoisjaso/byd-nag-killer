@@ -877,6 +877,10 @@
     <string name="start_saved_as_position">"Zapisano jako pozycję %1$d."</string>
     <!-- first go: needs checking -->
     <string name="start_park_first">"Najpierw włącz tryb P."</string>
+    <string name="start_seat_busy">"Fotel jeszcze się przesuwa. Dotknij ponownie, gdy stanie."</string>
+    <string name="start_moved_to">"Przesunięto do: %1$s."</string>
+    <string name="start_moved_to_position">"Przesunięto do pozycji %1$d."</string>
+    <string name="start_seat_stayed">"Fotel się nie przesunął: już tam był albo samochód tego nie przyjął."</string>
     <!-- first go: needs checking -->
     <string name="start_move_seat_spoken">"Przesuń fotel kierowcy do ustawienia %1$s. Przytrzymaj, aby zapisać."</string>
     <!-- first go: needs checking -->
@@ -1034,6 +1038,13 @@
     <string name="batt_parked">"Postój %1$s – %2$s"</string>
     <string name="batt_charging_from">"Ładowanie od %1$s"</string>
     <string name="batt_charged_until">"Ładowanie do %1$s"</string>
+    <string name="batt_stop_2">"Auto podaje: zakończone"</string>
+    <string name="batt_stop_4">"Auto podaje: przerwane"</string>
+    <string name="batt_stop_5">"Auto podaje: błąd układu ładowania"</string>
+    <string name="batt_stop_6">"Auto podaje: błąd wtyczki"</string>
+    <string name="batt_stop_7">"Auto podaje: błąd ładowarki"</string>
+    <string name="batt_stop_8">"Auto podaje: błąd AC"</string>
+    <string name="batt_stop_10">"Auto podaje: przekroczono czas"</string>
     <string name="batt_kind_note">"AC: wallbox, ładowarka przenośna lub zwykłe gniazdko. DC: publiczna szybka ładowarka z grubym przewodem."</string>
     <string name="batt_paid_label">"Koszt tego ładowania, w zł"</string>
     <string name="batt_paid_hint">"pozostaw puste, aby użyć zwykłej ceny"</string>

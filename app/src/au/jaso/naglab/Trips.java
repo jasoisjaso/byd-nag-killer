@@ -760,6 +760,135 @@ final class Trips {
         }
     }
 
+    // ---- Why a charge stopped: body getBatteryManagementDeviceState, read-only. BYD's own
+    // constants (re/charging-getters.md, 12 Nov): 2 CHARG_FINISH, 4 CHARG_TERMINATE, 5 BREAKDOWN_C10,
+    // 6 BREAKDOWN_CHARGING_GUN, 7 BREAKDOWN_CHARGER, 8 BREAKDOWN_AC. 10 = "timed out" from another
+    // project's list (owner's call); in our car's constants 10 is DISCHARG_READY, so it only
+    // counts on the look a charge ends, never as a state by itself. Unknown = empty, never a guess.
+
+    /** The car's state when it is a reason a charge stopped, else 0. */
+    static int stopCode(int bms) {
+        switch (bms) {
+            case 2: case 4: case 5: case 6: case 7: case 8: case 10:
+                return bms;
+            default:
+                return 0;
+        }
+    }
+
+    /** "Car says: finished", or "" when the car gave no reason. */
+    static String stopText(int code) {
+        switch (stopCode(code)) {   // whole names, so WordsTest finds each one
+            case 2: return Words.t("batt_stop_2");
+            case 4: return Words.t("batt_stop_4");
+            case 5: return Words.t("batt_stop_5");
+            case 6: return Words.t("batt_stop_6");
+            case 7: return Words.t("batt_stop_7");
+            case 8: return Words.t("batt_stop_8");
+            case 10: return Words.t("batt_stop_10");
+            default: return "";
+        }
+    }
+
+    /** One reason the car gave. wall = the end of the charge the app saw (atStart false), or
+     *  when it was read at a car start (atStart true). */
+    static final class Stop {
+        long wall;
+        int code;
+        boolean atStart;
+    }
+
+    static final String KEY_CHARGE_STOPS = "charge_stops";
+
+    /** Why charges stopped, the car's word for it. Its own pref, so the charge log keeps the
+     *  format older builds read (going back a version must not lose the charge times). */
+    static final class ChargeStops {
+        /** Oldest first. */
+        final List<Stop> log = new ArrayList<>();
+
+        /** Every look, with the car's state (-1 = not read: the app only reads it with a plug
+         *  in). A charge the app saw end gets the first stop code the car gives within one watch
+         *  gap of that end. True when the log changed and wants saving. */
+        boolean look(long wall, boolean charging, int bms, List<Seen> seen) {
+            int code = stopCode(bms);
+            if (charging || code == 0 || seen.isEmpty()) return false;
+            Seen tail = seen.get(seen.size() - 1);
+            if (tail.end == 0 || wall < tail.end || wall - tail.end > WATCH_GAP_MS) return false;
+            for (Stop s : log) if (!s.atStart && s.wall == tail.end) return false;
+            add(tail.end, code, false);
+            return true;
+        }
+
+        /** The one read at a car start (CAR TEST: unproven that the car still holds the reason
+         *  after a charge with it off). Kept only when it is a stop code and newer than the end
+         *  of the last charge the app saw, so it can't be that charge's word again. */
+        boolean atStart(long wall, int bms, List<Seen> seen) {
+            int code = stopCode(bms);
+            if (code == 0 || wall <= 0) return false;
+            for (Seen s : seen) if (s.end >= wall || s.last >= wall) return false;
+            add(wall, code, true);
+            return true;
+        }
+
+        private void add(long wall, int code, boolean atStart) {
+            Stop s = new Stop();
+            s.wall = wall;
+            s.code = code;
+            s.atStart = atStart;
+            log.add(s);
+            while (log.size() > SEEN_KEEP) log.remove(0);
+        }
+
+        String save() {
+            StringBuilder b = new StringBuilder();
+            for (Stop s : log) b.append(s.wall).append(',').append(s.code).append(',').append(s.atStart ? 1 : 0).append(';');
+            return b.toString();
+        }
+
+        static ChargeStops load(String saved) {
+            ChargeStops w = new ChargeStops();
+            if (saved == null) return w;
+            for (String one : saved.split(";")) {
+                String[] f = one.split(",");
+                if (f.length != 3) continue;
+                try {
+                    Stop s = new Stop();
+                    s.wall = Long.parseLong(f[0]);
+                    s.code = stopCode(Integer.parseInt(f[1]));
+                    s.atStart = "1".equals(f[2]);
+                    if (s.wall > 0 && s.code != 0) w.log.add(s);
+                } catch (NumberFormatException ignored) {
+                    // a damaged entry: skip it
+                }
+            }
+            return w;
+        }
+    }
+
+    /** A start read counts for the charge the car stood parked for: read after it was parked
+     *  and no later than this after the drive that ended the park began (the read comes a few
+     *  seconds into the app's run; the trip's start is the car's own, from its trip clock). */
+    static final long START_READ_SLACK_MS = 15 * 60_000L;
+
+    /** Why this charge stopped, as the car said it; 0 = it didn't say (the row then says nothing).
+     *  The app saw it end: the reason kept against that end, if any, and nothing else. Not seen
+     *  ending (car off): the read at the next start, if it gave a stop code. */
+    static int stopFor(Charge c, List<Seen> seen, List<Stop> stops) {
+        Seen last = null;
+        for (Seen s : seen) {
+            if (s.last >= c.from && s.last <= c.until()) last = s;
+        }
+        if (last != null && last.end != 0) {
+            for (Stop st : stops) if (!st.atStart && st.wall == last.end) return st.code;
+            return 0;
+        }
+        int code = 0;
+        for (Stop st : stops) {
+            if (st.atStart && st.wall > c.from && st.wall <= c.until() + START_READ_SLACK_MS) code = st.code;
+        }
+        return code;
+    }
+
     /** {began, ended} for this charge where the app saw it, 0 where it didn't. Charged with
      *  the car on and driven off without a restart counts as a seen end (Trip.rise). */
     static long[] seenFor(Charge c, List<Seen> log) {

@@ -568,6 +568,10 @@
     <string name="start_saved_as">"Disimpan sebagai %1$s."</string>
     <string name="start_saved_as_position">"Disimpan sebagai kedudukan %1$d."</string>
     <string name="start_park_first">"Masukkan kereta ke P dahulu."</string>
+    <string name="start_seat_busy">"Tempat duduk masih bergerak. Ketik lagi apabila ia berhenti."</string>
+    <string name="start_moved_to">"Sudah bergerak ke %1$s."</string>
+    <string name="start_moved_to_position">"Sudah bergerak ke kedudukan %1$d."</string>
+    <string name="start_seat_stayed">"Tempat duduk tidak bergerak: ia sudah di situ, atau kereta tidak menerimanya."</string>
     <string name="start_move_seat_spoken">"Gerakkan tempat duduk pemandu ke %1$s. Tekan lama untuk menyimpan."</string>
     <string name="start_save_as_position_q">"Simpan sebagai Kedudukan %1$d?"</string>
     <string name="start_save_replaces_position">"Menyimpan kedudukan tempat duduk pemandu sekarang. Ia menggantikan yang disimpan dalam Kedudukan %1$d."</string>
@@ -655,6 +659,13 @@
     <string name="batt_parked">"Diparkir %1$s – %2$s"</string>
     <string name="batt_charging_from">"Mengecas dari %1$s"</string>
     <string name="batt_charged_until">"Dicas hingga %1$s"</string>
+    <string name="batt_stop_2">"Kereta kata: selesai"</string>
+    <string name="batt_stop_4">"Kereta kata: dihentikan"</string>
+    <string name="batt_stop_5">"Kereta kata: kerosakan sistem pengecasan"</string>
+    <string name="batt_stop_6">"Kereta kata: kerosakan palam"</string>
+    <string name="batt_stop_7">"Kereta kata: kerosakan pengecas"</string>
+    <string name="batt_stop_8">"Kereta kata: kerosakan AC"</string>
+    <string name="batt_stop_10">"Kereta kata: tamat masa"</string>
     <string name="batt_kind_note">"AC: wallbox, pengecas mudah alih atau soket kuasa. DC: pengecas pantas awam, kabel tebal."</string>
     <string name="batt_paid_label">"Kos cas ini kepada anda, dalam ringgit"</string>
     <string name="batt_paid_hint">"biarkan kosong untuk guna harga biasa anda"</string>
