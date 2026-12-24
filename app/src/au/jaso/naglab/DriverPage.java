@@ -91,6 +91,32 @@ final class DriverPage {
         return v > 0 ? "+" + v : v < 0 ? "\u2212" + (-v) : "0";
     }
 
+    /**
+     * Taps on one tile that the car hasn't answered yet. While any is out, the tile shows the
+     * last value asked for, and the next tap steps from it: the car's reading lags each write by
+     * about a second, and stepping from it sent the same value twice (car test 25 Dec). When the
+     * last answer is in, the car is read again and its reading is shown.
+     */
+    static final class Pending {
+        private int a, b, out;
+
+        void sent(int a, int b) {
+            this.a = a;
+            this.b = b;
+            out++;
+        }
+
+        /** One answer in. True when it was the last: time to read the car again. */
+        boolean answered() {
+            if (out == 0) return false;
+            return --out == 0;
+        }
+
+        Shown over(Shown s) {
+            return out > 0 ? known(a, b) : s;
+        }
+    }
+
     // ---- Where a change goes
 
     static final int CAR = 0, KEEP = 1;

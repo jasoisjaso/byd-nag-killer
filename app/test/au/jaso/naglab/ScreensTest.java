@@ -3219,6 +3219,53 @@ public class ScreensTest {
         }
     }
 
+    /** Car test 25 Dec: taps felt slow and quick ones were lost (HUD 10, 10, 11). Two quick taps
+     *  on Warmer show 23° at once, before the car has answered either. */
+    @Test
+    @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
+    public void driverPageQuickTapsShowAtOnce() throws Exception {
+        twoDrivers();
+        NagService.CarNow now = new NagService.CarNow();
+        now.temp = 21;
+        now.hud = new int[]{10, 11};
+        driverPageAt("driver-page-quick-taps-before", 1, now);
+        View decor = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+        View warmer = described(decor, "Warmer");
+        if (warmer == null) fail("no Warmer button");
+        warmer.performClick();
+        described(decor, "Warmer").performClick();   // the page is redrawn after each tap
+        List<TextView> shown = new ArrayList<>();
+        layOut(decor);
+        collect(decor, shown);
+        if (!exactly(shown, "23°")) fail("two quick taps from 21° don't show 23° at once");
+        described(decor, "Higher").performClick();
+        described(decor, "Higher").performClick();
+        shown.clear();
+        layOut(decor);
+        collect(decor, shown);
+        if (!exactly(shown, "+1")) fail("two quick HUD taps from 0 don't show +1 at once");
+    }
+
+    /** Lay the window out now, without running the main looper (that would deliver answers). */
+    private static void layOut(View decor) {
+        decor.measure(View.MeasureSpec.makeMeasureSpec(decor.getWidth(), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(decor.getHeight(), View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, decor.getWidth(), decor.getHeight());
+    }
+
+    /** The view with this spoken name, wherever it is. */
+    private static View described(View v, String name) {
+        if (name.contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) return v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View f = described(g.getChildAt(i), name);
+                if (f != null) return f;
+            }
+        }
+        return null;
+    }
+
     /** Opens the page on driver n's tab with these car readings and draws it. */
     private List<TextView> driverPageAt(String name, int n, NagService.CarNow now) throws Exception {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(MainActivity.KEY_TAB, MainActivity.TAB_NAGS).commit();

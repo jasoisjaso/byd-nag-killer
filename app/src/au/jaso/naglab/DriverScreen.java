@@ -46,6 +46,16 @@ final class DriverScreen {
     /** The last change and what the car said about it, shown in the header. */
     private String status;
     private int statusColour = SUB;
+    /** Taps the car hasn't answered yet, per control (DriverPage.Pending). New per page shown. */
+    private DriverPage.Pending pColour = new DriverPage.Pending(), pBright = new DriverPage.Pending(),
+            pTemp = new DriverPage.Pending(), pHud = new DriverPage.Pending();
+
+    private void freshPending() {
+        pColour = new DriverPage.Pending();
+        pBright = new DriverPage.Pending();
+        pTemp = new DriverPage.Pending();
+        pHud = new DriverPage.Pending();
+    }
 
     DriverScreen(MainActivity a) {
         this.a = a;
@@ -88,6 +98,7 @@ final class DriverScreen {
         now = carNow;
         read = true;
         status = null;
+        freshPending();
         render();
     }
 
@@ -103,22 +114,22 @@ final class DriverScreen {
 
     private DriverPage.Shown lightsColour() {
         boolean car = live() || !Drivers.ambientSync(a);
-        return DriverPage.colour(car, now == null ? 0 : now.colour, Drivers.ambientColour(a, view));
+        return pColour.over(DriverPage.colour(car, now == null ? 0 : now.colour, Drivers.ambientColour(a, view)));
     }
 
     private DriverPage.Shown lightsBright() {
         boolean car = live() || !Drivers.ambientSync(a);
-        return DriverPage.bright(car, now == null ? 0 : now.bright, Drivers.ambientBright(a, view));
+        return pBright.over(DriverPage.bright(car, now == null ? 0 : now.bright, Drivers.ambientBright(a, view)));
     }
 
     private DriverPage.Shown temp() {
         boolean car = live() || !Drivers.tempSync(a);
-        return DriverPage.temp(car, now == null ? 0 : now.temp, Drivers.temp(a, view));
+        return pTemp.over(DriverPage.temp(car, now == null ? 0 : now.temp, Drivers.temp(a, view)));
     }
 
     private DriverPage.Shown hud() {
         boolean car = live() || !Drivers.hudSync(a);
-        return DriverPage.hud(car, now == null ? null : now.hud, Drivers.hud(a, view));
+        return pHud.over(DriverPage.hud(car, now == null ? null : now.hud, Drivers.hud(a, view)));
     }
 
     /** "No reading" / "Not kept yet" / null when there's a value. */
@@ -129,17 +140,25 @@ final class DriverScreen {
 
     // ---- A change and its answer
 
-    private void answered(String what, int result) {
+    /** A tap: show it now, send it, and hear back. */
+    private void tapped(DriverPage.Pending p, int x, int y) {
+        p.sent(x, y);
+        render();
+    }
+
+    private void answered(String what, int result, DriverPage.Pending p) {
         status = what + ": " + DriverPage.say(result, name());
         statusColour = result == DriverPage.DIDNT_TAKE ? MainActivity.ACCENT_TEXT
                 : result == DriverPage.NOT_READ || result == DriverPage.WAIT_NO_READING || result == DriverPage.NO_CAR
                 ? MainActivity.WARN : SUB;
-        // what the car reads now is the truth for the driver at the wheel's tiles
-        NagService.readForDriver(a, got -> {
-            if (!d.isShowing()) return;
-            if (got != null) now = got;
-            render();
-        });
+        // once every tap has its answer, what the car reads is the truth again
+        if (p.answered()) {
+            NagService.readForDriver(a, got -> {
+                if (!d.isShowing()) return;
+                if (got != null) now = got;
+                render();
+            });
+        }
         render();
     }
 
@@ -231,6 +250,7 @@ final class DriverScreen {
             t.setOnClickListener(v -> {
                 view = nn;
                 status = null;
+                freshPending();
                 render();
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, a.dp(60));
@@ -336,7 +356,11 @@ final class DriverScreen {
             View s = swatch(DriverKeys.COLOURS[i], chosen);
             s.setContentDescription(DriverKeys.colourName(i));
             s.setSelected(chosen);
-            s.setOnClickListener(v -> NagService.driverLights(a, view, raw, 0, r -> answered(what, r)));
+            s.setOnClickListener(v -> {
+                final DriverPage.Pending p = pColour;
+                tapped(p, raw, 0);
+                NagService.driverLights(a, view, raw, 0, r -> answered(what, r, p));
+            });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.dp(54), a.dp(54));
             if (i > 0) lp.leftMargin = a.dp(14);
             sw.addView(s, lp);
@@ -351,7 +375,11 @@ final class DriverScreen {
         }
         f.addView(sw);
         String[] lv = {"1", "2", "3", "4", "5", "6"};
-        View seg = seg(lv, br.known() ? br.a - 1 : -1, i -> NagService.driverLights(a, view, 0, i + 1, r -> answered(what, r)));
+        View seg = seg(lv, br.known() ? br.a - 1 : -1, i -> {
+            final DriverPage.Pending p = pBright;
+            tapped(p, i + 1, 0);
+            NagService.driverLights(a, view, 0, i + 1, r -> answered(what, r, p));
+        });
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
         sl.topMargin = a.dp(16);
         f.addView(seg, sl);
@@ -368,7 +396,10 @@ final class DriverScreen {
                 can && !(s.known() && s.a <= DriverKeys.TEMP_MIN), can && !(s.known() && s.a >= DriverKeys.TEMP_MAX),
                 Words.t("dp_cooler"), Words.t("dp_warmer"), dir -> {
                     int v = DriverPage.tempStep(s, dir);
-                    if (v > 0) NagService.driverTemp(a, view, v, r -> answered(what, r));
+                    if (v <= 0) return;
+                    final DriverPage.Pending p = pTemp;
+                    tapped(p, v, 0);
+                    NagService.driverTemp(a, view, v, r -> answered(what, r, p));
                 });
         f.addView(st, new LinearLayout.LayoutParams(-1, -2));
         String miss = missing(s);
@@ -398,7 +429,10 @@ final class DriverScreen {
             row.addView(stepper(shown, 24, a.dp(52), can && !(s.known() && v <= 1), can && !(s.known() && v >= max),
                     Words.t(k == 0 ? "dp_lower" : "dp_dimmer"), Words.t(k == 0 ? "dp_higher" : "dp_brighter"), dir -> {
                         int[] w = DriverPage.hudStep(s, which, dir);
-                        if (w != null) NagService.driverHud(a, view, w[0], w[1], r -> answered(what, r));
+                        if (w == null) return;
+                        final DriverPage.Pending p = pHud;
+                        tapped(p, w[0], w[1]);
+                        NagService.driverHud(a, view, w[0], w[1], r -> answered(what, r, p));
                     }));
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
             if (k == 1) rl.topMargin = a.dp(10);

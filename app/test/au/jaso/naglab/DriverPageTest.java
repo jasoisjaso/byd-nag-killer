@@ -107,6 +107,38 @@ public final class DriverPageTest {
         eq(DriverPage.feelKeys(CarModel.SHARK_6)[0], DriverKeys.KEY_DRIVE_MODE);
         eq(DriverPage.feelKeys(CarModel.SEALION_7).length, 4);
 
+        // ---- Quick taps (car test 25 Dec: HUD went 10, 10, 11, 10, 10 for taps in a row). A tap
+        // shows at once and the next one steps from what was asked for, not from the car's
+        // reading that hasn't caught up yet. The car is read again once every tap has its answer.
+        DriverPage.Pending p = new DriverPage.Pending();
+        DriverPage.Shown carT = DriverPage.temp(true, 21, 0);
+        int t1 = DriverPage.tempStep(p.over(carT), 1);
+        p.sent(t1, 0);
+        int t2 = DriverPage.tempStep(p.over(carT), 1);
+        p.sent(t2, 0);
+        eq(t1 + "," + t2, "22,23");
+        eq(p.over(carT).a, 23);                  // shows 23 straight away
+        eq(p.answered(), false);                 // first answer in: one still out, no re-read
+        eq(p.over(carT).a, 23);
+        eq(p.answered(), true);                  // all in: read the car again
+        eq(p.over(carT).a, 21);                  // and from then on the car's reading is shown
+        eq(p.answered(), false);                 // a stray answer never goes below zero
+        // HUD: height and brightness steps pile up the same way
+        DriverPage.Pending ph = new DriverPage.Pending();
+        DriverPage.Shown carH = DriverPage.hud(true, new int[]{10, 11}, null);
+        int[] h1 = DriverPage.hudStep(ph.over(carH), 0, 1);
+        ph.sent(h1[0], h1[1]);
+        int[] h2 = DriverPage.hudStep(ph.over(carH), 0, 1);
+        ph.sent(h2[0], h2[1]);
+        int[] h3 = DriverPage.hudStep(ph.over(carH), 1, -1);
+        eq(str(h1) + " " + str(h2) + " " + str(h3), "11/11 12/11 12/10");
+        // a tap on a tile with no reading still sends nothing, pending or not
+        eq(DriverPage.tempStep(new DriverPage.Pending().over(DriverPage.temp(true, 0, 0)), 1), 0);
+        // the tapped colour shows at once
+        DriverPage.Pending pc = new DriverPage.Pending();
+        pc.sent(36, 0);
+        eq(pc.over(DriverPage.colour(true, 12, 0)).a, 36);
+
         // ---- What a result says, in words (English file)
         eq(DriverPage.say(DriverPage.TOOK, "Jaso"), "The car took it");
         eq(DriverPage.say(DriverPage.NOT_READ, "Jaso"), "Sent. The car didn't say if it took it");
