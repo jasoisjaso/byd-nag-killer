@@ -4101,6 +4101,36 @@ public class ScreensTest {
         if (!"RLLLRR".contentEquals(seen)) fail("dash-90: sides for 30,14,18,20,21,17% were " + seen + ", want RLLLRR");
     }
 
+    /** #90 is for the Sealion 7. On the Shark 6 (a plug-in hybrid: its engine holds or charges
+     *  the battery, a low % is everyday and no reason to plug in) range and this drive stay
+     *  where they are at any battery %: the 12% picture has the 72% picture's columns. */
+    @Test
+    public void dashRangeStaysRightOnTheShark() throws Exception {
+        Trips.setCar(CarModel.SHARK_6);
+        try {
+            dashSoc = 12;
+            Bitmap low = dashPicture("dash-90-shark-low-day", 3, 2, 42f, 12.6, 3.1, 0.82, 18.5f, true);
+            dashSoc = 72;
+            Bitmap usual = dashPicture("dash-90-shark-usual-day", 3, 2, 42f, 12.6, 3.1, 0.82, 18.5f, true);
+            float left = sameShare(low, 100, usual, 100), right = sameShare(low, 100 + 1260, usual, 100 + 1260);
+            if (left < 0.995f || right < 0.995f) {
+                fail("dash-90-shark: the columns moved at 12% on a plug-in hybrid (left alike: " + left + ", right alike: " + right + ")");
+            }
+            LiveDash.Face f = new LiveDash.Face(app());
+            StringBuilder seen = new StringBuilder();
+            for (int soc : new int[]{30, 14, 5, 18, 21}) {
+                LiveDash.Data d = new LiveDash.Data();
+                d.soc = soc;
+                f.set(d);
+                seen.append(f.rangeLeft() ? 'L' : 'R');
+            }
+            if (!"RRRRR".contentEquals(seen)) fail("dash-90-shark: sides for 30,14,5,18,21% were " + seen + ", want RRRRR");
+        } finally {
+            dashSoc = 72;
+            Trips.setCar(CarModel.SEALION_7);
+        }
+    }
+
     /** Share of pixels alike (each colour within 24) in a column-sized box at ax in a and bx in b. */
     private static float sameShare(Bitmap a, int ax, Bitmap b, int bx) {
         int same = 0, all = 0;

@@ -316,7 +316,7 @@ final class LiveDash {
                 sweepAt = SystemClock.uptimeMillis() + SWEEP_DELAY_MS;   // a light runs round the band once, after BYD's card
             }
             if (n.mode != Integer.MIN_VALUE) lastMode = n.mode;
-            boolean side = RangeSide.left(rangeLeft, n.soc);
+            boolean side = RangeSide.left(rangeLeft, n.soc, Trips.CAR.hybrid);   // #90: the Sealion 7 only, not a plug-in hybrid
             if (side != rangeLeft) {
                 Log.w(DmsClient.TAG, "dash: range to the " + (side ? "left" : "right") + " (battery " + n.soc + "%, #90)");
             }
