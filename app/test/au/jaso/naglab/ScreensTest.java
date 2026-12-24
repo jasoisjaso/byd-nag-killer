@@ -4499,14 +4499,14 @@ public class ScreensTest {
                 comfortScene(m, "comfort-rhd-" + lang, rhd, lit, false);
                 comfortScene(m, "comfort-lhd-" + lang, lhd, lit, true);
                 comfortScene(m, "comfort-no-reading-" + lang, rhd, none, false);
-                // most see-through it goes (owner photo 25 Dec: the icons vanished on a light map)
-                c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(Comfort.KEY_SOLID, 0).commit();
-                comfortScene(m, "comfort-see-through-" + lang, rhd, lit, false);
-                c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().remove(Comfort.KEY_SOLID).commit();
                 String said = String.valueOf(m.card.getContentDescription());
                 if (!said.contains(Words.t("dp_no_reading")) || said.contains(Words.t("off") + ",")) {
                     fail("comfort-no-reading-" + lang + ": a button with no reading isn't said as no reading: " + said);
                 }
+                // most see-through it goes (owner photo 25 Dec: the icons vanished on a light map)
+                c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(Comfort.KEY_SOLID, 0).commit();
+                comfortScene(m, "comfort-see-through-" + lang, rhd, lit, false);
+                c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().remove(Comfort.KEY_SOLID).commit();
             }
             Lang.pick(c, "en");
             Lang.apply(c);

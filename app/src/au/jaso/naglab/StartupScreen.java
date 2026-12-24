@@ -109,6 +109,9 @@ final class StartupScreen {
         LinearLayout.LayoutParams ar = new LinearLayout.LayoutParams(-1, -2);
         ar.topMargin = a.dp(12);
         seats.addView(a.linkRow(Words.t("start_auto_temps"), autoValue, this::autoDialog), ar);
+        // #86: the comfort buttons on the home screen live with the seats (owner, 25 Dec)
+        comfortValue = a.text("", 15, MainActivity.SUB, false);
+        seats.addView(a.linkRow(Words.t("comfort_card"), comfortValue, this::comfortDialog));
         // Rear seat heat and the heated steering wheel: only on a car that has them.
         extrasValue = a.text("", 15, MainActivity.SUB, false);
         LinearLayout er = a.linkRow("", extrasValue, this::extrasDialog);
@@ -126,9 +129,6 @@ final class StartupScreen {
         seats.addView(sunshadeRow);
         hotValue = a.text("", 15, MainActivity.SUB, false);
         seats.addView(a.linkRow(Words.t("start_hot"), hotValue, this::hotDialog));
-        // #86: the comfort buttons on the home screen live with the seats (owner, 25 Dec)
-        comfortValue = a.text("", 15, MainActivity.SUB, false);
-        seats.addView(a.linkRow(Words.t("comfort_card"), comfortValue, this::comfortDialog));
 
 
         openCard = a.card();
