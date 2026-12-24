@@ -644,6 +644,10 @@
     <string name="start_saved_as">"Gespeichert als %1$s."</string>
     <string name="start_saved_as_position">"Gespeichert als Position %1$d."</string>
     <string name="start_park_first">"Erst auf P schalten."</string>
+    <string name="start_seat_busy">"Der Sitz fährt noch. Tipp noch mal, wenn er steht."</string>
+    <string name="start_moved_to">"Gefahren zu: %1$s."</string>
+    <string name="start_moved_to_position">"Zu Position %1$d gefahren."</string>
+    <string name="start_seat_stayed">"Der Sitz hat sich nicht bewegt: Er war schon dort, oder das Auto hat es nicht angenommen."</string>
     <string name="start_move_seat_spoken">"Fahrersitz zu %1$s fahren. Halten zum Speichern."</string>
     <string name="start_save_as_position_q">"Als Position %1$d speichern?"</string>
     <string name="start_save_replaces_position">"Speichert die jetzige Position des Fahrersitzes. Ersetzt, was in Position %1$d gespeichert ist."</string>
@@ -745,6 +749,13 @@
     <string name="batt_parked">"Geparkt %1$s – %2$s"</string>
     <string name="batt_charging_from">"Laden ab %1$s"</string>
     <string name="batt_charged_until">"Geladen bis %1$s"</string>
+    <string name="batt_stop_2">"Auto meldet: fertig"</string>
+    <string name="batt_stop_4">"Auto meldet: abgebrochen"</string>
+    <string name="batt_stop_5">"Auto meldet: Fehler im Ladesystem"</string>
+    <string name="batt_stop_6">"Auto meldet: Steckerfehler"</string>
+    <string name="batt_stop_7">"Auto meldet: Fehler am Ladegerät"</string>
+    <string name="batt_stop_8">"Auto meldet: AC-Fehler"</string>
+    <string name="batt_stop_10">"Auto meldet: Zeit abgelaufen"</string>
     <string name="batt_kind_note">"AC: Wallbox, mobiler Lader oder Steckdose. DC: öffentlicher Schnelllader, das dicke Kabel."</string>
     <string name="batt_paid_label">"Was diese Ladung gekostet hat, in Euro"</string>
     <string name="batt_paid_hint">"leer lassen für deinen normalen Preis"</string>

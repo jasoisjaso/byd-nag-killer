@@ -543,6 +543,25 @@ final class StartupScreen {
         sh.button(Words.t("btn_done"), true, a::render).show();
     }
 
+    /** The line under the seat memory buttons after a tap: "Moving to …" when sent, "Moved to …"
+     *  only once the seat's position read back has changed. */
+    static String recallSaid(int result, boolean two, String whose, int n) {
+        switch (result) {
+            case NagService.MOVE_SENT:
+                return two ? Words.f("start_moving_to", whose) : Words.f("start_moving_to_position", n);
+            case NagService.MOVE_MOVED:
+                return two ? Words.f("start_moved_to", whose) : Words.f("start_moved_to_position", n);
+            case NagService.MOVE_STAYED:
+                return Words.t("start_seat_stayed");
+            case NagService.MOVE_BUSY:
+                return Words.t("start_seat_busy");
+            case NagService.MOVE_NOT_PARKED:
+                return Words.t("start_park_first");
+            default:
+                return Words.t("no_answer");
+        }
+    }
+
     /** Seat memory: the positions saved with the car's own seat screen. Tap = go there,
      *  hold = save where the seat is now (it replaces a saved position, so that one asks). */
     private void memoryDialog() {
@@ -562,10 +581,7 @@ final class StartupScreen {
             final int n = slot;
             final String whose = two ? a.seatName(n) : Words.f("start_position_n", n);
             TextView b = a.btn(two ? DriverKeys.seatOf(Drivers.name(a, n)) : Words.f("start_position_n", n),
-                    () -> NagService.recallSeat(n, result -> said.setText(
-                    result == NagService.MOVE_SENT ? (two ? Words.f("start_moving_to", whose) : Words.f("start_moving_to_position", n))
-                            : result == NagService.MOVE_NOT_PARKED ? Words.t("start_park_first")
-                            : Words.t("no_answer"))));
+                    () -> NagService.recallSeat(n, result -> said.setText(recallSaid(result, two, whose, n))));
             b.setTextSize(19);
             b.setSingleLine(true);
             b.setContentDescription(Words.f("start_move_seat_spoken", whose));

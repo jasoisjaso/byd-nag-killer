@@ -383,61 +383,97 @@ public class NagService extends Service implements DmsClient.Listener {
         });
     }
 
-    /** Handler thread: move the driver's seat to driver n's position if in Park and still. */
+    /** Handler thread: move the driver's seat to driver n's position if in Park and still.
+     *  False = not now (not in Park, or the gear can't be read): the caller keeps it pending. */
     private boolean seatToPosition(int n, String why) {
         int gear = adas.gear();
         float speed = adas.speed();
         if (gear < 0 || !Seats.mayMove(gear, speed)) return false;
-        final float before = adas.driverSeatPosition();
-        int r = adas.recallDriverSeat(n);
-        if (r != Integer.MIN_VALUE) {
+        // A seat still moving (from the last switch, or the seat switch) waits until it stops.
+        recallWhenStill(n, why, SEAT_WAITS, ++recallGen, result -> {
+            if (result == MOVE_BUSY) Log.w(TAG, "seat memory: position " + n + " given up, the seat kept moving");
+        });
+        return true;
+    }
+
+    /** Handler thread, the car's answer to a recall: MOVE_SENT, then MOVE_MOVED / MOVE_STAYED once
+     *  the positions are read back (nothing more when they can't be read), or MOVE_BUSY,
+     *  MOVE_NOT_PARKED, MOVE_NO_CAR. */
+    private interface Recalled {
+        void done(int result);
+    }
+
+    /** Handler thread: recall position n, never within 2 s of the last recall and never while
+     *  the seat is moving (a second recall STOPS a moving seat). The position is read twice,
+     *  SEAT_STILL_MS apart; while it changes, look again every SEAT_WAIT_MS, waits times. Then
+     *  read back after SEAT_CHECK_MS to say whether it really moved. */
+    private void recallWhenStill(final int n, final String why, final int waits, final int gen, final Recalled cb) {
+        if (gen != recallGen) {   // a newer recall (driver switch or tap) took over
+            Log.w(TAG, "seat memory: position " + n + " (" + why + ") dropped, a newer one came");
+            return;
+        }
+        if (!adas.isReady()) {
+            cb.done(MOVE_NO_CAR);
+            return;
+        }
+        final float a = adas.driverSeatPosition();
+        h.postDelayed(() -> {
+            if (!adas.isReady()) {
+                cb.done(MOVE_NO_CAR);
+                return;
+            }
+            float b = adas.driverSeatPosition();
+            long now = android.os.SystemClock.elapsedRealtime();
+            int gate = Seats.recallGate(now, lastRecall, a, b);
+            if (gate != Seats.RECALL_GO) {
+                Log.w(TAG, "seat memory: position " + n + " (" + why + ") waits: "
+                        + (gate == Seats.RECALL_TOO_SOON ? "last recall under 2 s ago" : "seat is moving (" + a + " -> " + b + ")"));
+                if (waits > 0) h.postDelayed(() -> recallWhenStill(n, why, waits - 1, gen, cb), SEAT_WAIT_MS);
+                else cb.done(MOVE_BUSY);
+                return;
+            }
+            if (gen != recallGen) return;
+            int g = adas.gear();   // again: time has passed
+            if (g < 0 || !Seats.mayMove(g, adas.speed())) {
+                cb.done(g < 0 ? MOVE_NO_CAR : MOVE_NOT_PARKED);
+                return;
+            }
+            final float before = b;
+            int r = adas.recallDriverSeat(n);
+            Log.w(TAG, "seat memory: move to position " + n + " (" + why + ") reply " + r);
+            if (r == Integer.MIN_VALUE) {
+                cb.done(MOVE_NO_CAR);
+                return;
+            }
+            lastRecall = now;
+            cb.done(MOVE_SENT);
             // Did it move? The car's reply only says the command was taken. A seat that stays put
             // was already there, or the car ignored the recall; either way it goes in the log.
-            final int want = n;
             h.postDelayed(() -> {
                 if (!adas.isReady()) return;
                 float after = adas.driverSeatPosition();
-                String msg = Float.isNaN(before) || Float.isNaN(after)
-                        ? "seat memory: position " + want + ", can't read where the seat is"
-                        : before != after ? "seat memory: position " + want + ", seat moved (" + before + " -> " + after + ")"
-                        : "seat memory: position " + want + ", seat didn't move (" + after + "): already there, or the car ignored it";
+                int res = Seats.moveResult(before, after);
+                String msg = res == Seats.MOVE_UNKNOWN
+                        ? "seat memory: position " + n + ", can't read where the seat is"
+                        : res == Seats.MOVED ? "seat memory: position " + n + ", seat moved (" + before + " -> " + after + ")"
+                        : "seat memory: position " + n + ", seat didn't move (" + after + "): already there, or the car ignored it";
                 Log.w(TAG, msg);
                 event(this, msg);
+                if (res != Seats.MOVE_UNKNOWN) cb.done(res == Seats.MOVED ? MOVE_MOVED : MOVE_STAYED);
             }, SEAT_CHECK_MS);
-        }
-        Log.w(TAG, "seat memory: move to position " + n + " (" + why + ") reply " + r);
-        long now = android.os.SystemClock.elapsedRealtime();
-        if (r != Integer.MIN_VALUE && now - lastRecall < SEAT_TRAVEL_MS) {
-            // The seat was still moving from the last switch. A new recall mid-move only STOPS
-            // it (the car treats it like touching a seat switch; seen on the car 8 Dec), so
-            // ask again once it has stopped.
-            // Only if the seat has really stopped: a second recall while it moves would stop it.
-            final int want = n;
-            h.postDelayed(() -> {
-                if (Drivers.current(this) != want || !adas.isReady()) return;
-                final float a = adas.driverSeatPosition();
-                h.postDelayed(() -> {
-                    if (Drivers.current(this) != want || !adas.isReady()) return;
-                    float b = adas.driverSeatPosition();
-                    if (!Float.isNaN(a) && !Float.isNaN(b) && a != b) {
-                        Log.w(TAG, "seat memory: seat is moving (" + a + " -> " + b + "), not asking again");
-                        return;
-                    }
-                    int g = adas.gear();
-                    if (g < 0 || !Seats.mayMove(g, adas.speed())) return;
-                    Log.w(TAG, "seat memory: move to position " + want + " again (last move was cut short, seat "
-                            + a + ") reply " + adas.recallDriverSeat(want));
-                }, 600);
-            }, 1_200);
-        }
-        if (r != Integer.MIN_VALUE) lastRecall = now;
-        return r != Integer.MIN_VALUE;
+        }, SEAT_STILL_MS);
     }
 
     /** When the last seat recall was sent (elapsedRealtime). Handler thread. */
     private long lastRecall;
-    /** Longer than a full seat move from one end to the other. */
-    private static final long SEAT_TRAVEL_MS = 25_000;
+    /** The newest recall asked for; an older one still waiting for the seat to stop gives way. */
+    private int recallGen;
+    /** Two position reads this far apart that differ = the seat is moving. */
+    private static final long SEAT_STILL_MS = 500;
+    /** While it moves, look again this often, up to SEAT_WAITS times (longer than a full seat
+     *  move from one end to the other, about 25 s). */
+    private static final long SEAT_WAIT_MS = 1_000;
+    private static final int SEAT_WAITS = 25;
     /** Long enough for a recalled seat to have started moving. */
     private static final long SEAT_CHECK_MS = 6_000;
 
@@ -618,6 +654,31 @@ public class NagService extends Service implements DmsClient.Listener {
     /** When charging began and ended, where the app saw it (Trips.ChargeWatch). */
     private Trips.ChargeWatch chargeWatch;
 
+    /** Why charges stopped (Trips.ChargeStops); loaded at the first look. */
+    private Trips.ChargeStops chargeStops;
+    /** In memory on purpose: a fresh process is a new car start (see seatDone). */
+    private boolean stopStartRead;
+
+    /** Handler thread, every trip look: the car's word on why a charge it was seen doing
+     *  stopped, and once per start the reading then (for a charge with the car off). */
+    private void chargeStops(long wall, boolean chargingNow, int bms) {
+        android.content.SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (chargeStops == null) chargeStops = Trips.ChargeStops.load(p.getString(Trips.KEY_CHARGE_STOPS, ""));
+        boolean changed = chargeStops.look(wall, chargingNow, bms, chargeWatch.log);
+        if (changed) Log.w(TAG, "charge stopped, car says " + bms);
+        if (!stopStartRead) {
+            stopStartRead = true;
+            int at = adas.bmsState();
+            // CAR TEST: unproven whether the car still holds the reason at the next start.
+            if (chargeStops.atStart(wall, at, chargeWatch.log)) {
+                changed = true;
+                event(this, "charge stop code at start: " + at);
+            }
+            Log.w(TAG, "charge state at start: " + at);
+        }
+        if (changed) p.edit().putString(Trips.KEY_CHARGE_STOPS, chargeStops.save()).apply();
+    }
+
     static boolean tripsOn(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_TRIPS, true);
     }
@@ -674,6 +735,7 @@ public class NagService extends Service implements DmsClient.Listener {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(Trips.KEY_CHARGES_SEEN, chargeWatch.save()).apply();
             if (chargingNow != wasCharging) Log.w(TAG, "charging " + (chargingNow ? "began" : "ended") + " (seen)");
         }
+        chargeStops(r.wall, chargingNow, plugged ? (int) ch[3] : -1);
         if (fast && !dcStamped) {
             // Seen with our own eyes: the DC plug, or more than the car can take on AC. Once
             // per plug-in is enough to mark the charge.
@@ -3818,9 +3880,14 @@ public class NagService extends Service implements DmsClient.Listener {
     // ever from a tap on the app's own screen (never at a start, never from another app: this
     // is a plain method, not a service action), and only with the car in Park, standing still.
     static final int MOVE_SENT = 0, MOVE_NOT_PARKED = 1, MOVE_NO_CAR = 2;
+    /** Recall only: the seat is still moving (or the last recall was under 2 s ago), nothing
+     *  sent; read back after a recall: the seat moved / stayed where it was. */
+    static final int MOVE_BUSY = 3, MOVE_MOVED = 4, MOVE_STAYED = 5;
 
     interface SeatMoved {
-        /** On the main thread: MOVE_SENT, MOVE_NOT_PARKED or MOVE_NO_CAR. */
+        /** On the main thread: MOVE_SENT, MOVE_NOT_PARKED, MOVE_NO_CAR or MOVE_BUSY; after a
+         *  recall that was sent, once more with MOVE_MOVED or MOVE_STAYED when the positions
+         *  could be read back. */
         void done(int result);
     }
 
@@ -3848,9 +3915,18 @@ public class NagService extends Service implements DmsClient.Listener {
             cb.done(MOVE_NO_CAR);
             return;
         }
+        final Recalled toMain = res -> s.mainH.post(() -> cb.done(res));
         boolean posted = s.h.post(new Runnable() {
             @Override
             public void run() {
+                if (!save && s.adas.isReady()) {
+                    // A tap: no waiting for a moving seat (the owner sees why and taps again).
+                    int gear = s.adas.gear();
+                    if (gear < 0) toMain.done(MOVE_NO_CAR);
+                    else if (!Seats.mayMove(gear, s.adas.speed())) toMain.done(MOVE_NOT_PARKED);
+                    else s.recallWhenStill(slot, "tapped", 0, ++s.recallGen, toMain);
+                    return;
+                }
                 int result;
                 if (!s.adas.isReady()) {
                     s.adas.connect();

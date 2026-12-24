@@ -834,6 +834,11 @@
     <string name="start_saved_as">"Saved as %1$s."</string>
     <string name="start_saved_as_position">"Saved as position %1$d."</string>
     <string name="start_park_first">"Put the car in Park first."</string>
+    <!-- Seat memory, after a tap: a second move would stop a moving seat; "moved" is read back from the seat's position. -->
+    <string name="start_seat_busy">"The seat is still moving. Tap again once it stops."</string>
+    <string name="start_moved_to">"Moved to %1$s."</string>
+    <string name="start_moved_to_position">"Moved to position %1$d."</string>
+    <string name="start_seat_stayed">"The seat didn't move: it was already there, or the car didn't take it."</string>
     <!-- Spoken by the screen reader. %1$s = whose seat or "Position 1" -->
     <string name="start_move_seat_spoken">"Move the driver's seat to %1$s. Hold to save."</string>
     <!-- Box title. %1$d = 1 or 2 -->
@@ -983,6 +988,14 @@
     <string name="batt_parked">"Parked %1$s – %2$s"</string>
     <string name="batt_charging_from">"Charging from %1$s"</string>
     <string name="batt_charged_until">"Charged until %1$s"</string>
+    <!-- Why a charge stopped, the car's own answer (getBatteryManagementDeviceState). A line under a charge row. -->
+    <string name="batt_stop_2">"Car says: finished"</string>
+    <string name="batt_stop_4">"Car says: stopped"</string>
+    <string name="batt_stop_5">"Car says: charging system fault"</string>
+    <string name="batt_stop_6">"Car says: plug fault"</string>
+    <string name="batt_stop_7">"Car says: charger fault"</string>
+    <string name="batt_stop_8">"Car says: AC fault"</string>
+    <string name="batt_stop_10">"Car says: timed out"</string>
     <string name="batt_kind_note">"AC: a wallbox, a portable charger or a power point. DC: a public fast charger, the thick cable."</string>
     <string name="batt_paid_label">"What this charge cost you, in dollars"</string>
     <!-- Grey hint inside the empty box. -->

@@ -134,6 +134,26 @@ public class SeatsTest {
         check(!Seats.mayMove(-1, 0f), "not when the gear can't be read");
         check(Seats.mayMove(1, Float.NaN), "in Park with no speed reading is still Park");
 
+        // A second recall stops a moving seat (seen on the car 8 Dec; the other project's #2018
+        // too): none within 2 s of the last, none while the positions are still changing.
+        long t = 100_000;
+        check(Seats.recallGate(t, 0, 512f, 512f) == Seats.RECALL_GO, "first recall, seat still: go");
+        check(Seats.recallGate(t + 1_999, t, 512f, 512f) == Seats.RECALL_TOO_SOON, "1.999 s after the last: not yet");
+        check(Seats.recallGate(t + 2_000, t, 512f, 512f) == Seats.RECALL_GO, "2 s after the last, seat still: go");
+        check(Seats.recallGate(t + 30_000, t, 512f, 518f) == Seats.RECALL_MOVING, "positions changing: the seat is moving, wait");
+        check(Seats.recallGate(t + 30_000, 0, 500f, 498f) == Seats.RECALL_MOVING, "moving by hand, no recall of ours: still wait");
+        check(Seats.recallGate(t + 30_000, t, Float.NaN, 512f) == Seats.RECALL_GO
+                && Seats.recallGate(t + 30_000, t, 512f, Float.NaN) == Seats.RECALL_GO,
+                "positions can't be read: only the 2 s gap holds it back");
+        check(Seats.recallGate(t + 500, t, Float.NaN, Float.NaN) == Seats.RECALL_TOO_SOON, "unreadable and too soon: too soon");
+        check(Seats.recallGate(5_000, 9_000, 512f, 512f) == Seats.RECALL_GO, "a last recall in the future (clock reset): go");
+
+        // "Moved" only from positions read back, never from the car's reply to the command.
+        check(Seats.moveResult(512f, 530f) == Seats.MOVED, "positions changed: moved");
+        check(Seats.moveResult(512f, 512f) == Seats.STAYED, "same positions: didn't move");
+        check(Seats.moveResult(Float.NaN, 530f) == Seats.MOVE_UNKNOWN && Seats.moveResult(512f, Float.NaN) == Seats.MOVE_UNKNOWN,
+                "a position that can't be read: unknown, not moved");
+
         // Dynamic seat occupancy & seatbelt edge transitions
         check(Seats.taken(2) == 1 && Seats.taken(1) == 0 && Seats.taken(0) == -1
                 && Seats.taken(Integer.MIN_VALUE) == -1, "taken: 2 someone, 1 empty, else unknown");

@@ -742,11 +742,20 @@ final class BatteryScreen {
         l1.addView(kind);
         l.addView(l1);
         // The real times where the app saw them; else all it knows is the time it stood parked.
-        long[] when = Trips.seenFor(c, seen(a));
+        List<Trips.Seen> seen = seen(a);
+        long[] when = Trips.seenFor(c, seen);
         TextView s = a.text(Trips.chargeWhen(c, when[0], when[1], now, cal), 17, MainActivity.SUB, false);
         s.setMaxLines(2);   // a park over several days with the dates in front can need two
         s.setPadding(0, a.dp(4), 0, 0);
         l.addView(s);
+        // Why it stopped, only when the car said so (nothing at all when it didn't).
+        String why = Trips.stopText(Trips.stopFor(c, seen, stops(a)));
+        if (!why.isEmpty()) {
+            TextView w = a.text(why, 17, MainActivity.SUB, false);
+            w.setMaxLines(2);
+            w.setPadding(0, a.dp(2), 0, 0);
+            l.addView(w);
+        }
         r.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
 
         LinearLayout mid = new LinearLayout(a);
@@ -977,6 +986,11 @@ final class BatteryScreen {
     /** The charging the app saw itself (see Trips.Seen). */
     static List<Trips.Seen> seen(android.content.Context c) {
         return Trips.ChargeWatch.load(prefs(c).getString(Trips.KEY_CHARGES_SEEN, "")).log;
+    }
+
+    /** Why charges stopped, the car's word (see Trips.ChargeStops). */
+    static List<Trips.Stop> stops(android.content.Context c) {
+        return Trips.ChargeStops.load(prefs(c).getString(Trips.KEY_CHARGE_STOPS, "")).log;
     }
 
     static android.content.SharedPreferences prefs(android.content.Context c) {

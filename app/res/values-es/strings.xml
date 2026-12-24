@@ -569,6 +569,10 @@
     <string name="start_saved_as">"Guardado como %1$s."</string>
     <string name="start_saved_as_position">"Guardado como posición %1$d."</string>
     <string name="start_park_first">"Pon primero el coche en P."</string>
+    <string name="start_seat_busy">"El asiento aún se mueve. Toca otra vez cuando pare."</string>
+    <string name="start_moved_to">"Movido a %1$s."</string>
+    <string name="start_moved_to_position">"Movido a la posición %1$d."</string>
+    <string name="start_seat_stayed">"El asiento no se movió: ya estaba ahí, o el coche no lo aceptó."</string>
     <string name="start_move_seat_spoken">"Mover el asiento del conductor a %1$s. Mantén pulsado para guardar."</string>
     <string name="start_save_as_position_q">"¿Guardar como posición %1$d?"</string>
     <string name="start_save_replaces_position">"Guarda dónde está ahora el asiento del conductor. Sustituye lo guardado en la posición %1$d."</string>
@@ -656,6 +660,13 @@
     <string name="batt_parked">"Aparcado %1$s – %2$s"</string>
     <string name="batt_charging_from">"Cargando desde %1$s"</string>
     <string name="batt_charged_until">"Cargado hasta %1$s"</string>
+    <string name="batt_stop_2">"El coche dice: terminada"</string>
+    <string name="batt_stop_4">"El coche dice: detenida"</string>
+    <string name="batt_stop_5">"El coche dice: fallo del sistema de carga"</string>
+    <string name="batt_stop_6">"El coche dice: fallo del conector"</string>
+    <string name="batt_stop_7">"El coche dice: fallo del cargador"</string>
+    <string name="batt_stop_8">"El coche dice: fallo de CA"</string>
+    <string name="batt_stop_10">"El coche dice: tiempo agotado"</string>
     <string name="batt_kind_note">"AC: un wallbox, un cargador portátil o un enchufe. DC: un cargador rápido público, el cable grueso."</string>
     <string name="batt_paid_label">"Lo que te costó esta carga, en euros"</string>
     <string name="batt_paid_hint">"déjalo vacío para usar tu precio habitual"</string>

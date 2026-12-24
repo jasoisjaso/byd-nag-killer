@@ -862,6 +862,7 @@ public class TripsTest {
                 && "".equals(Trips.rangeText(-1, -1)), "range text");
 
         chargeTimes();
+        chargeStops();
         shark();
 
         if (fails > 0) {
@@ -959,6 +960,131 @@ public class TripsTest {
         long m = at(2026, 11, 1, 0, 0);
         for (int i = 0; i < 50; i++) { many.look(m, true); m += 10 * 60_000; }
         check(many.log.size() == Trips.SEEN_KEEP, "keeps the last " + Trips.SEEN_KEEP);
+    }
+
+    /** Why a charge stopped, as the car says it (body getBatteryManagementDeviceState). Codes from
+     *  BYD's own constants (re/charging-getters.md): 2 finished, 4 stopped, 5-8 faults, 10 timed out
+     *  (10 from the other project's list; BYD's constant name there says "discharge ready"). */
+    static void chargeStops() {
+        // Only the stop codes count; anything else (1 charging, 9 schedule, 15 unplugged, -1 not
+        // read) is not a reason, so the row says nothing rather than guess.
+        int[] stops = {2, 4, 5, 6, 7, 8, 10};
+        for (int s : stops) check(Trips.stopCode(s) == s, "stop code " + s + " kept");
+        for (int s : new int[]{-1, 0, 1, 3, 9, 11, 12, 13, 14, 15, 255, Integer.MIN_VALUE}) {
+            check(Trips.stopCode(s) == 0, "state " + s + " is not a reason the charge stopped");
+        }
+        check("Car says: finished".equals(Trips.stopText(2)), "2 = finished (" + Trips.stopText(2) + ")");
+        check("Car says: stopped".equals(Trips.stopText(4)), "4 = stopped");
+        check("Car says: charging system fault".equals(Trips.stopText(5)), "5 = charging system fault");
+        check("Car says: plug fault".equals(Trips.stopText(6)), "6 = plug fault");
+        check("Car says: charger fault".equals(Trips.stopText(7)), "7 = charger fault");
+        check("Car says: AC fault".equals(Trips.stopText(8)), "8 = AC fault");
+        check("Car says: timed out".equals(Trips.stopText(10)), "10 = timed out");
+        check("".equals(Trips.stopText(0)) && "".equals(Trips.stopText(15)), "unknown: empty, never a guess");
+
+        // Issue #39's night: parked 6:09 pm, driven at 8:12 am.
+        Trips.Trip pa = new Trips.Trip();
+        pa.start = at(2026, 12, 13, 17, 40); pa.end = at(2026, 12, 13, 18, 9); pa.km = 8.5f; pa.kwh = 3; pa.min = 29; pa.socStart = 22; pa.socEnd = 18;
+        Trips.Trip pb = new Trips.Trip();
+        pb.start = at(2026, 12, 14, 8, 12); pb.end = at(2026, 12, 14, 8, 40); pb.km = 20; pb.kwh = 4; pb.min = 28; pb.socStart = 78; pb.socEnd = 73;
+        Trips.Charge night = Trips.charges(Arrays.asList(pa, pb), null).get(0);
+
+        // Watched to the end with the car on: the look that finds it no longer charging says why.
+        Trips.ChargeWatch cw = new Trips.ChargeWatch();
+        Trips.ChargeStops st = new Trips.ChargeStops();
+        long t = at(2026, 12, 13, 22, 54);
+        cw.look(t, false); st.look(t, false, 15, cw.log);
+        for (int i = 0; i < 4; i++) { t += 60_000; cw.look(t, true); check(!st.look(t, true, 1, cw.log), "charging: nothing to say yet"); }
+        t += 60_000;
+        cw.look(t, false);
+        check(st.look(t, false, 2, cw.log), "ended while watched, the car says finished: kept");
+        check(Trips.stopFor(night, cw.log, st.log) == 2, "the row's charge: finished");
+        check(!st.look(t + 60_000, false, 2, cw.log), "the same end isn't kept twice");
+        Trips.ChargeStops back = Trips.ChargeStops.load(st.save());
+        check(Trips.stopFor(night, cw.log, back.log) == 2, "saved and loaded");
+        check(Trips.ChargeWatch.load(cw.save()).log.size() == 1, "the charge log's own format is unchanged (older builds read it)");
+
+        // Unplugged: the car reads nothing (the app only reads the state with a plug in), or 15.
+        Trips.ChargeWatch uw = new Trips.ChargeWatch();
+        Trips.ChargeStops us = new Trips.ChargeStops();
+        long u = at(2026, 12, 13, 22, 55);
+        uw.look(u, true); us.look(u, true, 1, uw.log);
+        u += 60_000; uw.look(u, true); us.look(u, true, 1, uw.log);
+        u += 60_000; uw.look(u, false);
+        check(!us.look(u, false, -1, uw.log), "unplugged, no state read: nothing kept");
+        check(!us.look(u + 60_000, false, 15, uw.log), "15 (no plug) is not a reason");
+        check(Trips.stopFor(night, uw.log, us.log) == 0, "unplugged: the row says nothing");
+
+        // A pause first, the reason a look later (still within a watch gap): the car's next word.
+        Trips.ChargeWatch pw = new Trips.ChargeWatch();
+        Trips.ChargeStops ps = new Trips.ChargeStops();
+        long p = at(2026, 12, 13, 23, 0);
+        pw.look(p, true); ps.look(p, true, 1, pw.log);
+        p += 60_000; pw.look(p, true); ps.look(p, true, 1, pw.log);
+        p += 60_000; pw.look(p, false); ps.look(p, false, 13, pw.log);
+        long ended = p;
+        p += 60_000; pw.look(p, false);
+        check(ps.look(p, false, 6, pw.log) && Trips.stopFor(night, pw.log, ps.log) == 6, "pause then plug fault: plug fault");
+        check(ps.log.get(0).wall == ended, "kept against the charge's end");
+        // Hours later the car still says 2: too late to be this charge's reason.
+        Trips.ChargeWatch lw = new Trips.ChargeWatch();
+        Trips.ChargeStops ls = new Trips.ChargeStops();
+        long q = at(2026, 12, 13, 23, 0);
+        lw.look(q, true); lw.look(q + 60_000, true); lw.look(q + 120_000, false);
+        check(!ls.look(q + 120_000 + Trips.WATCH_GAP_MS + 60_000, false, 2, lw.log), "a reason long after the end isn't kept");
+
+        // A charge on another night doesn't lend this one its reason.
+        Trips.ChargeWatch ow = new Trips.ChargeWatch();
+        Trips.ChargeStops os = new Trips.ChargeStops();
+        long o = at(2026, 12, 10, 20, 0);
+        ow.look(o, true); ow.look(o + 60_000, true); ow.look(o + 120_000, false);
+        os.look(o + 120_000, false, 4, ow.log);
+        check(Trips.stopFor(night, ow.log, os.log) == 0, "another night's reason is ignored");
+        check(Trips.ChargeStops.load("1,2,0;bad;3,x,1;").log.size() == 1, "damaged entries skipped");
+
+        // Charged with the car off (the app wasn't watching), still plugged in at the 8:12 start:
+        // the one read at the start says why. Whether the car keeps the reason that long is a car test.
+        List<Trips.Seen> none = new ArrayList<>();
+        Trips.ChargeStops ss = new Trips.ChargeStops();
+        long start = at(2026, 12, 14, 8, 12) + 20_000;
+        check(ss.atStart(start, 2, none), "start read, finished: kept");
+        check(ss.log.get(0).atStart, "kept as a start read");
+        check(Trips.stopFor(night, none, ss.log) == 2, "car-off charge: the start read says finished");
+        check(Trips.stopFor(night, none, Trips.ChargeStops.load(ss.save()).log) == 2, "start read saved and loaded");
+        Trips.ChargeStops sn = new Trips.ChargeStops();
+        check(!sn.atStart(start, 15, none) && !sn.atStart(start, 1, none) && !sn.atStart(start, -1, none)
+                && !sn.atStart(start, 9, none), "start read that isn't a stop code: not kept");
+        check(Trips.stopFor(night, none, sn.log) == 0, "no stop code at the start: the row says nothing");
+
+        // Not newer than the last charge the app saw end: it may be that charge's word, not kept.
+        Trips.ChargeWatch aw = new Trips.ChargeWatch();
+        long a0 = at(2026, 12, 14, 8, 30);
+        aw.look(a0, true); aw.look(a0 + 60_000, true); aw.look(a0 + 120_000, false);
+        Trips.ChargeStops as = new Trips.ChargeStops();
+        check(!as.atStart(a0 + 60_000, 2, aw.log), "start read older than the last seen end: not kept");
+        check(as.atStart(a0 + 180_000, 2, aw.log), "start read newer than the last seen end: kept");
+
+        // The app saw this charge end: its own look wins over the start read, even an empty one.
+        Trips.ChargeWatch ew = new Trips.ChargeWatch();
+        long e0 = at(2026, 12, 13, 23, 0);
+        ew.look(e0, true); ew.look(e0 + 60_000, true); ew.look(e0 + 120_000, false);   // unplugged: no reason
+        Trips.ChargeStops es = new Trips.ChargeStops();
+        es.atStart(start, 2, ew.log);
+        check(Trips.stopFor(night, ew.log, es.log) == 0, "end seen without a reason: the start read doesn't fill it in");
+        // The car went off mid-charge (end not seen): the start read counts.
+        Trips.ChargeWatch mw = new Trips.ChargeWatch();
+        mw.look(e0, false); mw.look(e0 + 60_000, true); mw.look(e0 + 120_000, true);
+        Trips.ChargeStops ms = new Trips.ChargeStops();
+        ms.atStart(start, 4, mw.log);
+        check(Trips.stopFor(night, mw.log, ms.log) == 4, "car off mid-charge: the start read says stopped");
+
+        // A start read belongs to the charge the car was parked for, not a later or earlier one.
+        Trips.ChargeStops ls2 = new Trips.ChargeStops();
+        ls2.atStart(at(2026, 12, 14, 17, 30), 2, none);
+        check(Trips.stopFor(night, none, ls2.log) == 0, "an afternoon start read isn't the night's reason");
+        Trips.ChargeStops es2 = new Trips.ChargeStops();
+        es2.atStart(at(2026, 12, 13, 17, 0), 2, none);
+        check(Trips.stopFor(night, none, es2.log) == 0, "a start read before it was parked isn't this charge's");
     }
 
     /** A drive as an older build stored it, with the same figure in both battery kWh columns. */
