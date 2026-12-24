@@ -174,14 +174,24 @@ final class ComfortCard {
         protected void onDraw(Canvas c) {
             over.clear();
             float W = getWidth(), H = getHeight();
-            int solid = Math.max(LiveMini.SOLID_MIN, Math.min(100, getContext().getSharedPreferences(NagService.PREFS,
-                    Context.MODE_PRIVATE).getInt(LiveMini.KEY_SOLID, LiveMini.SOLID_DEFAULT)));
+            int solid = Comfort.solid(getContext().getSharedPreferences(NagService.PREFS,
+                    Context.MODE_PRIVATE).getInt(Comfort.KEY_SOLID, Comfort.SOLID_DEFAULT));
+            boolean see = solid < Comfort.SOLID_OUTLINE;
             r.set(p(0.5f), p(0.5f), W - p(0.5f), H - p(0.5f));
             fill.setColor(Live.miniBg(solid));
             c.drawRoundRect(r, p(22), p(22), fill);
             line.setStrokeWidth(Math.max(1, p(1)));
-            line.setColor(solid < 50 ? 0x55FFFFFF : 0x2EFFFFFF);
+            line.setColor(see ? 0x55FFFFFF : 0x2EFFFFFF);
             c.drawRoundRect(r, p(22), p(22), line);
+            // see-through: a dark halo under every icon, bar and name, and off icons brighter than grey
+            if (see) {
+                line.setShadowLayer(p(2.5f), 0, 0, 0xE6000000);
+                txt.setShadowLayer(p(2.5f), 0, 0, 0xE6000000);
+            } else {
+                line.clearShadowLayer();
+                txt.clearShadowLayer();
+            }
+            int offCol = see ? 0xD9FFFFFF : MainActivity.SUB;
 
             float pad = p(PAD_DP), gap = p(GAP_DP), bw = p(BTN_DP);
             for (int i = 0; i < order.length; i++) {
@@ -192,10 +202,10 @@ final class ComfortCard {
                     r.set(x0, p(6), x0 + bw, H - p(28));
                     c.drawRoundRect(r, p(14), p(14), fill);
                 }
-                int col = lv > 0 ? MainActivity.TEXT : MainActivity.SUB;
-                if (lv < 0) col = (MainActivity.SUB & 0x00FFFFFF) | 0x88000000;
+                int col = lv > 0 ? MainActivity.TEXT : offCol;
+                if (lv < 0) col = (offCol & 0x00FFFFFF) | 0x88000000;
                 icon(c, k, cx, p(34), p(1.15f), col);
-                bars(c, k, lv, cx, p(62));
+                bars(c, k, lv, cx, p(62), offCol, see);
             }
             // the seat names under each pair, small caps
             for (int side = 0; side < 2; side++) {
@@ -216,7 +226,7 @@ final class ComfortCard {
                 txt.setTextSize(p(11));
                 txt.setLetterSpacing(0.14f);
                 txt.setTextAlign(Paint.Align.CENTER);
-                txt.setColor(MainActivity.SUB);
+                txt.setColor(offCol);
                 c.drawText(s, x0 + room / 2, H - p(12), txt);
                 float need = txt.measureText(s);
                 if (need > room + 0.5f) over.add(s + " needs " + Math.round(need) + " px, has " + Math.round(room));
@@ -225,17 +235,17 @@ final class ComfortCard {
         }
 
         /** The level: one short bar per step, lit up to the level; no reading = a dash. */
-        private void bars(Canvas c, int kind, int lv, float cx, float y) {
+        private void bars(Canvas c, int kind, int lv, float cx, float y, int offCol, boolean see) {
             int n = Comfort.top(kind);
             float bw = p(12), g = p(5), w = n * bw + (n - 1) * g, x = cx - w / 2;
             line.setStrokeWidth(p(3.5f));
             if (lv < 0) {
-                line.setColor(MainActivity.SUB);
+                line.setColor(offCol);
                 c.drawLine(cx - p(6), y, cx + p(6), y, line);
                 return;
             }
             for (int i = 0; i < n; i++) {
-                line.setColor(i < lv ? MainActivity.TEXT : 0x33FFFFFF);
+                line.setColor(i < lv ? MainActivity.TEXT : see ? 0x73FFFFFF : 0x33FFFFFF);
                 c.drawLine(x + i * (bw + g), y, x + i * (bw + g) + bw, y, line);
             }
         }

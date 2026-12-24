@@ -1194,6 +1194,7 @@ public class ScreensTest {
         if (!shows(shown, "Heat below 15°C, fan above 25°C")) fail("startup-full: the Auto temperatures aren't shown");
         if (!shows(shown, "It's 21°C outside, in between, so Auto seats stay off.")) fail("startup-full: no line saying what Auto does now");
         if (!shows(shown, "Try it now")) fail("startup-full: no Try it now");
+        if (!shows(shown, "Comfort buttons")) fail("startup-full: no Comfort buttons row");
         // the owner's car has no rear seat heat or heated wheel: nothing about them on the page
         if (shows(shown, "Rear seats and steering wheel") || shows(shown, "Rear seat heat") || shows(shown, "Steering wheel heat")) {
             fail("startup-full: shows rear seat or wheel heat on a car that hasn't got them");
@@ -1266,6 +1267,17 @@ public class ScreensTest {
         NagService.outsideTemp = 21f;
         List<TextView> shown = sheet("auto-sheet", MainActivity.TAB_START, "autoDialog");
         if (!shows(shown, "It's 21°C outside, in between, so Auto seats stay off.")) fail("auto-sheet: no line saying what Auto does now");
+    }
+
+    /** Comfort buttons box on Start-up: off hides the background slider, on shows it. */
+    @Test
+    public void comfortSheet() throws Exception {
+        List<TextView> shown = sheet("comfort-sheet-off", MainActivity.TAB_START, "comfortDialog");
+        if (!shows(shown, "Comfort buttons") || !shows(shown, "Done")) fail("comfort-sheet-off: a row or Done is missing");
+        if (shows(shown, "Background")) fail("comfort-sheet-off: background slider shown while off");
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(NagService.KEY_COMFORT, true).commit();
+        shown = sheet("comfort-sheet-on", MainActivity.TAB_START, "comfortDialog");
+        if (!shows(shown, "Background") || !shows(shown, Comfort.SOLID_DEFAULT + "%")) fail("comfort-sheet-on: no background slider");
     }
 
     @Test
@@ -4337,11 +4349,13 @@ public class ScreensTest {
             root.layout(0, 0, root.getWidth(), root.getHeight());
             shown = new ArrayList<>();
             collect(root, shown);
-            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "comfort_card", "live_dash", "live_dash_nav_wake", "live_driver_left"}) {
+            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake", "live_driver_left"}) {
                 boolean found = false;
                 for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t(w))) found = true;
                 if (!found) fail(scene + ": settings box has no " + w);
             }
+            // the comfort buttons moved to Start-up (25 Dec)
+            for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t("comfort_card"))) fail(scene + ": comfort buttons still in Live settings");
             textFits(scene + "-settings", shown);
             boxInside(scene + "-settings", a, root);
             snapshot(root, scene + "-settings");
@@ -4485,6 +4499,10 @@ public class ScreensTest {
                 comfortScene(m, "comfort-rhd-" + lang, rhd, lit, false);
                 comfortScene(m, "comfort-lhd-" + lang, lhd, lit, true);
                 comfortScene(m, "comfort-no-reading-" + lang, rhd, none, false);
+                // most see-through it goes (owner photo 25 Dec: the icons vanished on a light map)
+                c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(Comfort.KEY_SOLID, 0).commit();
+                comfortScene(m, "comfort-see-through-" + lang, rhd, lit, false);
+                c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().remove(Comfort.KEY_SOLID).commit();
                 String said = String.valueOf(m.card.getContentDescription());
                 if (!said.contains(Words.t("dp_no_reading")) || said.contains(Words.t("off") + ",")) {
                     fail("comfort-no-reading-" + lang + ": a button with no reading isn't said as no reading: " + said);

@@ -23,7 +23,7 @@ import java.util.List;
 final class StartupScreen {
     private final MainActivity a;
     private final View root;
-    private TextView seatNow, autoValue, extrasTitle, extrasValue, sunshadeValue, hotValue;
+    private TextView seatNow, autoValue, extrasTitle, extrasValue, sunshadeValue, hotValue, comfortValue;
     private Toggle occToggle;
     private View extrasRow, sunshadeRow;
     private final TextView[][] seatSegs = new TextView[2][];
@@ -126,6 +126,9 @@ final class StartupScreen {
         seats.addView(sunshadeRow);
         hotValue = a.text("", 15, MainActivity.SUB, false);
         seats.addView(a.linkRow(Words.t("start_hot"), hotValue, this::hotDialog));
+        // #86: the comfort buttons on the home screen live with the seats (owner, 25 Dec)
+        comfortValue = a.text("", 15, MainActivity.SUB, false);
+        seats.addView(a.linkRow(Words.t("comfort_card"), comfortValue, this::comfortDialog));
 
 
         openCard = a.card();
@@ -184,6 +187,7 @@ final class StartupScreen {
         sunshadeValue.setText(Sunshade.summary(NagService.sunshadePick(a),
                 NagService.sunshadeBelow(a), NagService.sunshadePercent(a)));
         hotValue.setText(HotStart.summary(NagService.hotOn(a), NagService.hotAbove(a)));
+        comfortValue.setText(NagService.comfortWanted(a) ? Words.t("on") : Words.t("off"));
 
         String first = NagService.openPick(a, true), second = NagService.openPick(a, false);
         String media = NagService.openMediaPick(a);
@@ -226,6 +230,61 @@ final class StartupScreen {
         TextView auto = a.text(Words.f("start_extras_auto", NagService.seatHeatBelow(a)), 15, MainActivity.SUB, false);
         auto.setPadding(0, a.dp(12), 0, 0);
         box.addView(auto);
+        sh.button(Words.t("btn_done"), true, null).show();
+    }
+
+    /** Comfort buttons on the home screen (#86): on or off, and how solid the card's background is
+     *  (its own setting, 50..100 %, so the icons never vanish into a light map). */
+    private void comfortDialog() {
+        Sheet sh = new Sheet(a, Words.t("comfort_card"));
+        sh.note(Words.t("comfort_card_sub"));
+        LinearLayout box = sh.body();
+        final LinearLayout srow = new LinearLayout(a);
+        srow.setOrientation(LinearLayout.VERTICAL);
+        srow.setVisibility(NagService.comfortWanted(a) ? View.VISIBLE : View.GONE);
+        a.extrasRowIn(box, Words.t("comfort_card"), Words.t("comfort_card"),
+                new String[]{Words.t("off"), Words.t("on")}, NagService.comfortWanted(a) ? 1 : 0, i -> {
+                    NagService.setComfort(a, i == 1);
+                    srow.setVisibility(i == 1 ? View.VISIBLE : View.GONE);
+                    a.render();
+                });
+        final android.content.SharedPreferences pr = a.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE);
+        final TextView pct = a.text("", 19, MainActivity.TEXT, true);
+        int saved = Comfort.solid(pr.getInt(Comfort.KEY_SOLID, Comfort.SOLID_DEFAULT));
+        pct.setText(saved + "%");
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(a.text(Words.t("live_mini_solid"), 18, MainActivity.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        head.addView(pct, new LinearLayout.LayoutParams(-2, -2));
+        srow.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.SeekBar bar = new android.widget.SeekBar(a);
+        bar.setMax(100 - Comfort.SOLID_MIN);
+        bar.setProgress(saved - Comfort.SOLID_MIN);
+        bar.setContentDescription(Words.t("live_mini_solid"));
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(MainActivity.TEXT));
+        bar.setThumbTintList(android.content.res.ColorStateList.valueOf(MainActivity.TEXT));
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar s, int progress, boolean fromUser) {
+                int v = Comfort.SOLID_MIN + progress;
+                pct.setText(v + "%");
+                if (fromUser) pr.edit().putInt(Comfort.KEY_SOLID, v).apply();
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar s) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar s) {
+            }
+        });
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, a.dp(48));
+        bp.topMargin = a.dp(4);
+        srow.addView(bar, bp);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = a.dp(14);
+        box.addView(srow, sp);
         sh.button(Words.t("btn_done"), true, null).show();
     }
 

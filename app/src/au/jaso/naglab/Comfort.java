@@ -17,6 +17,16 @@ final class Comfort {
     /** The buttons. */
     static final int D_HEAT = 0, D_FAN = 1, WHEEL = 2, P_HEAT = 3, P_FAN = 4;
     static final int UNKNOWN = -1;
+    /** How solid the card's background is (%), its own setting, not the mini window's: the icons are
+     *  thin grey lines, so below about half they vanish on a light map (owner photo, 25 Dec). */
+    static final String KEY_SOLID = "comfort_solid";
+    static final int SOLID_MIN = 50, SOLID_DEFAULT = 85;
+    /** Below this the icons and names get a dark outline so they stay readable over a light map. */
+    static final int SOLID_OUTLINE = 75;
+
+    static int solid(int saved) {
+        return Math.max(SOLID_MIN, Math.min(100, saved));
+    }
     static final int TOOK = 0, DIDNT_TAKE = 1, NOT_READ = 2;
 
     /** Words the card uses (ComfortTest checks every language has them). */
