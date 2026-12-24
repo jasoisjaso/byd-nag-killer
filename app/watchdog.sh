@@ -1,4 +1,7 @@
 #!/system/bin/sh
+# Part of Nag Killer, Copyright (C) 2026 jasoisjaso, GPL-3.0-or-later.
+# https://github.com/jasoisjaso/byd-nag-killer  Keep this notice in any copy.
+#
 # Nag Killer watchdog. Runs as the adb shell user (uid 2000), started with setsid by
 # app/install.sh (Mac) or by the app itself over local ADB (HelperSetup), so it leads its own
 # process group (stopped with kill -- -PGID).

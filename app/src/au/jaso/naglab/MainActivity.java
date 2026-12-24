@@ -1579,7 +1579,7 @@ public class MainActivity extends Activity {
         sh.body().addView(linkRow(Words.t(thanked ? "tip_thanks" : TipSeason.key("tip_button")),
                 text(Words.t(thanked ? "tip_thanks_sub" : TipSeason.key("tip_row_sub")), 15, SUB, false), this::tip), tl);
 
-        sh.note("Free and open source (MIT): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS);
+        sh.note("Free and open source (GPL 3.0): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS);
         if (D50fTest.here()) sh.button("Sealion 5 test", false, this::d50fSheet);
         sh.button(Words.t("main_car_report"), false, this::runReport).button(Words.t("main_check_update"), false, this::checkUpdate)
                 .button(Words.t("lang_button"), false, this::languages)

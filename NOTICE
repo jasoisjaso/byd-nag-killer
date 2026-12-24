@@ -1,0 +1,55 @@
+Nag Killer
+Copyright (C) 2026 jasoisjaso
+https://github.com/jasoisjaso/byd-nag-killer
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See LICENSE for the full text.
+
+If you copy, change or build on any part of this code, keep this notice and the
+LICENSE file with it, and release your version under GPL 3.0 too, with its
+source code.
+
+Licence history
+---------------
+Every release up to and including 0.10.24-exp3 (24 Dec 2026) was released under
+the MIT licence, and those releases stay MIT. Later versions are GPL 3.0.
+
+Parts under the MIT licence
+---------------------------
+The following parts were contributed under the MIT licence and are included
+here under its terms:
+
+- Code contributed by Michael (m1ckyb) between 28 Nov and 21 Dec 2026 (seat
+  comfort, heated seats and wheel, sunshade, driver profiles, steering feel,
+  updater changes and others; see the git history).
+- Code from Driver Profiles by chrisfriday
+  (https://github.com/chrisfriday/build-your-profiles): ConnDevice.java,
+  PhoneClient.java, PhonePlan.java and the driver profile codes in Codes.java.
+
+    MIT License
+
+    Copyright (c) 2026 jasoisjaso and contributors
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+Car picture
+-----------
+app/res/drawable-nodpi/car.png is CC BY-SA 3.0 DE, see LICENSE-images.md.
