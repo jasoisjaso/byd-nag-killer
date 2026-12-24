@@ -219,7 +219,10 @@ tab-separated line per thing:
 
 It holds every `naglab*` settings file plus `trips.tsv` and `battery-test.tsv`. Left out: the
 app's adb key, and settings that describe this moment on this car (`helper_ping_*`,
-`helper_last_error`, `boot_receiver_fixed`, `update_seen_at`, `live_dash_nav_*`).
+`helper_last_error`, `boot_receiver_fixed`, `update_seen_at`, `live_dash_nav_*`) or this car and
+this install (`car_anon_id`, `byd_software_last`, `byd_software_change`, `helper_handed_vc`,
+`helper_try_vc`, `helper_tries`). So a restore never copies one car's anonymous ID to another, and
+a reinstall followed by a restore gives the car a new ID.
 
 Android 11 keeps adb out of the app's folders, so the file travels inside broadcasts, as base64
 in pieces of 20,000 characters. `SettingsBackup` is an exported receiver that needs

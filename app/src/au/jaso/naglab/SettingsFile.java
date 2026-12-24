@@ -34,11 +34,17 @@ final class SettingsFile {
      *  app's own adb key (a new install makes a new one; a key is not something to copy around). */
     static final String[] FILES = {"trips.tsv", "battery-test.tsv"};
 
-    /** Settings that describe this moment on this car, not a choice: never saved or put back. */
+    /** Settings that describe this moment on this car, not a choice: never saved or put back.
+     *  The anonymous car ID, the BYD software last seen and the helper hand-off state are this
+     *  car's and this install's: on another car they would give two cars one ID, log a software
+     *  change that never happened and leave the old helper script running. (So a reinstall
+     *  followed by a restore gives the car a new ID.) */
     static boolean skipKey(String k) {
         return k.startsWith("helper_ping_") || k.equals("helper_last_error")
                 || k.equals("boot_receiver_fixed") || k.equals("update_seen_at")
-                || k.startsWith("live_dash_nav_");
+                || k.startsWith("live_dash_nav_")
+                || k.equals("car_anon_id") || k.equals("byd_software_last") || k.equals("byd_software_change")
+                || k.equals("helper_handed_vc") || k.equals("helper_try_vc") || k.equals("helper_tries");
     }
 
     /** naglab (the main settings) and naglab_driver_N (one per driver). */

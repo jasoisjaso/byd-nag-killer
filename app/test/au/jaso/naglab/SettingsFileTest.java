@@ -29,6 +29,52 @@ public class SettingsFileTest {
         }
     }
 
+    /** The anonymous car ID, the last BYD software seen and the helper hand-off state belong to
+     *  one car and one install. A backup put on another car must not give two cars one ID, log a
+     *  software change that never happened, or stop the helper being handed over; an old backup
+     *  put back on the same car must not take the car's ID away. */
+    static void thisCarOnly() {
+        String[] keys = {"car_anon_id", "byd_software_last", "byd_software_change",
+                "helper_handed_vc", "helper_try_vc", "helper_tries"};
+        SettingsFile.Data d = new SettingsFile.Data();
+        Map<String, Object> main = new HashMap<>();
+        main.put("keep_wifi_on", true);
+        main.put("car_anon_id", "3f2b8c1e-5a4d-4e6f-9a7b-0c1d2e3f4a5b");
+        main.put("byd_software_last", "13.1.32.2507310.1");
+        main.put("byd_software_change", "13.1.30 -> 13.1.32.2507310.1");
+        main.put("helper_handed_vc", 141);
+        main.put("helper_try_vc", 141);
+        main.put("helper_tries", 2);
+        d.prefs.put("naglab", main);
+        String text = SettingsFile.write(d);
+        boolean written = false;
+        for (String k : keys) written |= text.contains(k);
+        check(!written && text.contains("keep_wifi_on"), "car ID, software seen and helper hand-off are not written to the backup");
+
+        // a backup that has them all the same (made by a build that still wrote them)
+        String old = SettingsFile.HEAD + "\napp\t0.10.23\nmade\t1766000000000\n"
+                + "pref\tnaglab\ts\tbyd_software_change\t13.1.30 -> 13.1.32\n"
+                + "pref\tnaglab\ts\tbyd_software_last\t13.1.32\n"
+                + "pref\tnaglab\ts\tcar_anon_id\t3f2b8c1e-5a4d-4e6f-9a7b-0c1d2e3f4a5b\n"
+                + "pref\tnaglab\ti\thelper_handed_vc\t141\n"
+                + "pref\tnaglab\ti\thelper_tries\t2\n"
+                + "pref\tnaglab\ti\thelper_try_vc\t141\n"
+                + "pref\tnaglab\tb\tkeep_wifi_on\ttrue\n"
+                + "end\n";
+        Map<String, Object> m = SettingsFile.read(old).prefs.get("naglab");
+        check(m != null && m.size() == 1 && Boolean.TRUE.equals(m.get("keep_wifi_on")),
+                "a backup that has another car's ID, software and hand-off state: only the choices are read");
+
+        // this car has all six; the backup (older, or from another car) has none of them
+        Set<String> now = new HashSet<>(Arrays.asList(keys));
+        now.add("keep_wifi_on");
+        now.add("old_thing");
+        Map<String, Object> saved = new HashMap<>();
+        saved.put("keep_wifi_on", true);
+        check(SettingsFile.toRemove(now, saved).equals(Arrays.asList("old_thing")),
+                "restore leaves this car's ID, software seen and hand-off state on the car");
+    }
+
     public static void main(String[] args) {
         check(!SettingsFile.skipKey("live_dash_open_nav"), "open BYD navigation at start is a choice: backed up");
         SettingsFile.Data d = new SettingsFile.Data();
@@ -90,6 +136,8 @@ public class SettingsFileTest {
 
         List<String> gone = SettingsFile.toRemove(new HashSet<>(Arrays.asList("drivers", "old_thing", "helper_ping_boot")), m);
         check(gone.equals(Arrays.asList("old_thing")), "restore removes keys the backup doesn't have, not the moment-only ones");
+
+        thisCarOnly();
 
         check(SettingsFile.prefsName("naglab") && SettingsFile.prefsName("naglab_driver_12")
                 && !SettingsFile.prefsName("naglab/../x") && !SettingsFile.prefsName("other"), "settings file names");
