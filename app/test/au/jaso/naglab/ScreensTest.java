@@ -3753,6 +3753,11 @@ public class ScreensTest {
             open.setAccessible(true);
             open.invoke(a, true);
             ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+            // on a slower computer the page has already looked for a car and found none: show the test reading again
+            show.invoke(a, snap);
+            root.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(root.getHeight(), View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, root.getWidth(), root.getHeight());
             shown = new ArrayList<>();
             collect(root, shown);
             for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake", "live_driver_left"}) {
