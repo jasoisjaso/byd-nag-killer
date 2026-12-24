@@ -17,13 +17,13 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
-**New in 0.10.23:** Since start, Long term and Since charge on the Trips page, lane assist
-steering only (experimental), the battery test to one decimal, drive mode per driver on the Shark 6,
-and the first Sealion 5 support (a test page). Not tested on my own car before release. Confirmed
-on testers' cars: Shark drive mode per driver and no battery test on plug-in hybrids (Peter),
-lane assist steering only (obewil), and on the Sealion 5, Keep off at every start after a normal
-power-off (kosmos5457: all six switches, lane Off included). Everything else is checked by the
-app's tests only.
+**New in 0.10.24:** a page for each driver (lights, temperature, HUD, seat, driving and phone,
+every change read back from the car), comfort buttons on the car's home screen (seat heat, seat
+fans and wheel heat), the menu on the driver's side, why a charge stopped in the car's own words,
+and Reset on the Trips card while driving. Nag Killer is now GPL 3.0 (see [Licence](#licence)).
+On my car before release: the driver page, HUD read-back and the seat recall fix. Not yet on a
+car: the comfort buttons, quick taps on the driver page, the menu move and charge stop reasons.
+Everything is checked by the app's tests and screen checks in all 7 languages.
 [What's new](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
 
 **Live on the dash.** Your own live stats on the driver's display, where BYD's
@@ -149,7 +149,8 @@ plain Android 11 and a pretend car so far, not yet on a real one, so post an iss
 
 ## Using it
 
-The menu down the left has **Nags, Start-up, Trips, Charging and Health**. About, at the bottom,
+The menu on the driver's side (left on a left-hand drive car, right on a right-hand drive car)
+has **Nags, Start-up, Trips, Charging and Health**. About, at the bottom,
 has the version, updates and the car report.
 
 * **Nags:** flip **Keep off** on a row. It goes off now and at every start. Flip it back and the
@@ -158,10 +159,15 @@ has the version, updates and the car report.
   move it.
 * **Start-up:** seats, sunshade, Open at start and Keep Wi-Fi on. Open at start and Keep Wi-Fi
   on need debugging left on in the car.
-* **Driver profiles:** tap the person button at the top of the menu, then Add driver. To set
-  each person's seat, sit it their way and tap **Save seat** on the driver card (in Park).
-  Drive mode, regen, steering feel and brake feel for both drivers are in **Edit drivers >
-  Driving feel**.
+* **Driver profiles:** tap the person button at the top of the menu, then Add driver. With two
+  drivers, tapping who's driving opens that driver's page: lights, temperature, HUD, seat,
+  Driving and Phone, each in its own tile. To set each person's seat, sit it their way and tap
+  **Save seat** on their page (in Park). Drive mode, regen, steering feel and brake feel are in
+  the **Driving** tile. Names, colours and what each driver keeps for themselves are in
+  **Driver set-up**, behind the gear on the page.
+* **Comfort buttons:** Live > settings button > **Comfort buttons**. A small card on the car's
+  home screen with seat heat and seat fans for both front seats, and wheel heat on cars that
+  have it. Tap to step up (off, low, high, off), hold and drag to move it.
 * **Hot day start:** on Start-up. Pick the temperature it kicks in at (28°C to start with).
 * **Live:** the round dial at the top of the menu. Speed, power and regen, this drive's use, top
   speed and peaks, and the range you'll actually get. Shows all-wheel or rear-wheel drive when
@@ -274,9 +280,11 @@ quicker. Nag Killer shows it in front of you and gives you the switch.
 Auto temperatures, seat position (driver 1 = the car's Position 1, driver 2 = Position 2), Open
 at start and background app, sunshade, Keep Wi-Fi on, drive mode (Normal, Eco or Sport), regen
 braking, steering feel (Comfort or Sport) and brake feel (the car's Brake assist mode, Comfort or
-Sport). The last four are in Edit drivers > Driving feel, one table for both drivers, and are only
-ever set in Park. In Edit drivers > Follow the driver, three more things can follow the driver
-(each off by default): ambient lights (colour and brightness), HUD height and brightness (set when
+Sport). The last four are in the Driving tile on each driver's page, and are only ever set in Park.
+Every change on the page is read back from the car, and the top line says whether the car took
+it; with no reading the tile says "No reading" instead of guessing. In Driver set-up, three more
+things can be each driver's own (on by default for a second driver added from 0.10.24, off for
+drivers added before): ambient lights (colour and brightness), HUD height and brightness (set when
 the car is standing still), and the cabin temperature (only set while the A/C is on). **Phone
 follows the driver** (experimental, a test feature, Sealion 7 only, off by default,
 [#50](https://github.com/jasoisjaso/byd-nag-killer/issues/50)): pick each driver's phone from the
@@ -290,7 +298,7 @@ yet. The same for everyone: passenger and rear
 seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
 once; the seat moves in Park, or at the next Park. At each start a strip says "Driving: Jaso"
 with a Change button. It's orange if that driver keeps a safety system off. Or switch on "Who's
-driving box at start" in the driver box: the driver tiles come up at each start instead, one tap
+driving box at start" in Driver set-up: the driver tiles come up at each start instead, one tap
 to switch, and you pick how long the box waits for a tap (10, 20, 30 or 60 seconds).
 
 **Seats.** Off, Fan low/high, Heat low/high or Auto per seat. Auto puts heat on below your "Heat
@@ -330,13 +338,15 @@ password. Idea and first code by Mitch ([@MBj1703](https://github.com/MBj1703)).
 **Trips.** Copies the car's own trip counter, so figures match the dash. Stops under 10 minutes
 join into one trip. A card with three tabs adds things up: **Since start** (0 at every car start),
 **Long term** (your recorded trips until you tap Reset) and **Since charge** (starts again once the
-battery has gone up 2%), each with distance, time, kWh, kWh/100 km and average speed. A second range figure, "~", is worked out from your own driving. A copy of
+battery has gone up 2%), each with distance, time, kWh, kWh/100 km and average speed. Reset works
+while driving too and asks first. A second range figure, "~", is worked out from your own driving. A copy of
 the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
 
 **Charging.** Each charge with kWh and cost (enter your AC and DC prices). The car keeps no record
 of when charging started, so a charge row shows when the car was parked ("Parked 6:09 pm –
 8:12 am"). If the app was running while it charged, it shows the real times. AC costs include
-charging losses, 8% unless your battery test measured yours.
+charging losses, 8% unless your battery test measured yours. When the car gives a reason a charge
+stopped, the row says it in the car's words (for example "Car says: finished").
 Parked, it also says when the battery last got to 100% and how far you've driven since: the
 Blade battery wants a full charge now and then to keep its percentage right.
 
@@ -539,7 +549,8 @@ drive modes) and [@m1ckyb](https://github.com/m1ckyb) (the Trips driver badge fi
 [@kosmos5457](https://github.com/kosmos5457) (the Sealion 5, tested build after build),
 [@pama84-spec](https://github.com/pama84-spec) (the Trips summaries and the one-decimal battery
 result) and [@chrisfriday](https://github.com/chrisfriday) (the phone route behind phone follows
-the driver).
+the driver). For 0.10.24: [@dizzie131](https://github.com/dizzie131) (the driver page idea and
+lights per driver) and [@sbormann](https://github.com/sbormann) (comfort buttons on the home screen).
 
 Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
 
