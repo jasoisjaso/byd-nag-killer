@@ -98,7 +98,9 @@ A11Y_WANT=$DIR/naglab_a11y.want
 A11Y_OURS=$PKG/$PKG.NagAccess
 a11y_keep() {
   [ -f "$A11Y_WANT" ] || return 0
-  cur=$(settings get secure enabled_accessibility_services 2>/dev/null)
+  # A read that fails is not an empty list: writing then would take everyone else's service
+  # (BYD's voice, Overdrive) out of it. Leave it all alone; the next pass asks again.
+  cur=$(settings get secure enabled_accessibility_services 2>/dev/null) || return 0
   case ":$cur:" in
     *":$A11Y_OURS:"*|*":$PKG/.NagAccess:"*) ;;
     *)

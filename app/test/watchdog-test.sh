@@ -51,11 +51,15 @@ echo "ACTIVITY MANAGER SERVICES (dumpsys activity services)"
 if [ -f "$T/state/svc" ]; then echo "  * ServiceRecord{1 u0 au.jaso.naglab/.NagService}"; else echo "  (nothing)"; fi
 EOF
   # Secure settings: state/set_<key> holds the value ("null" when there is none, like Android);
-  # every put is logged to state/settings.log.
+  # every put is logged to state/settings.log, every get to state/settings-get.log.
+  # state/get_fails = the car can't read settings right now (no output, an error code).
   cat > "$T/bin/settings" <<EOF
 #!/bin/sh
 case "\$1 \$2" in
-  "get secure") if [ -f "$T/state/set_\$3" ]; then cat "$T/state/set_\$3"; else echo null; fi ;;
+  "get secure")
+    echo "get \$3" >> "$T/state/settings-get.log"
+    if [ -f "$T/state/get_fails" ]; then echo "cmd: Can't find service: settings" >&2; exit 20; fi
+    if [ -f "$T/state/set_\$3" ]; then cat "$T/state/set_\$3"; else echo null; fi ;;
   "put secure") echo "\$4" > "$T/state/set_\$3"; echo "put \$3 \$4" >> "$T/state/settings.log" ;;
 esac
 EOF
@@ -277,6 +281,21 @@ run_wd
 wait_for 'grep -q "NagService started" "$T/naglab_watchdog.log" 2>/dev/null' 20
 sleep 2
 check '[ ! -f "$T/state/settings.log" ]' "a11y: no marker, no settings written"
+stop_wd
+rm -rf "$T"
+
+# 16. The car can't read its settings just then (the settings service not up yet, or busy): that
+# is not an empty list. Others' accessibility services (BYD's voice, Overdrive) must not be
+# written over with only ours; nothing is written at all, the next pass tries again.
+setup
+touch "$T/naglab_a11y.want" "$T/state/running" "$T/state/svc" "$T/state/get_fails"
+echo "com.byd.voice/com.byd.voice.VoiceAccess" > "$T/state/set_enabled_accessibility_services"
+run_wd
+wait_for 'grep -q enabled_accessibility_services "$T/state/settings-get.log" 2>/dev/null' 20
+sleep 1
+check 'grep -q enabled_accessibility_services "$T/state/settings-get.log"' "a11y: unreadable list: the watchdog did ask"
+check '[ "$(a11y)" = "com.byd.voice/com.byd.voice.VoiceAccess" ]' "a11y: unreadable list -> others' services left as they are (got '$(a11y)')"
+check '[ ! -f "$T/state/settings.log" ]' "a11y: unreadable list -> nothing written"
 stop_wd
 rm -rf "$T"
 
