@@ -17,8 +17,13 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
-**New in 0.10.21:** the Shark 6 is now supported. Every Shark drive mode shows by name (Sand,
-Snow, Mud, Mountain, Wading, Rage and the rest), checked on an owner's car.
+**New in 0.10.23:** Since start, Long term and Since charge on the Trips page, lane assist
+steering only (experimental), the battery test to one decimal, drive mode per driver on the Shark 6,
+and the first Sealion 5 support (a test page). Not tested on my own car before release. Confirmed
+on testers' cars: Shark drive mode per driver and no battery test on plug-in hybrids (Peter),
+lane assist steering only (obewil), and on the Sealion 5, Keep off at every start after a normal
+power-off (kosmos5457: all six switches, lane Off included). Everything else is checked by the
+app's tests only.
 [What's new](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
 
 **Live on the dash.** Your own live stats on the driver's display, where BYD's
@@ -33,7 +38,8 @@ the way you drive. ▶ [Watch it on the car](https://youtu.be/D5rr6Uig6mQ) · [H
 switches the ones you pick off again within seconds:
 
 * Driver monitoring (fatigue and distraction alerts), or only the distraction alerts
-* Lane assist
+* Lane assist, completely or steering only (keeps the lane warnings; experimental, Sealion 7
+  only, [#83](https://github.com/jasoisjaso/byd-nag-killer/issues/83))
 * Speed limit chime
 * Child presence alarm
 * Emergency braking, cross traffic brake, emergency lane keeping\*
@@ -229,6 +235,11 @@ to the next over the time the car takes between them, instead of jumping and wai
   [#53](https://github.com/jasoisjaso/byd-nag-killer/issues/53).
 * **Battery preheating** shows in the middle of the gauge while it's happening. See
   [Battery preheating](#battery-preheating).
+* **Low battery** (experimental, Sealion 7 only, from 0.10.23,
+  [#90](https://github.com/jasoisjaso/byd-nag-killer/issues/90)): under 15% BYD's "plug car in on
+  time" warning covers the right of the dash, so the range moves to the left column and this drive
+  to the right. They swap back once the battery is over 20%. Not yet seen on a car under 15%; a
+  photo in #90 helps. On the Shark 6 the range stays on the right.
 * Tested on an Australian Sealion 7 RWD. If it looks wrong on yours, a photo of the dash in
   [#53](https://github.com/jasoisjaso/byd-nag-killer/issues/53) helps.
 
@@ -266,7 +277,14 @@ braking, steering feel (Comfort or Sport) and brake feel (the car's Brake assist
 Sport). The last four are in Edit drivers > Driving feel, one table for both drivers, and are only
 ever set in Park. In Edit drivers > Follow the driver, three more things can follow the driver
 (each off by default): ambient lights (colour and brightness), HUD height and brightness (set when
-the car is standing still), and the cabin temperature (only set while the A/C is on). Switching
+the car is standing still), and the cabin temperature (only set while the A/C is on). **Phone
+follows the driver** (experimental, a test feature, Sealion 7 only, off by default,
+[#50](https://github.com/jasoisjaso/byd-nag-killer/issues/50)): pick each driver's phone from the
+phones the car knows. In Park, at a driver switch and about 20 seconds after each start, the
+driver's phone becomes the car's favourite and is connected, and the other phone is dropped.
+Dropping the other phone cuts its call, so don't switch driver mid-call. When the car can't say
+which phone is connected, the app only sets the favourite and connects or drops nothing. It isn't
+working yet on the one car that reported back. Switching
 ambient lights off is meant to put the car's own colour back, which hasn't been checked on a car
 yet. The same for everyone: passenger and rear
 seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
@@ -303,14 +321,16 @@ Android Auto ends it puts Wi-Fi back on about 10 seconds later and looks for you
 Tested with CarPlay; not yet confirmed with Android Auto. It also starts fresh when the head unit wakes from
 a night parked, and checks once a minute while the car is on if Wi-Fi is off.
 
-**Join this Wi-Fi at start** (test, under Keep Wi-Fi on). Pick one of the car's saved networks,
+**Join this Wi-Fi at start** (from 0.10.23, under Keep Wi-Fi on). Pick one of the car's saved networks,
 for example your phone's hotspot. A minute after each start the app switches Wi-Fi on and asks the
 car to join that network. Android only shows an app the saved networks if it has location access,
 so the app gets that when you open the list (never at setup); it doesn't read where you are or any
 password. Idea and first code by Mitch ([@MBj1703](https://github.com/MBj1703)).
 
 **Trips.** Copies the car's own trip counter, so figures match the dash. Stops under 10 minutes
-join into one trip. A second range figure, "~", is worked out from your own driving. A copy of
+join into one trip. A card with three tabs adds things up: **Since start** (0 at every car start),
+**Long term** (your recorded trips until you tap Reset) and **Since charge** (starts again once the
+battery has gone up 2%), each with distance, time, kWh, kWh/100 km and average speed. A second range figure, "~", is worked out from your own driving. A copy of
 the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
 
 **Charging.** Each charge with kWh and cost (enter your AC and DC prices). The car keeps no record
@@ -333,9 +353,17 @@ Everything stays on the car, with these exceptions:
 
 * **Update checks**, only when you tap Check for update or switch on the check at start.
 * **A car report you choose to send** (About > Car report > Send it, then Send). Only on that tap,
-  never by itself. It's the report you've just seen on screen (no VIN, serial numbers, addresses
-  or names), it goes to our own server, and you get a short code to post with your question.
-  Only the developer can open it, and it's deleted after 90 days.
+  never by itself. It's the report you've just seen on screen (no VIN, serial numbers or names),
+  it goes to our own server, and you get a short code to post with your question.
+  Only the developer can open it, and it's deleted after 90 days. Two things in it to know about:
+  * From 0.10.23 every report (the daily one too) carries an **anonymous car ID**: a random ID the
+    app makes on its first start. It lasts, so reports from the same car count as one car. It isn't
+    made from the VIN, serial number, network address or anything else about the car or you, and
+    it isn't the battery-sharing ID. To start a new one: About > Car report > Anonymous ID > Make a
+    new ID. A settings backup leaves it out.
+  * The phones part lists each paired phone by role only (driver 1's phone, other phone 1) with
+    the **last 4 characters of its Bluetooth address**, so I can tell phones apart. Never the
+    phone's name or its full address.
 * **A daily car report, if you turn it on** (Car report > Send up to 4 a day for a week). Off
   unless you switch it on. Test builds ask you once, and nothing is sent if you say no. When
   it's on, the same report goes up to 4 times a day, only while the car is being driven or
@@ -360,7 +388,10 @@ which app is in front. It's read on the car and goes nowhere.
 <summary>Exactly what a shared battery result contains</summary>
 
 Sent: battery health and size, the percent the test started from, month of the test, charger kWh
-if you typed it, odometer rounded to 1,000 km, energy use since new, share of fast charges, the
+if you typed it, the kWh that went into the battery during the test (`into_kwh`, when the car
+gives it), the driving check after the test (`drive_kwh`, the car's trip counter, and `drive_bat`,
+what the battery figure went down by over the same drives), odometer rounded to 1,000 km,
+energy use since new, share of fast charges, the
 car's software version and command numbers, the app version, a random ID (so a retest replaces
 your result), and your country (worked out from the connection, the address isn't kept).
 
@@ -377,14 +408,15 @@ Never sent: VIN, location, trips, charges, your name. The code is in
 |---|---|
 | Sealion 7, Australia | Tested daily on the developer's car, now on BYD's V3.2.0 update |
 | Sealion 7, Europe | Confirmed by owners |
-| Shark 6 | Supported from 0.10.21, tested on an owner's car over a dozen builds ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22), [#57](https://github.com/jasoisjaso/byd-nag-killer/discussions/57)). Nags off at every start, Live, the dash and the mini window with every drive mode by name, and fuel beside the battery. Drive mode per driver (Normal, Eco or Sport, in Park) is in test builds from 0.10.23-exp3. Not on the Shark: moving the driver's seat at start, and detecting trailer mode (the car doesn't report it). No battery health test: a plug-in hybrid keeps about 20% in reserve, so it can't reach the test's 10% start. |
+| Shark 6 | Supported from 0.10.21, tested on an owner's car over a dozen builds ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22), [#57](https://github.com/jasoisjaso/byd-nag-killer/discussions/57)). Nags off at every start, Live, the dash and the mini window with every drive mode by name, and fuel beside the battery. Drive mode per driver (Normal, Eco or Sport, in Park) from 0.10.23, confirmed on Peter's Shark ([@pvandenh](https://github.com/pvandenh)). Not on the Shark: moving the driver's seat at start, and detecting trailer mode (the car doesn't report it). No battery health test: a plug-in hybrid keeps about 20% in reserve, so it can't reach the test's 10% start. |
+| Sealion 5 | A test page from 0.10.23 ([#63](https://github.com/jasoisjaso/byd-nag-killer/discussions/63)), on this car only: About > Sealion 5 test. Parked, try each nag off once; **Keep off at every start** then keeps off only the switches that read back off on your car, and lane assist Off or Warning only. Keep off at every start is confirmed on kosmos5457's car after a normal power-off (all six switches, lane Off included). Nothing else in the app changes anything on this car. After a full screen reboot (not the usual power-off) the app may not come back until you open it: 0.10.23 now gets the fix onto the car, but it hasn't been seen working yet. |
 | Tang | Some may run the same software as the Sealion 7. Please don't install yet; [send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
 | Other BYDs | Unknown. [Send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
 | DiLink 3 (older Atto 3, Dolphin, Seal, Seal U / Sealion 6) | Won't work |
 
 The app reads BYD's command numbers from the car itself, so firmware updates that move them are
 handled. On a car that isn't on the Sealion 7's software (checked when the app starts), it only
-reads and changes nothing; the car report says which. Got another BYD? Don't install it yet. Post a photo of your car's version screen (VIN
+reads and changes nothing (on a Sealion 5, only the test page changes anything); the car report says which. Got another BYD? Don't install it yet. Post a photo of your car's version screen (VIN
 covered) with the model, year and country in [this discussion](https://github.com/jasoisjaso/byd-nag-killer/discussions/57). Everyone who helps test gets
 their name here and in the release notes.
 
@@ -403,7 +435,7 @@ several cars, not just one. Last updated 22 Dec 2026, from 21 cars.
 * **The trip counter's energy use** comes to 90 to 98% of what the battery reports for the same
   drives, depending on the car.
 * **Drive mode per driver and seat position per driver** work on the Sealion 7 (drive mode per
-  driver also on the Shark 6 in the 0.10.23 test builds). One Sealion 7 on older 2604 software
+  driver also on the Shark 6 from 0.10.23, confirmed by [@pvandenh](https://github.com/pvandenh)). One Sealion 7 on older 2604 software
   didn't move the seat; if yours is on that version, a car report would help.
 * **Many testers are a few test builds behind.** The app only looks for a new version when you
   tap Check for update, or at every start if you switch on Check at every start in About. If
@@ -501,7 +533,13 @@ background app, steering feel) and testing from owners in Australia and Europe. 
 [@pama84-spec](https://github.com/pama84-spec) and [@syonius](https://github.com/syonius)
 (battery preheating, the mini window, the dash), [@pvandenh](https://github.com/pvandenh) (Shark 6
 drive modes) and [@m1ckyb](https://github.com/m1ckyb) (the Trips driver badge fix). For 0.10.23: [@MBj1703](https://github.com/MBj1703)
-(Join this Wi-Fi at start, and the wake-from-sleep check behind the Keep Wi-Fi fix).
+(Join this Wi-Fi at start, and the wake-from-sleep check behind the Keep Wi-Fi fix),
+[@pvandenh](https://github.com/pvandenh) (Shark 6 drive mode per driver, tested on his car),
+[@obewil](https://github.com/obewil) (lane assist steering only, tested on his car),
+[@kosmos5457](https://github.com/kosmos5457) (the Sealion 5, tested build after build),
+[@pama84-spec](https://github.com/pama84-spec) (the Trips summaries and the one-decimal battery
+result) and [@chrisfriday](https://github.com/chrisfriday) (the phone route behind phone follows
+the driver).
 
 Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
 
