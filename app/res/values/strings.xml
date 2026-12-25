@@ -433,10 +433,10 @@
     <string name="main_profiles_note">"Add a second driver and each of you keeps your own seat position, seat heat, nags kept off, quick button and start-up apps. Switch with one tap."</string>
     <!-- A small round button that floats over the map. -->
     <string name="main_driver_button">"Driver button"</string>
-    <string name="main_driver_button_sub">"Floats over the map. Tap it to change driver."</string>
+    <string name="main_driver_button_sub">"Home only hides it over CarPlay and maps."</string>
     <!-- Driver box: a switch. At each car start, show the Who's driving box (issue #38). -->
     <string name="main_start_box">"Who's driving box at start"</string>
-    <string name="main_start_box_sub">"Instead of the name bar. Tap a driver to switch."</string>
+    <string name="main_start_box_sub">"Close it to keep who's driving."</string>
     <!-- Under the switch above: how long the box waits for a tap before closing by itself (issue #66). -->
     <string name="main_start_box_time">"Box stays open for"</string>
     <!-- %1$d = seconds, on a small button -->
@@ -483,7 +483,7 @@
     <string name="dp_open">"Driver settings"</string>
     <string name="dp_driving_now">"Driving now"</string>
     <string name="dp_next_time">"When %1$s drives next"</string>
-    <string name="dp_lights">"Lights"</string>
+    <string name="dp_lights">"Cabin light"</string>
     <string name="dp_temp">"Temperature"</string>
     <string name="dp_hud">"Head-up display"</string>
     <string name="dp_seat">"Seat"</string>
@@ -505,6 +505,24 @@
     <string name="dp_phone_off">"Off for both drivers"</string>
     <string name="dp_phone_note">"Connects when %1$s drives, in Park"</string>
     <string name="dp_car_colour">"Car colour %1$d"</string>
+    <!-- ===== Who's driving box (floats over the car's screen) and the cabin light colours ===== -->
+    <string name="drv_box_title">"Who's driving?"</string>
+    <string name="drv_box_tap">"Tap to switch"</string>
+    <!-- %1$s = the driver's name, %2$d = seconds left before the box closes by itself. -->
+    <string name="drv_box_stays">"%1$s stays in %2$d s"</string>
+    <string name="drv_box_close_spoken">"Close, %1$s keeps driving"</string>
+    <!-- A choice for the driver button: only while the car's home screen is showing. Keep it short. -->
+    <string name="main_button_home">"Home only"</string>
+    <string name="main_button_always">"Always"</string>
+    <string name="dp_more_colours">"More colours"</string>
+    <string name="dp_colour_title">"Cabin light colour"</string>
+    <string name="dp_colour_note">"Drag along the strip. The cabin changes as you go, so pick by what you see in the car."</string>
+    <string name="dp_colour_note_blind">"Drag along the strip, then keep it."</string>
+    <!-- %1$d = the colour's number, out of the car's 127 cabin light colours. -->
+    <string name="dp_colour_of">"%1$d of 127"</string>
+    <string name="dp_keep_for">"Keep for %1$s"</string>
+    <string name="dp_step_back">"One step back"</string>
+    <string name="dp_step_on">"One step on"</string>
     <string name="dp_cooler">"Cooler"</string>
     <string name="dp_warmer">"Warmer"</string>
     <string name="dp_lower">"Lower"</string>

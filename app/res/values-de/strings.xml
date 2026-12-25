@@ -309,10 +309,10 @@
     <string name="main_profiles_title">"Fahrerprofile"</string>
     <string name="main_profiles_note">"Füge einen zweiten Fahrer hinzu, und jeder behält seine eigene Sitzposition, Sitzheizung, ausgeschaltete Warnungen, Schnelltaste und Start-Apps. Wechsel mit einem Tipp."</string>
     <string name="main_driver_button">"Fahrer-Taste"</string>
-    <string name="main_driver_button_sub">"Schwebt über der Karte. Tippen, um den Fahrer zu wechseln."</string>
+    <string name="main_driver_button_sub">"„Nur Startbildschirm“ blendet ihn über CarPlay und Karten aus."</string>
     <!-- Driver box: a switch. At each car start, show the Who's driving box (issue #38). -->
     <string name="main_start_box">"„Wer fährt“-Fenster beim Start"</string>
-    <string name="main_start_box_sub">"Statt der Leiste mit dem Namen. Tippe auf einen Fahrer, um zu wechseln."</string>
+    <string name="main_start_box_sub">"Schließen behält den Fahrer."</string>
     <!-- Under the switch above: how long the box waits for a tap before closing by itself (issue #66). -->
     <string name="main_start_box_time">"Fenster bleibt offen"</string>
     <!-- %1$d = seconds, on a small button -->
@@ -352,7 +352,7 @@
     <string name="dp_open">"Fahrereinstellungen"</string>
     <string name="dp_driving_now">"Fährt gerade"</string>
     <string name="dp_next_time">"Wenn %1$s das nächste Mal fährt"</string>
-    <string name="dp_lights">"Licht"</string>
+    <string name="dp_lights">"Innenlicht"</string>
     <string name="dp_temp">"Temperatur"</string>
     <string name="dp_hud">"Head-up-Display"</string>
     <string name="dp_seat">"Sitz"</string>
@@ -374,6 +374,20 @@
     <string name="dp_phone_off">"Für beide aus"</string>
     <string name="dp_phone_note">"Verbindet sich, wenn %1$s fährt, in P"</string>
     <string name="dp_car_colour">"Autofarbe %1$d"</string>
+    <string name="drv_box_title">"Wer fährt?"</string>
+    <string name="drv_box_tap">"Tippen zum Wechseln"</string>
+    <string name="drv_box_stays">"%1$s bleibt in %2$d s"</string>
+    <string name="drv_box_close_spoken">"Schließen, %1$s fährt weiter"</string>
+    <string name="main_button_home">"Nur Startbildschirm"</string>
+    <string name="main_button_always">"Immer"</string>
+    <string name="dp_more_colours">"Mehr Farben"</string>
+    <string name="dp_colour_title">"Farbe des Innenlichts"</string>
+    <string name="dp_colour_note">"Über den Streifen ziehen. Das Innenlicht ändert sich dabei: Wähle nach dem, was du im Auto siehst."</string>
+    <string name="dp_colour_note_blind">"Über den Streifen ziehen, dann behalten."</string>
+    <string name="dp_colour_of">"%1$d von 127"</string>
+    <string name="dp_keep_for">"Für %1$s behalten"</string>
+    <string name="dp_step_back">"Ein Schritt zurück"</string>
+    <string name="dp_step_on">"Ein Schritt weiter"</string>
     <string name="dp_cooler">"Kühler"</string>
     <string name="dp_warmer">"Wärmer"</string>
     <string name="dp_lower">"Tiefer"</string>

@@ -433,10 +433,10 @@
     <!-- first go: needs checking -->
     <string name="main_profiles_note">"Dodaj drugiego kierowcę, a każdy z Was będzie miał własne ustawienie fotela, ogrzewanie foteli, wyłączone ostrzeżenia, szybki przycisk i aplikacje przy starcie. Zmiana jednym dotknięciem."</string>
     <string name="main_driver_button">"Przycisk kierowcy"</string>
-    <string name="main_driver_button_sub">"Wyświetla się nad mapą. Dotknij, aby zmienić kierowcę."</string>
+    <string name="main_driver_button_sub">"„Tylko ekran główny” ukrywa go nad CarPlay i mapami."</string>
     <!-- Driver box: a switch. At each car start, show the Who's driving box (issue #38). -->
     <string name="main_start_box">"Okno „Kto prowadzi” przy starcie"</string>
-    <string name="main_start_box_sub">"Zamiast paska z imieniem. Dotknij kierowcy, aby zmienić."</string>
+    <string name="main_start_box_sub">"Zamknij, by zostawić kierowcę."</string>
     <!-- Under the switch above: how long the box waits for a tap before closing by itself (issue #66). -->
     <string name="main_start_box_time">"Okno zostaje otwarte"</string>
     <!-- %1$d = seconds, on a small button -->
@@ -492,7 +492,7 @@
     <string name="dp_open">"Ustawienia kierowcy"</string>
     <string name="dp_driving_now">"Teraz prowadzi"</string>
     <string name="dp_next_time">"Gdy %1$s będzie prowadzić"</string>
-    <string name="dp_lights">"Oświetlenie"</string>
+    <string name="dp_lights">"Światło kabiny"</string>
     <string name="dp_temp">"Temperatura"</string>
     <string name="dp_hud">"Wyświetlacz HUD"</string>
     <string name="dp_seat">"Fotel"</string>
@@ -514,6 +514,20 @@
     <string name="dp_phone_off">"Wyłączone dla obu"</string>
     <string name="dp_phone_note">"Łączy się, gdy prowadzi %1$s, na P"</string>
     <string name="dp_car_colour">"Kolor auta %1$d"</string>
+    <string name="drv_box_title">"Kto prowadzi?"</string>
+    <string name="drv_box_tap">"Dotknij, aby zmienić"</string>
+    <string name="drv_box_stays">"%1$s zostaje za %2$d s"</string>
+    <string name="drv_box_close_spoken">"Zamknij, %1$s prowadzi dalej"</string>
+    <string name="main_button_home">"Tylko ekran główny"</string>
+    <string name="main_button_always">"Zawsze"</string>
+    <string name="dp_more_colours">"Więcej kolorów"</string>
+    <string name="dp_colour_title">"Kolor światła kabiny"</string>
+    <string name="dp_colour_note">"Przeciągnij po pasku. Światło zmienia się od razu: wybierz po tym, co widzisz w aucie."</string>
+    <string name="dp_colour_note_blind">"Przeciągnij po pasku, potem zachowaj."</string>
+    <string name="dp_colour_of">"%1$d z 127"</string>
+    <string name="dp_keep_for">"Zachowaj dla: %1$s"</string>
+    <string name="dp_step_back">"Krok wstecz"</string>
+    <string name="dp_step_on">"Krok dalej"</string>
     <string name="dp_cooler">"Chłodniej"</string>
     <string name="dp_warmer">"Cieplej"</string>
     <string name="dp_lower">"Niżej"</string>

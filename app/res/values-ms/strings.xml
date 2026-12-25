@@ -267,9 +267,9 @@
     <string name="main_profiles_title">"Profil pemandu"</string>
     <string name="main_profiles_note">"Tambah pemandu kedua dan setiap orang menyimpan kedudukan tempat duduk, pemanas tempat duduk, amaran yang dimatikan, butang pantas dan aplikasi permulaan sendiri. Tukar dengan satu ketikan."</string>
     <string name="main_driver_button">"Butang pemandu"</string>
-    <string name="main_driver_button_sub">"Terapung di atas peta. Ketik untuk menukar pemandu."</string>
+    <string name="main_driver_button_sub">"Skrin utama sahaja: disembunyikan di atas CarPlay dan peta."</string>
     <string name="main_start_box">"Kotak Siapa memandu semasa permulaan"</string>
-    <string name="main_start_box_sub">"Menggantikan bar nama. Ketik pemandu untuk menukar."</string>
+    <string name="main_start_box_sub">"Tutup untuk kekalkan pemandu."</string>
     <!-- Under the switch above: how long the box waits for a tap before closing by itself (issue #66). -->
     <string name="main_start_box_time">"Kotak kekal dibuka"</string>
     <!-- %1$d = seconds, on a small button -->
@@ -309,7 +309,7 @@
     <string name="dp_open">"Tetapan pemandu"</string>
     <string name="dp_driving_now">"Sedang memandu"</string>
     <string name="dp_next_time">"Bila %1$s memandu nanti"</string>
-    <string name="dp_lights">"Lampu"</string>
+    <string name="dp_lights">"Lampu kabin"</string>
     <string name="dp_temp">"Suhu"</string>
     <string name="dp_hud">"Paparan HUD"</string>
     <string name="dp_seat">"Tempat duduk"</string>
@@ -331,6 +331,20 @@
     <string name="dp_phone_off">"Dimatikan untuk kedua-dua"</string>
     <string name="dp_phone_note">"Bersambung bila %1$s memandu, dalam P"</string>
     <string name="dp_car_colour">"Warna kereta %1$d"</string>
+    <string name="drv_box_title">"Siapa memandu?"</string>
+    <string name="drv_box_tap">"Ketik untuk tukar"</string>
+    <string name="drv_box_stays">"%1$s kekal dalam %2$d s"</string>
+    <string name="drv_box_close_spoken">"Tutup, %1$s terus memandu"</string>
+    <string name="main_button_home">"Skrin utama sahaja"</string>
+    <string name="main_button_always">"Sentiasa"</string>
+    <string name="dp_more_colours">"Lagi warna"</string>
+    <string name="dp_colour_title">"Warna lampu kabin"</string>
+    <string name="dp_colour_note">"Seret sepanjang jalur. Lampu kabin berubah serta-merta, jadi pilih ikut apa yang anda lihat dalam kereta."</string>
+    <string name="dp_colour_note_blind">"Seret sepanjang jalur, kemudian simpan."</string>
+    <string name="dp_colour_of">"%1$d daripada 127"</string>
+    <string name="dp_keep_for">"Simpan untuk %1$s"</string>
+    <string name="dp_step_back">"Satu langkah ke belakang"</string>
+    <string name="dp_step_on">"Satu langkah ke depan"</string>
     <string name="dp_cooler">"Lebih sejuk"</string>
     <string name="dp_warmer">"Lebih panas"</string>
     <string name="dp_lower">"Lebih rendah"</string>

@@ -267,9 +267,9 @@
     <string name="main_profiles_title">"โปรไฟล์ผู้ขับ"</string>
     <string name="main_profiles_note">"เพิ่มผู้ขับคนที่สอง แล้วแต่ละคนจะมีตำแหน่งเบาะ ความอุ่นเบาะ การแจ้งเตือนที่ปิดไว้ ปุ่มด่วน และแอปตอนสตาร์ทเป็นของตัวเอง สลับได้ด้วยการแตะครั้งเดียว"</string>
     <string name="main_driver_button">"ปุ่มผู้ขับ"</string>
-    <string name="main_driver_button_sub">"ลอยอยู่เหนือแผนที่ แตะเพื่อเปลี่ยนผู้ขับ"</string>
+    <string name="main_driver_button_sub">"เฉพาะหน้าโฮม: ซ่อนเมื่อเปิด CarPlay หรือแผนที่"</string>
     <string name="main_start_box">"หน้าต่าง ใครขับ ตอนสตาร์ท"</string>
-    <string name="main_start_box_sub">"แทนแถบชื่อ แตะผู้ขับเพื่อสลับ"</string>
+    <string name="main_start_box_sub">"ปิดเพื่อคงคนขับเดิม"</string>
     <!-- Under the switch above: how long the box waits for a tap before closing by itself (issue #66). -->
     <string name="main_start_box_time">"หน้าต่างเปิดค้างไว้"</string>
     <!-- %1$d = seconds, on a small button -->
@@ -309,7 +309,7 @@
     <string name="dp_open">"การตั้งค่าผู้ขับ"</string>
     <string name="dp_driving_now">"กำลังขับ"</string>
     <string name="dp_next_time">"เมื่อ %1$s ขับครั้งหน้า"</string>
-    <string name="dp_lights">"ไฟ"</string>
+    <string name="dp_lights">"ไฟห้องโดยสาร"</string>
     <string name="dp_temp">"อุณหภูมิ"</string>
     <string name="dp_hud">"จอ HUD"</string>
     <string name="dp_seat">"เบาะ"</string>
@@ -331,6 +331,20 @@
     <string name="dp_phone_off">"ปิดสำหรับทั้งสองคน"</string>
     <string name="dp_phone_note">"เชื่อมต่อเมื่อ %1$s ขับ ในเกียร์ P"</string>
     <string name="dp_car_colour">"สีของรถ %1$d"</string>
+    <string name="drv_box_title">"ใครขับ?"</string>
+    <string name="drv_box_tap">"แตะเพื่อสลับ"</string>
+    <string name="drv_box_stays">"%1$s ขับต่อใน %2$d วิ"</string>
+    <string name="drv_box_close_spoken">"ปิด %1$s ขับต่อ"</string>
+    <string name="main_button_home">"เฉพาะหน้าโฮม"</string>
+    <string name="main_button_always">"ตลอด"</string>
+    <string name="dp_more_colours">"สีเพิ่มเติม"</string>
+    <string name="dp_colour_title">"สีไฟห้องโดยสาร"</string>
+    <string name="dp_colour_note">"ลากไปตามแถบสี ไฟในรถเปลี่ยนตามทันที เลือกจากสีที่เห็นในรถ"</string>
+    <string name="dp_colour_note_blind">"ลากไปตามแถบสี แล้วกดเก็บ"</string>
+    <string name="dp_colour_of">"%1$d จาก 127"</string>
+    <string name="dp_keep_for">"เก็บให้ %1$s"</string>
+    <string name="dp_step_back">"ถอยหนึ่งขั้น"</string>
+    <string name="dp_step_on">"ไปหนึ่งขั้น"</string>
     <string name="dp_cooler">"เย็นลง"</string>
     <string name="dp_warmer">"อุ่นขึ้น"</string>
     <string name="dp_lower">"ต่ำลง"</string>
