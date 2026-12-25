@@ -3951,14 +3951,18 @@ public class ScreensTest {
 
     /** A car that already had two drivers before this version: the box at start stays as it
      *  was (off unless it was switched on, with the time that was picked), a driver button that
-     *  was switched off stays off, and one that was on is on the home screen only from now. */
+     *  was switched off stays off, and one that was on still shows over every app (Always)
+     *  until Home only is picked: an update never moves it by itself. */
     @Test
     public void startBoxAndButtonKeepWhatExistingSetupsHad() {
         Context c = app();
         android.content.SharedPreferences p = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE);
         p.edit().putInt(Drivers.KEY_COUNT, 2).commit();
         if (Drivers.boxSecs(c) != 0) fail("an existing two-driver car got the box at start: " + Drivers.boxSecs(c));
-        if (Drivers.buttonMode(c) != DriverStart.BUTTON_HOME) fail("the driver button isn't Home only: " + Drivers.buttonMode(c));
+        if (Drivers.buttonMode(c) != DriverStart.BUTTON_ALWAYS) fail("an existing driver button moved with the update: it showed over every app, and now reads " + Drivers.buttonMode(c));
+        Drivers.setButtonMode(c, DriverStart.BUTTON_HOME);
+        if (Drivers.buttonMode(c) != DriverStart.BUTTON_HOME) fail("Home only wasn't kept");
+        p.edit().remove(Drivers.KEY_BUTTON_WHERE).commit();
         p.edit().putBoolean(Drivers.KEY_START_BOX, true).putInt(Drivers.KEY_START_BOX_SECS, 30).putBoolean(Drivers.KEY_BUTTON, false).commit();
         if (Drivers.boxSecs(c) != 30) fail("the box's 30 s wasn't kept: " + Drivers.boxSecs(c));
         if (Drivers.buttonMode(c) != DriverStart.BUTTON_OFF) fail("a driver button that was switched off came back");
@@ -4219,6 +4223,49 @@ public class ScreensTest {
             if (!o.chipShowing()) fail("the button closed the box at a start and no Driving: Jaso bar came");
             if (picked[0] != 0) fail("who's driving changed without a tap on the other driver: " + picked[0]);
         } finally {
+            o.hide();
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        }
+    }
+
+    /** The same when the app's own page comes to the front with a box up (Open at start set
+     *  to Nag Killer, a tap on its notification): the button goes, as it always has behind the
+     *  app's pages, and the box stays until it's closed or its time runs out. Up to here the
+     *  box went with the button, and no bar came. Only when nothing may float any more does
+     *  the box go with it. */
+    @Test
+    public void startBoxStaysWhenTheAppsOwnPageOpens() {
+        twoDrivers();
+        final int[] picked = {0};
+        DriverOverlay o = overlay(picked);
+        String home = "com.android.launcher3";
+        NagService.uiOpen = false;   // an app page left open by an earlier scene would hide the button
+        try {
+            o.front(home, home);
+            if (!o.buttonShowing()) fail("on the home screen: no driver button");
+            o.notice();
+            ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS);
+            if (o.boxView() == null) fail("no Who's driving box at the start");
+            NagService.uiOpen = true;   // the app's own page opens while the box is counting down
+            o.sync();
+            if (o.buttonShowing()) fail("the button is over the app's own page");
+            if (o.boxView() == null) fail("the box went with the button when the app's own page opened");
+            described(o.boxView(), Words.f("drv_box_close_spoken", "Jaso")).performClick();
+            if (o.boxView() != null) fail("the close button didn't close the box");
+            if (!o.chipShowing()) fail("no Driving: Jaso bar after the box");
+            if (picked[0] != 0) fail("who's driving changed without a tap: " + picked[0]);
+
+            NagService.uiOpen = false;
+            o.sync();
+            ShadowLooper.idleMainLooper(12, TimeUnit.SECONDS);
+            o.notice();
+            ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS);
+            if (!o.buttonShowing() || o.boxView() == null) fail("back on the home screen: button " + o.buttonShowing() + ", box " + (o.boxView() != null));
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);   // the permission to float is taken away
+            o.sync();
+            if (o.buttonShowing() || o.boxView() != null) fail("nothing may float any more: button " + o.buttonShowing() + ", box " + (o.boxView() != null));
+        } finally {
+            NagService.uiOpen = false;
             o.hide();
             org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
         }

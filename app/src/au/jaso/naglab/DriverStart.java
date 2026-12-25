@@ -34,11 +34,13 @@ final class DriverStart {
 
     static final int BUTTON_OFF = 0, BUTTON_HOME = 1, BUTTON_ALWAYS = 2;
 
-    /** on = the switch kept since driver profiles began; where = the newer choice (anything
-     *  but BUTTON_ALWAYS, or nothing kept, is Home only). */
+    /** on = the switch kept since driver profiles began; where = the newer choice. A button
+     *  that was on before there was a choice showed over every app, so with nothing kept it
+     *  is Always: an update never moves it. Home only is written for a second driver added
+     *  from 0.10.25 on (Drivers.add), and when it's picked. */
     static int button(boolean on, int where) {
         if (!on) return BUTTON_OFF;
-        return where == BUTTON_ALWAYS ? BUTTON_ALWAYS : BUTTON_HOME;
+        return where == BUTTON_HOME ? BUTTON_HOME : BUTTON_ALWAYS;
     }
 
     /** May the button float now? front / home = the app in front and the car's home screen app
@@ -49,13 +51,13 @@ final class DriverStart {
         return Live.miniShown(mode != BUTTON_ALWAYS, front, home);
     }
 
-    /** The button is hidden for one reason only: another app is in front (Home only). On the
-     *  home screen it would float. Then the button steps aside by itself: a Who's driving box
-     *  that is up isn't the button's to take down. It stays until it's closed or its time runs
-     *  out, so a start still gets the "Driving: name" bar after it, which is where the driver
-     *  is told what they keep off (docs/adr/0002). */
-    static boolean steppedAside(int mode, boolean canFloat, boolean appOpen, String front, String home) {
-        return !buttonShown(mode, canFloat, appOpen, front, home) && buttonShown(mode, canFloat, appOpen, home, home);
+    /** When the button goes, does a Who's driving box that is up go with it? Only when
+     *  nothing may float any more. Another app in front (Home only), the app's own page open
+     *  and the button switched off are the button's reasons, not the box's: the box stays
+     *  until it's closed or its time runs out, so a start still gets the "Driving: name" bar
+     *  after it, which is where the driver is told what they keep off (docs/adr/0002). */
+    static boolean boxGoesWithButton(boolean canFloat) {
+        return !canFloat;
     }
 
     // ---- A tap on a tile

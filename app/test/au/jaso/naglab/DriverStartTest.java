@@ -29,11 +29,16 @@ public final class DriverStartTest {
         check(DriverStart.boxSecs(true, 12) == 10 && DriverStart.boxSecs(true, 0) == 10, "box on with a time that isn't a choice: the shortest");
         check(Arrays.toString(DriverStart.BOX_SECS).equals("[0, 10, 20, 30, 60]"), "the choices: Off, 10, 20, 30, 60 s");
 
-        // The driver button: Off / Home only / Always. A car that had it on gets Home only
-        // (like the mini window); one that switched it off keeps it off.
-        check(DriverStart.button(false, DriverStart.BUTTON_ALWAYS) == DriverStart.BUTTON_OFF, "button switched off stays off");
-        check(DriverStart.button(true, Integer.MIN_VALUE) == DriverStart.BUTTON_HOME && DriverStart.button(true, 7) == DriverStart.BUTTON_HOME,
-                "button on, never chosen where: Home only");
+        // The driver button: Off / Home only / Always. Nobody's button moves with the update
+        // (review 25 Dec: one that was on turned into Home only by itself). A button that was
+        // on showed over every app, so it is Always until Home only is picked; one that was
+        // switched off stays off. Home only is where a second driver added from now on
+        // starts: Drivers.add writes it.
+        check(DriverStart.button(false, DriverStart.BUTTON_ALWAYS) == DriverStart.BUTTON_OFF
+                && DriverStart.button(false, DriverStart.BUTTON_HOME) == DriverStart.BUTTON_OFF, "button switched off stays off");
+        check(DriverStart.button(true, Integer.MIN_VALUE) == DriverStart.BUTTON_ALWAYS && DriverStart.button(true, 7) == DriverStart.BUTTON_ALWAYS,
+                "button on, never chosen where: everywhere, as it was (" + DriverStart.button(true, Integer.MIN_VALUE) + ")");
+        check(DriverStart.button(true, DriverStart.BUTTON_HOME) == DriverStart.BUTTON_HOME, "Home only when picked");
         check(DriverStart.button(true, DriverStart.BUTTON_ALWAYS) == DriverStart.BUTTON_ALWAYS, "Always when picked");
 
         check(!DriverStart.buttonShown(DriverStart.BUTTON_OFF, true, false, HOME, HOME), "off: never shown");
@@ -47,19 +52,13 @@ public final class DriverStartTest {
         check(!DriverStart.buttonShown(DriverStart.BUTTON_ALWAYS, true, true, HOME, HOME), "never over the app's own pages");
         check(!DriverStart.buttonShown(DriverStart.BUTTON_ALWAYS, false, false, HOME, HOME), "no permission to float: not shown");
 
-        // Home only is the button's rule: when another app comes to the front the button steps
-        // aside by itself, and a Who's driving box that is up stays (DriverOverlay). Switched
-        // off, the app's own page open or no permission to float isn't stepping aside: then
-        // everything of the button's goes, as before.
-        check(DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, false, CARPLAY, HOME), "home only, CarPlay came to the front: stepped aside");
-        check(DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, false, "com.neusoft.na.navigation", HOME), "home only, a map came to the front: stepped aside");
-        check(!DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, false, HOME, HOME), "on the home screen: not stepped aside, it's showing");
-        check(!DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, false, null, HOME)
-                && !DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, false, CARPLAY, null), "can't tell what's in front: not stepped aside, it's showing");
-        check(!DriverStart.steppedAside(DriverStart.BUTTON_ALWAYS, true, false, CARPLAY, HOME), "always: it never steps aside");
-        check(!DriverStart.steppedAside(DriverStart.BUTTON_OFF, true, false, CARPLAY, HOME), "switched off isn't stepping aside");
-        check(!DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, true, CARPLAY, HOME), "the app's own page open isn't stepping aside");
-        check(!DriverStart.steppedAside(DriverStart.BUTTON_HOME, false, false, CARPLAY, HOME), "no permission to float isn't stepping aside");
+        // When the button goes, a Who's driving box that is up is not the button's to take
+        // down: another app in front (Home only), the app's own page open and the button
+        // switched off are the button's reasons. The box stays until it's closed or its time
+        // runs out, so a start still gets the "Driving: name" bar after it. Only when nothing
+        // may float any more does the box go with the button.
+        check(!DriverStart.boxGoesWithButton(true), "the button goes for a reason of its own: a box that is up stays");
+        check(DriverStart.boxGoesWithButton(false), "nothing may float any more: the box goes too");
 
         // A tap on a tile: the driver already driving = close, the other = switch
         check(DriverStart.tap(1, 1) == DriverStart.CLOSE && DriverStart.tap(2, 2) == DriverStart.CLOSE, "tap who's already driving: closes");

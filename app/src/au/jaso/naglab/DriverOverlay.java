@@ -80,11 +80,15 @@ final class DriverOverlay {
         int mode = Drivers.buttonMode(c);
         boolean can = QuickButton.allowed(c), open = NagService.uiOpen;
         boolean want = DriverStart.buttonShown(mode, can, open, front, home);
-        if (want && button == null) show();
-        // Home only, and another app came to the front: the button goes, a box that is up stays
-        else if (!want && button != null && DriverStart.steppedAside(mode, can, open, front, home)) removeButton();
-        else if (!want && button != null) hide();
-        else if (button != null) paint();
+        if (want && button == null) {
+            show();
+        } else if (!want && button != null) {
+            // The button goes. A box that is up stays, unless nothing may float any more
+            if (DriverStart.boxGoesWithButton(can)) removeCard();
+            removeButton();
+        } else if (button != null) {
+            paint();
+        }
         if (!Drivers.two(c)) {
             removeCard();
             removeChip();
@@ -165,8 +169,7 @@ final class DriverOverlay {
         lp.y = at[1];
     }
 
-    /** The button and a box that is up with it: the button switched off, the app's own page
-     *  open, nothing may float, the service going. */
+    /** The button and a box that is up with it: the service is going. */
     void hide() {
         removeCard();
         removeButton();
