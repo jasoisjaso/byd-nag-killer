@@ -1,0 +1,318 @@
+package au.jaso.naglab;
+
+import java.net.ConnectException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Open BYD navigation at start, against a pretend car: its debugging answers or refuses the way
+ * the cars in the reports did (25 Dec: refused at every start after a screen restart).
+ */
+public class NavWakeTest {
+    private static int pass, failed;
+
+    private static void check(boolean ok, String what) {
+        if (ok) pass++;
+        else {
+            failed++;
+            System.out.println("FAIL " + what);
+        }
+    }
+
+    static final String LAUNCHER = "com.android.launcher3/com.android.launcher3.home.MainActivity";
+    static final String CARPLAY = "com.ts.carplay.app/com.ts.carplay.app.ui.display.view.CarPlayDisplayActivity";
+    static final String SPOTIFY = "com.spotify.music/com.spotify.music.MainActivity";
+
+    /** A pretend head unit. Time only moves when the plan sleeps. */
+    static final class FakeCar implements NavWake.Car, AutoOpener.Clock {
+        long now;                      // ms since the screen booted
+        int debugging = NavWake.DEBUG_ON;
+        private int turnsTo;
+        private long turnsAt = Long.MAX_VALUE;
+        long answersFrom;              // debugging answers from this moment on
+        Exception refusal;             // what a connection that doesn't answer throws (null: refused)
+        long offFrom = Long.MAX_VALUE; // the car is switched off from this moment on
+        String front = LAUNCHER;
+        boolean refusesMap;            // am start comes back with an error
+        String overMap;                // this app takes the front as soon as the map is asked for
+        private String frontNext;      // what comes to the front by itself, and when
+        private long frontNextAt = Long.MAX_VALUE;
+        int dropOn = -1;               // the connection is lost on this command (counted over the run), before it takes
+        int connects, closes;
+        final List<Long> triedAt = new ArrayList<>();
+        final List<String> cmds = new ArrayList<>();
+        final List<String> notes = new ArrayList<>();
+
+        FakeCar(long sinceBootMs) {
+            now = sinceBootMs;
+        }
+
+        @Override
+        public NavWake.Link connect() throws Exception {
+            triedAt.add(now);
+            if (now < answersFrom) throw refusal != null ? refusal : new ConnectException("Connection refused");
+            connects++;
+            return new NavWake.Link() {
+                @Override
+                public String run(String cmd) throws java.io.IOException {
+                    cmds.add(cmd);
+                    if (cmds.size() == dropOn) throw new java.io.IOException("Broken pipe");
+                    if (now >= frontNextAt) {
+                        front = frontNext;
+                        frontNextAt = Long.MAX_VALUE;
+                    }
+                    if (cmd.equals(AutoOpen.RESUMED)) return "  mResumedActivity: ActivityRecord{7a9 u0 " + front + " t9}\n";
+                    if (cmd.contains("-n " + NavWake.BYD_NAV_MAIN)) {
+                        if (refusesMap) return "Error: Activity class {" + NavWake.BYD_NAV_MAIN + "} does not exist.";
+                        front = overMap != null ? overMap : NavWake.BYD_NAV_MAIN;
+                        return "Starting: Intent { cmp=" + NavWake.BYD_NAV_MAIN + " }";
+                    }
+                    if (cmd.startsWith("am start")) {
+                        front = cmd.equals(AutoOpen.HOME) ? LAUNCHER : cmd.replaceAll(".*-n (\\S+).*", "$1");
+                        return "Starting: Intent { }";
+                    }
+                    return "";
+                }
+
+                @Override
+                public void close() {
+                    closes++;
+                }
+            };
+        }
+
+        @Override
+        public int debugging() {
+            return now >= turnsAt ? turnsTo : debugging;
+        }
+
+        /** This app comes to the front by itself at that moment. */
+        void frontTurns(String to, long at) {
+            frontNext = to;
+            frontNextAt = at;
+        }
+
+        /** The setting reads this from then on. */
+        void debugTurns(int to, long at) {
+            turnsTo = to;
+            turnsAt = at;
+        }
+
+        @Override
+        public long sinceBootMs() {
+            return now;
+        }
+
+        @Override
+        public boolean off() {
+            return now >= offFrom;
+        }
+
+        @Override
+        public void note(String s) {
+            notes.add(s);
+        }
+
+        @Override
+        public void sleep(long ms) {
+            now += ms;
+        }
+
+        int asks() {
+            int n = 0;
+            for (String c : cmds) if (c.contains("-n " + NavWake.BYD_NAV_MAIN)) n++;
+            return n;
+        }
+    }
+
+    static final long HOUR = 3_600_000L;
+
+    /** The gap between tries when it's the same every time, else -1. */
+    static long everyMs(List<Long> at) {
+        long gap = at.size() < 2 ? -1 : at.get(1) - at.get(0);
+        for (int i = 2; i < at.size(); i++) if (at.get(i) - at.get(i - 1) != gap) return -1;
+        return gap;
+    }
+
+    public static void main(String[] args) throws Exception {
+        // Debugging answers: one try, the map comes up for a moment, back to what was in front
+        FakeCar car = new FakeCar(9 * HOUR);
+        String said = new NavWake(car, car).run();
+        check(said.equals("opened after 1 try, back to " + LAUNCHER), "debugging answers: opened and put back (" + said + ")");
+        check(car.triedAt.size() == 1 && car.asks() == 1 && car.front.equals(LAUNCHER), "...in one try, the home screen in front again");
+
+        // The check before the map goes up, as it always was
+        car = new FakeCar(9 * HOUR);
+        car.front = CARPLAY;
+        said = new NavWake(car, car).run();
+        check(said.equals("left it, CarPlay / Android Auto on screen") && car.asks() == 0, "CarPlay on screen: left alone (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.front = NavWake.BYD_NAV_MAIN;
+        said = new NavWake(car, car).run();
+        check(said.equals("already in front") && car.asks() == 0, "the map already in front: nothing to do (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.refusesMap = true;
+        said = new NavWake(car, car).run();
+        check(said.equals("the car didn't open it") && car.front.equals(LAUNCHER), "am refuses: says so (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.overMap = SPOTIFY;   // Open at start gets there inside the 3 s
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 1 try, " + SPOTIFY + " came up over it") && car.front.equals(SPOTIFY),
+                "another app came up over the map: left in front (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.front = "odd/.In$ner";   // not a name the shell can take
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 1 try, back to the home screen") && car.front.equals(LAUNCHER),
+                "can't read what was in front: back to the home screen (" + said + ")");
+
+        // Debugging doesn't answer, hours after the screen booted (the car slept since its 02:30
+        // restart): three tries over about 15 s, then one line
+        car = new FakeCar(9 * HOUR);
+        car.answersFrom = Long.MAX_VALUE;
+        said = new NavWake(car, car).run();
+        check(said.equals("couldn't after 3 tries (ConnectException)"), "never answers: gives up after three (" + said + ")");
+        long took = car.now - 9 * HOUR;
+        check(car.triedAt.size() == 3 && took >= 12_000 && took <= 18_000, "...three tries over about 15 s (" + car.triedAt.size() + " in " + took + " ms)");
+        check(car.asks() == 0, "...and nothing sent to the car");
+        car = new FakeCar(9 * HOUR);
+        car.answersFrom = 9 * HOUR + 5_000;
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 2 tries, back to " + LAUNCHER) && car.asks() == 1, "answers on the second try: opened (" + said + ")");
+        check(car.notes.size() == 1 && car.notes.get(0).contains("ConnectException"), "the try that failed goes to logcat only " + car.notes);
+
+        // The screen has just booted and debugging isn't up yet (one car, 19 Dec: refused 18 s
+        // after the boot, answering two minutes in): a try every 5 s until the boot is 2 min old
+        car = new FakeCar(20_000);
+        car.answersFrom = 60_000;
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 9 tries, back to " + LAUNCHER), "just booted, answers a minute in: opened (" + said + ")");
+        check(everyMs(car.triedAt) == 5_000 && car.asks() == 1, "...a try every 5 s, the map asked for once " + car.triedAt);
+        check(car.notes.size() == 8, "...eight lines for logcat, one line for the event log");
+        car = new FakeCar(20_000);
+        car.answersFrom = Long.MAX_VALUE;
+        said = new NavWake(car, car).run();
+        check(said.equals("couldn't after 21 tries (ConnectException)") && everyMs(car.triedAt) == 5_000,
+                "just booted, never answers: every 5 s, then gives up (" + said + ")");
+        check(car.triedAt.get(car.triedAt.size() - 1) == 120_000, "...the last try when the boot is 2 min old " + car.triedAt);
+        car = new FakeCar(118_000);
+        car.answersFrom = Long.MAX_VALUE;
+        said = new NavWake(car, car).run();
+        check(said.equals("couldn't after 3 tries (ConnectException)"), "the 2 min run out after one try: still three tries (" + said + ")");
+
+        // The car's debugging setting reads off (what the cars in the reports come back from a
+        // screen restart with): no tries at all, and the line says why
+        car = new FakeCar(9 * HOUR);
+        car.debugging = NavWake.DEBUG_OFF;
+        said = new NavWake(car, car).run();
+        check(said.equals("debugging off") && car.triedAt.isEmpty() && car.now == 9 * HOUR, "debugging reads off: no tries, no waiting (" + said + ")");
+        // Unknown is not off
+        car = new FakeCar(9 * HOUR);
+        car.debugging = NavWake.DEBUG_UNKNOWN;
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 1 try, back to " + LAUNCHER), "the setting can't be read: tried all the same (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.debugging = NavWake.DEBUG_UNKNOWN;
+        car.answersFrom = Long.MAX_VALUE;
+        said = new NavWake(car, car).run();
+        check(said.equals("couldn't after 3 tries (ConnectException)"), "...and its three tries when nothing answers (" + said + ")");
+        // Off while the screen is still booting may not be the last word: no tries, but it looks
+        // again every 5 s until the boot is 2 min old
+        car = new FakeCar(20_000);
+        car.debugging = NavWake.DEBUG_OFF;
+        car.debugTurns(NavWake.DEBUG_ON, 40_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 1 try, back to " + LAUNCHER) && car.triedAt.size() == 1 && car.triedAt.get(0) == 40_000,
+                "off just after a boot, on 20 s later: one try, then (" + said + " " + car.triedAt + ")");
+        car = new FakeCar(20_000);
+        car.debugging = NavWake.DEBUG_OFF;
+        said = new NavWake(car, car).run();
+        check(said.equals("debugging off") && car.triedAt.isEmpty() && car.now == 120_000, "off for the boot's whole 2 min: no tries (" + said + " at " + car.now + ")");
+        // Switched off while it was trying
+        car = new FakeCar(9 * HOUR);
+        car.answersFrom = Long.MAX_VALUE;
+        car.debugTurns(NavWake.DEBUG_OFF, 9 * HOUR + 1_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("couldn't after 1 try (ConnectException), debugging off now") && car.triedAt.size() == 1,
+                "debugging switched off between tries: no more tries (" + said + ")");
+
+        // The car is switched off while it waits for its next try: it stops there
+        car = new FakeCar(20_000);
+        car.answersFrom = Long.MAX_VALUE;
+        car.offFrom = 31_000;
+        said = new NavWake(car, car).run();
+        check(said.equals("couldn't after 3 tries (ConnectException), car off") && car.triedAt.size() == 3,
+                "car switched off between tries: stops (" + said + " " + car.triedAt + ")");
+        car = new FakeCar(9 * HOUR);
+        car.offFrom = 0;
+        said = new NavWake(car, car).run();
+        check(said.equals("not tried, car off") && car.triedAt.isEmpty(), "car already off: nothing tried (" + said + ")");
+        car = new FakeCar(20_000);
+        car.debugging = NavWake.DEBUG_OFF;
+        car.offFrom = 31_000;
+        said = new NavWake(car, car).run();
+        check(said.equals("debugging off") && car.now < 40_000, "car switched off while debugging read off: stops looking (" + said + " at " + car.now + ")");
+
+        // The car has never been told to always allow this app: trying again can't change that
+        car = new FakeCar(20_000);
+        car.answersFrom = Long.MAX_VALUE;
+        car.refusal = new AdbLocal.KeyNotTrustedException();
+        said = new NavWake(car, car).run();
+        check(said.equals("couldn't after 1 try (KeyNotTrustedException)") && car.triedAt.size() == 1, "app not allowed by the car: one try (" + said + ")");
+
+        // Every try is the whole check again on a connection of its own: what came up while it
+        // waited is seen, never covered
+        car = new FakeCar(9 * HOUR);
+        car.answersFrom = 9 * HOUR + 5_000;
+        car.frontTurns(CARPLAY, 9 * HOUR + 3_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("left it, CarPlay / Android Auto on screen, try 2") && car.asks() == 0, "CarPlay came up between tries: left alone (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.answersFrom = 9 * HOUR + 5_000;
+        car.frontTurns(NavWake.BYD_NAV_MAIN, 9 * HOUR + 3_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("already in front, try 2") && car.asks() == 0, "the driver opened the map between tries: nothing to do (" + said + ")");
+        check(car.connects == 1 && car.closes == 1, "...and the connection closed");
+
+        // A try that lost its connection with the map up: the next one puts back what was in
+        // front and never asks for the map a second time
+        car = new FakeCar(9 * HOUR);
+        car.dropOn = 3;   // in front? / the map / in front now? <- lost here
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 2 tries, back to " + LAUNCHER) && car.asks() == 1 && car.front.equals(LAUNCHER),
+                "connection lost with the map up: the next try puts things back (" + said + ")");
+        check(car.connects == 2 && car.closes == 2, "...each try on its own connection, both closed");
+        car = new FakeCar(9 * HOUR);
+        car.dropOn = 3;
+        car.frontTurns(SPOTIFY, 9 * HOUR + 5_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 2 tries, " + SPOTIFY + " came up over it") && car.asks() == 1 && car.front.equals(SPOTIFY),
+                "...and another app came up meanwhile: left in front, the map not asked for again (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.dropOn = 3;
+        car.frontTurns(CARPLAY, 9 * HOUR + 5_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("left it, CarPlay / Android Auto on screen, try 2") && car.asks() == 1 && car.front.equals(CARPLAY),
+                "...or CarPlay did: left alone (" + said + ")");
+        // The ask itself was lost and the same thing is still in front: asked again
+        car = new FakeCar(9 * HOUR);
+        car.dropOn = 2;   // in front? / the map <- lost here, before the car took it
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 2 tries, back to " + LAUNCHER) && car.asks() == 2 && car.front.equals(LAUNCHER),
+                "connection lost before the map came up, nothing else in front since: asked again (" + said + ")");
+
+        // The "is BYD navigation running" look a few seconds into a start fails the same way:
+        // with debugging off it says so instead of naming the error
+        ConnectException refused = new ConnectException("Connection refused");
+        check(NavWake.cantTell(NavWake.DEBUG_OFF, refused).equals("debugging off"), "running check, debugging off: says so");
+        check(NavWake.cantTell(NavWake.DEBUG_ON, refused).equals("can't tell (ConnectException)"), "running check, debugging on: names the error as before");
+        check(NavWake.cantTell(NavWake.DEBUG_UNKNOWN, refused).equals("can't tell (ConnectException)"), "running check, setting unreadable: not called off");
+
+        // Android's adb_enabled: only a plain 0 is off
+        check(NavWake.debugging(0) == NavWake.DEBUG_OFF && NavWake.debugging(1) == NavWake.DEBUG_ON, "the car's setting: 1 on, 0 off");
+        check(NavWake.debugging(Integer.MIN_VALUE) == NavWake.DEBUG_UNKNOWN && NavWake.debugging(-1) == NavWake.DEBUG_UNKNOWN
+                && NavWake.debugging(2) == NavWake.DEBUG_UNKNOWN, "...anything else, or no setting: unknown, never off");
+
+        System.out.println("NavWakeTest: " + pass + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+}

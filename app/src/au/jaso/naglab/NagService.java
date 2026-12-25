@@ -1806,9 +1806,10 @@ public class NagService extends Service implements DmsClient.Listener {
      *  EGPQ5R, 18 Dec). With this on, each start opens it for a moment and goes back. Off by
      *  default: the owner's car doesn't need it. */
     static final String KEY_NAV_WAKE = "live_dash_open_nav";   // not live_dash_nav_*: SettingsFile skips those
-    /** BYD navigation's own screen (as Open at start picks it on the EU cars). */
-    static final String BYD_NAV_MAIN = "com.neusoft.na.navigation/com.neusoft.na.mots.MainActivity";
-    static final long NAV_WAKE_AFTER_MS = 4_000, NAV_WAKE_SHOWN_MS = 3_000;
+    static final long NAV_WAKE_AFTER_MS = 4_000;
+    /** Which car start this is: one more each time the car reads off (carOff), so a job begun
+     *  for one start can tell that the start is over. */
+    private static volatile int startNo;
 
     /** The dash compares this drive with the car's lifetime average instead of recent use
      *  (#53, syonius 20 Dec). Off = recent, as before. */
@@ -1832,45 +1833,66 @@ public class NagService extends Service implements DmsClient.Listener {
         Log.w(TAG, "dash: open BYD navigation at start " + on);
     }
 
-    /** Open BYD navigation for a moment, then put back what was in front. Steps back for
-     *  CarPlay / Android Auto and when the map's already up. Not on the main thread. */
-    static void navWake(Context c) {
-        AdbLocal a = null;
+    /** The car's debugging switch as Android has it (NavWake.DEBUG_*). Any thread. */
+    static int debugging(Context c) {
+        try {
+            return NavWake.debugging(android.provider.Settings.Global.getInt(c.getContentResolver(),
+                    NavWake.DEBUG_SETTING, Integer.MIN_VALUE));
+        } catch (Throwable t) {
+            return NavWake.DEBUG_UNKNOWN;
+        }
+    }
+
+    /** Open BYD navigation for a moment, then put back what was in front: NavWake has the
+     *  checks and the tries (the car's debugging often doesn't answer at a start, 25 Dec). One
+     *  line in the event log at the end, however many tries; each try goes to logcat. start =
+     *  startNo when this was asked for. Not on the main thread. */
+    static void navWake(Context c, final int start) {
+        final Context app = c.getApplicationContext();
         String what;
         try {
-            a = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(c.getApplicationContext()), "naglab@sealion7", 3000,
-                    false, 10_000, () -> { });
-            String before = a.shell(AutoOpen.RESUMED);
-            String prev = AutoOpen.resumedComponent(before);
-            if (AutoOpen.phoneOnScreen(before)) {
-                what = "left it, CarPlay / Android Auto on screen";
-            } else if (prev != null && prev.startsWith(BYD_NAV + "/")) {
-                what = "already in front";
-            } else if (AutoOpen.amFailed(a.shell(AutoOpen.start(BYD_NAV_MAIN, AutoOpen.FULLSCREEN)))) {
-                what = "the car didn't open it";
-            } else {
-                Thread.sleep(NAV_WAKE_SHOWN_MS);
-                String now = AutoOpen.resumedComponent(a.shell(AutoOpen.RESUMED));
-                if (now != null && !now.startsWith(BYD_NAV + "/")) {
-                    what = "opened, " + now + " came up over it";   // Open at start got there first
-                } else if (prev != null && !AutoOpen.amFailed(a.shell(AutoOpen.start(prev, AutoOpen.FULLSCREEN)))) {
-                    what = "opened, back to " + prev;
-                } else {
-                    a.shell(AutoOpen.HOME);
-                    what = "opened, back to the home screen";
+            what = new NavWake(new NavWake.Car() {
+                @Override
+                public NavWake.Link connect() throws Exception {
+                    final AdbLocal a = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app), "naglab@sealion7", 3000,
+                            false, 10_000, () -> { });
+                    return new NavWake.Link() {
+                        @Override
+                        public String run(String cmd) throws Exception {
+                            return a.shell(cmd);
+                        }
+
+                        @Override
+                        public void close() {
+                            a.close();
+                        }
+                    };
                 }
-            }
+
+                @Override
+                public int debugging() {
+                    return NagService.debugging(app);
+                }
+
+                @Override
+                public long sinceBootMs() {
+                    return SystemClock.elapsedRealtime();
+                }
+
+                @Override
+                public boolean off() {
+                    return !running || startNo != start;
+                }
+
+                @Override
+                public void note(String s) {
+                    Log.w(TAG, "dash: BYD navigation at start, " + s);
+                }
+            }, Thread::sleep).run();
         } catch (Throwable t) {
             what = "couldn't (" + t.getClass().getSimpleName() + ")";
-        } finally {
-            if (a != null) {
-                try {
-                    a.close();
-                } catch (Throwable ignored) {
-                }
-            }
         }
-        event(c, "dash at start: BYD navigation " + what);
+        event(app, "dash at start: BYD navigation " + what);
     }
 
     /** The look for the dash and the mini window (DashStyle). The Look page isn't offered (one
@@ -1922,23 +1944,20 @@ public class NagService extends Service implements DmsClient.Listener {
         return android.provider.Settings.Global.getInt(c.getContentResolver(), Live.NAV_MODE_KEY, Integer.MIN_VALUE);
     }
 
-    /** BYD's own navigation app (its map is what the dash shows by default). */
-    static final String BYD_NAV = "com.neusoft.na.navigation";
-
     /** Is BYD's navigation running right now: "running", "not running", "not installed", or why
-     *  it can't tell. Through the app's own adb connection (Android doesn't show an app other
+     *  it can't tell ("debugging off" when that's why). Through the app's own adb connection (Android doesn't show an app other
      *  apps' processes). Only reads. Not on the main thread: up to a few seconds. */
     static String bydNavState(Context c) {
         AdbLocal a = null;
         try {
             a = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(c.getApplicationContext()), "naglab@sealion7", 2000,
                     false, 0, () -> { });
-            String path = a.shell("pm path " + BYD_NAV + " 2>/dev/null").trim();
+            String path = a.shell("pm path " + NavWake.BYD_NAV + " 2>/dev/null").trim();
             if (!path.startsWith("package:")) return "not installed";
-            String pid = a.shell("pidof " + BYD_NAV + " 2>/dev/null").trim();
+            String pid = a.shell("pidof " + NavWake.BYD_NAV + " 2>/dev/null").trim();
             return pid.matches("[0-9]+( [0-9]+)*") ? "running" : "not running";
         } catch (Throwable t) {
-            return "can't tell (" + t.getClass().getSimpleName() + ")";
+            return NavWake.cantTell(debugging(c), t);
         } finally {
             if (a != null) {
                 try {
@@ -3229,7 +3248,8 @@ public class NagService extends Service implements DmsClient.Listener {
         // Whether it was running a little into each start goes in the event log (car report).
         final Context app = getApplicationContext();
         if (navWakeOn(this) && !justUpdated(this)) {
-            h.postDelayed(() -> new Thread(() -> navWake(app), "naglab-navwake").start(), NAV_WAKE_AFTER_MS);
+            final int start = startNo;
+            h.postDelayed(() -> new Thread(() -> navWake(app, start), "naglab-navwake").start(), NAV_WAKE_AFTER_MS);
         }
         h.postDelayed(() -> new Thread(() -> event(app, "dash at start: BYD navigation " + bydNavState(app)
                 + ", map shown " + android.provider.Settings.Global.getInt(app.getContentResolver(), FOCUS_KEY, Integer.MIN_VALUE)
@@ -3279,6 +3299,7 @@ public class NagService extends Service implements DmsClient.Listener {
         wifiGaveUpLogged = false;
         driveDone = false;
         dashDone = false;
+        startNo++;                 // this start's BYD navigation tries stop here (navWake)
         navPending = false;
         pendingDrive = false;      // the next start sets it anyway
         pendingPhone = 0;
