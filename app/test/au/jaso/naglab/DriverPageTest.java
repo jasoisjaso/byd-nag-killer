@@ -139,6 +139,19 @@ public final class DriverPageTest {
         pc.sent(36, 0);
         eq(pc.over(DriverPage.colour(true, 12, 0)).a, 36);
 
+        // ---- More colours puts back "the colour the cabin had". That is the car's reading,
+        // unless a colour was tapped for the car on this page and its answer is still out: the
+        // reading lags a write by about a second, so it would still be the colour before that
+        // tap (review 25 Dec: Back then put the older colour back).
+        eq(DriverPage.cabinHas(new DriverPage.Pending(), true, 12), 12);
+        eq(DriverPage.cabinHas(pc, true, 12), 36);        // tapped a moment ago, not read back yet
+        eq(DriverPage.cabinHas(pc, false, 12), 12);       // tapped on the other driver's page: kept for them, the cabin is as the car reads
+        eq(DriverPage.cabinHas(new DriverPage.Pending(), true, 0), 0);      // no reading: not known, so nothing is tried in the cabin
+        eq(DriverPage.cabinHas(new DriverPage.Pending(), true, 128), 0);
+        eq(DriverPage.cabinHas(pc, true, 0), 36);
+        pc.answered();
+        eq(DriverPage.cabinHas(pc, true, 12), 12);        // answered: the car's reading is the truth again
+
         // ---- What a result says, in words (English file). A change the car took says nothing
         // (owner, 25 Dec: "The car took it" read as odd); the ones that didn't go in, or that
         // the car didn't read back, still say so.

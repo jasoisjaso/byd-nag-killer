@@ -87,6 +87,134 @@ final class CabinLight {
         return (Math.max(MIN, Math.min(MAX, raw)) - MIN) / (float) (MAX - MIN);
     }
 
+    /**
+     * A colour on trial from More colours. The cabin shows each one as it's picked, so the
+     * colour it had has to go back unless one is kept: also when the box never gets to say so,
+     * because the car was switched off, the screen was turned or the app stopped with it open.
+     * So the colour the cabin had is noted with the last one shown, and the note outlives the
+     * app. It stands until a look reads the cabin back on the colour it had, a colour is kept,
+     * or the cabin shows a colour that is neither (someone has chosen another since: that
+     * stays).
+     *
+     * While a note stands, the cabin's colour counts as the one it had. A colour on trial is
+     * never taken for a driver's own, and nor is a reading that hasn't caught up with the
+     * put-back yet (the car reads a write about a second late).
+     */
+    static final class Try {
+        /** The note's two numbers in the app's settings. Never in a settings backup. */
+        static final String KEY_BEFORE = "cabin_try_before", KEY_LAST = "cabin_try_last";
+        /** How long a reading may lag a write. Until then a look doesn't judge the put-back. */
+        static final long SETTLE_MS = 3_000;
+        /** Put-backs the car didn't take before it's left as it is. */
+        static final int MAX_PUTS = 3;
+
+        /** The cabin's light as the service reaches it (a pretend one in CabinLightTest). */
+        interface Cabin {
+            /** The car is answering. */
+            boolean ready();
+
+            /** The colour it shows, as the car numbers it. Anything else is no reading. */
+            int colour();
+
+            void show(int raw);
+        }
+
+        /** Where the note is kept, across the app being stopped. 0 = nothing noted. */
+        interface Note {
+            int before();
+
+            int last();
+
+            void put(int before, int last);
+
+            void forget();
+        }
+
+        /** A box in this run of the app has a colour on trial in the cabin now. */
+        private volatile boolean live;
+        /** Put-backs sent for the note that stands, and when the last one went. */
+        private int puts;
+        private long putAt;
+
+        /** Put-backs sent for the note that stands (the service logs one when this goes up). */
+        int puts() {
+            return puts;
+        }
+
+        /** A colour picked on the strip. before = the colour the cabin had when the box opened.
+         *  Nothing is shown when the car isn't answering or there'd be no colour to go back to. */
+        void show(Cabin cabin, Note note, int raw, int before) {
+            if (!ok(raw) || !ok(before) || !cabin.ready()) return;
+            cabin.show(raw);
+            note.put(before, raw);
+            puts = 0;
+            live = true;
+        }
+
+        /** The box closed without a colour kept for the cabin, or went away with its page: the
+         *  cabin gets the colour it had, and the note stands until a look reads it there. With
+         *  the car not answering nothing is sent and a later look puts it back. With nothing
+         *  on trial in this run it is only a look. */
+        void back(Cabin cabin, Note note, long now) {
+            if (!live) {
+                leftBehind(cabin, note, now);
+                return;
+            }
+            live = false;
+            int before = note.before();
+            if (!ok(before) || !cabin.ready()) return;
+            put(cabin, before, now);
+        }
+
+        private void put(Cabin cabin, int before, long now) {
+            cabin.show(before);
+            puts++;
+            putAt = now;
+        }
+
+        /** Keep, for the cabin: the colour on show is the driver's now. The same when the cabin
+         *  is given any other colour on purpose (a swatch, a driver switch): nothing goes back. */
+        void kept(Note note) {
+            live = false;
+            puts = 0;
+            note.forget();
+        }
+
+        /** A look while no box is trying colours (every poll with the car on, and before the
+         *  cabin's colour is taken for a driver's own). Returns the colour the cabin counts as
+         *  while a put-back is on its way, 0 when what it reads is what counts.
+         *  - Just put back: the reading may not have caught up, nothing is judged yet.
+         *  - Still on the colour that was on trial: put back (a box that never closed, or a
+         *    put-back the car didn't take), MAX_PUTS times at most.
+         *  - Anything else it reads: back as it was, or chosen again since. The note goes.
+         *  No reading is never taken for "chosen again": the note waits for a look that can tell. */
+        int leftBehind(Cabin cabin, Note note, long now) {
+            if (live) return 0;
+            int before = note.before(), last = note.last();
+            if (!ok(before)) return 0;
+            if (!cabin.ready()) return 0;
+            if (puts > 0 && now - putAt < SETTLE_MS) return before;
+            int reads = cabin.colour();
+            if (!ok(reads)) return 0;
+            if (reads == last && last != before && puts < MAX_PUTS) {
+                put(cabin, before, now);
+                return before;
+            }
+            puts = 0;
+            note.forget();
+            return 0;
+        }
+
+        /** The cabin's colour as it counts for a driver (only asked while the car answers): the
+         *  one it had while a colour is on trial or a put-back is on its way, otherwise what
+         *  it reads, which may be no reading. */
+        int counts(Cabin cabin, Note note, long now) {
+            if (live && ok(note.before())) return note.before();
+            int back = leftBehind(cabin, note, now);
+            return back > 0 ? back : cabin.colour();
+        }
+    }
+
     /** One step back (-1) or on (+1), stopping at the ends. From no colour: the first. */
     static int step(int raw, int d) {
         if (!ok(raw)) return MIN;

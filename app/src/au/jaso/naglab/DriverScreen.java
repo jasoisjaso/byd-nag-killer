@@ -513,11 +513,12 @@ final class DriverScreen {
     /** More colours: the car's 127 along a strip, with one-step buttons. While the colour the
      *  cabin has now is known (so it can be put back), each one tried shows in the cabin
      *  straight away, to pick by eye; the strip's own colours are worked out from the four
-     *  matched on a car (CabinLight). Closing without Keep puts the cabin back as it was. */
+     *  matched on a car (CabinLight). Closing without Keep puts the cabin back as it was, and
+     *  so does the app's next start if the box never got to close (CabinLight.Try). */
     private void coloursSheet() {
         final DriverPage.Shown col = lightsColour();
         final boolean toCar = DriverPage.route(Drivers.two(a) && Drivers.ambientSync(a), view, Drivers.current(a)) == DriverPage.CAR;
-        final int before = now != null && CabinLight.ok(now.colour) ? now.colour : 0;
+        final int before = DriverPage.cabinHas(pColour, toCar, now == null ? 0 : now.colour);
         final boolean tries = before > 0;
         final int[] pick = {col.known() ? col.a : tries ? before : CabinLight.PRESETS[0]};
         final boolean[] kept = {false};
@@ -538,7 +539,7 @@ final class DriverScreen {
             if (raw == pick[0]) return;
             pick[0] = raw;
             show.run();
-            if (tries) NagService.previewLight(a, raw);
+            if (tries) NagService.previewLight(a, raw, before);
         };
         strip.onPick = to;
         LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(-1, a.dp(88));
@@ -566,11 +567,14 @@ final class DriverScreen {
         // Tried in the cabin but not kept there (closed, or kept for the other driver): put it
         // back. Posted, so Keep's own tap has been counted whichever of the two runs first.
         sh.onDismiss(() -> a.ui.post(() -> {
-            if (tries && !(kept[0] && toCar)) NagService.previewLight(a, before);
+            if (tries && !(kept[0] && toCar)) NagService.lightBack(a);
         }));
         sh.button(Words.t("dp_back"), false, null);
         sh.button(Words.f("dp_keep_for", name()), true, () -> {
             kept[0] = true;
+            // kept for the cabin: the colour on show is theirs before it is sent, so nothing
+            // can put the old one back after it
+            if (tries && toCar) NagService.lightKept(a);
             sendColour(pick[0]);
         }).show();
     }

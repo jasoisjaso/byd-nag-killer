@@ -58,6 +58,15 @@ final class DriverPage {
         return raw >= 1 && raw <= 127;
     }
 
+    /** The colour the cabin has now, for More colours to put back: the colour just tapped for
+     *  the car on this page while its answer is still out (the car's reading lags a write by
+     *  about a second, so it would still be the colour before that tap), else the car's
+     *  reading. toCar = this page's taps go to the car. 0 = not known. */
+    static int cabinHas(Pending p, boolean toCar, int reading) {
+        if (toCar && p.out > 0 && colourOk(p.a)) return p.a;
+        return colourOk(reading) ? reading : 0;
+    }
+
     static Shown hud(boolean fromCar, int[] carRead, int[] kept) {
         int[] v = fromCar ? carRead : kept;
         if (v != null && v.length == 2 && DriverKeys.hudOk(v[0], v[1])) return known(v[0], v[1]);

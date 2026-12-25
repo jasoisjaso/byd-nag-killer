@@ -245,7 +245,7 @@ public class NagService extends Service implements DmsClient.Listener {
         s.h.post(() -> {
             if (s.adas == null || !s.adas.isReady()) return;
             if (on) {
-                int now = s.adas.ambientColour();
+                int now = s.lightColour();
                 if (Drivers.ambientBefore(app) <= 0) {
                     Log.w(TAG, "ambient: the car's own colour reads " + now);
                     Drivers.setAmbientBefore(app, now);
@@ -255,7 +255,10 @@ public class NagService extends Service implements DmsClient.Listener {
                 Drivers.saveAmbientColour(app, Drivers.current(app), now);
             } else {
                 int before = Drivers.ambientBefore(app);
-                if (before > 0) s.adas.setAmbientRawIal(before);
+                if (before > 0) {
+                    s.lightGiven();
+                    s.adas.setAmbientRawIal(before);
+                }
                 Log.w(TAG, "ambient: following the driver off, car colour " + (before > 0 ? before + " put back" : "unknown, left"));
                 Drivers.setAmbientBefore(app, 0);
             }
@@ -263,18 +266,122 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     /** More colours (driver page): show car colour raw in the cabin while a finger is on the
-     *  strip. Nothing is kept and nothing is logged as an event: Keep goes through driverLights,
-     *  and Back sends the colour the cabin had. Only when the service and the car are there. */
-    static void previewLight(Context c, final int raw) {
+     *  strip. had = the colour the cabin had when the box opened. Nothing is kept and nothing
+     *  is logged as an event: Keep goes through driverLights, and Back puts back the colour
+     *  the cabin had (lightBack). That colour is noted, so it still goes back when the box
+     *  never gets to say so (CabinLight.Try). Only when the service and the car are there. */
+    static void previewLight(Context c, final int raw, final int had) {
         final NagService s = self;
         if (s == null || s.h == null || !CabinLight.ok(raw)) return;
         s.h.removeCallbacksAndMessages(PREVIEW);
-        s.h.postAtTime(() -> {
-            if (s.adas != null && s.adas.isReady()) s.adas.setAmbientRawIal(raw);
-        }, PREVIEW, SystemClock.uptimeMillis() + 60);   // a drag sends the colour it settles on, not every one it crosses
+        s.h.postAtTime(() -> LIGHT_TRY.show(s.cabin, s.lightNote, raw, had),
+                PREVIEW, SystemClock.uptimeMillis() + 60);   // a drag sends the colour it settles on, not every one it crosses
+    }
+
+    /** More colours closed without a colour kept for the cabin, or its page went away with it
+     *  open: the cabin gets the colour it had. With no service there is nothing to send now;
+     *  the note stands, and the next run's look puts it back (lightLeftBehind). */
+    static void lightBack(Context c) {
+        final NagService s = self;
+        if (s == null || s.h == null) return;
+        s.h.removeCallbacksAndMessages(PREVIEW);
+        s.h.post(() -> LIGHT_TRY.back(s.cabin, s.lightNote, SystemClock.elapsedRealtime()));
+    }
+
+    /** Keep, for the cabin: the colour on show is the driver's now and nothing goes back.
+     *  Called before the colour is sent, so a colour still waiting to be tried can't follow it. */
+    static void lightKept(Context c) {
+        final Context app = c.getApplicationContext();
+        final NagService s = self;
+        if (s == null || s.h == null) {
+            LIGHT_TRY.kept(lightNoteIn(app));   // nothing is trying colours without the service
+            return;
+        }
+        s.h.removeCallbacksAndMessages(PREVIEW);
+        s.h.post(() -> LIGHT_TRY.kept(s.lightNote));
     }
 
     private static final Object PREVIEW = new Object();
+    /** The colour on trial, for the whole app: a box can outlive one run of the service. */
+    private static final CabinLight.Try LIGHT_TRY = new CabinLight.Try();
+
+    /** The cabin's light for CabinLight.Try. Handler thread. */
+    private final CabinLight.Try.Cabin cabin = new CabinLight.Try.Cabin() {
+        @Override
+        public boolean ready() {
+            return adas != null && adas.isReady();
+        }
+
+        @Override
+        public int colour() {
+            return adas.ambientColour();
+        }
+
+        @Override
+        public void show(int raw) {
+            adas.setAmbientRawIal(raw);
+        }
+    };
+
+    /** Where a colour on trial is noted: two numbers in the app's settings, written at once so
+     *  they are there when the car is switched off a moment later. */
+    private static CabinLight.Try.Note lightNoteIn(Context app) {
+        final SharedPreferences p = app.getSharedPreferences(PREFS, MODE_PRIVATE);
+        return new CabinLight.Try.Note() {
+            @Override
+            public int before() {
+                return p.getInt(CabinLight.Try.KEY_BEFORE, 0);
+            }
+
+            @Override
+            public int last() {
+                return p.getInt(CabinLight.Try.KEY_LAST, 0);
+            }
+
+            @Override
+            public void put(int before, int last) {
+                p.edit().putInt(CabinLight.Try.KEY_BEFORE, before).putInt(CabinLight.Try.KEY_LAST, last).commit();
+            }
+
+            @Override
+            public void forget() {
+                if (!p.contains(CabinLight.Try.KEY_BEFORE) && !p.contains(CabinLight.Try.KEY_LAST)) return;
+                p.edit().remove(CabinLight.Try.KEY_BEFORE).remove(CabinLight.Try.KEY_LAST).commit();
+            }
+        };
+    }
+
+    private CabinLight.Try.Note lightNote;
+
+    /** A colour left on show by a More colours box that never closed (the car was switched
+     *  off, or the app stopped, with it open), or a put-back the car didn't take: the cabin
+     *  gets the colour it had. Every poll with the car on, and before the cabin's colour is
+     *  taken for a driver's own; with nothing noted it is one look at the app's settings.
+     *  Returns the colour the cabin counts as while that is on its way, else 0. Handler thread. */
+    private int lightLeftBehind() {
+        int sent = LIGHT_TRY.puts();
+        int counts = LIGHT_TRY.leftBehind(cabin, lightNote, SystemClock.elapsedRealtime());
+        if (LIGHT_TRY.puts() > sent) {
+            String line = "cabin light: colour " + counts + " put back (a colour tried in More colours was still on show)";
+            Log.w(TAG, line);
+            event(this, line);
+        }
+        return counts;
+    }
+
+    /** The cabin's colour as it counts for a driver: never a colour on trial from More colours
+     *  (CabinLight.Try.counts). Only while the car answers. Handler thread. */
+    private int lightColour() {
+        int back = lightLeftBehind();
+        return back > 0 ? back : LIGHT_TRY.counts(cabin, lightNote, SystemClock.elapsedRealtime());
+    }
+
+    /** The cabin is about to be given a colour on purpose (a swatch, Keep, a driver switch,
+     *  the car's own colour put back): a trial, or a put-back still on its way, is over, and
+     *  no later look may undo the new colour. Handler thread. */
+    private void lightGiven() {
+        LIGHT_TRY.kept(lightNote);
+    }
 
     // ---- Driver page (#67). Every change is read back from the car and the page is told what
     // the car said (DriverPage.TOOK / DIDNT_TAKE / NOT_READ), or that it was kept for the other
@@ -340,10 +447,16 @@ public class NagService extends Service implements DmsClient.Listener {
                 answer(cb, DriverPage.NO_CAR);
                 return;
             }
-            if (colour > 0) s.adas.setAmbientRawIal(colour);
-            else s.adas.setAmbientBrightness(bright);
+            if (colour > 0) {
+                s.lightGiven();
+                s.adas.setAmbientRawIal(colour);
+            } else {
+                s.adas.setAmbientBrightness(bright);
+            }
             s.h.postDelayed(() -> {
-                int read = colour > 0 ? s.adas.ambientColour() : s.adas.ambientBrightness();
+                // More colours opened on top of this within the second: the colour on trial
+                // there isn't the car's answer to this one (lightColour)
+                int read = colour > 0 ? s.lightColour() : s.adas.ambientBrightness();
                 int r = colour > 0 ? DriverPage.colourVerdict(colour, read) : DriverPage.brightVerdict(bright, read);
                 if (r == DriverPage.TOOK && follow) {
                     Drivers.saveAmbientColour(app, n, colour);
@@ -469,7 +582,7 @@ public class NagService extends Service implements DmsClient.Listener {
             CarNow now = null;
             if (s.adas != null && s.adas.isReady()) {
                 now = new CarNow();
-                now.colour = s.adas.ambientColour();
+                now.colour = s.lightColour();   // never a colour on trial from More colours
                 now.bright = s.adas.ambientBrightness();
                 now.temp = s.adas.setTempMain();
                 now.hud = s.adas.hud();
@@ -539,13 +652,22 @@ public class NagService extends Service implements DmsClient.Listener {
                     // Colour and brightness are remembered like the HUD: as they are now = the
                     // last driver's, whether set on their page or in BYD's own menu (#67). A
                     // reading the car didn't give isn't kept (Drivers.save* drop it).
+                    // A colour still on trial from More colours is nobody's: the one the cabin
+                    // had is the last driver's, and it goes back before anything else.
+                    int was = lightColour();
+                    LIGHT_TRY.back(cabin, lightNote, SystemClock.elapsedRealtime());
                     Drivers.saveAmbientBright(this, 3 - n, adas.ambientBrightness());
-                    Drivers.saveAmbientColour(this, 3 - n, adas.ambientColour());
+                    Drivers.saveAmbientColour(this, 3 - n, was);
                     int col = Drivers.ambientColour(this, n);
-                    if (col > 0) adas.setAmbientRawIal(col);
-                    // never kept yet: a car set up before 0.10.25 shows the shade of the colour
-                    // that driver had then; otherwise the light stays as it is and becomes theirs
-                    else if (Drivers.hadColour(this, n)) adas.setAmbientColorIndex(Drivers.colourIndex(this, n));
+                    if (col > 0) {
+                        lightGiven();
+                        adas.setAmbientRawIal(col);
+                    } else if (Drivers.hadColour(this, n)) {
+                        // never kept yet: a car set up before 0.10.25 shows the shade of the colour
+                        // that driver had then; otherwise the light stays as it is and becomes theirs
+                        lightGiven();
+                        adas.setAmbientColorIndex(Drivers.colourIndex(this, n));
+                    }
                     int b = Drivers.ambientBright(this, n);
                     if (b > 0) adas.setAmbientBrightness(b);
                 }
@@ -1557,6 +1679,7 @@ public class NagService extends Service implements DmsClient.Listener {
         thread.start();
         h = new Handler(thread.getLooper());
         client = new DmsClient(this, this);
+        lightNote = lightNoteIn(this);
         adas = new AdasClient(this);
         adas.connect();
         handOverHelper();
@@ -3410,6 +3533,7 @@ public class NagService extends Service implements DmsClient.Listener {
             return;
         }
         powerGate.off(power, AdasClient.POWER_ON_RAW, Float.NaN, SystemClock.elapsedRealtime());
+        lightLeftBehind();   // before anything this start takes the cabin's colour for a driver's
         driverNoticeAtStart();
         readExtras();
         if (anyAuto || uiOpen || (hotOn(this) && !hotDone)) {

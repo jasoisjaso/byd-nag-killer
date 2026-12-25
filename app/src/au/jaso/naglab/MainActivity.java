@@ -2301,6 +2301,9 @@ public class MainActivity extends Activity {
         // dismiss call, so its 5-second "what Auto does now" refresh would run on for good,
         // holding this dead screen. Nothing queued for it is worth keeping.
         ui.removeCallbacksAndMessages(null);
+        // ...and a More colours box that went with it would leave its colour on trial in the
+        // cabin: the cabin gets the colour it had (nothing is sent when none was on trial)
+        NagService.lightBack(this);
         super.onDestroy();
     }
 
