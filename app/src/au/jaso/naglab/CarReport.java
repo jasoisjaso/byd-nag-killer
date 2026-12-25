@@ -354,7 +354,7 @@ final class CarReport {
         Integer adbFlag = NagService.adbFlag(c);
         top.append("  keep debugging ").append(NagService.adbKeepOn(c) ? "on" : "off")
                 .append(", grant ").append(NagService.adbPermitted(c) ? "yes" : "no")
-                .append(", debugging now ").append(adbFlag == null ? "?" : adbFlag == 1 ? "on" : "off").append('\n');
+                .append(", debugging now ").append(AdbKeep.reads(adbFlag)).append('\n');
         String adbLast = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(AdbKeep.KEY_LAST, null);
         if (adbLast != null) top.append("  keep debugging last  ").append(adbLast).append('\n');
         String crash = EventLog.lastCrash(c.getFilesDir(), 30);

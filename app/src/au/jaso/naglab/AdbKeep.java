@@ -10,9 +10,11 @@ package au.jaso.naglab;
  * Debugging is what the in-app update, Open at start, Keep Wi-Fi on and the background helper run
  * through, so losing it quietly breaks those. Pure Java: test/run.sh checks the rules on the Mac.
  *
- * Rules: on by default (About switch). Read the flag first, never write when it already reads 1.
- * Writes are at least MIN_GAP_MS apart; a car that switches it off again and again (more than
- * MAX_IN_WINDOW writes in WINDOW_MS) gets one try per BACKOFF_MS instead of a fight.
+ * Rules: on by default (the switch is in the Check for update boxes). Read the flag first: only
+ * a plain 0 is off. It is never written when it reads 1, and a value that is neither is left
+ * alone. Writes are at least MIN_GAP_MS apart; a car that switches it off again and again
+ * (MAX_IN_WINDOW writes inside WINDOW_MS) gets one try per BACKOFF_MS instead of a fight, until
+ * a write has held for WINDOW_MS.
  */
 final class AdbKeep {
     static final String KEY = "adb_keep_on";
@@ -32,31 +34,57 @@ final class AdbKeep {
 
     private final long[] writes = new long[MAX_IN_WINDOW];
     private int count;   // writes recorded (ring of the last MAX_IN_WINDOW)
+    /** The car switched it off again after each of the last MAX_IN_WINDOW writes, all inside
+     *  WINDOW_MS: one try per BACKOFF_MS from here, until a write has held for WINDOW_MS. */
+    private boolean backingOff;
 
+    /** flag = the setting as read just now, null when it couldn't be read. */
     long decide(boolean on, Integer flag, boolean permitted, long now) {
         if (!on) return NONE;
         if (flag == null) return UNREADABLE;
-        if (flag == 1) return NONE;
+        if (flag == 1) {
+            // still on a whole window after the last write: the car has stopped fighting
+            if (backingOff && now - last() >= WINDOW_MS) {
+                backingOff = false;
+                count = 0;
+            }
+            return NONE;
+        }
+        if (flag != 0) return UNREADABLE;   // only a plain 0 is off
         if (!permitted) return NO_PERMISSION;
         if (count == 0) return WRITE;
-        long last = writes[(count - 1) % MAX_IN_WINDOW];
-        if (now - last < MIN_GAP_MS) return MIN_GAP_MS - (now - last);
-        if (count >= MAX_IN_WINDOW) {
-            long oldest = writes[count % MAX_IN_WINDOW];   // the write MAX_IN_WINDOW ago
-            if (now - oldest < WINDOW_MS && now - last < BACKOFF_MS) return BACKOFF_MS - (now - last);
-        }
+        long since = now - last();
+        if (since < MIN_GAP_MS) return MIN_GAP_MS - since;
+        if (backingOff && since < BACKOFF_MS) return BACKOFF_MS - since;
         return WRITE;
     }
 
     void wrote(long now) {
         writes[count % MAX_IN_WINDOW] = now;
         count++;
+        // this write and the MAX_IN_WINDOW - 1 before it, all inside the window
+        if (count >= MAX_IN_WINDOW && now - writes[count % MAX_IN_WINDOW] < WINDOW_MS) backingOff = true;
+    }
+
+    /** The last write. Only asked for when there has been one. */
+    private long last() {
+        return writes[(count - 1) % MAX_IN_WINDOW];
     }
 
     /** Backing off because the car keeps switching it off. */
     boolean fighting(long now) {
-        if (count < MAX_IN_WINDOW) return false;
-        return now - writes[count % MAX_IN_WINDOW] < WINDOW_MS;
+        return backingOff;
+    }
+
+    /** The event line for a write, by what the setting read straight after it. */
+    static String wroteEvent(Integer back) {
+        if (back != null && back == 1) return "debugging switched back on";
+        return "debugging: tried to switch it back on, " + (back == null ? "can't read it now" : "still reads " + reads(back));
+    }
+
+    /** The car report's word for the setting: on, off, or ? for anything else. */
+    static String reads(Integer flag) {
+        return flag == null ? "?" : flag == 1 ? "on" : flag == 0 ? "off" : "? (" + flag + ")";
     }
 
     /** The grant line the shell sends (installers, HelperScript.grants, the in-app update). */

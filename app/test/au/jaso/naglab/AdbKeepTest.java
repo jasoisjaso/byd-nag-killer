@@ -31,15 +31,49 @@ public final class AdbKeepTest {
         long later = now - 6_000 + AdbKeep.BACKOFF_MS;
         check(f.decide(true, 0, true, later) == AdbKeep.WRITE, "one more try after the back-off");
         f.wrote(later);
-        long n2 = later + 6_000;
-        int quick = 0;
-        while (f.decide(true, 0, true, n2) == AdbKeep.WRITE && quick < 10) {
-            f.wrote(n2);
-            quick++;
-            n2 += 6_000;
+        // ...and that is the one try: the car switches it off again, and the next is a whole
+        // back-off away (review 25 Dec: four more went straight through, 35 writes in 65 min)
+        long again = f.decide(true, 0, true, later + 6_000);
+        check(again > AdbKeep.BACKOFF_MS - 7_000 && again <= AdbKeep.BACKOFF_MS, "still fighting: one try per back-off, not a burst (" + again + ")");
+        check(f.fighting(later + 6_000), "...and still counted as fighting");
+        // a car that switches it off the moment it's switched on, for 65 minutes: five quick
+        // writes, then one every 10 minutes
+        AdbKeep stubborn = new AdbKeep();
+        long clock = t;
+        int writes = 0;
+        while (clock < t + 65 * 60_000L) {
+            long d = stubborn.decide(true, 0, true, clock);
+            if (d == AdbKeep.WRITE) {
+                stubborn.wrote(clock);
+                writes++;
+                clock += 1;   // off again at once: the next look is the observer's
+            } else {
+                clock += d;
+            }
         }
-        check(quick == AdbKeep.MAX_IN_WINDOW - 1, "still fighting: a few more tries, then backs off again (" + quick + ")");
-        check(f.decide(true, 0, true, n2) > AdbKeep.MIN_GAP_MS, "worst case: " + AdbKeep.MAX_IN_WINDOW + " writes per " + AdbKeep.BACKOFF_MS / 60_000 + " min");
+        check(writes == AdbKeep.MAX_IN_WINDOW + 6, "65 minutes of a car that fights: " + AdbKeep.MAX_IN_WINDOW + " writes, then one per 10 min (" + writes + ")");
+        // The fight is over once a write has held for the whole window: the next time the car
+        // switches it off (its next screen restart) it's written at once, with a fresh count
+        long held = later + AdbKeep.WINDOW_MS;
+        check(f.decide(true, 1, true, later + 60_000) == AdbKeep.NONE && f.fighting(later + 60_000), "on for a minute after a write: not yet over");
+        check(f.decide(true, 1, true, held) == AdbKeep.NONE && !f.fighting(held), "on for the whole window after a write: the fight is over");
+        check(f.decide(true, 0, true, held + 1_000) == AdbKeep.WRITE, "...and the next time it goes off it's switched back at once");
+        f.wrote(held + 1_000);
+        check(f.decide(true, 0, true, held + 1_000 + AdbKeep.MIN_GAP_MS) == AdbKeep.WRITE && !f.fighting(held + 7_000), "...counting from one again");
+
+        // Unknown is not off: only a plain 0 is written over. Any other value (Android writes 0
+        // or 1) is a reading this can't make sense of, and it leaves the setting alone.
+        AdbKeep u = new AdbKeep();
+        check(u.decide(true, 2, true, t) == AdbKeep.UNREADABLE && u.decide(true, -1, true, t) == AdbKeep.UNREADABLE
+                && u.decide(true, Integer.MIN_VALUE, true, t) == AdbKeep.UNREADABLE, "a value that is neither 0 nor 1: left alone, never written over");
+        check(u.decide(true, 2, false, t) == AdbKeep.UNREADABLE, "...and not called \"no permission\" either");
+
+        // What a write says in the event log, by what the setting read straight after it
+        check(AdbKeep.wroteEvent(1).equals("debugging switched back on"), "write read back as on (" + AdbKeep.wroteEvent(1) + ")");
+        check(AdbKeep.wroteEvent(0).equals("debugging: tried to switch it back on, still reads off"), "write that didn't stick says so (" + AdbKeep.wroteEvent(0) + ")");
+        check(AdbKeep.wroteEvent(null).equals("debugging: tried to switch it back on, can't read it now"), "write with no reading after says so (" + AdbKeep.wroteEvent(null) + ")");
+        check(AdbKeep.reads(1).equals("on") && AdbKeep.reads(0).equals("off") && AdbKeep.reads(null).equals("?") && AdbKeep.reads(2).equals("? (2)"),
+                "the car report's word for the setting: on, off, or ? for anything else");
 
         // Writes spread out over hours never back off.
         AdbKeep s = new AdbKeep();

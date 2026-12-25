@@ -1396,12 +1396,16 @@ public class NagService extends Service implements DmsClient.Listener {
             return;
         }
         adbKeep.wrote(now);
+        // What the setting reads straight after the write goes in the note and the event line:
+        // a write that didn't stick is never called switched back on.
         Integer back = adbFlag(this);
-        adbNote("car switched debugging off -> switched back on (" + (ok && back != null && back == 1 ? "reads on" : "reads " + back) + ")");
-        event(this, "debugging switched back on");
+        String note = "debugging was off: " + (ok && back != null && back == 1 ? "switched it back on (reads on)"
+                : "tried to switch it back on (reads " + AdbKeep.reads(back) + ")");
         if (!wasFighting && adbKeep.fighting(now)) {
-            adbNote("the car keeps switching debugging off: trying again every " + AdbKeep.BACKOFF_MS / 60_000 + " min");
+            note += "; the car keeps switching it off: one try every " + AdbKeep.BACKOFF_MS / 60_000 + " min from here";
         }
+        adbNote(note);
+        event(this, AdbKeep.wroteEvent(back));
         // adbd restarts after the switch: see whether the car's own debugging port answers
         // again (that's what the update, Open at start and the helper use), then let the helper
         // check come back round if its heartbeat stopped meanwhile.
