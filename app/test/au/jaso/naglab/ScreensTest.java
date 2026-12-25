@@ -4497,7 +4497,7 @@ public class ScreensTest {
             root.layout(0, 0, root.getWidth(), root.getHeight());
             shown = new ArrayList<>();
             collect(root, shown);
-            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake", "live_driver_left"}) {
+            for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake", "live_dash_nav_wake_note", "live_driver_left"}) {
                 boolean found = false;
                 for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t(w))) found = true;
                 if (!found) fail(scene + ": settings box has no " + w);
@@ -4515,6 +4515,78 @@ public class ScreensTest {
             }
             app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
         }
+    }
+
+    /** "Open BYD navigation at start" works through the car's debugging, and the switch never
+     *  said so (car reports 25 Dec: it failed on 20 of the 43 cars using it). A short line
+     *  under the switch's name says it, on one line, and the box still fits: every language,
+     *  landscape and upright. */
+    @Test
+    @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
+    public void liveSettingsNavWakeNote() throws Exception {
+        liveSettingsNavWakeNote("live-settings");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void liveSettingsNavWakeNoteUpright() throws Exception {
+        liveSettingsNavWakeNote("live-settings-upright");
+    }
+
+    private void liveSettingsNavWakeNote(String name) throws Exception {
+        Context c = app();
+        c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(NagService.KEY_LIVE_MINI, true).putBoolean(NagService.KEY_MINI_HOME, true)
+                .putBoolean(NagService.KEY_LIVE_DASH, true).commit();
+        try {
+            for (String lang : Lang.CODES) {
+                Lang.pick(c, lang);
+                Lang.apply(c);
+                String scene = name + "-" + lang;
+                LiveActivity a = Robolectric.buildActivity(LiveActivity.class).setup().get();
+                ShadowLooper.idleMainLooper();
+                java.lang.reflect.Method open = LiveActivity.class.getDeclaredMethod("settings", boolean.class);
+                open.setAccessible(true);
+                open.invoke(a, true);
+                ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+                View root = a.getWindow().getDecorView();
+                root.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(root.getHeight(), View.MeasureSpec.EXACTLY));
+                root.layout(0, 0, root.getWidth(), root.getHeight());
+                java.lang.reflect.Field bf = LiveActivity.class.getDeclaredField("settingsCard");
+                bf.setAccessible(true);
+                List<TextView> box = new ArrayList<>();
+                collect((View) bf.get(a), box);
+                TextView row = null, note = null;
+                for (TextView t : box) {
+                    if (t.getText().toString().equals(Words.t("live_dash_nav_wake"))) row = t;
+                    if (t.getText().toString().equals(Words.t("live_dash_nav_wake_note"))) note = t;
+                }
+                snapshot(root, scene);
+                if (row == null || note == null) {
+                    problems.add(scene + ": " + (row == null ? "no Open BYD navigation at start switch" : "no line under the switch saying it needs debugging"));
+                    continue;
+                }
+                if (note.getLayout().getLineCount() != 1) {
+                    problems.add(scene + ": \"" + note.getText() + "\" runs to " + note.getLayout().getLineCount() + " lines (shorten the words)");
+                }
+                int[] rowAt = new int[2], noteAt = new int[2];
+                row.getLocationInWindow(rowAt);
+                note.getLocationInWindow(noteAt);
+                if (noteAt[1] < rowAt[1] + row.getHeight() || noteAt[1] > rowAt[1] + row.getHeight() + 8 * root.getResources().getDisplayMetrics().density
+                        || noteAt[0] != rowAt[0]) {
+                    problems.add(scene + ": the debugging line isn't right under the switch's name (name at " + rowAt[0] + "," + rowAt[1]
+                            + " " + row.getHeight() + " px tall, line at " + noteAt[0] + "," + noteAt[1] + ")");
+                }
+                textFits(scene, box);
+                boxInside(scene, a, root);
+            }
+        } finally {
+            Lang.pick(c, null);
+            Lang.apply(c);
+            c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        }
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
     }
 
     /** Where Live's settings button is (#53): top right for right-hand drive, bottom left for left,

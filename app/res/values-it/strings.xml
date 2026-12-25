@@ -690,6 +690,7 @@
     <string name="comfort_p_fan">"Ventilazione sedile passeggero"</string>
     <string name="comfort_spoken">"%1$s: %2$s"</string>
     <string name="live_dash_nav_wake">"Apri il navigatore BYD all\'avvio"</string>
+    <string name="live_dash_nav_wake_note">"Il debug deve restare attivo."</string>
     <string name="live_mini_solid">"Sfondo"</string>
     <!-- The button (and the box it opens) on the Live page with the mini window and Show on dash switches. -->
     <string name="live_settings">"Impostazioni"</string>

@@ -480,6 +480,12 @@ public class LiveActivity extends Activity {
 
     /** One line of the settings box: its name, and a switch. A tap anywhere on it flips. */
     private LinearLayout switchRow(String name, Toggle t, Toggle.OnChange changed) {
+        return switchRow(name, null, t, changed);
+    }
+
+    /** The same with a small line under the name, for what the owner has to know before
+     *  switching it on. Kept to one line (the screen check says so), so the row stays as tall. */
+    private LinearLayout switchRow(String name, String note, Toggle t, Toggle.OnChange changed) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(64));
@@ -487,7 +493,15 @@ public class LiveActivity extends Activity {
         n.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1f);
         np.rightMargin = dp(16);
-        row.addView(n, np);
+        if (note == null) {
+            row.addView(n, np);
+        } else {
+            LinearLayout words = new LinearLayout(this);
+            words.setOrientation(LinearLayout.VERTICAL);
+            words.addView(n);
+            words.addView(text(note, 14, SUB));
+            row.addView(words, np);
+        }
         t.setLabel(name);
         t.setOnChange(changed);
         row.addView(t, new LinearLayout.LayoutParams(dp(MainActivity.SWITCH_W), dp(MainActivity.SWITCH_H)));
@@ -595,7 +609,9 @@ public class LiveActivity extends Activity {
         }));
         // only matters with Live on the dash (#53)
         navWakeTg = new Toggle(this);
-        navWakeRow = switchRow(Words.t("live_dash_nav_wake"), navWakeTg, on -> NagService.setNavWake(this, on));
+        // it opens the map through the car's debugging, and comes to nothing with that off
+        navWakeRow = switchRow(Words.t("live_dash_nav_wake"), Words.t("live_dash_nav_wake_note"), navWakeTg,
+                on -> NagService.setNavWake(this, on));
         navWakeRow.setPadding(dp(20), 0, 0, 0);
         main.addView(navWakeRow);
         // #53 (syonius): this drive against the car's lifetime average instead of recent use

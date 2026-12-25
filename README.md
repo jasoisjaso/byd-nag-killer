@@ -236,7 +236,9 @@ to the next over the time the car takes between them, instead of jumping and wai
 * **Only shows after BYD's navigation has been opened?** Seen on some European all-wheel-drive
   cars. In Live's settings, with Show on dash on, switch on **Open BYD navigation at start**: at
   each start it opens BYD's navigation for a moment, then goes back to what was on screen. Off by
-  default, and it steps aside if CarPlay or Android Auto is on screen. Still empty? Send a car
+  default, and it steps aside if CarPlay or Android Auto is on screen. It works through the
+  car's debugging, so debugging has to be left on in the car; when the car has switched it off,
+  nothing opens until it's back on. Still empty? Send a car
   report (About > Car report > Send it) and post the code on
   [#53](https://github.com/jasoisjaso/byd-nag-killer/issues/53).
 * **Battery preheating** shows in the middle of the gauge while it's happening. See
