@@ -47,6 +47,20 @@ public final class DriverStartTest {
         check(!DriverStart.buttonShown(DriverStart.BUTTON_ALWAYS, true, true, HOME, HOME), "never over the app's own pages");
         check(!DriverStart.buttonShown(DriverStart.BUTTON_ALWAYS, false, false, HOME, HOME), "no permission to float: not shown");
 
+        // Home only is the button's rule: when another app comes to the front the button steps
+        // aside by itself, and a Who's driving box that is up stays (DriverOverlay). Switched
+        // off, the app's own page open or no permission to float isn't stepping aside: then
+        // everything of the button's goes, as before.
+        check(DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, false, CARPLAY, HOME), "home only, CarPlay came to the front: stepped aside");
+        check(DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, false, "com.neusoft.na.navigation", HOME), "home only, a map came to the front: stepped aside");
+        check(!DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, false, HOME, HOME), "on the home screen: not stepped aside, it's showing");
+        check(!DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, false, null, HOME)
+                && !DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, false, CARPLAY, null), "can't tell what's in front: not stepped aside, it's showing");
+        check(!DriverStart.steppedAside(DriverStart.BUTTON_ALWAYS, true, false, CARPLAY, HOME), "always: it never steps aside");
+        check(!DriverStart.steppedAside(DriverStart.BUTTON_OFF, true, false, CARPLAY, HOME), "switched off isn't stepping aside");
+        check(!DriverStart.steppedAside(DriverStart.BUTTON_HOME, true, true, CARPLAY, HOME), "the app's own page open isn't stepping aside");
+        check(!DriverStart.steppedAside(DriverStart.BUTTON_HOME, false, false, CARPLAY, HOME), "no permission to float isn't stepping aside");
+
         // A tap on a tile: the driver already driving = close, the other = switch
         check(DriverStart.tap(1, 1) == DriverStart.CLOSE && DriverStart.tap(2, 2) == DriverStart.CLOSE, "tap who's already driving: closes");
         check(DriverStart.tap(2, 1) == DriverStart.SWITCH && DriverStart.tap(1, 2) == DriverStart.SWITCH, "tap the other driver: switches");

@@ -49,6 +49,15 @@ final class DriverStart {
         return Live.miniShown(mode != BUTTON_ALWAYS, front, home);
     }
 
+    /** The button is hidden for one reason only: another app is in front (Home only). On the
+     *  home screen it would float. Then the button steps aside by itself: a Who's driving box
+     *  that is up isn't the button's to take down. It stays until it's closed or its time runs
+     *  out, so a start still gets the "Driving: name" bar after it, which is where the driver
+     *  is told what they keep off (docs/adr/0002). */
+    static boolean steppedAside(int mode, boolean canFloat, boolean appOpen, String front, String home) {
+        return !buttonShown(mode, canFloat, appOpen, front, home) && buttonShown(mode, canFloat, appOpen, home, home);
+    }
+
     // ---- A tap on a tile
 
     static final int CLOSE = 0, SWITCH = 1;

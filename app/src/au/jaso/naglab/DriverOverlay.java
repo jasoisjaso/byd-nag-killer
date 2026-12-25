@@ -77,8 +77,12 @@ final class DriverOverlay {
     /** Show, hide or repaint to match the drivers. Hidden while the app screen is open (the
      *  menu has the driver at the top). Main thread. */
     void sync() {
-        boolean want = DriverStart.buttonShown(Drivers.buttonMode(c), QuickButton.allowed(c), NagService.uiOpen, front, home);
+        int mode = Drivers.buttonMode(c);
+        boolean can = QuickButton.allowed(c), open = NagService.uiOpen;
+        boolean want = DriverStart.buttonShown(mode, can, open, front, home);
         if (want && button == null) show();
+        // Home only, and another app came to the front: the button goes, a box that is up stays
+        else if (!want && button != null && DriverStart.steppedAside(mode, can, open, front, home)) removeButton();
         else if (!want && button != null) hide();
         else if (button != null) paint();
         if (!Drivers.two(c)) {
@@ -161,8 +165,14 @@ final class DriverOverlay {
         lp.y = at[1];
     }
 
+    /** The button and a box that is up with it: the button switched off, the app's own page
+     *  open, nothing may float, the service going. */
     void hide() {
         removeCard();
+        removeButton();
+    }
+
+    private void removeButton() {
         prefs().unregisterOnSharedPreferenceChangeListener(follow);
         if (button == null) return;
         try {
@@ -182,8 +192,17 @@ final class DriverOverlay {
         v.animate().cancel();
         v.animate().scaleX(0.88f).scaleY(0.88f).setDuration(80).withEndAction(
                 () -> v.animate().scaleX(1f).scaleY(1f).setDuration(140));
-        if (card != null) removeCard();
+        if (card != null) closeBox();
         else showCard();
+    }
+
+    /** The driver closes the box from the button (it can sit over a box that came up while
+     *  the button had stepped aside): the same as the box's own close button, so a box at a
+     *  start still leaves its "Driving: name" bar. */
+    private void closeBox() {
+        Runnable close = boxClose;
+        if (close != null) close.run();
+        else removeCard();
     }
 
     // ---- The Who's driving box
@@ -280,6 +299,7 @@ final class DriverOverlay {
         pl.topMargin = QuickButton.topStrip(c) + dp(BOX_TOP_DP);
         scrim.addView(panel, pl);
         card = scrim;
+        boxClose = close;
 
         WindowManager.LayoutParams clp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
@@ -292,6 +312,7 @@ final class DriverOverlay {
         } catch (RuntimeException e) {
             Log.w(NagService.TAG, "driver box: cannot show: " + e);
             card = null;
+            boxClose = null;
             if (atStart) noticeChip(true);   // the driver is still told who's driving
             return;
         }
@@ -329,6 +350,8 @@ final class DriverOverlay {
     }
 
     private Runnable boxTick;
+    /** What the box's close button does, while a box is up. */
+    private Runnable boxClose;
 
     /** The box as it's showing (its dimmed surround, the box inside it), or null. For the screen checks. */
     View boxView() {
@@ -337,6 +360,11 @@ final class DriverOverlay {
 
     boolean buttonShowing() {
         return button != null;
+    }
+
+    /** The driver button as it's showing, or null. For the screen checks. */
+    View buttonView() {
+        return button;
     }
 
     boolean chipShowing() {
@@ -480,6 +508,7 @@ final class DriverOverlay {
         if (card == null) return;
         if (boxTick != null) card.removeCallbacks(boxTick);
         boxTick = null;
+        boxClose = null;
         try {
             wm.removeView(card);
         } catch (RuntimeException ignored) {
@@ -840,7 +869,7 @@ final class DriverOverlay {
                         v.removeCallbacks(arm);
                         if (held && !swiped) {
                             dragging = true;
-                            removeCard();
+                            if (card != null) closeBox();
                             v.setAlpha(0.6f);
                         } else {
                             swiped = true;

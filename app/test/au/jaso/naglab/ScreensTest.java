@@ -3742,7 +3742,8 @@ public class ScreensTest {
         now.bright = 4;
         now.temp = 21;
         now.hud = new int[]{8, 11};
-        String temp = Words.t("dp_temp"), hud = Words.t("dp_hud"), safety = "Emergency lane keeping and emergency braking off";
+        // in English, said outright: an earlier scene's language can still be in Words until a page is built
+        String temp = "Temperature", hud = "Head-up display", safety = "Emergency lane keeping and emergency braking off";
         // Jaso at the wheel. There is no car in this test, so a real tap is answered "no car"
         List<TextView> shown = driverPageAt(scene + "-before", 1, now);
         if (headerLine(shown, temp, hud) != null) fail(scene + "-before: the header says \"" + headerLine(shown, temp, hud) + "\" before any change");
@@ -4145,6 +4146,66 @@ public class ScreensTest {
             Drivers.setButtonMode(c, DriverStart.BUTTON_OFF);
             o.sync();
             if (o.buttonShowing()) fail("Off: the button is showing");
+        } finally {
+            o.hide();
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        }
+    }
+
+    /** Home only is the driver button's rule, not the box's. A Who's driving box that is up
+     *  when another app comes to the front (CarPlay connecting a few seconds into a start, the
+     *  app Open at start brings up, a tap on the car's own bar) stays until it's closed or its
+     *  time runs out, and the "Driving: name" bar comes after it: that bar is where the driver
+     *  is told which safety systems they keep off (docs/adr/0002). Only the button steps aside.
+     *  Up to 0.10.25-owner-cartest2 the box went with the button, and no bar came. */
+    @Test
+    public void startBoxStaysWhenAnotherAppComesToTheFront() {
+        twoDrivers();
+        final int[] picked = {0};
+        DriverOverlay o = overlay(picked);
+        String home = "com.android.launcher3", carplay = "com.ts.carplay.app";
+        NagService.uiOpen = false;   // an app page left open by an earlier scene would hide the button
+        try {
+            o.front(home, home);
+            if (!o.buttonShowing()) fail("on the home screen: no driver button");
+            o.notice();   // a second driver added now has the box at each start, for 20 s
+            ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS);
+            if (o.boxView() == null) fail("no Who's driving box at the start");
+            o.front(carplay, home);   // CarPlay connects while the box is counting down
+            if (o.buttonShowing()) fail("Home only: the button is over CarPlay");
+            if (o.boxView() == null) fail("the box went with the button when CarPlay came to the front");
+            ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
+            if (o.boxView() == null) fail("the box didn't stay up over CarPlay for its time");
+            // closed there, it leaves the bar (looked at straight away: the bar's own timer runs
+            // out within one turn of the test's looper)
+            described(o.boxView(), Words.f("drv_box_close_spoken", "Jaso")).performClick();
+            if (o.boxView() != null) fail("the close button didn't close the box");
+            if (!o.chipShowing()) fail("no Driving: Jaso bar after the box");
+            if (picked[0] != 0) fail("who's driving changed without a tap: " + picked[0]);
+            // and left alone over CarPlay, its time still runs out
+            ShadowLooper.idleMainLooper(12, TimeUnit.SECONDS);
+            o.notice();
+            ShadowLooper.idleMainLooper(21, TimeUnit.SECONDS);
+            if (o.boxView() != null) fail("the box is still up over CarPlay after its 20 s");
+
+            // Back on the home screen with a box still up: the button comes back, over the box.
+            // A tap on it closes the box the way its close button does, bar and all.
+            ShadowLooper.idleMainLooper(12, TimeUnit.SECONDS);
+            o.notice();
+            ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS);
+            o.front(home, home);
+            if (!o.buttonShowing() || o.boxView() == null) fail("back on the home screen: button " + o.buttonShowing() + ", box " + (o.boxView() != null));
+            if (o.chipShowing()) fail("the bar is up while the box is");
+            long t = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent down = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, 10, 10, 0);
+            android.view.MotionEvent up = android.view.MotionEvent.obtain(t, t + 40, android.view.MotionEvent.ACTION_UP, 10, 10, 0);
+            o.buttonView().dispatchTouchEvent(down);
+            o.buttonView().dispatchTouchEvent(up);
+            down.recycle();
+            up.recycle();
+            if (o.boxView() != null) fail("a tap on the button didn't close the box");
+            if (!o.chipShowing()) fail("the button closed the box at a start and no Driving: Jaso bar came");
+            if (picked[0] != 0) fail("who's driving changed without a tap on the other driver: " + picked[0]);
         } finally {
             o.hide();
             org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
