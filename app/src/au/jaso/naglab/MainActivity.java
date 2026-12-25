@@ -1843,13 +1843,27 @@ public class MainActivity extends Activity {
         Updater.check(this, have, (tag, url, name, err) -> ui.post(() -> {
             if (isFinishing() || isDestroyed()) return;   // the screen was turned or left meanwhile
             if (err != null) {
-                new Sheet(this, Words.t("main_update")).text(err).button(Words.t("btn_close"), true, null).show();
+                updateError(err);
             } else if (tag == null) {
                 upToDate();
             } else {
                 showUpdatePrompt(tag, url, name, have);
             }
         }));
+    }
+
+    /** The check got no answer (the car is offline, GitHub isn't answering). The two switches
+     *  are here as well: this is the only place Keep debugging on can be switched off, and
+     *  that mustn't wait for a check that gets through. */
+    private void updateError(String err) {
+        Sheet sh = new Sheet(this, Words.t("main_update")).text(err);
+        addAutoCheckSwitch(sh);
+        sh.button(Words.t("btn_close"), true, null).show();
+    }
+
+    /** That box as it looks with the car offline, for ScreensTest. */
+    private void updateErrorPreview() {
+        updateError(Words.t("svc_offline"));
     }
 
     /** "You have the newest", with the two switches (ScreensTest draws it). */

@@ -1727,6 +1727,18 @@ public class ScreensTest {
         }
     }
 
+    /** Check for update with the car offline (or GitHub not answering): the box that says so
+     *  still has both switches. Keep debugging on has no other switch, and without this one
+     *  it couldn't be switched off until a check got through (review 25 Dec). */
+    @Test
+    public void updateCheckFailedStillHasTheSwitches() throws Exception {
+        List<TextView> shown = sheet("update-offline", MainActivity.TAB_NAGS, "updateErrorPreview");
+        must("update-offline", shown, Words.t("svc_offline"), "Close");
+        if (!shows(shown, "Keep debugging on") || !shows(shown, "Check at every start")) {
+            fail("update-offline: no switches in the box, so Keep debugging on can't be switched off while the car is offline");
+        }
+    }
+
     /** Tap the menu's car: its colour box, every dot and both buttons on the screen. */
     @Test
     public void paintSheet() throws Exception {
