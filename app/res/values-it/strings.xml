@@ -520,7 +520,6 @@
     <string name="dp_dimmer">"Meno luce"</string>
     <string name="dp_brighter">"Più luce"</string>
     <string name="dp_back">"Indietro"</string>
-    <string name="dp_took">"L\'auto l\'ha preso"</string>
     <string name="dp_didnt_take">"L\'auto non l\'ha preso"</string>
     <string name="dp_not_read">"Inviato. L\'auto non ha detto se l\'ha preso"</string>
     <string name="dp_kept">"Salvato per %1$s: si imposta quando guida %1$s"</string>

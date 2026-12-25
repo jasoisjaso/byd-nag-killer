@@ -3710,7 +3710,88 @@ public class ScreensTest {
         ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
         d.show(n, now);
         ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        driverPage = d;
         return draw(name);
+    }
+
+    /** The page driverPageAt opened last. */
+    private DriverScreen driverPage;
+
+    // ---- The header's line after a change (owner, 25 Dec: "The car took it" read as odd)
+
+    @Test
+    @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
+    public void driverPageSaysNothingWhenTheCarTookIt() throws Exception {
+        driverPageAnswers("driver-page-answer");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void driverPageSaysNothingWhenTheCarTookItUpright() throws Exception {
+        driverPageAnswers("driver-page-answer-upright");
+    }
+
+    /** A change the car took says nothing in the header, and the line an earlier change left
+     *  there goes: the header is back to what it showed before (nothing, or the safety systems
+     *  this driver keeps off). A change that didn't go in, that the car didn't read back, or
+     *  that was kept for the other driver still says so. */
+    private void driverPageAnswers(String scene) throws Exception {
+        twoDrivers();
+        NagService.CarNow now = new NagService.CarNow();
+        now.colour = 12;
+        now.bright = 4;
+        now.temp = 21;
+        now.hud = new int[]{8, 11};
+        String temp = Words.t("dp_temp"), hud = Words.t("dp_hud"), safety = "Emergency lane keeping and emergency braking off";
+        // Jaso at the wheel. There is no car in this test, so a real tap is answered "no car"
+        List<TextView> shown = driverPageAt(scene + "-before", 1, now);
+        if (headerLine(shown, temp, hud) != null) fail(scene + "-before: the header says \"" + headerLine(shown, temp, hud) + "\" before any change");
+        View decor = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+        described(decor, "Warmer").performClick();
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        shown = draw(scene + "-no-car");
+        must(scene + "-no-car", shown, temp + ": The car isn't answering yet. Try again in a moment");
+        // the car's own answers, handed in
+        driverPage.answered(hud, DriverPage.DIDNT_TAKE, new DriverPage.Pending());
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        shown = draw(scene + "-didnt-take");
+        must(scene + "-didnt-take", shown, hud + ": The car didn't take it");
+        if (shows(shown, temp + ":")) fail(scene + "-didnt-take: the line of the change before is still there");
+        driverPage.answered(hud, DriverPage.NOT_READ, new DriverPage.Pending());
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        shown = draw(scene + "-not-read");
+        must(scene + "-not-read", shown, hud + ": Sent. The car didn't say if it took it");
+        driverPage.answered(hud, DriverPage.TOOK, new DriverPage.Pending());
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        shown = draw(scene + "-took");
+        if (headerLine(shown, temp, hud) != null) fail(scene + "-took: the car took it and the header says \"" + headerLine(shown, temp, hud) + "\"");
+        // Jess's page while Jaso drives: her change is kept, and says so; a shared setting the
+        // car took brings back the line that names what she keeps off
+        shown = driverPageAt(scene + "-jess-before", 2, now);
+        must(scene + "-jess-before", shown, safety);
+        decor = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+        described(decor, "Warmer").performClick();
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        shown = draw(scene + "-jess-kept");
+        must(scene + "-jess-kept", shown, temp + ": Kept for Jess: set when Jess drives");
+        if (shows(shown, safety)) fail(scene + "-jess-kept: two lines in the header at once");
+        driverPage.answered(hud, DriverPage.TOOK, new DriverPage.Pending());
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        shown = draw(scene + "-jess-took");
+        if (headerLine(shown, temp, hud) != null) fail(scene + "-jess-took: the car took it and the header says \"" + headerLine(shown, temp, hud) + "\"");
+        must(scene + "-jess-took", shown, safety);
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
+    /** The header's line about a change ("Temperature: ...", "HUD: ..."), or null when there
+     *  is none. Anything saying the car took it, or a null put into words, counts as one. */
+    private static String headerLine(List<TextView> shown, String... whats) {
+        for (TextView t : shown) {
+            String s = t.getText().toString();
+            for (String w : whats) if (s.startsWith(w + ":")) return s;
+            if (s.contains("took it") || s.contains("null")) return s;
+        }
+        return null;
     }
 
     private static void must(String scene, List<TextView> shown, String... words) {

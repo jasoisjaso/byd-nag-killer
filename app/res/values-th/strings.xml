@@ -352,7 +352,6 @@
     <string name="dp_dimmer">"มืดลง"</string>
     <string name="dp_brighter">"สว่างขึ้น"</string>
     <string name="dp_back">"กลับ"</string>
-    <string name="dp_took">"รถรับค่าแล้ว"</string>
     <string name="dp_didnt_take">"รถไม่รับค่า"</string>
     <string name="dp_not_read">"ส่งแล้ว รถไม่ได้บอกว่ารับค่าหรือไม่"</string>
     <string name="dp_kept">"บันทึกให้ %1$s แล้ว ตั้งค่าเมื่อ %1$s ขับ"</string>

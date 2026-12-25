@@ -139,13 +139,35 @@ public final class DriverPageTest {
         pc.sent(36, 0);
         eq(pc.over(DriverPage.colour(true, 12, 0)).a, 36);
 
-        // ---- What a result says, in words (English file)
-        eq(DriverPage.say(DriverPage.TOOK, "Jaso"), "The car took it");
+        // ---- What a result says, in words (English file). A change the car took says nothing
+        // (owner, 25 Dec: "The car took it" read as odd); the ones that didn't go in, or that
+        // the car didn't read back, still say so.
+        eq(DriverPage.say(DriverPage.TOOK, "Jaso"), null);
         eq(DriverPage.say(DriverPage.NOT_READ, "Jaso"), "Sent. The car didn't say if it took it");
         eq(DriverPage.say(DriverPage.DIDNT_TAKE, "Jaso"), "The car didn't take it");
         eq(DriverPage.say(DriverPage.KEPT, "Jess"), "Kept for Jess: set when Jess drives");
         eq(DriverPage.say(DriverPage.WAIT_AC, "Jaso"), "Goes in when the A/C is on");
         eq(DriverPage.say(DriverPage.WAIT_NO_READING, "Jaso"), "Waiting: the car didn't give a reading");
+
+        // ---- The header's line after a change: what was changed, then what happened. No line at
+        // all when the car took it, so the header goes back to what it said before any change.
+        eq(DriverPage.line("Temperature", DriverPage.TOOK, "Jaso"), null);
+        eq(DriverPage.line("Temperature", DriverPage.DIDNT_TAKE, "Jaso"), "Temperature: The car didn't take it");
+        eq(DriverPage.line("HUD", DriverPage.NOT_READ, "Jaso"), "HUD: Sent. The car didn't say if it took it");
+        eq(DriverPage.line("Cabin light", DriverPage.KEPT, "Jess"), "Cabin light: Kept for Jess: set when Jess drives");
+        eq(DriverPage.line("Temperature", DriverPage.WAIT_AC, "Jaso"), "Temperature: Goes in when the A/C is on");
+        eq(DriverPage.line("HUD", DriverPage.WAIT_MOVING, "Jaso"), "HUD: Goes in when the car stands still");
+        eq(DriverPage.line("HUD", DriverPage.NO_CAR, "Jaso"), "HUD: The car isn't answering yet. Try again in a moment");
+        // the words for it are gone from every language, so no screen can say them again
+        java.io.File[] langs = new java.io.File("res").listFiles();
+        int files = 0;
+        for (java.io.File d : langs == null ? new java.io.File[0] : langs) {
+            java.io.File f = new java.io.File(d, "strings.xml");
+            if (!d.getName().startsWith("values") || !f.isFile()) continue;
+            files++;
+            eq(d.getName() + " " + Words.read(f).containsKey("dp_took"), d.getName() + " false");
+        }
+        eq(files > 1, true);   // English and the others were really looked at
 
         done();
     }

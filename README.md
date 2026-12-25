@@ -294,8 +294,9 @@ Auto temperatures, seat position (driver 1 = the car's Position 1, driver 2 = Po
 at start and background app, sunshade, Keep Wi-Fi on, drive mode (Normal, Eco or Sport), regen
 braking, steering feel (Comfort or Sport) and brake feel (the car's Brake assist mode, Comfort or
 Sport). The last four are in the Driving tile on each driver's page, and are only ever set in Park.
-Every change on the page is read back from the car, and the top line says whether the car took
-it; with no reading the tile says "No reading" instead of guessing. In Driver set-up, three more
+Every change on the page is read back from the car. When the car takes it nothing more is said;
+the top line speaks up only when a change didn't go in, has to wait, or the car didn't say; with
+no reading the tile says "No reading" instead of guessing. In Driver set-up, three more
 things can be each driver's own (on by default for a second driver added from 0.10.24, off for
 drivers added before): the cabin light (colour and brightness), HUD height and brightness (set when
 the car is standing still), and the cabin temperature (only set while the A/C is on). The cabin

@@ -535,7 +535,6 @@
     <string name="dp_dimmer">"Ciemniej"</string>
     <string name="dp_brighter">"Jaśniej"</string>
     <string name="dp_back">"Wstecz"</string>
-    <string name="dp_took">"Auto to przyjęło"</string>
     <string name="dp_didnt_take">"Auto tego nie przyjęło"</string>
     <string name="dp_not_read">"Wysłano. Auto nie podało, czy przyjęło"</string>
     <string name="dp_kept">"Zapisano dla: %1$s. Ustawi się, gdy %1$s prowadzi"</string>

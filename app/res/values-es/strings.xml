@@ -352,7 +352,6 @@
     <string name="dp_dimmer">"Menos brillo"</string>
     <string name="dp_brighter">"Más brillo"</string>
     <string name="dp_back">"Atrás"</string>
-    <string name="dp_took">"El coche lo aplicó"</string>
     <string name="dp_didnt_take">"El coche no lo aplicó"</string>
     <string name="dp_not_read">"Enviado. El coche no dice si lo aplicó"</string>
     <string name="dp_kept">"Guardado para %1$s: se aplica cuando conduce %1$s"</string>

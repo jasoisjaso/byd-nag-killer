@@ -175,10 +175,12 @@ final class DriverPage {
         return speed < 1f ? NOW : WAIT_MOVING;
     }
 
-    /** The result line under a tile. name = whose page. */
+    /** What a result says in the header. name = whose page. A change the car took says nothing
+     *  (null): the tile already shows it, and "The car took it" on top read as odd (owner,
+     *  25 Dec). The ones that didn't go in, wait, or weren't read back are what need saying. */
     static String say(int result, String name) {
         switch (result) {
-            case TOOK: return Words.t("dp_took");
+            case TOOK: return null;
             case DIDNT_TAKE: return Words.t("dp_didnt_take");
             case NOT_READ: return Words.t("dp_not_read");
             case KEPT: return Words.f("dp_kept", name);
@@ -188,6 +190,13 @@ final class DriverPage {
             case WAIT_NO_READING: return Words.t("dp_wait_no_reading");
             default: return Words.t("dp_no_car");
         }
+    }
+
+    /** The header's line after a change: what was changed, then what happened to it. null =
+     *  no line (the car took it): the header shows what it showed before any change. */
+    static String line(String what, int result, String name) {
+        String said = say(result, name);
+        return said == null ? null : what + ": " + said;
     }
 
     // ---- What a car gets

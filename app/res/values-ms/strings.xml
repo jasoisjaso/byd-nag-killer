@@ -352,7 +352,6 @@
     <string name="dp_dimmer">"Lebih malap"</string>
     <string name="dp_brighter">"Lebih cerah"</string>
     <string name="dp_back">"Kembali"</string>
-    <string name="dp_took">"Kereta menerimanya"</string>
     <string name="dp_didnt_take">"Kereta tidak menerimanya"</string>
     <string name="dp_not_read">"Dihantar. Kereta tidak memberitahu sama ada diterima"</string>
     <string name="dp_kept">"Disimpan untuk %1$s: ditetapkan bila %1$s memandu"</string>

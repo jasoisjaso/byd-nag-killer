@@ -194,8 +194,11 @@ final class DriverScreen {
         render();
     }
 
-    private void answered(String what, int result, DriverPage.Pending p) {
-        status = what + ": " + DriverPage.say(result, name());
+    /** The car's answer to a change (or kept / waiting / no car): the header says what
+     *  DriverPage.line makes of it, which is nothing when the car took it. Not private so the
+     *  screen test can hand in an answer: there is no car there to take a change. */
+    void answered(String what, int result, DriverPage.Pending p) {
+        status = DriverPage.line(what, result, name());
         statusColour = result == DriverPage.DIDNT_TAKE ? MainActivity.ACCENT_TEXT
                 : result == DriverPage.NOT_READ || result == DriverPage.WAIT_NO_READING || result == DriverPage.NO_CAR
                 ? MainActivity.WARN : SUB;
