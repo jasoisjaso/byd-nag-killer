@@ -694,6 +694,8 @@ A shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 \
   || { t note_overlay; echo; }
 # lets the mini Live window show on the home screen only (0.10.17); without it, it shows everywhere
 A shell appops set "$PKG" GET_USAGE_STATS allow >/dev/null 2>&1 || true
+# lets the app switch debugging back on when the car turns it off (Keep debugging on)
+A shell pm grant "$PKG" android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1 || true
 # background helper (brings the app back within seconds of a restart)
 if [ -n "$WD" ] && [ -s "$WD" ]; then
   # /data/local/tmp, or shared storage where the car locks it (Shark 6, #22)

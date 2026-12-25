@@ -556,6 +556,9 @@
     <string name="main_install">"Installer"</string>
     <string name="main_auto_check">"Vérifier à chaque démarrage"</string>
     <string name="main_auto_check_sub">"Une fois par trajet, avec une notification quand une nouvelle version sort."</string>
+    <string name="main_adb_keep">"Garder le débogage"</string>
+    <string name="main_adb_keep_sub">"Réactive le débogage si la voiture le coupe. Les mises à jour en ont besoin."</string>
+    <string name="main_adb_keep_sub_nogrant">"Il faut une connexion : ouvrez l\'app avec le débogage activé, ou lancez l\'installateur."</string>
     <string name="main_checking_update">"Recherche de mise à jour..."</string>
     <string name="main_update">"Mise à jour"</string>
     <string name="main_up_to_date">"Vous êtes à jour"</string>

@@ -59,6 +59,8 @@ HAD=$("${A[@]}" shell pm list packages -u au.jaso.naglab 2>/dev/null | tr -d '\r
 # Floating quick button = "display over other apps".
 "${A[@]}" shell appops set au.jaso.naglab SYSTEM_ALERT_WINDOW allow
 "${A[@]}" shell appops set au.jaso.naglab GET_USAGE_STATS allow || true
+# Keep debugging on (AdbKeep): lets the app switch debugging back on when the car turns it off.
+"${A[@]}" shell pm grant au.jaso.naglab android.permission.WRITE_SECURE_SETTINGS || true
 
 # Watchdog first (survives BYD's force-stop of third-party apps at ACC off), so the app screen
 # opened below already sees a heartbeat and does not try to start a second one itself.

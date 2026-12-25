@@ -1843,9 +1843,19 @@ public class MainActivity extends Activity {
     private void addAutoCheckSwitch(Sheet sh) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(10);
-        sh.body().addView(aboutSwitch(Words.t("main_auto_check"),
+        // Side by side, like About's pair: updates need debugging on, so "Keep debugging on"
+        // (AdbKeep) lives here too.
+        LinearLayout pair = new LinearLayout(this);
+        pair.setGravity(Gravity.TOP);
+        pair.addView(aboutSwitch(Words.t("main_auto_check"),
                 Words.t("main_auto_check_sub"),
-                Updater.autoCheck(this), on -> Updater.setAutoCheck(this, on)), lp);
+                Updater.autoCheck(this), on -> Updater.setAutoCheck(this, on)), new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, -2, 1f);
+        second.leftMargin = dp(28);
+        pair.addView(aboutSwitch(Words.t("main_adb_keep"),
+                Words.t(NagService.adbPermitted(this) ? "main_adb_keep_sub" : "main_adb_keep_sub_nogrant"),
+                NagService.adbKeepOn(this), on -> NagService.setAdbKeepOn(this, on)), second);
+        sh.body().addView(pair, lp);
     }
 
     /** On a tap. (The app also goes online for a shared battery test, ShareClient, and for the
@@ -1858,13 +1868,23 @@ public class MainActivity extends Activity {
             if (err != null) {
                 new Sheet(this, Words.t("main_update")).text(err).button(Words.t("btn_close"), true, null).show();
             } else if (tag == null) {
-                Sheet up = new Sheet(this, Words.t("main_up_to_date")).text(Words.f("main_newest_version", have));
-                addAutoCheckSwitch(up);
-                up.button(Words.t("btn_close"), true, null).show();
+                upToDate();
             } else {
                 showUpdatePrompt(tag, url, name, have);
             }
         }));
+    }
+
+    /** "You have the newest", with the two switches (ScreensTest draws it). */
+    private void upToDate() {
+        Sheet up = new Sheet(this, Words.t("main_up_to_date")).text(Words.f("main_newest_version", version()));
+        addAutoCheckSwitch(up);
+        up.button(Words.t("btn_close"), true, null).show();
+    }
+
+    /** The update box as it looks with a newer version out, for ScreensTest. */
+    private void updatePromptPreview() {
+        showUpdatePrompt("v9.9.9", "https://github.com/", "Nag Killer 9.9.9", version());
     }
 
     private void runUpdate(String url) {

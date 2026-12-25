@@ -710,6 +710,8 @@ Adb shell cmd notification allow_listener "$Pkg/$Pkg.NagListener" | Out-Null
 Adb shell appops set $Pkg SYSTEM_ALERT_WINDOW allow | Out-Null
 # lets the mini Live window show on the home screen only (0.10.17); without it, it shows everywhere
 Adb shell appops set $Pkg GET_USAGE_STATS allow | Out-Null
+# lets the app switch debugging back on when the car turns it off (Keep debugging on)
+Adb shell pm grant $Pkg android.permission.WRITE_SECURE_SETTINGS | Out-Null
 # background helper (brings the app back within seconds of a restart)
 if ($Wd -and (Test-Path $Wd)) {
     # /data/local/tmp, or shared storage where the car locks it (Shark 6, #22)

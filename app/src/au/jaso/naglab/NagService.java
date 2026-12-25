@@ -801,7 +801,8 @@ public class NagService extends Service implements DmsClient.Listener {
                 || p.getInt(KEY_HOT_MASK, 0) != 0
                 || keepWifiOn(c) || !startupWifiSsid(c).isEmpty() || tripsOn(c) || openOn(c) || Drivers.two(c)
                 || p.getBoolean(KEY_LIVE_DASH, false) || p.getBoolean(KEY_LIVE_MINI, false)
-                || ShareClient.dailyOn(c) || D50fKeep.on(c);
+                || ShareClient.dailyOn(c) || D50fKeep.on(c)
+                || (adbKeepOn(c) && adbPermitted(c));
     }
 
     // ---- Trips: copies of the car's own trip counters (see Trips). No extra polling: one
@@ -1297,6 +1298,144 @@ public class NagService extends Service implements DmsClient.Listener {
         }, "naglab-keep-wifi").start();
     }
 
+    // ---- Keep debugging on (AdbKeep). Looked at when the service starts, whenever the setting
+    // changes (ContentObserver) and on every poll, so a car that switches debugging off at a
+    // restart or after an update gets it straight back.
+    private final AdbKeep adbKeep = new AdbKeep();
+    private android.database.ContentObserver adbObserver;
+    private final Runnable adbCheck = this::adbKeepCheck;
+    private volatile boolean adbNoPermSaid;
+
+    static boolean adbKeepOn(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(AdbKeep.KEY, true);
+    }
+
+    static void setAdbKeepOn(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(AdbKeep.KEY, on).apply();
+        NagService s = self;
+        if (s != null && on) s.h.post(s.adbCheck);
+        sync(c);
+    }
+
+    static boolean adbPermitted(Context c) {
+        return c.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    static Integer adbFlag(Context c) {
+        try {
+            return android.provider.Settings.Global.getInt(c.getContentResolver(),
+                    android.provider.Settings.Global.ADB_ENABLED);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private void adbNote(String what) {
+        Log.w(TAG, "keep-debugging: " + what);
+        String stamp = new java.text.SimpleDateFormat("d MMM HH:mm:ss", java.util.Locale.US).format(new java.util.Date());
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(AdbKeep.KEY_LAST, stamp + " " + what).apply();
+    }
+
+    /** On the handler thread. */
+    private void adbKeepCheck() {
+        long now = SystemClock.elapsedRealtime();
+        boolean permitted = adbPermitted(this);
+        Integer flag = adbFlag(this);
+        if (!permitted && adbKeepOn(this) && flag != null && flag == 1) seedAdbGrant();
+        long d = adbKeep.decide(adbKeepOn(this), flag, permitted, now);
+        if (d == AdbKeep.NONE || d == AdbKeep.UNREADABLE) return;
+        if (d == AdbKeep.NO_PERMISSION) {
+            if (!adbNoPermSaid) {
+                adbNoPermSaid = true;
+                adbNote("debugging is off and this install can't switch it back on (no grant yet): switch it on by hand once");
+                event(this, "debugging found off, no permission to switch it back on");
+            }
+            return;
+        }
+        if (d > 0) {
+            h.removeCallbacks(adbCheck);
+            h.postDelayed(adbCheck, d);
+            return;
+        }
+        boolean wasFighting = adbKeep.fighting(now);
+        boolean ok;
+        try {
+            ok = android.provider.Settings.Global.putInt(getContentResolver(),
+                    android.provider.Settings.Global.ADB_ENABLED, 1);
+        } catch (Throwable t) {
+            adbNote("switching debugging back on failed: " + t.getMessage());
+            return;
+        }
+        adbKeep.wrote(now);
+        Integer back = adbFlag(this);
+        adbNote("car switched debugging off -> switched back on (" + (ok && back != null && back == 1 ? "reads on" : "reads " + back) + ")");
+        event(this, "debugging switched back on");
+        if (!wasFighting && adbKeep.fighting(now)) {
+            adbNote("the car keeps switching debugging off: trying again every " + AdbKeep.BACKOFF_MS / 60_000 + " min");
+        }
+        // adbd restarts after the switch: see whether the car's own debugging port answers
+        // again (that's what the update, Open at start and the helper use), then let the helper
+        // check come back round if its heartbeat stopped meanwhile.
+        h.postDelayed(() -> new Thread(() -> {
+            boolean open = false;
+            try (java.net.Socket s = new java.net.Socket()) {
+                s.connect(new java.net.InetSocketAddress("127.0.0.1", 5555), 2000);
+                open = true;
+            } catch (Throwable ignored) {
+            }
+            Log.w(TAG, "keep-debugging: port 5555 " + (open ? "answers" : "does NOT answer") + " after switching it back on");
+            String last = getSharedPreferences(PREFS, MODE_PRIVATE).getString(AdbKeep.KEY_LAST, "");
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                    .putString(AdbKeep.KEY_LAST, last + (open ? "; port 5555 answers" : "; port 5555 doesn't answer")).apply();
+        }, "naglab-adb-port").start(), 4_000);
+        checkHelperLater(15_000);
+    }
+
+    private volatile boolean adbSeedTried;
+
+    /** No grant yet but debugging is on (an in-app update from a build that didn't give it, or
+     *  a manual install): give it ourselves through the car's own debugging port, once per run.
+     *  Never offers our key, so no "Allow USB debugging?" pops up; an untrusted key just fails. */
+    private void seedAdbGrant() {
+        if (adbSeedTried) return;
+        adbSeedTried = true;
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            AdbLocal adb = null;
+            try {
+                adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app), "naglab@sealion7",
+                        3000, false, 10_000, null);
+                String out = adb.shell(AdbKeep.grant(app.getPackageName()) + " 2>&1").trim();
+                boolean ok = adbPermitted(app);
+                Log.w(TAG, "keep-debugging: grant via local ADB -> " + (ok ? "granted" : "not granted " + out));
+                if (ok) adbNoPermSaid = false;
+            } catch (Throwable t) {
+                Log.w(TAG, "keep-debugging: grant via local ADB failed: " + t.getMessage());
+            } finally {
+                if (adb != null) adb.close();
+            }
+        }, "naglab-adb-grant").start();
+    }
+
+    private void adbWatch() {
+        try {
+            adbObserver = new android.database.ContentObserver(h) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    h.removeCallbacks(adbCheck);
+                    h.postDelayed(adbCheck, 500);
+                }
+            };
+            getContentResolver().registerContentObserver(
+                    android.provider.Settings.Global.getUriFor(android.provider.Settings.Global.ADB_ENABLED),
+                    false, adbObserver);
+        } catch (Throwable t) {
+            Log.w(TAG, "keep-debugging: can't watch the setting: " + t.getMessage());
+        }
+        h.post(adbCheck);
+    }
+
     private final BroadcastReceiver wake = new BroadcastReceiver() {
         @Override
         public void onReceive(Context c, Intent i) {
@@ -1428,6 +1567,7 @@ public class NagService extends Service implements DmsClient.Listener {
         if (comfortWanted(this)) h.postDelayed(comfortLoop, 3_500);
         h.postDelayed(preheatLoop, 4_000);
         h.post(this::navAfterRestart);
+        adbWatch();
     }
 
     /** The screen restarted soon after an ask for Full that the car hadn't confirmed (seen once,
@@ -1883,6 +2023,11 @@ public class NagService extends Service implements DmsClient.Listener {
                 @Override
                 public boolean over() {
                     return !running || startNo != start;
+                }
+
+                @Override
+                public boolean switchingDebuggingOn() {
+                    return adbKeepOn(app) && adbPermitted(app);
                 }
 
                 @Override
@@ -4474,6 +4619,7 @@ public class NagService extends Service implements DmsClient.Listener {
 
     private void tick() {
         sleepCheck();
+        adbKeepCheck();   // a cheap settings read; the observer usually got there first
         adasTick();
         wifiNudge();
         wifiJoinTick();
@@ -4804,6 +4950,10 @@ public class NagService extends Service implements DmsClient.Listener {
         try {
             unregisterReceiver(wake);
             unregisterReceiver(panelRx);
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (adbObserver != null) getContentResolver().unregisterContentObserver(adbObserver);
         } catch (Throwable ignored) {
         }
         h.removeCallbacksAndMessages(null);

@@ -29,6 +29,7 @@ public class NavWakeTest {
         int debugging = NavWake.DEBUG_ON;
         private int turnsTo;
         private long turnsAt = Long.MAX_VALUE;
+        boolean keeps;                 // Keep debugging on is on and allowed: the app switches it back on itself
         long answersFrom;              // debugging answers from this moment on
         long refusedFrom = Long.MAX_VALUE;   // ...and stops answering again from this one
         Exception refusal;             // what a connection that doesn't answer throws (null: refused)
@@ -98,6 +99,11 @@ public class NavWakeTest {
         void debugTurns(int to, long at) {
             turnsTo = to;
             turnsAt = at;
+        }
+
+        @Override
+        public boolean switchingDebuggingOn() {
+            return keeps;
         }
 
         @Override
@@ -234,6 +240,21 @@ public class NavWakeTest {
         car.debugging = NavWake.DEBUG_OFF;
         said = new NavWake(car, car).run();
         check(said.equals("debugging off") && car.triedAt.isEmpty() && car.now == 120_000, "off for the boot's whole 2 min: no tries (" + said + " at " + car.now + ")");
+        // Debugging reads off but the app is switching it back on itself (Keep debugging on):
+        // it waits for that instead of giving up at the first look
+        car = new FakeCar(9 * HOUR);
+        car.debugging = NavWake.DEBUG_OFF;
+        car.keeps = true;
+        car.debugTurns(NavWake.DEBUG_ON, 9 * HOUR + 2_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 1 try, back to " + LAUNCHER) && car.triedAt.size() == 1 && car.triedAt.get(0) == 9 * HOUR + 7_000,
+                "off, the app is switching it on, on 2 s later: waits, then opens (" + said + " " + car.triedAt + ")");
+        car = new FakeCar(9 * HOUR);
+        car.debugging = NavWake.DEBUG_OFF;
+        car.keeps = true;
+        said = new NavWake(car, car).run();
+        check(said.equals("debugging off") && car.triedAt.isEmpty() && car.now == 9 * HOUR + 14_000,
+                "off, the app can't get it back on: three looks over 14 s, no tries (" + said + " after " + (car.now - 9 * HOUR) + " ms)");
         // Switched off while it was trying
         car = new FakeCar(9 * HOUR);
         car.answersFrom = Long.MAX_VALUE;

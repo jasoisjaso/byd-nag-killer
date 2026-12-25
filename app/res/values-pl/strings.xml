@@ -811,6 +811,9 @@
     <string name="main_auto_check">"Sprawdzaj przy każdym starcie"</string>
     <!-- first go: needs checking -->
     <string name="main_auto_check_sub">"Raz na jazdę, z powiadomieniem o nowej wersji."</string>
+    <string name="main_adb_keep">"Trzymaj debugowanie"</string>
+    <string name="main_adb_keep_sub">"Włącza debugowanie z powrotem, gdy auto je wyłączy. Aktualizacje go potrzebują."</string>
+    <string name="main_adb_keep_sub_nogrant">"Potrzebne jedno połączenie: otwórz aplikację z włączonym debugowaniem albo uruchom instalator."</string>
     <string name="main_checking_update">"Sprawdzanie aktualizacji..."</string>
     <string name="main_update">"Aktualizacja"</string>
     <!-- first go: needs checking -->

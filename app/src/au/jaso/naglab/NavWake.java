@@ -30,6 +30,10 @@ final class NavWake {
         /** The car's debugging setting: DEBUG_ON, DEBUG_OFF, or DEBUG_UNKNOWN when it can't be read. */
         int debugging();
 
+        /** The app is switching the car's debugging back on itself (Keep debugging on, with
+         *  its permission): a setting that reads off is worth another look. */
+        boolean switchingDebuggingOn();
+
         /** The package of the car's home screen app, null when it can't be told. */
         String home();
 
@@ -62,11 +66,13 @@ final class NavWake {
     static final long GIVE_UP = -1;
 
     /** After a try that failed, or a look that found debugging off: how long to wait before
-     *  the next look, or GIVE_UP. Debugging that reads off gets no tries, but while the screen
-     *  is still booting the setting may not have settled, so it is looked at again. */
-    static long pause(long sinceBootMs, boolean debugOff, int tries) {
+     *  the next look, or GIVE_UP. looks = tries so far, or looks that found debugging off.
+     *  hopeless = debugging reads off and nothing is switching it back on: no tries, and no
+     *  waiting either, except while the screen is still booting (the setting may not have
+     *  settled). Off with the app switching it back on (Keep debugging on) waits like a try. */
+    static long pause(long sinceBootMs, boolean hopeless, int looks) {
         if (sinceBootMs + BOOT_EVERY_MS <= BOOT_MS) return BOOT_EVERY_MS;
-        return !debugOff && tries < TRIES ? EVERY_MS : GIVE_UP;
+        return !hopeless && looks < TRIES ? EVERY_MS : GIVE_UP;
     }
 
     /** Android's own name for the debugging switch (Settings.Global). */
@@ -106,6 +112,7 @@ final class NavWake {
     String run() throws InterruptedException {
         String why = null;
         boolean debugOff = false;
+        int offLooks = 0;
         while (true) {
             if (car.over()) {
                 if (tries > 0) return couldnt(why) + ", car off";
@@ -130,7 +137,10 @@ final class NavWake {
                     if (link != null) link.close();
                 }
             }
-            long wait = again ? pause(car.sinceBootMs(), debugOff, tries) : GIVE_UP;
+            if (debugOff) offLooks++;
+            long wait = !again ? GIVE_UP
+                    : debugOff ? pause(car.sinceBootMs(), !car.switchingDebuggingOn(), offLooks)
+                    : pause(car.sinceBootMs(), false, tries);
             if (wait == GIVE_UP) return tries == 0 ? DEBUGGING_OFF : couldnt(why) + (debugOff ? ", debugging off now" : "");
             clock.sleep(wait);
             waited = true;

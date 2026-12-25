@@ -130,12 +130,21 @@ When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. T
        adb shell cmd notification allow_listener au.jaso.naglab/au.jaso.naglab.NagListener
        adb shell appops set au.jaso.naglab SYSTEM_ALERT_WINDOW allow
        adb shell appops set au.jaso.naglab GET_USAGE_STATS allow
+       adb shell pm grant au.jaso.naglab android.permission.WRITE_SECURE_SETTINGS
 
 4. Open Nag Killer in the car. If Background helper isn't running, tap Start, then Allow.
 
 </details>
 
 **Updating:** in the app, About > Check for update (debugging on). Settings are kept.
+
+**Keep debugging on (new, test builds):** the car sometimes switches debugging off by itself
+(after a BYD update, and on some cars after a restart). Updates, Open at start, Keep Wi-Fi on and
+the background helper all need it, so Nag Killer now switches it straight back on. It needs one
+permission that only debugging can give, so it's given once while debugging still works: the
+installers and the in-app update do it, and the app does it itself the next time it starts with
+debugging on. Switch it off under About > Check for update if you want debugging to stay off.
+The car report says whether it's on, whether the permission is there, and what it last did.
 
 **Taking it off** (before a service visit, say): turn debugging on and run the remover the same
 way as the installer: the same line with `uninstall-` in place of `install-`, or
@@ -494,7 +503,7 @@ no code needed. Want the app in your language? See [Translations](CONTRIBUTING.m
 * **No debugging button after 7 taps:** turn the screen to portrait. If nothing happened, tap
   again slowly and evenly.
 * **Installer or `adb connect` can't find the car:** the car turns debugging off after it's been
-  parked a while. Turn it on again. On Windows you can type the car's IP when asked. Still
+  parked a while. Turn it on again (once is enough on builds with Keep debugging on). On Windows you can type the car's IP when asked. Still
   stuck: `adb kill-server` and try again.
 * **Floating buttons don't show:** run the `appops` line from the manual install.
 * **App doesn't come back after the car's been off:** run the `allow_listener` line and open the

@@ -26,7 +26,8 @@ final class HelperScript {
         return "cmd notification allow_listener " + quote(listener) + " >/dev/null 2>&1; L=$?; "
                 + "appops set " + quote(pkg) + " SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1; O=$?; "
                 + "appops set " + quote(pkg) + " GET_USAGE_STATS allow >/dev/null 2>&1; "
-                + "echo NAGLAB_GRANTS $L $O";
+                + AdbKeep.grant(pkg) + " >/dev/null 2>&1; W=$?; "
+                + "echo NAGLAB_GRANTS $L $O $W";
     }
 
     /**
@@ -105,7 +106,10 @@ final class HelperScript {
      * is removed and the app reopened.
      */
     static String detachedInstall(String install, String logPath, String apkPath, String pkg) {
-        return "setsid nohup sh -c '" + install + " > " + logPath + " 2>&1; rm -f "
+        // The grant after the install: the build being replaced may not have asked for it yet
+        // (AdbKeep). Harmless when it's already given.
+        return "setsid nohup sh -c '" + install + " > " + logPath + " 2>&1; "
+                + AdbKeep.grant(pkg) + " >/dev/null 2>&1; rm -f "
                 + apkPath + "; am start -n " + pkg + "/.MainActivity' >/dev/null 2>&1 </dev/null & sleep 2";
     }
 

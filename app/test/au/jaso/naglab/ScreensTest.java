@@ -1708,6 +1708,25 @@ public class ScreensTest {
         }
     }
 
+    /** Check for update, up to date and with a new version: both switches (at-start check and
+     *  Keep debugging on) and the buttons on the screen without scrolling, with and without
+     *  the grant. */
+    @Test
+    public void updateSheets() throws Exception {
+        List<TextView> shown = sheet("update-uptodate", MainActivity.TAB_NAGS, "upToDate");
+        if (!shows(shown, "Check at every start") || !shows(shown, "Keep debugging on")) {
+            fail("update-uptodate: a switch isn't on the screen without scrolling");
+        }
+        shown = sheet("update-prompt", MainActivity.TAB_NAGS, "updatePromptPreview");
+        if (!shows(shown, "Keep debugging on") || !shows(shown, "Install")) {
+            fail("update-prompt: Keep debugging on or Install isn't on the screen without scrolling");
+        }
+        if (!shows(shown, "Needs one connection: open the app with debugging on, or run the installer.")
+                && !shows(shown, "Switches debugging back on if the car turns it off. Updates need it.")) {
+            fail("update-prompt: the Keep debugging on line is cut");
+        }
+    }
+
     /** Tap the menu's car: its colour box, every dot and both buttons on the screen. */
     @Test
     public void paintSheet() throws Exception {

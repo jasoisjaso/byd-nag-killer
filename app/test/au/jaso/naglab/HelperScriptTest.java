@@ -200,7 +200,9 @@ public class HelperScriptTest {
         // the Shark 6 (discussion #57, 16 Dec 2026) and the same on a stock Android 11 emulator:
         // "cmd: Failure calling service package: Failed transaction (2147483646)". This pm fails
         // that way whenever its output is a file, the way the car's does for a file in shared storage.
-        Files.write(pm.toPath(), ("#!/bin/sh\nif [ -f /dev/stdout ] || [ -f /dev/stderr ]; then\n"
+        // "pm grant" (Keep debugging on, after the install) is noted on its own, not counted as an install.
+        Files.write(pm.toPath(), ("#!/bin/sh\nif [ \"$1\" = grant ]; then echo \"$@\" > " + sd + "/pm-grant; exit 0; fi\n"
+                + "if [ -f /dev/stdout ] || [ -f /dev/stderr ]; then\n"
                 + "  echo \"cmd: Failure calling service package: Failed transaction (2147483646)\" >&2\n  exit 2\nfi\n"
                 + "wc -c | tr -d ' ' > " + sd + "/pm-got\necho Success\n").getBytes(StandardCharsets.UTF_8));
         new File(sd, "pm-got").delete();
@@ -218,6 +220,10 @@ public class HelperScriptTest {
                 "shared storage: pm's output never goes straight into the log file (log '" + log + "', pm got " + installed + " bytes)");
         check(!apkF.exists() && amGot.equals("start -n au.jaso.naglab/.MainActivity"),
                 "detached install ran: apk removed, app reopened (" + amGot + ")");
+        File grantF = new File(sd, "pm-grant");
+        String granted = grantF.exists() ? new String(Files.readAllBytes(grantF.toPath()), StandardCharsets.UTF_8).trim() : "nothing";
+        check(granted.equals("grant au.jaso.naglab android.permission.WRITE_SECURE_SETTINGS"),
+                "detached install then grants Keep debugging on (" + granted + ")");
         // a changed file still ends as a Failure line in the log, and pm is never run
         Files.write(apkF.toPath(), apkBytes);
         pmGot.delete();

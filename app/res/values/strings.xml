@@ -772,6 +772,9 @@
     <string name="main_install">"Install"</string>
     <string name="main_auto_check">"Check at every start"</string>
     <string name="main_auto_check_sub">"Once per drive, and a notification when there's a new version."</string>
+    <string name="main_adb_keep">"Keep debugging on"</string>
+    <string name="main_adb_keep_sub">"Switches debugging back on if the car turns it off. Updates need it."</string>
+    <string name="main_adb_keep_sub_nogrant">"Needs one connection: open the app with debugging on, or run the installer."</string>
     <!-- A short pop-up message. -->
     <string name="main_checking_update">"Checking for an update..."</string>
     <!-- Box title when the update check failed. -->
