@@ -17,14 +17,12 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
-**New in 0.10.25:** with two drivers, a Who's driving box at each start (close it to keep who's
-driving) and a driver button that can stay on the home screen only; eight cabin light colours to
-tap and the car's whole range of 127 behind More colours; Keep debugging on (the app switches
-debugging back on when the car turns it off); more tries for Open BYD navigation at start; and
-Nag Killer in Italian. On my car before release (25 Dec): Keep debugging on, the Who's driving
-box, the driver button and the cabin light colours. Not confirmed on any car: the new tries for
-Open BYD navigation at start, the driver button hiding over CarPlay and Android Auto, and anything
-in this release on a Shark 6 or a Sealion 5. Everything is checked by the app's tests and screen
+**New in 0.10.26:** the cabin light colours on the driver page now match the cabin, and Off stays
+off; Phone follows the driver now really moves CarPlay to the driver's phone (experimental, off by
+default); and while charging, what this charge has added is green. On my car before release
+(25 Dec): the light colours, off, and CarPlay moving both ways between two iPhones at a driver
+switch. Not on a car yet: the phone swap at a start, Android Auto, the green charging bar, and
+the last small changes made after my try. Everything is checked by the app's tests and screen
 checks in all 8 languages.
 [What's new](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
 
@@ -307,11 +305,10 @@ no reading the tile says "No reading" instead of guessing. In Driver set-up, thr
 things can be each driver's own (on by default for a second driver added from 0.10.24, off for
 drivers added before): the cabin light (colour and brightness), HUD height and brightness (set when
 the car is standing still), and the cabin temperature (only set while the A/C is on). The cabin
-light takes any of the car's 127 colours. Only four of them have been matched by eye on a car
-(blue, teal, purple, pink); the swatches and the More colours strip are drawn in the colours BYD's
-own light page uses for each number. Brightness runs from Off (0 where the word
+light takes any of the car's 127 colours. The swatches and the More colours strip are drawn in the
+colours BYD's own light page uses for each number, and they matched the cabin on my car. Brightness runs from Off (0 where the word
 is too long for the button) to 5. BYD's own **dynamic
-multi-colour** and **music rhythm** effects run the light by themselves, so picking a colour or 0
+multi-colour** and **music rhythm** effects run the light by themselves, so picking a colour or Off
 switches them off, and the page says so. **Who's
 driving box at start** (new look in 0.10.25, tried on my car): top centre over the
 car's screen, both drivers as tiles saying what switching brings (seat position, cabin light,
