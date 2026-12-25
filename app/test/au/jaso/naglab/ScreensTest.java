@@ -4348,6 +4348,18 @@ public class ScreensTest {
     }
 
     @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void livePageIt() throws Exception {
+        livePage("live-page-it");
+    }
+
+    @Test
+    @Config(qualifiers = "it-w720dp-h1164dp-port-hdpi")
+    public void livePageItUpright() throws Exception {
+        livePage("live-page-it-upright");
+    }
+
+    @Test
     @Config(qualifiers = "ms-w1280dp-h604dp-land-hdpi")
     public void livePageMs() throws Exception {
         livePage("live-page-ms");
