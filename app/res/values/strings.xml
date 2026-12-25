@@ -532,6 +532,8 @@
     <string name="dp_back">"Back"</string>
     <string name="dp_didnt_take">"The car didn't take it"</string>
     <string name="dp_not_read">"Sent. The car didn't say if it took it"</string>
+    <string name="dp_effects_off">"BYD's multi-colour and music effects are off now"</string>
+    <string name="dp_effects_on">"BYD's multi-colour or music effect is still on"</string>
     <string name="dp_kept">"Kept for %1$s: set when %1$s drives"</string>
     <string name="dp_wait_ac">"Goes in when the A/C is on"</string>
     <string name="dp_wait_hot">"Goes in after the cool-down minute"</string>

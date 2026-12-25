@@ -349,6 +349,27 @@ final class AdasClient {
         Log.w(TAG, "ambient: setIalBrightness(0, " + b + ", 1) reply " + res + ", front reads " + ambientBrightness());
     }
 
+    /** BYD's own light effects: {dynamic multi-colour, music rhythm}, 1 on, 2 off, as its light
+     *  page reads them (both read 1 on the AU car, 25 Dec). Anything else = no reading. */
+    int[] lightEffects() {
+        Codes c = Codes.get();
+        return new int[]{call(body, BODY_DESC, c.code(c.body, "getAmbientMulticolorState"), "getAmbientMulticolorState", 0),
+                call(body, BODY_DESC, c.code(c.body, "getAmbientMusicModeState"), "getAmbientMusicModeState", 0)};
+    }
+
+    /** Switch off the ones that read on, the way BYD's light page does (area 0, 2). Which effect
+     *  is picked in each stays as it was, so BYD's page has them ready to switch on again.
+     *  NOT yet sent on a car: read back and logged. */
+    void lightEffectsOff(int[] now) {
+        Codes c = Codes.get();
+        String[] set = {"setAmbientMulticolorState", "setAmbientMusicModeState"};
+        for (int i = 0; i < set.length; i++) {
+            if (!CabinLight.effectOn(now[i])) continue;
+            int res = callInts(body, BODY_DESC, c.code(c.body, set[i]), set[i], 0, CabinLight.EFFECT_OFF);
+            Log.w(TAG, "ambient: " + set[i] + "(0, " + CabinLight.EFFECT_OFF + ") reply " + res);
+        }
+    }
+
     /** Driver's set temperature, C: hvac setAcTemperatureMain (driver side only; BYD's climate
      *  app sends whole degrees). NOT yet sent on a car: read back and logged. */
     void setTempDriver(int t) {
@@ -368,18 +389,20 @@ final class AdasClient {
     }
 
     private static int call3(IBinder b, String desc, int code, String method, int a1, int a2, int a3) {
+        return callInts(b, desc, code, method, a1, a2, a3);
+    }
+
+    private static int callInts(IBinder b, String desc, int code, String method, int... args) {
         if (b == null || code <= 0) return Integer.MIN_VALUE;
         Parcel d = Parcel.obtain(), r = Parcel.obtain();
         try {
             d.writeInterfaceToken(desc);
-            d.writeInt(a1);
-            d.writeInt(a2);
-            d.writeInt(a3);
+            for (int a : args) d.writeInt(a);
             if (!b.transact(code, d, r, 0)) return Integer.MIN_VALUE;
             r.readException();
             return r.readInt();
         } catch (Exception e) {
-            Log.w(TAG, "adas call3 " + method + "(" + code + ") failed: " + e);
+            Log.w(TAG, "adas call " + method + "(" + code + ") failed: " + e);
             return Integer.MIN_VALUE;
         } finally {
             d.recycle();

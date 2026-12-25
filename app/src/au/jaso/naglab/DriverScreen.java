@@ -199,7 +199,7 @@ final class DriverScreen {
      *  screen test can hand in an answer: there is no car there to take a change. */
     void answered(String what, int result, DriverPage.Pending p) {
         status = DriverPage.line(what, result, name());
-        statusColour = result == DriverPage.DIDNT_TAKE ? MainActivity.ACCENT_TEXT
+        statusColour = result == DriverPage.DIDNT_TAKE || result == DriverPage.EFFECTS_ON ? MainActivity.ACCENT_TEXT
                 : result == DriverPage.NOT_READ || result == DriverPage.WAIT_NO_READING || result == DriverPage.NO_CAR
                 ? MainActivity.WARN : SUB;
         // once every tap has its answer, what the car reads is the truth again
@@ -443,8 +443,8 @@ final class DriverScreen {
         return follows ? null : Words.t("dp_shared");
     }
 
-    /** The cabin light: eight colours to tap (the four matched on a car, then four more worked
-     *  out round the colour wheel), More colours for the car's whole range, and brightness.
+    /** The cabin light: eight colours to tap (the four matched on a car, then green, yellow,
+     *  orange and red as BYD draws them), More colours for the car's whole range, and brightness.
      *  The only colour picker in the app. */
     private View lightsTile() {
         final DriverPage.Shown col = lightsColour(), br = lightsBright();
@@ -489,11 +489,11 @@ final class DriverScreen {
             if (r > 0) rl.topMargin = a.dp(8);
             f.addView(row, rl);
         }
-        String[] lv = {"1", "2", "3", "4", "5", "6"};
-        View seg = seg(lv, br.known() ? br.a - 1 : -1, i -> {
+        View seg = seg(CabinLight.STEPS, br.known() ? CabinLight.stepOf(br.a) : -1, i -> {
             final DriverPage.Pending p = pBright;
-            tapped(p, i + 1, 0);
-            NagService.driverLights(a, view, 0, i + 1, r -> answered(what, r, p));
+            final int raw = CabinLight.rawOf(i);
+            tapped(p, raw, 0);
+            NagService.driverLights(a, view, 0, raw, r -> answered(what, r, p));
         });
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
         sl.topMargin = a.dp(8);
@@ -512,8 +512,8 @@ final class DriverScreen {
 
     /** More colours: the car's 127 along a strip, with one-step buttons. While the colour the
      *  cabin has now is known (so it can be put back), each one tried shows in the cabin
-     *  straight away, to pick by eye; the strip's own colours are worked out from the four
-     *  matched on a car (CabinLight). Closing without Keep puts the cabin back as it was, and
+     *  straight away, to pick by eye; the strip's own colours are the ones BYD's light page
+     *  draws (CabinLight). Closing without Keep puts the cabin back as it was, and
      *  so does the app's next start if the box never got to close (CabinLight.Try). */
     private void coloursSheet() {
         final DriverPage.Shown col = lightsColour();
@@ -831,7 +831,7 @@ final class DriverScreen {
             b.setGravity(Gravity.CENTER);
             b.setSingleLine(true);
             b.setBackground(on ? MainActivity.round(TEXT, a.dp(11)) : a.ripple());
-            b.setContentDescription(Words.t("dp_brightness") + " " + opts[i]);
+            b.setContentDescription(Words.t("dp_brightness") + " " + (i == 0 ? Words.t("off") : opts[i]));
             b.setSelected(on);
             b.setClickable(true);
             b.setOnClickListener(v -> p.picked(ii));

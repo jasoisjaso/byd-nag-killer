@@ -308,8 +308,10 @@ things can be each driver's own (on by default for a second driver added from 0.
 drivers added before): the cabin light (colour and brightness), HUD height and brightness (set when
 the car is standing still), and the cabin temperature (only set while the A/C is on). The cabin
 light takes any of the car's 127 colours. Only four of them have been matched by eye on a car
-(blue, teal, purple, pink); the other swatches and the More colours strip are drawn by joining
-those four round the colour wheel, so go by what the cabin shows, not by the picture. **Who's
+(blue, teal, purple, pink); the swatches and the More colours strip are drawn in the colours BYD's
+own light page uses for each number. Brightness runs from 0 (off) to 5. BYD's own **dynamic
+multi-colour** and **music rhythm** effects run the light by themselves, so picking a colour or 0
+switches them off, and the page says so. **Who's
 driving box at start** (new look in 0.10.25, tried on my car): top centre over the
 car's screen, both drivers as tiles saying what switching brings (seat position, cabin light,
 temperature, and any safety system that driver keeps off), a close button and a bar that runs

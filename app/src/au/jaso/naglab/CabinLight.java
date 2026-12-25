@@ -1,14 +1,13 @@
 package au.jaso.naglab;
 
 /**
- * The car's cabin (ambient) light colours, 1 to 127, the parts with no Android in them
- * (CabinLightTest): which the app can name, what it draws for each, and the More colours strip.
+ * The car's cabin (ambient) light, the parts with no Android in them (CabinLightTest): its
+ * colours, 1 to 127, which the app can name, what it draws for each, the More colours strip,
+ * the brightness steps, and BYD's own effects that run the light by themselves.
  *
  * Only four numbers have been matched by eye on a car (DriverKeys.IAL_COLOURS: 12 blue, 36
- * teal, 5 purple, 108 pink; 1 and 127 sat next to purple, 113 next to pink). They fall in order
- * round the colour wheel, so every other number is drawn by joining those up. That drawing is
- * an estimate: the cabin shows the real colour as it's picked, and a number nobody has checked
- * is said as its number, never as a colour word.
+ * teal, 5 purple, 108 pink). What is drawn for a number is what BYD's own light page draws for
+ * it. A number nobody has checked is still said as its number, never as a colour word.
  */
 final class CabinLight {
     private CabinLight() {
@@ -18,9 +17,48 @@ final class CabinLight {
     /** argb for a number the car doesn't have. */
     static final int NONE = 0;
 
-    /** The swatches on the driver page: the four checked on a car, then four more worked out
-     *  from the wheel (about green, yellow, orange and red). */
-    static final int[] PRESETS = {12, 36, 5, 108, 52, 75, 86, 98};
+    /** The swatches on the driver page: the four checked on a car, then the green, yellow,
+     *  orange and red of BYD's own light page. */
+    static final int[] PRESETS = {12, 36, 5, 108, 56, 86, 94, 103};
+
+    /** The car's lowest brightness is the light off: BYD's own switch-off sends it. */
+    static final int OFF = 1;
+    /** The brightness steps as the page shows them, the car's 1 to 6. */
+    static final String[] STEPS = {"0", "1", "2", "3", "4", "5"};
+
+    /** Which step the car's brightness is, or -1. */
+    static int stepOf(int raw) {
+        return raw >= OFF && raw < OFF + STEPS.length ? raw - OFF : -1;
+    }
+
+    static int rawOf(int step) {
+        return OFF + step;
+    }
+
+    // ---- BYD's own effects (its light page: dynamic multi-colour and music rhythm). While one is
+    // on it runs the light by itself: a colour picked here doesn't stay, and a light switched off
+    // is taken to be what brought it back on (owner's car, 25 Dec: both on, the light back about
+    // 13 s after off with the brightness still reading 1 and nothing written).
+
+    /** What the car reads and takes for each: 1 on, 2 off. */
+    static final int EFFECT_ON = 1, EFFECT_OFF = 2;
+
+    static boolean effectOn(int raw) {
+        return raw == EFFECT_ON;
+    }
+
+    /** Does this tap ask for a light that stays put? A colour does, and so does off. */
+    static boolean needsStill(int colour, int bright) {
+        return colour > 0 || bright == OFF;
+    }
+
+    /** The page's answer to a tap: result is what the car said about the tap itself, switched =
+     *  an effect was on and has been sent off, then what the two read after. */
+    static int verdict(int result, boolean switched, int multi, int music) {
+        if (result != DriverPage.TOOK || !switched) return result;
+        if (effectOn(multi) || effectOn(music)) return DriverPage.EFFECTS_ON;
+        return multi == EFFECT_OFF && music == EFFECT_OFF ? DriverPage.EFFECTS_OFF : result;
+    }
 
     static boolean ok(int raw) {
         return raw >= MIN && raw <= MAX;
@@ -42,38 +80,27 @@ final class CabinLight {
         return i >= 0 ? DriverKeys.colourName(i) : Words.f("dp_car_colour", raw);
     }
 
-    /** {car colour, degrees round the colour wheel}: the checked four and their neighbours
-     *  from the first table (PR #31). Degrees run on past 0 so the joins go the short way. */
-    private static final int[][] WHEEL = {{1, 285}, {5, 268}, {12, 222}, {36, 178}, {108, -28}, {127, -72}};
+    /** {car colour, rgb}: what BYD's own light page draws for these numbers. The ones in
+     *  between are joined up. */
+    private static final int[][] DRAWN = {
+            {1, 0xDF85FF}, {5, 0xB123DD}, {12, 0x0024EC}, {16, 0x008BFE}, {17, 0x3690FC}, {28, 0x02DBFE},
+            {30, 0x44E8FE}, {31, 0x02F0FC}, {33, 0x38FFFE}, {35, 0x01FCFF}, {36, 0x44FBFE}, {38, 0x90FEFB},
+            {48, 0xA8FAD0}, {56, 0x18E032}, {57, 0x53F204}, {61, 0xC0F987}, {66, 0xF2FF74}, {83, 0xFCFA6D},
+            {86, 0xFAE800}, {87, 0xF2D144}, {94, 0xFB964B}, {103, 0xFF364E}, {104, 0xFF0048}, {108, 0xF7387A},
+            {113, 0xFF8599}, {116, 0xFFFFFF}, {127, 0x65F0FF}};
 
-    /** Degrees round the colour wheel for car colour raw, 0 to 360. */
-    static float hue(int raw) {
-        for (int i = 0; i < WHEEL.length - 1; i++) {
-            int a = WHEEL[i][0], b = WHEEL[i + 1][0];
-            if (raw >= a && raw <= b) {
-                float h = WHEEL[i][1] + (WHEEL[i + 1][1] - WHEEL[i][1]) * (raw - a) / (float) (b - a);
-                return ((h % 360) + 360) % 360;
-            }
-        }
-        return WHEEL[0][1];
-    }
-
-    /** What to draw for car colour raw, or NONE. One strength and brightness for all of them
-     *  (the car's own are all full-strength colours), so only the hue tells them apart. */
+    /** What to draw for car colour raw, or NONE. */
     static int argb(int raw) {
         if (!ok(raw)) return NONE;
-        float h = hue(raw) / 60f, s = 0.70f, l = 0.54f;
-        float c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(h % 2 - 1)), m = l - c / 2;
-        float r = 0, g = 0, b = 0;
-        switch ((int) h % 6) {
-            case 0: r = c; g = x; break;
-            case 1: r = x; g = c; break;
-            case 2: g = c; b = x; break;
-            case 3: g = x; b = c; break;
-            case 4: r = x; b = c; break;
-            default: r = c; b = x;
+        int i = 0;
+        while (raw > DRAWN[i + 1][0]) i++;
+        int from = DRAWN[i][1], to = DRAWN[i + 1][1], out = 0xFF000000;
+        float f = (raw - DRAWN[i][0]) / (float) (DRAWN[i + 1][0] - DRAWN[i][0]);
+        for (int k = 0; k < 24; k += 8) {
+            int x = (from >> k) & 255, y = (to >> k) & 255;
+            out |= Math.round(x + (y - x) * f) << k;
         }
-        return 0xFF000000 | Math.round((r + m) * 255) << 16 | Math.round((g + m) * 255) << 8 | Math.round((b + m) * 255);
+        return out;
     }
 
     /** The colour under a finger on the strip: 0 = the left edge, 1 = the right. */

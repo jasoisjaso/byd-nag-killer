@@ -354,6 +354,8 @@
     <string name="dp_back">"Atrás"</string>
     <string name="dp_didnt_take">"El coche no lo aplicó"</string>
     <string name="dp_not_read">"Enviado. El coche no dice si lo aplicó"</string>
+    <string name="dp_effects_off">"Los efectos multicolor y música de BYD están apagados"</string>
+    <string name="dp_effects_on">"El efecto multicolor o música de BYD sigue encendido"</string>
     <string name="dp_kept">"Guardado para %1$s: se aplica cuando conduce %1$s"</string>
     <string name="dp_wait_ac">"Se aplica cuando el A/A esté encendido"</string>
     <string name="dp_wait_hot">"Se aplica tras el minuto de enfriamiento"</string>

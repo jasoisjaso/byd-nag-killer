@@ -170,6 +170,8 @@ public final class DriverPageTest {
         eq(DriverPage.line("Cabin light", DriverPage.KEPT, "Jess"), "Cabin light: Kept for Jess: set when Jess drives");
         eq(DriverPage.line("Temperature", DriverPage.WAIT_AC, "Jaso"), "Temperature: Goes in when the A/C is on");
         eq(DriverPage.line("HUD", DriverPage.WAIT_MOVING, "Jaso"), "HUD: Goes in when the car stands still");
+        eq(DriverPage.line("Cabin light", DriverPage.EFFECTS_OFF, "Jaso"), "Cabin light: BYD's multi-colour and music effects are off now");
+        eq(DriverPage.line("Cabin light", DriverPage.EFFECTS_ON, "Jaso"), "Cabin light: BYD's multi-colour or music effect is still on");
         eq(DriverPage.line("HUD", DriverPage.NO_CAR, "Jaso"), "HUD: The car isn't answering yet. Try again in a moment");
         // the words for it are gone from every language, so no screen can say them again
         java.io.File[] langs = new java.io.File("res").listFiles();

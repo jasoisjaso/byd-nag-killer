@@ -212,6 +212,8 @@ final class CarReport {
                     "driver temp / ambient brightness", adas.setTempMain(), adas.ambientBrightness(),
                     Drivers.temp(c, 1), Drivers.temp(c, 2), Drivers.ambientBright(c, 1), Drivers.ambientBright(c, 2),
                     Drivers.tempSync(c) ? "on" : "off"));
+            int[] fx = adas.lightEffects();
+            top.append(String.format(Locale.US, "  %-40s %s / %s (1 on, 2 off)%n", "BYD light effects: multi-colour, music", fx[0], fx[1]));
             // issue #47: which of these fill in while the battery heats or on a fast charger
             int[] bt = adas.batteryTempRaw();
             top.append(String.format(Locale.US, "  %-40s %s / %s / %s / %s%n", "battery temp: charge/limit/control/hvac",

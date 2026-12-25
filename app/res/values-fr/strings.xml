@@ -354,6 +354,8 @@
     <string name="dp_back">"Retour"</string>
     <string name="dp_didnt_take">"La voiture ne l'a pas pris"</string>
     <string name="dp_not_read">"Envoyé. La voiture ne dit pas si c'est pris"</string>
+    <string name="dp_effects_off">"Les effets multicolore et musique de BYD sont coupés"</string>
+    <string name="dp_effects_on">"L'effet multicolore ou musique de BYD est encore actif"</string>
     <string name="dp_kept">"Gardé pour %1$s : appliqué quand %1$s conduit"</string>
     <string name="dp_wait_ac">"Appliqué quand la clim est allumée"</string>
     <string name="dp_wait_hot">"Appliqué après la minute de refroidissement"</string>

@@ -4309,6 +4309,18 @@ public class ScreensTest {
                         problems.add(tag + "-page: the swatch for " + raw + " is under 48 dp tall");
                     }
                 }
+                // brightness: the car's 4 is step 3 of 0 to 5, and the first step is said as off
+                View three = described(page, Words.t("dp_brightness") + " 3"), none = described(page, Words.t("dp_brightness") + " " + Words.t("off"));
+                if (three == null || !three.isSelected()) problems.add(tag + "-page: the car reads brightness 4, step 3 isn't lit");
+                if (none == null || !"0".contentEquals(((TextView) none).getText())) problems.add(tag + "-page: no 0 step said as off");
+                // the two lines about BYD's own effects fit the header
+                for (int said : new int[]{DriverPage.EFFECTS_OFF, DriverPage.EFFECTS_ON}) {
+                    driverPage.answered(Words.t("dp_lights"), said, new DriverPage.Pending());
+                    ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+                    String line = DriverPage.line(Words.t("dp_lights"), said, "Jaso");
+                    if (!shows(draw(tag + "-effects-" + (said == DriverPage.EFFECTS_OFF ? "off" : "on")), line)) problems.add(tag + ": no \"" + line + "\"");
+                }
+                page = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
                 described(page, Words.t("dp_more_colours")).performClick();
                 ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
                 shown = draw(tag + "-more");

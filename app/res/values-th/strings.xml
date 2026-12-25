@@ -354,6 +354,8 @@
     <string name="dp_back">"กลับ"</string>
     <string name="dp_didnt_take">"รถไม่รับค่า"</string>
     <string name="dp_not_read">"ส่งแล้ว รถไม่ได้บอกว่ารับค่าหรือไม่"</string>
+    <string name="dp_effects_off">"ปิดเอฟเฟกต์หลายสีและเพลงของ BYD แล้ว"</string>
+    <string name="dp_effects_on">"เอฟเฟกต์หลายสีหรือเพลงของ BYD ยังเปิดอยู่"</string>
     <string name="dp_kept">"บันทึกให้ %1$s แล้ว ตั้งค่าเมื่อ %1$s ขับ"</string>
     <string name="dp_wait_ac">"ตั้งค่าเมื่อเปิดแอร์"</string>
     <string name="dp_wait_hot">"ตั้งค่าหลังช่วงทำความเย็นหนึ่งนาที"</string>

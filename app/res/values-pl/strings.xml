@@ -537,6 +537,8 @@
     <string name="dp_back">"Wstecz"</string>
     <string name="dp_didnt_take">"Auto tego nie przyjęło"</string>
     <string name="dp_not_read">"Wysłano. Auto nie podało, czy przyjęło"</string>
+    <string name="dp_effects_off">"Efekty BYD: wielokolorowy i muzyczny są teraz wyłączone"</string>
+    <string name="dp_effects_on">"Efekt BYD, wielokolorowy lub muzyczny, nadal działa"</string>
     <string name="dp_kept">"Zapisano dla: %1$s. Ustawi się, gdy %1$s prowadzi"</string>
     <string name="dp_wait_ac">"Ustawi się po włączeniu klimatyzacji"</string>
     <string name="dp_wait_hot">"Ustawi się po minucie chłodzenia"</string>

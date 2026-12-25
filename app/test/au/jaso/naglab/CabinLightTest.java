@@ -240,6 +240,29 @@ public final class CabinLightTest {
         check(cabin.shown.isEmpty(), "...so nothing to put back");
     }
 
+    /** The car's lowest step is the light off (owner's car, 25 Dec; BYD's own switch-off sends
+     *  it too), so it reads 0 on the page and the rest count up from there. */
+    private static void brightnessWords() {
+        check(java.util.Arrays.toString(CabinLight.STEPS).equals("[0, 1, 2, 3, 4, 5]"), "the steps read 0 to 5");
+        check(CabinLight.stepOf(1) == 0 && CabinLight.stepOf(6) == 5 && CabinLight.stepOf(0) == -1 && CabinLight.stepOf(7) == -1, "which step the car's 1 to 6 is; no reading is none");
+        check(CabinLight.rawOf(0) == CabinLight.OFF && CabinLight.OFF == 1 && CabinLight.rawOf(5) == 6, "what a step sends");
+    }
+
+    /** BYD's multi-colour and music effects run the light by themselves: a colour doesn't hold
+     *  and an off light comes back on. 1 = on, 2 = off, anything else isn't known. */
+    private static void bydEffects() {
+        check(CabinLight.effectOn(1) && !CabinLight.effectOn(2), "1 is on, 2 is off");
+        check(!CabinLight.effectOn(0) && !CabinLight.effectOn(Integer.MIN_VALUE) && !CabinLight.effectOn(3), "no reading is not on: nothing is switched off for it");
+        // which taps they are in the way of: a colour, and off. Not a brighter or dimmer step.
+        check(CabinLight.needsStill(36, 0) && CabinLight.needsStill(0, CabinLight.OFF) && !CabinLight.needsStill(0, 4), "a colour or off needs them off, a brightness doesn't");
+        int took = DriverPage.TOOK, no = DriverPage.DIDNT_TAKE;
+        check(CabinLight.verdict(took, false, 2, 2) == took, "they were off: only what the car says about the tap");
+        check(CabinLight.verdict(took, true, 2, 2) == DriverPage.EFFECTS_OFF, "switched off, and read off: said");
+        check(CabinLight.verdict(took, true, 1, 2) == DriverPage.EFFECTS_ON && CabinLight.verdict(took, true, 2, 1) == DriverPage.EFFECTS_ON, "one still reads on: said");
+        check(CabinLight.verdict(took, true, 0, 2) == took, "no reading after: neither off nor on is claimed");
+        check(CabinLight.verdict(no, true, 2, 2) == no, "the tap itself didn't go in: that comes first");
+    }
+
     public static void main(String[] a) {
         // Names: only the four colours matched by eye on a car have one (12 blue, 36 teal,
         // 5 purple, 108 pink). Every other number is said as its number, never as a colour word.
@@ -249,21 +272,29 @@ public final class CabinLightTest {
                 && CabinLight.name(61).equals("Car colour 61"), "a colour nobody has checked on a car is its number (" + CabinLight.name(52) + ")");
         check(CabinLight.checked(12) && CabinLight.checked(108) && !CabinLight.checked(52) && !CabinLight.checked(0), "checked: only those four");
 
-        // The eight swatches: the four checked first, then four more round the wheel
-        check(java.util.Arrays.toString(CabinLight.PRESETS).equals("[12, 36, 5, 108, 52, 75, 86, 98]"), "eight swatches, the checked four first");
-        check(CabinLight.preset(36) == 1 && CabinLight.preset(98) == 7 && CabinLight.preset(61) == -1 && CabinLight.preset(0) == -1,
+        // The eight swatches: the four checked first, then green, yellow, orange and red
+        check(java.util.Arrays.toString(CabinLight.PRESETS).equals("[12, 36, 5, 108, 56, 86, 94, 103]"), "eight swatches, the checked four first");
+        check(CabinLight.preset(36) == 1 && CabinLight.preset(103) == 7 && CabinLight.preset(61) == -1 && CabinLight.preset(0) == -1,
                 "which swatch a car colour is, or none");
 
-        // What's drawn: the checked four keep their place on the colour wheel, opaque
-        check(Math.abs(hueOf(CabinLight.argb(12)) - 222) < 3 && Math.abs(hueOf(CabinLight.argb(36)) - 178) < 3
-                && Math.abs(hueOf(CabinLight.argb(5)) - 268) < 3 && Math.abs(hueOf(CabinLight.argb(108)) - 332) < 3,
-                "drawn hues of the checked four: blue 222, teal 178, purple 268, pink 332 (" + hueOf(CabinLight.argb(12)) + " "
-                        + hueOf(CabinLight.argb(36)) + " " + hueOf(CabinLight.argb(5)) + " " + hueOf(CabinLight.argb(108)) + ")");
-        check((CabinLight.argb(12) >>> 24) == 255 && (CabinLight.argb(127) >>> 24) == 255, "opaque");
-        // between teal (36) and pink (108) the wheel runs through green, yellow, orange, red
-        float g = hueOf(CabinLight.argb(52)), y = hueOf(CabinLight.argb(75)), o = hueOf(CabinLight.argb(86)), r = hueOf(CabinLight.argb(98));
-        check(g > 100 && g < 160 && y > 45 && y < 85 && o > 15 && o < 50 && (r < 15 || r > 345),
-                "the four worked-out swatches fall on green, yellow, orange and red (" + g + " " + y + " " + o + " " + r + ")");
+        // What's drawn is what BYD's own light page draws for the number (owner's car, 25 Dec:
+        // 86 was drawn orange and shone yellow, 98 was drawn red and shone orange)
+        int[][] byd = {{12, 0x0024EC}, {36, 0x44FBFE}, {5, 0xB123DD}, {108, 0xF7387A}, {56, 0x18E032}, {86, 0xFAE800},
+                {94, 0xFB964B}, {103, 0xFF364E}, {1, 0xDF85FF}, {127, 0x65F0FF}};
+        for (int[] n : byd) {
+            check(CabinLight.argb(n[0]) == (0xFF000000 | n[1]), "colour " + n[0] + " is drawn #" + Integer.toHexString(CabinLight.argb(n[0])) + ", BYD's is " + Integer.toHexString(n[1]));
+        }
+        // in between: near enough to tell yellow from orange and white from pink
+        int[][] near = {{20, 0x02A7FF}, {52, 0x6EEEA1}, {75, 0xFCF588}, {90, 0xF1B934}, {98, 0xFC7B4F}, {118, 0xF3FEFF}, {122, 0xC9F7FF}};
+        for (int[] n : near) {
+            int d = CabinLight.argb(n[0]), off = 0;
+            for (int k = 0; k < 24; k += 8) off = Math.max(off, Math.abs(((d >> k) & 255) - ((n[1] >> k) & 255)));
+            check(off <= 50, "colour " + n[0] + " is drawn #" + Integer.toHexString(d) + ", " + off + " off BYD's " + Integer.toHexString(n[1]));
+        }
+        float g = hueOf(CabinLight.argb(56)), y = hueOf(CabinLight.argb(86)), o = hueOf(CabinLight.argb(94)), r = hueOf(CabinLight.argb(103));
+        check(g > 100 && g < 150 && y > 45 && y < 65 && o > 15 && o < 40 && (r < 10 || r > 345),
+                "the other four swatches are green, yellow, orange and red (" + g + " " + y + " " + o + " " + r + ")");
+        for (int n = 1; n <= 127; n++) check((CabinLight.argb(n) >>> 24) == 255, "colour " + n + " is opaque");
         // a number the car doesn't have is never drawn as a colour
         check(CabinLight.argb(0) == CabinLight.NONE && CabinLight.argb(128) == CabinLight.NONE && CabinLight.argb(-5) == CabinLight.NONE,
                 "0, 128 or a negative: no colour to draw");
@@ -285,6 +316,8 @@ public final class CabinLightTest {
         check(CabinLight.step(0, 1) == 1 && CabinLight.step(0, -1) == 1, "a step from no colour starts at the first");
 
         tryingColours();
+        brightnessWords();
+        bydEffects();
 
         System.out.println("CabinLightTest: " + pass + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);

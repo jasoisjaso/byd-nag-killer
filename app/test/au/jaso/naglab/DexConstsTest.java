@@ -86,6 +86,10 @@ public final class DexConstsTest {
         eq(hv.get("TRANSACTION_getTempratureMain"), 15);
         eq(hv.get("TRANSACTION_setAcTemperatureMain"), 27);
         eq(bo.get("TRANSACTION_getIalBrightnessFront"), 274);
+        eq(bo.get("TRANSACTION_getAmbientMulticolorState"), 360);
+        eq(bo.get("TRANSACTION_setAmbientMulticolorState"), 361);
+        eq(bo.get("TRANSACTION_getAmbientMusicModeState"), 356);
+        eq(bo.get("TRANSACTION_setAmbientMusicModeState"), 357);
         eq(bo.get("TRANSACTION_setIalBrightness"), 277);
         eq(hv.get("TRANSACTION_getAcMaxCoolingState"), 9);
         eq(hv.get("TRANSACTION_getAcWindLevel"), 40);

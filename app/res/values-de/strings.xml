@@ -397,6 +397,8 @@
     <string name="dp_back">"Zurück"</string>
     <string name="dp_didnt_take">"Das Auto hat es nicht übernommen"</string>
     <string name="dp_not_read">"Gesendet. Das Auto sagt nicht, ob es übernommen wurde"</string>
+    <string name="dp_effects_off">"BYDs Mehrfarben- und Musikeffekt sind jetzt aus"</string>
+    <string name="dp_effects_on">"BYDs Mehrfarben- oder Musikeffekt ist noch an"</string>
     <string name="dp_kept">"Für %1$s gespeichert: gesetzt, wenn %1$s fährt"</string>
     <string name="dp_wait_ac">"Wird gesetzt, sobald die Klimaanlage an ist"</string>
     <string name="dp_wait_hot">"Wird nach der Kühlminute gesetzt"</string>

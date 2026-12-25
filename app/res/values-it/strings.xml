@@ -522,6 +522,8 @@
     <string name="dp_back">"Indietro"</string>
     <string name="dp_didnt_take">"L\'auto non l\'ha preso"</string>
     <string name="dp_not_read">"Inviato. L\'auto non ha detto se l\'ha preso"</string>
+    <string name="dp_effects_off">"Gli effetti multicolore e musica di BYD ora sono spenti"</string>
+    <string name="dp_effects_on">"L\'effetto multicolore o musica di BYD è ancora acceso"</string>
     <string name="dp_kept">"Salvato per %1$s: si imposta quando guida %1$s"</string>
     <string name="dp_wait_ac">"Parte quando il clima è acceso"</string>
     <string name="dp_wait_hot">"Parte dopo il minuto di raffreddamento"</string>

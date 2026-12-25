@@ -146,6 +146,8 @@ final class DriverPage {
     static final int WAIT_AC = 14, WAIT_HOT = 15, WAIT_MOVING = 16, WAIT_NO_READING = 17;
     /** Nag Killer's car connection isn't up. */
     static final int NO_CAR = 18;
+    /** The car took it, and BYD's own light effects were on and are off now / still read on. */
+    static final int EFFECTS_OFF = 20, EFFECTS_ON = 21;
     /** tempNow / hudNow: send it now. */
     static final int NOW = 19;
 
@@ -192,6 +194,8 @@ final class DriverPage {
             case TOOK: return null;
             case DIDNT_TAKE: return Words.t("dp_didnt_take");
             case NOT_READ: return Words.t("dp_not_read");
+            case EFFECTS_OFF: return Words.t("dp_effects_off");
+            case EFFECTS_ON: return Words.t("dp_effects_on");
             case KEPT: return Words.f("dp_kept", name);
             case WAIT_AC: return Words.t("dp_wait_ac");
             case WAIT_HOT: return Words.t("dp_wait_hot");

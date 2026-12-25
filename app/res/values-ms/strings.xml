@@ -354,6 +354,8 @@
     <string name="dp_back">"Kembali"</string>
     <string name="dp_didnt_take">"Kereta tidak menerimanya"</string>
     <string name="dp_not_read">"Dihantar. Kereta tidak memberitahu sama ada diterima"</string>
+    <string name="dp_effects_off">"Kesan pelbagai warna dan muzik BYD kini dimatikan"</string>
+    <string name="dp_effects_on">"Kesan pelbagai warna atau muzik BYD masih hidup"</string>
     <string name="dp_kept">"Disimpan untuk %1$s: ditetapkan bila %1$s memandu"</string>
     <string name="dp_wait_ac">"Ditetapkan bila A/C hidup"</string>
     <string name="dp_wait_hot">"Ditetapkan selepas minit penyejukan"</string>
