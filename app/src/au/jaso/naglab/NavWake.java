@@ -13,8 +13,9 @@ package au.jaso.naglab;
  *                 alone. The map in front already: nothing to do.
  *   a late try:   (anything after a wait) the map only goes up over the home screen. Another
  *                 app in front came up while this waited and stays there.
- *   after an ask: the map is never asked for twice. A try that follows a lost connection only
- *                 puts back what was in front, and only if the map is still up.
+ *   after an ask: the map is never asked for twice, whether the car answered the ask or the
+ *                 connection went first. A try that follows only puts back what was in front,
+ *                 and only if the map is still up.
  */
 final class NavWake {
     /** One debugging connection, for one try. */
@@ -158,23 +159,25 @@ final class NavWake {
     private String once(Link sh) throws Exception {
         String before = sh.run(AutoOpen.RESUMED);
         String front = AutoOpen.resumedComponent(before);
-        if (AutoOpen.phoneOnScreen(before)) return "left it, CarPlay / Android Auto on screen" + nth();
+        boolean phone = AutoOpen.phoneOnScreen(before);
         if (took) {
             // An earlier try got the map up and lost its connection. Still up: put back what
             // was in front. Anything else: the map has had its moment and is never asked for twice.
+            if (phone) return opened() + "CarPlay / Android Auto came up over it";
             if (isNav(front)) return back(sh);
             if (front == null) return opened() + "can't tell what's in front now";
             return opened() + (front.equals(prev) ? "back to " + front : front + " came up over it");
         }
-        if (isNav(front)) {
-            // lost ask: it took after all (the answer never came). Otherwise the map was there already.
-            return asked ? back(sh) : "already in front" + nth();
-        }
         if (asked) {
-            // An earlier try's ask was lost before the car answered. The same thing in front
-            // as before it: nothing has come up, ask again. Anything else stays in front.
-            if (front == null || !front.equals(prev)) return leftIt(front);
-        } else if (waited) {
+            // An earlier try asked for the map and lost its connection before the car answered.
+            // The car may have taken the ask or not: from here those look the same, so the ask
+            // is spent. The map still up is put back; anything else is left as it is.
+            if (!phone && isNav(front)) return back(sh);
+            return "the ask got no answer, " + (phone ? PHONE_UP + nth() : leftIt(front));
+        }
+        if (phone) return PHONE_UP + nth();
+        if (isNav(front)) return "already in front" + nth();
+        if (waited) {
             // Not the first look of this start: whatever is in front may have come up while
             // this waited, so the map only goes up over the home screen.
             String home = car.home();
@@ -190,6 +193,8 @@ final class NavWake {
         if (now != null && !isNav(now)) return opened() + now + " came up over it";   // Open at start got there first
         return back(sh);
     }
+
+    private static final String PHONE_UP = "left it, CarPlay / Android Auto on screen";
 
     /** The map has had its moment: back to what was in front before it. */
     private String back(Link sh) throws Exception {

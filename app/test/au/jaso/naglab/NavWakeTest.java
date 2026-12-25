@@ -41,6 +41,9 @@ public class NavWakeTest {
         private String frontNext;      // what comes to the front by itself, and when
         private long frontNextAt = Long.MAX_VALUE;
         int dropOn = -1;               // the connection is lost on this command (counted over the run), before it takes
+        int dropAfter = -1;            // ...or on this one after the car took it: only the answer is lost
+        boolean losesAsks;             // every ask for the map loses its connection before the car takes it
+        boolean losesAnswers;          // every ask for the map is taken, and its answer lost
         int connects, closes;
         final List<Long> triedAt = new ArrayList<>();
         final List<String> cmds = new ArrayList<>();
@@ -66,14 +69,18 @@ public class NavWakeTest {
                     }
                     if (cmd.equals(AutoOpen.RESUMED)) return "  mResumedActivity: ActivityRecord{7a9 u0 " + front + " t9}\n";
                     if (cmd.contains("-n " + NavWake.BYD_NAV_MAIN)) {
+                        if (losesAsks) throw new java.io.IOException("Broken pipe");
                         if (refusesMap) return "Error: Activity class {" + NavWake.BYD_NAV_MAIN + "} does not exist.";
                         front = overMap != null ? overMap : NavWake.BYD_NAV_MAIN;
+                        if (losesAnswers || cmds.size() == dropAfter) throw new java.io.IOException("Broken pipe");
                         return "Starting: Intent { cmp=" + NavWake.BYD_NAV_MAIN + " }";
                     }
                     if (cmd.startsWith("am start")) {
                         front = cmd.equals(AutoOpen.HOME) ? LAUNCHER : cmd.replaceAll(".*-n (\\S+).*", "$1");
+                        if (cmds.size() == dropAfter) throw new java.io.IOException("Broken pipe");
                         return "Starting: Intent { }";
                     }
+                    if (cmds.size() == dropAfter) throw new java.io.IOException("Broken pipe");
                     return "";
                 }
 
@@ -350,14 +357,52 @@ public class NavWakeTest {
         car.dropOn = 3;
         car.frontTurns(CARPLAY, 9 * HOUR + 5_000);
         said = new NavWake(car, car).run();
-        check(said.equals("left it, CarPlay / Android Auto on screen, try 2") && car.asks() == 1 && car.front.equals(CARPLAY),
-                "...or CarPlay did: left alone (" + said + ")");
-        // The ask itself was lost and the same thing is still in front: asked again
+        check(said.equals("opened after 2 tries, CarPlay / Android Auto came up over it") && car.asks() == 1 && car.front.equals(CARPLAY),
+                "...or CarPlay did: left alone, and the line still says the map went up (" + said + ")");
+
+        // An ask is spent once it is sent. The connection can go before the car took it or
+        // after: from here those look the same, so the map is never asked for a second time
+        // (review 25 Dec: it was, when the same thing was in front again). A later try only
+        // tidies up: the map still up is put back, anything else is left as it is, and the line
+        // says the ask got no answer.
         car = new FakeCar(9 * HOUR);
         car.dropOn = 2;   // in front? / the map <- lost here, before the car took it
         said = new NavWake(car, car).run();
-        check(said.equals("opened after 2 tries, back to " + LAUNCHER) && car.asks() == 2 && car.front.equals(LAUNCHER),
-                "connection lost before the map came up, nothing else in front since: asked again (" + said + ")");
+        check(car.asks() == 1, "ask lost before the car took it, the home screen still in front: not asked again (" + car.asks() + " asks)");
+        check(said.equals("the ask got no answer, left it, " + LAUNCHER + " in front, try 2") && car.front.equals(LAUNCHER), "...and the line says so (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.dropAfter = 2;   // in front? / the map <- the car took it, the answer was lost
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 2 tries, back to " + LAUNCHER) && car.asks() == 1 && car.front.equals(LAUNCHER),
+                "answer lost with the map up: the next try puts things back (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.dropAfter = 2;
+        car.frontTurns(LAUNCHER, 9 * HOUR + 5_000);   // the driver went back home before the next try
+        said = new NavWake(car, car).run();
+        check(car.asks() == 1 && car.front.equals(LAUNCHER), "answer lost, the map went up, driver back home before the next try: the map doesn't pop up twice (" + car.asks() + " asks)");
+        check(said.equals("the ask got no answer, left it, " + LAUNCHER + " in front, try 2"), "...and the line says so (" + said + ")");
+        // a first look may go over any app, as before; a second ask over it never follows
+        car = new FakeCar(9 * HOUR);
+        car.front = SPOTIFY;
+        car.dropOn = 2;
+        said = new NavWake(car, car).run();
+        check(car.asks() == 1 && car.front.equals(SPOTIFY), "ask lost over another app, still in front at the next try: not asked again over it (" + car.asks() + " asks)");
+        car = new FakeCar(9 * HOUR);
+        car.home = null;
+        car.front = SPOTIFY;
+        car.losesAsks = true;
+        said = new NavWake(car, car).run();
+        check(car.asks() == 1, "every ask lost, the home screen unknown: still one ask (" + car.asks() + " asks, " + said + ")");
+        // just after a screen boot it tries every 5 s for 2 min: one ask among them, not one a try
+        car = new FakeCar(20_000);
+        car.losesAsks = true;
+        said = new NavWake(car, car).run();
+        check(car.asks() == 1 && car.triedAt.size() == 2, "just booted, the ask lost: one ask, and the next try ends it (" + car.asks() + " asks in " + car.triedAt.size() + " tries)");
+        check(said.equals("the ask got no answer, left it, " + LAUNCHER + " in front, try 2"), "...with one line (" + said + ")");
+        car = new FakeCar(20_000);
+        car.losesAnswers = true;
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 2 tries, back to " + LAUNCHER) && car.asks() == 1, "just booted, the answer lost with the map up: put back at the next try (" + said + ")");
 
         // The ask was lost and something else is in front by the next try: the map isn't asked
         // for again, and the line doesn't claim it opened
@@ -365,13 +410,19 @@ public class NavWakeTest {
         car.dropOn = 2;
         car.frontTurns(SPOTIFY, 9 * HOUR + 5_000);
         said = new NavWake(car, car).run();
-        check(said.equals("left it, " + SPOTIFY + " in front, try 2") && car.asks() == 1 && car.front.equals(SPOTIFY),
+        check(said.equals("the ask got no answer, left it, " + SPOTIFY + " in front, try 2") && car.asks() == 1 && car.front.equals(SPOTIFY),
                 "ask lost, another app in front since: left alone, not called opened (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.dropOn = 2;
+        car.frontTurns(CARPLAY, 9 * HOUR + 5_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("the ask got no answer, left it, CarPlay / Android Auto on screen, try 2") && car.asks() == 1,
+                "ask lost, CarPlay up since: left alone (" + said + ")");
         car = new FakeCar(9 * HOUR);
         car.front = "odd/.In$ner";
         car.dropOn = 2;
         said = new NavWake(car, car).run();
-        check(said.equals("left it, can't tell what's in front, try 2") && car.asks() == 1,
+        check(said.equals("the ask got no answer, left it, can't tell what's in front, try 2") && car.asks() == 1,
                 "ask lost, what's in front can't be read either time: not asked again (" + said + ")");
         // The map did go up, the connection went, and the driver was back on the home screen
         // before the next try: it has had its moment, it is never asked for twice
