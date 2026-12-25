@@ -180,8 +180,12 @@ public class NagService extends Service implements DmsClient.Listener {
         quick.sync();
         if (drivers != null) drivers.sync();
         if (h != null) {
-            h.removeCallbacks(driverLook);
-            h.post(driverLook);
+            // Remove + run on the handler thread itself: removing from here can miss a run in
+            // progress, which then reposts itself next to ours (two looks a second from then on).
+            h.post(() -> {
+                h.removeCallbacks(driverLook);
+                driverLook.run();
+            });
         }
     }
 
