@@ -2364,8 +2364,13 @@ public class MainActivity extends Activity {
         menuReal.setText(second);
         menuReal.setVisibility(second.isEmpty() ? View.GONE : View.VISIBLE);
         if (menuBar != null) {
-            menuBar.setLow(soc >= 0 && soc <= BatteryScreen.LOW_PCT);
-            menuBar.set(-1, Math.max(0, soc), false);
+            boolean moving = r != null && r.moving();
+            boolean plugged = NagService.plugged && !moving;
+            boolean charging = plugged && soc >= 0 && !NagService.chargeDone
+                    && !Float.isNaN(NagService.chargeKw) && NagService.chargeKw > 0.2f;
+            menuBar.setLow(!plugged && soc >= 0 && soc <= BatteryScreen.LOW_PCT);
+            menuBar.setPlugged(plugged);
+            menuBar.set(-1, Math.max(0, soc), charging);
         }
         // Since 0.6 the notification-listener grant brings the app back on its own; the shell
         // helper is the fast path. So a dead helper is only amber when that grant is missing too:

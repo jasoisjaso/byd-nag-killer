@@ -115,6 +115,11 @@ final class DriverPage {
             out++;
         }
 
+        /** True when exactly one tap is still waiting for its answer. */
+        boolean isLast() {
+            return out == 1;
+        }
+
         /** One answer in. True when it was the last: time to read the car again. */
         boolean answered() {
             if (out == 0) return false;

@@ -202,14 +202,19 @@ final class DriverScreen {
         statusColour = result == DriverPage.DIDNT_TAKE ? MainActivity.ACCENT_TEXT
                 : result == DriverPage.NOT_READ || result == DriverPage.WAIT_NO_READING || result == DriverPage.NO_CAR
                 ? MainActivity.WARN : SUB;
-        // once every tap has its answer, what the car reads is the truth again
-        if (p.answered()) {
+        // Keep showing the pending value until readForDriver() finishes so the old reading
+        // doesn't briefly flash while the async read-back is in flight.
+        if (p.isLast()) {
             NagService.readForDriver(a, got -> {
+                p.answered();
                 if (!d.isShowing()) return;
                 if (got != null) now = got;
                 render();
             });
+            render();
+            return;
         }
+        p.answered();
         render();
     }
 
@@ -489,7 +494,7 @@ final class DriverScreen {
             if (r > 0) rl.topMargin = a.dp(8);
             f.addView(row, rl);
         }
-        String[] lv = {"1", "2", "3", "4", "5", "6"};
+        String[] lv = {Words.t("off"), "1", "2", "3", "4", "5"};
         View seg = seg(lv, br.known() ? br.a - 1 : -1, i -> {
             final DriverPage.Pending p = pBright;
             tapped(p, i + 1, 0);

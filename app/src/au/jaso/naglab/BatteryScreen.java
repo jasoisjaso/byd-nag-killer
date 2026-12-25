@@ -720,8 +720,8 @@ final class BatteryScreen {
                 () -> setSharing(!on)).button(Words.t("btn_close"), true, null).show();
     }
 
-    /** The one green in the app: the dot beside a "Healthy" verdict. */
-    private static final int GREEN = 0xFF05D77C;
+    /** Green for "Healthy" verdict and active charging bar. */
+    static final int GREEN = 0xFF05D77C;
 
 
     private View chargeRow(Trips.Charge c, long now) {
@@ -1284,7 +1284,8 @@ final class BatteryScreen {
             rightSum.setText(plugged ? Words.t(soc >= 100 || NagService.chargeDone ? "batt_charge_complete" : "batt_plugged_not_charging")
                     : NagService.testRun(a).running() ? Words.t("batt_test_running_see") : "");
             pctSub.setText(range);
-            liveBar.setLow(soc >= 0 && soc <= LOW_PCT);
+            liveBar.setLow(!plugged && soc >= 0 && soc <= LOW_PCT);
+            liveBar.setPlugged(plugged);
             liveBar.set(-1, Math.max(0, soc), false);
             // Since the last charge, the drive in progress included (issue #28: it used to wait
             // for the next car start before it counted a drive).
@@ -1316,6 +1317,7 @@ final class BatteryScreen {
         pctSub.setText(range);
         liveKw.setText(Trips.one(NagService.chargeKw));
         liveBar.setLow(false);
+        liveBar.setPlugged(true);
         liveBar.set(from, soc, true);
         int rest = NagService.chargeRestMin;
         timeBox.setVisibility(rest > 0 ? View.VISIBLE : View.GONE);

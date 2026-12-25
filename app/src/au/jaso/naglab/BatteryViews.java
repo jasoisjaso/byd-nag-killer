@@ -24,12 +24,18 @@ final class BatteryViews {
      *  a second, only while it is on screen). */
     static final class Bar extends View {
         private float from, to;
-        private boolean charging, low, quiet;
+        private boolean charging, plugged, low, quiet;
 
-        /** A charge in the history list: what was there in grey, what the charge added in white.
-         *  (Orange is for energy going in right now.) */
+        /** A charge in the history list: what was there in grey, what the charge added in white. */
         void setQuiet() {
             quiet = true;
+        }
+
+        /** Plugged in (orange when not actively charging; green overrides while charging). */
+        void setPlugged(boolean plugged) {
+            if (plugged == this.plugged) return;
+            this.plugged = plugged;
+            invalidate();
         }
 
         /** Low battery: the fill is amber instead of white. */
@@ -101,11 +107,15 @@ final class BatteryViews {
             clip.addRoundRect(r, ir, ir, android.graphics.Path.Direction.CW);
             c.clipPath(clip);
             if (a > 0) {
-                p.setColor(quiet ? 0xFF6B7078 : MainActivity.TEXT);
+                p.setColor(charging ? BatteryScreen.GREEN
+                        : plugged ? MainActivity.ACCENT
+                        : quiet ? 0xFF6B7078 : MainActivity.TEXT);
                 c.drawRect(pad, pad, pad + iw * Math.min(a, to), pad + ih, p);
             }
             if (to > a) {
-                p.setColor(from < 0 ? (low ? MainActivity.WARN : MainActivity.TEXT) : quiet ? MainActivity.TEXT : MainActivity.ACCENT);
+                p.setColor(charging ? BatteryScreen.GREEN
+                        : plugged ? MainActivity.ACCENT
+                        : from < 0 ? (low ? MainActivity.WARN : MainActivity.TEXT) : quiet ? MainActivity.TEXT : MainActivity.ACCENT);
                 float x0 = pad + iw * a, x1 = pad + iw * to;
                 c.drawRect(x0, pad, x1, pad + ih, p);
                 if (charging) {
