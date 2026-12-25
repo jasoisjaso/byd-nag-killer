@@ -306,8 +306,8 @@ driving box at start** (experimental from 0.10.25, never yet on a car): top cent
 car's screen, both drivers as tiles saying what switching brings (seat position, cabin light,
 temperature, and any safety system that driver keeps off), a close button and a bar that runs
 out after 10, 20, 30 or 60 seconds. A tap on the other driver switches; closing it, a tap
-outside it or the time running out changes nothing. On by default for a second driver added
-from 0.10.25, as it was for drivers added before. The **Driver button** can be Off, **Home
+outside it or the time running out changes nothing. On for a second driver added from 0.10.25;
+cars that already had two drivers keep what they had (switch it on in Driver set-up). The **Driver button** can be Off, **Home
 only** (the car's home screen; it steps aside over CarPlay and maps, like the mini window) or
 Always. Drivers are shown by their initials; they no longer have a colour of their own. **Phone
 follows the driver** (experimental, a test feature, Sealion 7 only, off by default,
@@ -321,9 +321,8 @@ ambient lights off is meant to put the car's own colour back, which hasn't been 
 yet. The same for everyone: passenger and rear
 seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
 once; the seat moves in Park, or at the next Park. At each start a strip says "Driving: Jaso"
-with a Change button. It's orange if that driver keeps a safety system off. Or switch on "Who's
-driving box at start" in Driver set-up: the driver tiles come up at each start instead, one tap
-to switch, and you pick how long the box waits for a tap (10, 20, 30 or 60 seconds).
+with a Change button. It's orange if that driver keeps a safety system off. With "Who's driving
+box at start" on in Driver set-up, the box comes up at each start instead.
 
 **Seats.** Off, Fan low/high, Heat low/high or Auto per seat. Auto puts heat on below your "Heat
 below" temperature and the fan on above "Fan above". Set once per start; turn one off mid-drive
