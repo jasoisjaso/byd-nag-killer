@@ -323,7 +323,7 @@
     <!-- Regen braking and drive mode picks. "Don't set" = the app leaves the car's own setting. -->
     <string name="pure_drive_dont_set">"Non cambiare"</string>
     <string name="pure_regen_standard">"Standard"</string>
-    <string name="pure_regen_high">"Alta"</string>
+    <string name="pure_regen_high">"Alto"</string>
     <string name="pure_drive_normal">"Normale"</string>
     <string name="pure_drive_eco">"Eco"</string>
     <string name="pure_drive_sport">"Sport"</string>
@@ -676,7 +676,7 @@
     <string name="live_recent">"Consumo recente"</string>
     <string name="live_dash">"Mostra sul cruscotto"</string>
     <string name="live_dash_on">"Sul cruscotto"</string>
-    <string name="live_top">"In alto"</string>
+    <string name="live_top">"Massima"</string>
     <string name="live_mini_home">"Solo nella schermata Home"</string>
     <!-- comfort buttons on the home screen (#86, Comfort) -->
     <string name="comfort_card">"Pulsanti comfort"</string>
