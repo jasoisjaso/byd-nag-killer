@@ -179,7 +179,31 @@ public class NagService extends Service implements DmsClient.Listener {
     private void syncOverlays() {
         quick.sync();
         if (drivers != null) drivers.sync();
+        if (h != null) {
+            h.removeCallbacks(driverLook);
+            h.post(driverLook);
+        }
     }
+
+    /** The driver button on the car's home screen only (DriverStart.buttonShown): a look at
+     *  which app is in front once a second, the way the mini window does it (Foreground: one
+     *  small query, no shell). Only runs while that choice is made; syncOverlays starts it
+     *  again after a change. Handler thread. */
+    private static final long DRIVER_LOOK_MS = 1_000;
+    private final Runnable driverLook = new Runnable() {
+        @Override
+        public void run() {
+            if (!running || Drivers.buttonMode(NagService.this) != DriverStart.BUTTON_HOME
+                    || !QuickButton.allowed(NagService.this)) return;
+            if (foreground == null) foreground = new Foreground(NagService.this);
+            if (!foreground.allowed()) askUsage();
+            final String front = foreground.front(System.currentTimeMillis()), home = foreground.home();
+            mainH.post(() -> {
+                if (running && drivers != null) drivers.front(front, home);
+            });
+            h.postDelayed(this, DRIVER_LOOK_MS);
+        }
+    };
 
     // ---- Driver profiles (see Drivers, DriverKeys). A switch puts the new driver's choices into
     // effect at once, except the seat position, which only moves in Park.
@@ -210,22 +234,10 @@ public class NagService extends Service implements DmsClient.Listener {
         s.driverSwitched(before, dashBefore, n);
     }
 
-    /** Show colour preset presetIdx on the cabin's ambient lights (Edit drivers preview, Save,
-     *  the switch). Only when the service is up; the next driver switch puts it right anyway. */
-    static void applyAmbientColor(Context c, final int presetIdx) {
-        final NagService s = self;
-        if (s == null || s.h == null) return;
-        s.h.post(() -> {
-            if (s.adas != null && s.adas.isReady()) {
-                s.adas.setAmbientColorIndex(presetIdx);
-            }
-        });
-    }
-
-    /** The ambient lights start or stop following the driver. On: remember the colour the car
-     *  has now (once), then show the driver's. Off: put that remembered colour back, like every
-     *  other setting the app changes. */
-    static void ambientFollow(Context c, final boolean on, final int presetIdx) {
+    /** The cabin light starts or stops following the driver. On: remember the colour the car
+     *  has now (once); it is the current driver's from here, nothing is changed. Off: put that
+     *  remembered colour back, like every other setting the app changes. */
+    static void ambientFollow(Context c, final boolean on) {
         final Context app = c.getApplicationContext();
         Drivers.setAmbientSync(app, on);
         final NagService s = self;
@@ -233,14 +245,14 @@ public class NagService extends Service implements DmsClient.Listener {
         s.h.post(() -> {
             if (s.adas == null || !s.adas.isReady()) return;
             if (on) {
+                int now = s.adas.ambientColour();
                 if (Drivers.ambientBefore(app) <= 0) {
-                    int before = s.adas.ambientColour();
-                    Log.w(TAG, "ambient: the car's own colour reads " + before);
-                    Drivers.setAmbientBefore(app, before);
+                    Log.w(TAG, "ambient: the car's own colour reads " + now);
+                    Drivers.setAmbientBefore(app, now);
                 }
+                // a reading the car didn't give isn't kept (Drivers.save* drop it)
                 Drivers.saveAmbientBright(app, Drivers.current(app), s.adas.ambientBrightness());
-                Drivers.saveAmbientColour(app, Drivers.current(app), DriverKeys.ialForIndex(presetIdx));
-                s.adas.setAmbientColorIndex(presetIdx);
+                Drivers.saveAmbientColour(app, Drivers.current(app), now);
             } else {
                 int before = Drivers.ambientBefore(app);
                 if (before > 0) s.adas.setAmbientRawIal(before);
@@ -249,6 +261,20 @@ public class NagService extends Service implements DmsClient.Listener {
             }
         });
     }
+
+    /** More colours (driver page): show car colour raw in the cabin while a finger is on the
+     *  strip. Nothing is kept and nothing is logged as an event: Keep goes through driverLights,
+     *  and Back sends the colour the cabin had. Only when the service and the car are there. */
+    static void previewLight(Context c, final int raw) {
+        final NagService s = self;
+        if (s == null || s.h == null || !CabinLight.ok(raw)) return;
+        s.h.removeCallbacksAndMessages(PREVIEW);
+        s.h.postAtTime(() -> {
+            if (s.adas != null && s.adas.isReady()) s.adas.setAmbientRawIal(raw);
+        }, PREVIEW, SystemClock.uptimeMillis() + 60);   // a drag sends the colour it settles on, not every one it crosses
+    }
+
+    private static final Object PREVIEW = new Object();
 
     // ---- Driver page (#67). Every change is read back from the car and the page is told what
     // the car said (DriverPage.TOOK / DIDNT_TAKE / NOT_READ), or that it was kept for the other
@@ -469,7 +495,7 @@ public class NagService extends Service implements DmsClient.Listener {
         if (Drivers.two(app) && Drivers.current(app) == 2) switchDriver(app, 1, "driver 2 removed");
         // With one driver there's no Edit drivers sheet to switch it off from: give the car its
         // own colour back now.
-        if (Drivers.ambientSync(app)) ambientFollow(app, false, 0);
+        if (Drivers.ambientSync(app)) ambientFollow(app, false);
         Drivers.removeSecond(app);
     }
 
@@ -517,7 +543,9 @@ public class NagService extends Service implements DmsClient.Listener {
                     Drivers.saveAmbientColour(this, 3 - n, adas.ambientColour());
                     int col = Drivers.ambientColour(this, n);
                     if (col > 0) adas.setAmbientRawIal(col);
-                    else adas.setAmbientColorIndex(Drivers.colourIndex(this, n));   // never kept yet
+                    // never kept yet: a car set up before 0.10.25 shows the shade of the colour
+                    // that driver had then; otherwise the light stays as it is and becomes theirs
+                    else if (Drivers.hadColour(this, n)) adas.setAmbientColorIndex(Drivers.colourIndex(this, n));
                     int b = Drivers.ambientBright(this, n);
                     if (b > 0) adas.setAmbientBrightness(b);
                 }
@@ -1562,6 +1590,8 @@ public class NagService extends Service implements DmsClient.Listener {
         h.post(this::checkBootReceiver);
         Live.stats.load(getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_LIVE_STATS, null));
         h.postDelayed(energyLoop, 5_000);
+        h.removeCallbacks(driverLook);   // syncOverlays posted it before the service counted as running
+        h.postDelayed(driverLook, 2_500);
         if (dashWanted(this)) h.postDelayed(dashLoop, 3_000);
         if (miniWanted(this)) h.postDelayed(miniLoop, 3_000);
         if (comfortWanted(this)) h.postDelayed(comfortLoop, 3_500);

@@ -333,7 +333,7 @@
     <string name="dp_car_colour">"สีของรถ %1$d"</string>
     <string name="drv_box_title">"ใครขับ?"</string>
     <string name="drv_box_tap">"แตะเพื่อสลับ"</string>
-    <string name="drv_box_stays">"%1$s ขับต่อใน %2$d วิ"</string>
+    <string name="drv_box_stays">"%1$s ขับต่อใน %2$d วินาที"</string>
     <string name="drv_box_close_spoken">"ปิด %1$s ขับต่อ"</string>
     <string name="main_button_home">"เฉพาะหน้าโฮม"</string>
     <string name="main_button_always">"ตลอด"</string>

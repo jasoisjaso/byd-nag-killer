@@ -354,7 +354,7 @@ public class MainActivity extends Activity {
         return wrap;
     }
 
-    /** The page label, and with two drivers whose settings these are: "NAGS · ● JASO'S SETTINGS". */
+    /** The page label, and with two drivers whose settings these are: "NAGS · JASO'S SETTINGS". */
     View ownerEyebrow(String label) {
         if (!Drivers.two(this)) return eyebrow(label);
         int n = Drivers.current(this);
@@ -363,11 +363,6 @@ public class MainActivity extends Activity {
         row.addView(eyebrow(label));
         TextView sep = eyebrow("  \u00B7  ");
         row.addView(sep);
-        View dot = new View(this);
-        dot.setBackground(round(Drivers.colour(this, n), dp(4)));
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(9), dp(9));
-        dl.rightMargin = dp(7);
-        row.addView(dot, dl);
         row.addView(eyebrow(Words.f("main_owner_settings", Drivers.name(this, n).toUpperCase(java.util.Locale.ROOT))));
         return row;
     }
@@ -394,9 +389,9 @@ public class MainActivity extends Activity {
         sh.button(Words.t("btn_done"), true, null).show();
     }
 
-    /** Driver set-up, from the gear on the driver page: both names and colours, the driver
-     *  button, the Who's driving box at start, whether lights / HUD / temperature are each
-     *  driver's own, and Remove. One box instead of Who's driving + Edit drivers + Follow the
+    /** Driver set-up, from the gear on the driver page: both names, whether the cabin light /
+     *  HUD / temperature are each driver's own, the Who's driving box at start, the driver
+     *  button, and Remove. One box instead of Who's driving + Edit drivers + Follow the
      *  driver, which doubled up the driver page (owner, 25 Dec). Kept until Save. */
     void driverSetupSheet() {
         driverSetupSheet(null);
@@ -409,16 +404,33 @@ public class MainActivity extends Activity {
         LinearLayout a = new LinearLayout(this), b = new LinearLayout(this);
         a.setOrientation(LinearLayout.VERTICAL);
         b.setOrientation(LinearLayout.VERTICAL);
-        final Object[] one = nameAndColour(a, Words.t("main_position_1"), Drivers.name(this, 1), Drivers.colourIndex(this, 1), false);
-        final Object[] two = nameAndColour(b, Words.t("main_position_2"), Drivers.name(this, 2), Drivers.colourIndex(this, 2), false);
+        final android.widget.EditText one = nameField(a, Words.t("main_position_1"), Drivers.name(this, 1));
+        final android.widget.EditText two = nameField(b, Words.t("main_position_2"), Drivers.name(this, 2));
         cols.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
         bl.leftMargin = dp(28);
         cols.addView(b, bl);
         sh.body().addView(cols, new LinearLayout.LayoutParams(-1, -2));
-        final boolean[] button = {Drivers.buttonWanted(this)}, box = {Drivers.startBox(this)},
-                lights = {Drivers.ambientSync(this)}, hud = {Drivers.hudSync(this)}, temp = {Drivers.tempSync(this)};
-        // Each driver's own lights / HUD / temperature: one row of three, lit = their own
+        final boolean[] lights = {Drivers.ambientSync(this)}, hud = {Drivers.hudSync(this)}, temp = {Drivers.tempSync(this)};
+        final int[] box = {Drivers.boxSecs(this)}, button = {Drivers.buttonMode(this)};
+        // #38: the Who's driving box at each start, and (#66) how long it waits: one choice
+        String[] secs = new String[DriverStart.BOX_SECS.length];
+        for (int i = 0; i < secs.length; i++) {
+            secs[i] = DriverStart.BOX_SECS[i] == 0 ? Words.t("off") : Words.f("main_secs", DriverStart.BOX_SECS[i]);
+        }
+        int at = 0;
+        for (int i = 0; i < secs.length; i++) if (DriverStart.BOX_SECS[i] == box[0]) at = i;
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = dp(16);
+        sh.body().addView(choiceRow(Words.t("main_start_box"), Words.t("main_start_box_sub"), secs, at,
+                i -> box[0] = DriverStart.BOX_SECS[i]), sp);
+        // the driver button: off, on the car's home screen only (like the mini window), or always
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.topMargin = dp(10);
+        sh.body().addView(choiceRow(Words.t("main_driver_button"), Words.t("main_driver_button_sub"),
+                new String[]{Words.t("off"), Words.t("main_button_home"), Words.t("main_button_always")}, button[0],
+                i -> button[0] = i), bp);
+        // Each driver's own cabin light / HUD / temperature: one row of three, lit = their own
         LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-1, -2);
         op.topMargin = dp(20);
         LinearLayout ownHead = new LinearLayout(this);
@@ -448,18 +460,6 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams owl = new LinearLayout.LayoutParams(-1, -2);
         owl.topMargin = dp(10);
         sh.body().addView(own, owl);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
-        sp.topMargin = dp(14);
-        sh.body().addView(aboutSwitch(Words.t("main_driver_button"), Words.t("main_driver_button_sub"), button[0],
-                on -> button[0] = on), sp);
-        // Issue #38: the Who's driving box at each start; #66: how long it waits (only while on)
-        final LinearLayout secs = startBoxSecsRow();
-        secs.setVisibility(box[0] ? View.VISIBLE : View.GONE);
-        sh.body().addView(aboutSwitch(Words.t("main_start_box"), Words.t("main_start_box_sub"), box[0], on -> {
-            box[0] = on;
-            secs.setVisibility(on ? View.VISIBLE : View.GONE);
-        }), new LinearLayout.LayoutParams(-1, -2));
-        sh.body().addView(secs, new LinearLayout.LayoutParams(-1, -2));
         final String second = Drivers.name(this, 2);
         sh.button(Words.f("main_remove_driver", second), false, () -> new Sheet(this, Words.f("main_remove_driver_title", second))
                 .text(Words.f("main_remove_driver_body", second))
@@ -470,24 +470,62 @@ public class MainActivity extends Activity {
                     ui.postDelayed(this::recreate, 150);
                 }).show());
         sh.button(Words.t("btn_save"), true, () -> {
-            Drivers.rename(this, 1, ((android.widget.EditText) one[0]).getText().toString(), ((int[]) one[1])[0]);
-            Drivers.rename(this, 2, ((android.widget.EditText) two[0]).getText().toString(), ((int[]) two[1])[0]);
-            if (button[0] != Drivers.buttonWanted(this)) Drivers.setButton(this, button[0]);
-            if (box[0] != Drivers.startBox(this)) Drivers.setStartBox(this, box[0]);
+            Drivers.rename(this, 1, one.getText().toString());
+            Drivers.rename(this, 2, two.getText().toString());
+            if (button[0] != Drivers.buttonMode(this)) Drivers.setButtonMode(this, button[0]);
+            if (box[0] != Drivers.boxSecs(this)) Drivers.setBoxSecs(this, box[0]);
             if (hud[0] != Drivers.hudSync(this)) NagService.hudFollow(this, hud[0]);
             if (temp[0] != Drivers.tempSync(this)) NagService.tempFollow(this, temp[0]);
-            if (lights[0] != Drivers.ambientSync(this)) {
-                NagService.ambientFollow(this, lights[0], Drivers.colourIndex(this, Drivers.current(this)));
-            }
+            if (lights[0] != Drivers.ambientSync(this)) NagService.ambientFollow(this, lights[0]);
             if (saved != null) saved.run();
             else ui.postDelayed(this::recreate, 150);
         }).show();
     }
 
-    /** One name field and a row of colour dots. Returns {field, chosen colour holder}. When
-     *  this is the current driver and the ambient lights follow the driver, a tap on a dot
-     *  shows it in the cabin straight away (put back by the sheet if it isn't saved). */
-    private Object[] nameAndColour(LinearLayout into, String label, String name, int colour, final boolean preview) {
+    interface Chosen {
+        void chosen(int i);
+    }
+
+    /** A setting that is one of a few things: its name and a line about it, and the choices
+     *  as a row with the chosen one white (beside the words sideways, under them upright). */
+    private LinearLayout choiceRow(String name, String sub, String[] choices, int chosen, final Chosen picked) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(64));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.addView(text(name, 19, TEXT, true));
+        words.addView(text(sub, 15, SUB, false));
+        row.addView(words, portrait ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout seg = new LinearLayout(this);
+        final TextView[] b = new TextView[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            final int ii = i;
+            b[i] = text(choices[i], 18, TEXT, true);
+            b[i].setGravity(Gravity.CENTER);
+            b[i].setSingleLine(true);
+            b[i].setPadding(dp(14), 0, dp(14), 0);
+            b[i].setMinWidth(dp(64));
+            b[i].setClickable(true);
+            paintPick(b[i], i == chosen);
+            b[i].setOnClickListener(v -> {
+                for (int k = 0; k < b.length; k++) paintPick(b[k], k == ii);
+                picked.chosen(ii);
+            });
+            LinearLayout.LayoutParams lp = portrait ? new LinearLayout.LayoutParams(0, dp(52), 1f) : new LinearLayout.LayoutParams(-2, dp(52));
+            if (i > 0) lp.leftMargin = dp(8);
+            seg.addView(b[i], lp);
+        }
+        LinearLayout.LayoutParams sl = portrait ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(-2, -2);
+        if (portrait) sl.topMargin = dp(8);
+        else sl.leftMargin = dp(16);
+        row.addView(seg, sl);
+        return row;
+    }
+
+    /** A label and a name field under it. */
+    private android.widget.EditText nameField(LinearLayout into, String label, String name) {
         into.addView(eyebrow(label));
         final android.widget.EditText f = new android.widget.EditText(this);
         f.setText(name);
@@ -503,35 +541,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-1, dp(56));
         fl.topMargin = dp(8);
         into.addView(f, fl);
-        final int[] chosen = {colour};
-        final LinearLayout dots = new LinearLayout(this);
-        final Runnable[] paint = new Runnable[1];
-        paint[0] = () -> {
-            dots.removeAllViews();
-            for (int i = 0; i < DriverKeys.COLOURS.length; i++) {
-                final int ci = i;
-                View d = new View(this);
-                GradientDrawable g = new GradientDrawable();
-                g.setShape(GradientDrawable.OVAL);
-                g.setColor(DriverKeys.COLOURS[i]);
-                if (i == chosen[0]) g.setStroke(dp(3), TEXT);
-                d.setBackground(g);
-                d.setContentDescription(i == chosen[0] ? Words.f("main_colour_chosen", DriverKeys.colourName(i)) : DriverKeys.colourName(i));
-                d.setClickable(true);
-                d.setOnClickListener(v -> {
-                    chosen[0] = ci;
-                    paint[0].run();
-                });
-                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(44), dp(44));
-                if (i > 0) dl.leftMargin = dp(14);
-                dots.addView(d, dl);
-            }
-        };
-        paint[0].run();
-        LinearLayout.LayoutParams dpl = new LinearLayout.LayoutParams(-2, -2);
-        dpl.topMargin = dp(12);
-        into.addView(dots, dpl);
-        return new Object[]{f, chosen};
+        return f;
     }
 
     private void addDriverSheet() {
@@ -541,9 +551,8 @@ public class MainActivity extends Activity {
         LinearLayout a = new LinearLayout(this), b = new LinearLayout(this);
         a.setOrientation(LinearLayout.VERTICAL);
         b.setOrientation(LinearLayout.VERTICAL);
-        final Object[] you = nameAndColour(a, Words.t("main_you"), Drivers.named(this, 1) ? Drivers.name(this, 1) : "",
-                Drivers.colourIndex(this, 1), false);
-        final Object[] them = nameAndColour(b, Words.t("main_new_driver"), "", 3, false);
+        final android.widget.EditText you = nameField(a, Words.t("main_you"), Drivers.named(this, 1) ? Drivers.name(this, 1) : "");
+        final android.widget.EditText them = nameField(b, Words.t("main_new_driver"), "");
         cols.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
         bl.leftMargin = dp(28);
@@ -554,8 +563,7 @@ public class MainActivity extends Activity {
         sh.note(Words.t("main_add_driver_seat_note"));
         sh.button(Words.t("btn_cancel"), false, null);
         sh.button(Words.t("main_add_driver"), true, () -> {
-            Drivers.add(this, ((android.widget.EditText) you[0]).getText().toString(), ((int[]) you[1])[0],
-                    ((android.widget.EditText) them[0]).getText().toString(), ((int[]) them[1])[0]);
+            Drivers.add(this, you.getText().toString(), them.getText().toString());
             ui.postDelayed(this::recreate, 150);
         }).show();
     }
@@ -721,7 +729,7 @@ public class MainActivity extends Activity {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 0.9f));
         for (int n = 1; n <= 2; n++) {
-            TextView name = text(Drivers.name(this, n), 17, DriverKeys.COLOURS[Drivers.colourIndex(this, n)], true);
+            TextView name = text(Drivers.name(this, n), 17, TEXT, true);
             name.setSingleLine(true);
             name.setPadding(dp(12), 0, 0, 0);
             head.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -1764,39 +1772,6 @@ public class MainActivity extends Activity {
     }
 
     /** One of About's switches: its name, a line under it, the switch on the right. */
-    /** "Box stays open for" and one button per choice, the chosen one lit (issue #66). */
-    private LinearLayout startBoxSecsRow() {
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(0, dp(4), 0, dp(8));
-        col.addView(text(Words.t("main_start_box_time"), 15, SUB, false));
-        LinearLayout row = new LinearLayout(this);
-        final int[] choices = Drivers.START_BOX_SECS;
-        final TextView[] b = new TextView[choices.length];
-        final Runnable paint = () -> {
-            int now = Drivers.startBoxSecs(this);
-            for (int i = 0; i < choices.length; i++) paintPick(b[i], choices[i] == now);
-        };
-        for (int i = 0; i < choices.length; i++) {
-            final int s = choices[i];
-            b[i] = text(Words.f("main_secs", s), 18, TEXT, true);
-            b[i].setGravity(Gravity.CENTER);
-            b[i].setSingleLine(true);
-            b[i].setClickable(true);
-            b[i].setOnClickListener(v -> {
-                Drivers.setStartBoxSecs(this, s);
-                paint.run();
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
-            if (i > 0) lp.leftMargin = dp(10);
-            row.addView(b[i], lp);
-        }
-        paint.run();
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-        rp.topMargin = dp(8);
-        col.addView(row, rp);
-        return col;
-    }
 
     private View aboutSwitch(String title, String sub, boolean on, Toggle.OnChange changed) {
         LinearLayout row = new LinearLayout(this);

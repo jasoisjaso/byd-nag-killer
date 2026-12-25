@@ -65,6 +65,13 @@ final class DriverStart {
         return (int) Math.max(0, secs - gone);
     }
 
+    /** How much of the bar is left, 1 (just shown) to 0 (time's up). */
+    static float barLeft(long shownAt, long now, int secs) {
+        if (secs <= 0) return 0f;
+        float gone = Math.max(0, now - shownAt) / (secs * 1000f);
+        return Math.max(0f, 1f - gone);
+    }
+
     /** "Jaso stays in 20 s". */
     static String stays(String name, int left) {
         return Words.f("drv_box_stays", name, left);

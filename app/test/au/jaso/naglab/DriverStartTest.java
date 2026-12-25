@@ -56,6 +56,11 @@ public final class DriverStartTest {
         check(DriverStart.secsLeft(1_000, 1_001, 20) == 20 && DriverStart.secsLeft(1_000, 2_000, 20) == 19, "a second gone at the second, not before");
         check(DriverStart.secsLeft(1_000, 20_999, 20) == 1 && DriverStart.secsLeft(1_000, 21_000, 20) == 0, "the last second, then 0");
         check(DriverStart.secsLeft(1_000, 99_000, 20) == 0 && DriverStart.secsLeft(5_000, 1_000, 20) == 20, "long over: 0; a clock that went back: not more than the whole time");
+        // the bar along the bottom: full when shown, empty when the time is up, never outside that
+        check(DriverStart.barLeft(1_000, 1_000, 20) == 1f && DriverStart.barLeft(1_000, 21_000, 20) == 0f, "bar: full at the start, empty at the end");
+        check(Math.abs(DriverStart.barLeft(1_000, 6_000, 20) - 0.75f) < 0.001f, "bar: three quarters left after a quarter of the time");
+        check(DriverStart.barLeft(1_000, 99_000, 20) == 0f && DriverStart.barLeft(5_000, 1_000, 20) == 1f && DriverStart.barLeft(0, 0, 0) == 0f,
+                "bar: long over, a clock that went back, no time at all");
         check(DriverStart.stays("Jaso", 20).equals("Jaso stays in 20 s"), "the line under the tiles (" + DriverStart.stays("Jaso", 20) + ")");
 
         // What a tile says

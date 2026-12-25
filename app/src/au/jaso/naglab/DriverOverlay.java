@@ -27,19 +27,25 @@ import java.util.List;
 /**
  * What floats over the car's screen for driver profiles, hosted by NagService like the quick
  * button (same "display over other apps" app-op, no timers while idle):
- *  - the driver button: a dark glass circle with the current driver's initial and a ring in
- *    their colour. Tap = the switch card. Hold, then drag = move it (position saved).
- *  - the switch card: the two drivers as big tiles. Tap one = switch. Two taps from the button,
- *    so brushing the button while driving can't change who's driving.
+ *  - the driver button: a dark glass circle with the current driver's initials. Tap = the
+ *    Who's driving box. Hold, then drag = move it (position saved). Off, on the car's home
+ *    screen only (the start), or always: DriverStart.buttonShown.
+ *  - the Who's driving box: top centre, the two drivers as big tiles, a close button and a bar
+ *    that runs out. Tap the other driver = switch. Close, a tap outside, the time running out
+ *    or a tap on who's driving = nothing changes. Two taps from the button, so brushing the
+ *    button while driving can't change who's driving. What a tile says is DriverStart's.
  *  - the chip: at the top of the screen. The driver notice at each start ("Driving: Jaso",
  *    orange and longer when they keep a safety system off), and what a switch did.
+ * Drivers are told apart by their initials. They have no colour of their own: the only colour
+ * picker in the app is the cabin light's (owner, 25 Dec).
  */
 final class DriverOverlay {
     static final String KEY_X = "driver_x", KEY_Y = "driver_y";
     private static final int SIZE_DP = 56;
     private static final long HOLD_MS = 400;
-    static final long NOTICE_MS = 5_000, NOTICE_SAFETY_MS = 10_000, SWITCHED_MS = 4_500, SEAT_HINT_MS = 30_000;
-    private static final long CARD_MS = 12_000;
+    static final long AFTER_BOX_MS = 4_000, NOTICE_MS = 5_000, NOTICE_SAFETY_MS = 10_000, SWITCHED_MS = 4_500, SEAT_HINT_MS = 30_000;
+    /** The box's width, and how far under the car's status bar it sits. */
+    private static final int BOX_DP = 780, BOX_TOP_DP = 20;
 
     interface Pick {
         void pick(int driver);
@@ -51,7 +57,10 @@ final class DriverOverlay {
     private TextView button;
     private WindowManager.LayoutParams lp;
     private View card, chip;
-    private final Runnable hideCard = this::removeCard, hideChip = this::removeChip;
+    private final Runnable hideChip = this::removeChip;
+    /** The app in front and the car's home screen app, as the service last saw them (null =
+     *  can't tell). Only looked at for Home only. */
+    private String front, home;
 
     DriverOverlay(Context c, Pick onPick) {
         this.c = c;
@@ -68,7 +77,7 @@ final class DriverOverlay {
     /** Show, hide or repaint to match the drivers. Hidden while the app screen is open (the
      *  menu has the driver at the top). Main thread. */
     void sync() {
-        boolean want = Drivers.buttonWanted(c) && QuickButton.allowed(c) && !NagService.uiOpen;
+        boolean want = DriverStart.buttonShown(Drivers.buttonMode(c), QuickButton.allowed(c), NagService.uiOpen, front, home);
         if (want && button == null) show();
         else if (!want && button != null) hide();
         else if (button != null) paint();
@@ -78,6 +87,14 @@ final class DriverOverlay {
         }
     }
 
+    /** What the service saw in front (Foreground). Main thread. */
+    void front(String front, String home) {
+        if (java.util.Objects.equals(front, this.front) && java.util.Objects.equals(home, this.home)) return;
+        this.front = front;
+        this.home = home;
+        sync();
+    }
+
     private void paint() {
         if (button == null) return;
         int n = Drivers.current(c);
@@ -85,8 +102,7 @@ final class DriverOverlay {
         button.setTextSize(Drivers.initials(c, n).length() > 1 ? 20 : 24);
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
-        g.setColor(0xDB1E1F22);
-        g.setStroke(dp(3), Drivers.colour(c, n));
+        g.setColor(0xEB1E1F22);
         button.setBackground(g);
         button.setContentDescription(Words.f("drv_button_spoken", Drivers.name(c, n)));
     }
@@ -170,106 +186,305 @@ final class DriverOverlay {
         else showCard();
     }
 
-    // ---- The switch card
+    // ---- The Who's driving box
 
-    /** Main thread. Beside the driver button, or top middle when the button is off. */
+    /** From the driver button or the bar's Change: the box, nothing after it closes. */
     void showCard() {
-        showCard(CARD_MS);
+        int secs = Drivers.boxSecs(c);
+        showBox(secs > 0 ? secs : DriverStart.NEW_BOX_SECS, false);
     }
 
-    /** ms = how long it waits for a tap before closing by itself. */
-    void showCard(long ms) {
+    /** Main thread. secs = how long it waits before closing by itself. atStart = it stands in
+     *  for the driver notice, so closing it leaves the short "Driving: name" bar behind. */
+    void showBox(final int secs, final boolean atStart) {
         if (!Drivers.two(c) || !QuickButton.allowed(c)) return;
         removeCard();
         removeChip();
+        final int cur = Drivers.current(c);
+        final String who = Drivers.name(c, cur);
+        final FrameLayout scrim = new FrameLayout(c);
+        scrim.setBackgroundColor(0x610A0A0B);
+        final Runnable close = () -> {
+            removeCard();
+            if (atStart) noticeChip(false);
+        };
+        scrim.setOnClickListener(v -> close.run());
+
         LinearLayout panel = new LinearLayout(c);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(20), dp(18), dp(20), dp(20));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF51E1F22);
-        bg.setCornerRadius(dp(20));
+        bg.setColor(MainActivity.CARD);
+        bg.setCornerRadius(dp(24));
         panel.setBackground(bg);
-        panel.setElevation(dp(10));
-        TextView eb = new TextView(c);
-        eb.setText(Words.t("drv_card_title"));
-        eb.setTextSize(14);
-        eb.setLetterSpacing(0.14f);
-        eb.setTextColor(MainActivity.SUB);
-        eb.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        eb.setPadding(dp(3), 0, 0, dp(13));
-        panel.addView(eb);
-        LinearLayout tiles = tiles(c, n -> {
-            removeCard();
-            if (n != Drivers.current(c)) onPick.pick(n);
-        }, null);
-        tiles.setMinimumHeight(dp(180));
-        panel.addView(tiles, new LinearLayout.LayoutParams(dp(470), -2));
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(470), dp(56));
-        sp.topMargin = dp(14);
-        panel.addView(saveSeatButton(), sp);
-        card = panel;
+        panel.setClipToOutline(true);
+        panel.setElevation(dp(16));
+        panel.setClickable(true);   // a tap on the box itself isn't a tap outside it
+
+        LinearLayout in = new LinearLayout(c);
+        in.setOrientation(LinearLayout.VERTICAL);
+        in.setPadding(dp(24), dp(20), dp(24), 0);
+        LinearLayout head = new LinearLayout(c);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = text(c, Words.t("drv_box_title"), 36, MainActivity.TEXT, false);
+        title.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        title.setSingleLine(true);
+        title.setIncludeFontPadding(false);
+        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        DriverScreen.Icon x = new DriverScreen.Icon(c, DriverScreen.Icon.X, MainActivity.TEXT);
+        GradientDrawable xb = new GradientDrawable();
+        xb.setShape(GradientDrawable.OVAL);
+        xb.setColor(MainActivity.RAISED);
+        x.setBackground(xb);
+        x.setClickable(true);
+        x.setContentDescription(Words.f("drv_box_close_spoken", who));
+        x.setOnClickListener(v -> close.run());
+        head.addView(x, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        in.addView(head, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout tiles = new LinearLayout(c);
+        for (int n = 1; n <= 2; n++) {
+            final int nn = n;
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -1, 1f);
+            if (n == 2) tp.leftMargin = dp(16);
+            tiles.addView(boxTile(n, n == cur, () -> {
+                if (DriverStart.tap(nn, cur) == DriverStart.SWITCH) {
+                    removeCard();
+                    onPick.pick(nn);   // the service says what the switch did on the bar
+                } else {
+                    close.run();
+                }
+            }), tp);
+        }
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
+        tl.topMargin = dp(16);
+        in.addView(tiles, tl);
+
+        final TextView foot = text(c, "", 18, MainActivity.SUB, false);
+        foot.setSingleLine(true);
+        foot.setFontFeatureSettings("tnum");
+        foot.setPadding(dp(2), dp(16), dp(2), dp(16));
+        in.addView(foot, new LinearLayout.LayoutParams(-1, -2));
+        panel.addView(in, new LinearLayout.LayoutParams(-1, -2));
+
+        // the time left: a bar along the bottom edge that runs out
+        FrameLayout track = new FrameLayout(c);
+        track.setBackgroundColor(0xFF2A2B2F);
+        final View bar = new View(c);
+        bar.setBackgroundColor(MainActivity.TEXT);
+        track.addView(bar, new FrameLayout.LayoutParams(-1, -1));
+        panel.addView(track, new LinearLayout.LayoutParams(-1, dp(6)));
 
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
-        panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        int w = panel.getMeasuredWidth(), h = panel.getMeasuredHeight();
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(Math.min(dp(BOX_DP), dm.widthPixels - dp(32)), -2,
+                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        pl.topMargin = QuickButton.topStrip(c) + dp(BOX_TOP_DP);
+        scrim.addView(panel, pl);
+        card = scrim;
+
         WindowManager.LayoutParams clp = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
         clp.gravity = Gravity.TOP | Gravity.START;
-        if (button != null && lp != null) {
-            int size = dp(SIZE_DP);
-            boolean right = lp.x + size / 2 > dm.widthPixels / 2;
-            clp.x = right ? lp.x - w - dp(14) : lp.x + size + dp(14);
-            clp.y = lp.y + size / 2 - h / 2;
-        } else {
-            clp.x = (dm.widthPixels - w) / 2;
-            clp.y = dp(76);
-        }
-        clp.x = Math.max(dp(8), Math.min(clp.x, dm.widthPixels - w - dp(8)));
-        clp.y = Math.max(dp(64), Math.min(clp.y, dm.heightPixels - h - dp(64)));
-        panel.setOnTouchListener((v, e) -> {
-            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE) {
-                removeCard();
-                return true;
-            }
-            return false;
-        });
         try {
-            wm.addView(panel, clp);
+            wm.addView(scrim, clp);
         } catch (RuntimeException e) {
-            Log.w(NagService.TAG, "driver card: cannot show: " + e);
+            Log.w(NagService.TAG, "driver box: cannot show: " + e);
             card = null;
+            if (atStart) noticeChip(true);   // the driver is still told who's driving
             return;
         }
+        Log.w(NagService.TAG, "driver box shown (" + (atStart ? "car start" : "driver button") + ", " + secs + " s)");
         panel.setAlpha(0f);
-        panel.setScaleX(0.96f);
-        panel.setScaleY(0.96f);
-        panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).setInterpolator(new DecelerateInterpolator(2f));
-        panel.postDelayed(hideCard, ms);
+        panel.setTranslationY(-dp(10));
+        panel.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(new DecelerateInterpolator(2f));
+        // The bar and the seconds both go by the clock, ten looks a second while the box is up
+        // (no animation of its own, so the screen checks can stop the clock where they like).
+        bar.setPivotX(0f);
+        final long shownAt = android.os.SystemClock.elapsedRealtime();
+        boxTick = new Runnable() {
+            private int said = -1;
+
+            @Override
+            public void run() {
+                if (card != scrim) return;
+                long now = android.os.SystemClock.elapsedRealtime();
+                int left = DriverStart.secsLeft(shownAt, now, secs);
+                if (left <= 0) {
+                    close.run();
+                    return;
+                }
+                bar.setScaleX(DriverStart.barLeft(shownAt, now, secs));
+                if (left != said) {
+                    said = left;
+                    SpannableStringBuilder line = new SpannableStringBuilder();
+                    addAround(line, DriverStart.stays(who, left), who, MainActivity.SUB, MainActivity.TEXT);
+                    foot.setText(line);
+                }
+                scrim.postDelayed(this, 100);
+            }
+        };
+        boxTick.run();
     }
 
-    /** "Save seat for Jaso": stores where the driver's seat is now as the current driver's
-     *  Position. The one place a driver needs to know about to set up their seat. */
-    private View saveSeatButton() {
-        final int n = Drivers.current(c);
-        LinearLayout b = new LinearLayout(c);
-        b.setGravity(Gravity.CENTER);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(MainActivity.RAISED);
-        g.setCornerRadius(dp(14));
-        b.setBackground(g);
-        final TextView t = text(c, Words.f("drv_save_seat_for", Drivers.name(c, n)), 19, MainActivity.TEXT, true);
+    private Runnable boxTick;
+
+    /** The box as it's showing (its dimmed surround, the box inside it), or null. For the screen checks. */
+    View boxView() {
+        return card;
+    }
+
+    boolean buttonShowing() {
+        return button != null;
+    }
+
+    boolean chipShowing() {
+        return chip != null;
+    }
+
+    /** One driver in the box: who, whether they're driving, and what switching to them brings. */
+    private View boxTile(final int n, boolean current, final Runnable tap) {
+        LinearLayout t = new LinearLayout(c);
+        t.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(MainActivity.RAISED);
+        bg.setCornerRadius(dp(18));
+        if (current) bg.setStroke(dp(3), MainActivity.TEXT);
+        t.setBackground(bg);
+        t.setPadding(dp(22), dp(20), dp(22), dp(20));
+        StringBuilder said = new StringBuilder(current ? Words.f("drv_tile_spoken_now", Drivers.name(c, n)) : Drivers.name(c, n));
+
+        LinearLayout who = new LinearLayout(c);
+        who.setGravity(Gravity.CENTER_VERTICAL);
+        who.addView(avatar(c, n, 24, current), new LinearLayout.LayoutParams(dp(60), dp(60)));
+        LinearLayout words = new LinearLayout(c);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setPadding(dp(16), 0, 0, 0);
+        TextView name = text(c, Drivers.name(c, n), 28, MainActivity.TEXT, false);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setIncludeFontPadding(false);
+        words.addView(name);
+        TextView state = text(c, DriverStart.state(current), 16, current ? MainActivity.TEXT : MainActivity.SUB, false);
+        state.setPadding(0, dp(4), 0, 0);
+        words.addView(state);
+        who.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
+        t.addView(who, new LinearLayout.LayoutParams(-1, -2));
+        if (!current) said.append(", ").append(DriverStart.state(false));
+
+        // what switching to them brings: only what was really kept for them
+        Flow what = new Flow(c, dp(18), dp(8));
+        String seat = DriverStart.seat(Trips.CAR.seatMemory, Drivers.seatSaved(c, n), n);
+        if (seat != null) what.addView(part(new DriverScreen.Icon(c, DriverScreen.Icon.SEAT, MainActivity.SUB), dp(20), seat));
+        int raw = Drivers.ambientColour(c, n);
+        String light = DriverStart.light(Drivers.ambientSync(c), raw);
+        if (light != null) {
+            View dot = new View(c);
+            GradientDrawable d = new GradientDrawable();
+            d.setShape(GradientDrawable.OVAL);
+            d.setColor(CabinLight.argb(raw));
+            dot.setBackground(d);
+            what.addView(part(dot, dp(16), light));
+        }
+        String temp = DriverStart.temp(Drivers.tempSync(c), Drivers.temp(c, n));
+        if (temp != null) what.addView(part(new DriverScreen.Icon(c, DriverScreen.Icon.TEMP, MainActivity.SUB), dp(20), temp));
+        if (what.getChildCount() > 0) {
+            LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-1, -2);
+            wl.topMargin = dp(14);
+            t.addView(what, wl);
+            for (String w : new String[]{seat, light, temp}) if (w != null) said.append(", ").append(w);
+        }
+
+        String safety = DriverStart.safety(current, Drivers.safetyOff(c, n));
+        if (!safety.isEmpty()) {
+            // a warning sign beside the orange words, so it doesn't rest on colour alone
+            LinearLayout warn = new LinearLayout(c);
+            warn.addView(new DriverScreen.Icon(c, DriverScreen.Icon.WARN, MainActivity.ACCENT_TEXT), new LinearLayout.LayoutParams(dp(22), dp(22)));
+            TextView w = text(c, safety, 17, MainActivity.ACCENT_TEXT, false);
+            w.setPadding(dp(10), 0, 0, 0);
+            warn.addView(w, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+            sl.topMargin = dp(14);
+            t.addView(warn, sl);
+            said.append(", ").append(safety);
+        }
+        t.setClickable(true);
+        t.setContentDescription(said);
+        t.setOnClickListener(v -> tap.run());
+        return t;
+    }
+
+    /** A small picture and a few words, side by side. */
+    private View part(View icon, int size, String words) {
+        LinearLayout r = new LinearLayout(c);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.addView(icon, new LinearLayout.LayoutParams(size, size));
+        TextView t = text(c, words, 17, MainActivity.SUB, false);
         t.setSingleLine(true);
-        b.addView(t);
-        b.setClickable(true);
-        b.setContentDescription(Words.f("drv_save_seat_spoken", DriverKeys.seatOf(Drivers.name(c, n))));
-        b.setOnClickListener(v -> {
-            removeCard();
-            saveSeat(n);
-        });
-        return b;
+        t.setPadding(dp(8), 0, 0, 0);
+        r.addView(t);
+        return r;
+    }
+
+    /** Children left to right, on to a new row when the next one doesn't fit. */
+    static final class Flow extends android.view.ViewGroup {
+        private final int gapX, gapY;
+
+        Flow(Context c, int gapX, int gapY) {
+            super(c);
+            this.gapX = gapX;
+            this.gapY = gapY;
+        }
+
+        /** Places the children in a width of max; returns the height used. lay = also lay them out. */
+        private int place(int max, boolean lay) {
+            int x = 0, y = 0, row = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                if (v.getVisibility() == GONE) continue;
+                int w = v.getMeasuredWidth(), h = v.getMeasuredHeight();
+                if (x > 0 && x + w > max) {
+                    x = 0;
+                    y += row + gapY;
+                    row = 0;
+                }
+                if (lay) v.layout(x, y, x + w, y + h);
+                x += w + gapX;
+                row = Math.max(row, h);
+            }
+            return y + row;
+        }
+
+        @Override
+        protected void onMeasure(int wSpec, int hSpec) {
+            boolean free = MeasureSpec.getMode(wSpec) == MeasureSpec.UNSPECIFIED;
+            int max = free ? Integer.MAX_VALUE : MeasureSpec.getSize(wSpec);
+            int widest = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                v.measure(free ? MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED) : MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                widest = Math.max(widest, v.getMeasuredWidth());
+            }
+            setMeasuredDimension(free ? widest : max, resolveSize(place(max, false), hSpec));
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            place(r - l, true);
+        }
+    }
+
+    private void removeCard() {
+        if (card == null) return;
+        if (boxTick != null) card.removeCallbacks(boxTick);
+        boxTick = null;
+        try {
+            wm.removeView(card);
+        } catch (RuntimeException ignored) {
+        }
+        card = null;
     }
 
     /** Save the seat for driver n and say how it went on the chip. Main thread. */
@@ -282,16 +497,6 @@ final class DriverOverlay {
                     : Words.t("no_answer"), ok ? MainActivity.TEXT : MainActivity.ACCENT_TEXT, ok);
             showChip(n, s, null, null, !ok, SWITCHED_MS);
         });
-    }
-
-    private void removeCard() {
-        if (card == null) return;
-        card.removeCallbacks(hideCard);
-        try {
-            wm.removeView(card);
-        } catch (RuntimeException ignored) {
-        }
-        card = null;
     }
 
     /**
@@ -399,16 +604,21 @@ final class DriverOverlay {
         return col;
     }
 
-    /** A round badge in the driver's colour with their initial. */
+    /** A round badge with the driver's initials. */
     static TextView avatar(Context c, int n, float sp) {
+        return avatar(c, n, sp, false);
+    }
+
+    /** lit = white with dark letters: who's driving, in the box. */
+    static TextView avatar(Context c, int n, float sp, boolean lit) {
         String ini = Drivers.initials(c, n);
-        TextView t = text(c, ini, ini.length() > 1 ? sp * 0.72f : sp, 0xFFFFFFFF, false);
-        t.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        TextView t = text(c, ini, ini.length() > 1 ? sp * 0.72f : sp, lit ? MainActivity.BG : 0xFFFFFFFF, false);
+        t.setTypeface(Typeface.create(lit ? "sans-serif-medium" : "sans-serif-light", Typeface.NORMAL));
         t.setGravity(Gravity.CENTER);
         t.setIncludeFontPadding(false);
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
-        g.setColor(Drivers.colour(c, n));
+        g.setColor(lit ? MainActivity.TEXT : Drivers.colour(c, n));
         t.setBackground(g);
         t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return t;
@@ -434,10 +644,8 @@ final class DriverOverlay {
     void notice() {
         int n = Drivers.current(c);
         List<String> off = Drivers.safetyOff(c, n);
-        SpannableStringBuilder s = new SpannableStringBuilder();
-        addAround(s, Words.f("drv_driving", Drivers.name(c, n)), Drivers.name(c, n), MainActivity.SUB, MainActivity.TEXT);
-        if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, Words.t("drv_safety_kept_off")), MainActivity.ACCENT_TEXT, false);
-        switch (DriverKeys.atStart(Drivers.startBox(c), QuickButton.allowed(c), !off.isEmpty())) {
+        int secs = Drivers.boxSecs(c);
+        switch (DriverKeys.atStart(secs > 0, QuickButton.allowed(c), !off.isEmpty())) {
             case DriverKeys.START_NOTIFICATION:
                 // No overlay permission: nothing can float, but the driver must still be told.
                 safetyNotification(Words.f("drv_driving", Drivers.name(c, n)), DriverKeys.safetyLine(off, Words.t("drv_safety_kept_off")));
@@ -445,12 +653,24 @@ final class DriverOverlay {
             case DriverKeys.START_NOTHING:
                 return;
             case DriverKeys.START_BOX:
-                showCard(Drivers.startBoxSecs(c) * 1000L);   // issue #38: one tap on a tile switches; #66: how long it waits
+                showBox(secs, true);   // #38: one tap on a tile switches; #66: how long it waits
                 return;
             default:
-                break;
+                noticeChip(true);
         }
-        showChip(n, s, Words.t("drv_change"), this::showCard, !off.isEmpty(), off.isEmpty() ? NOTICE_MS : NOTICE_SAFETY_MS);
+    }
+
+    /** "Driving: Jaso" on the bar, with every safety system they keep off named (orange and
+     *  longer then: docs/adr/0002). change = the bar opens the box. After the box has closed
+     *  it's the bar without Change. */
+    private void noticeChip(boolean change) {
+        int n = Drivers.current(c);
+        List<String> off = Drivers.safetyOff(c, n);
+        SpannableStringBuilder s = new SpannableStringBuilder();
+        addAround(s, Words.f("drv_driving", Drivers.name(c, n)), Drivers.name(c, n), MainActivity.SUB, MainActivity.TEXT);
+        if (!off.isEmpty()) add(s, "  \u00B7  " + DriverKeys.safetyLine(off, Words.t("drv_safety_kept_off")), MainActivity.ACCENT_TEXT, false);
+        showChip(n, s, change ? Words.t("drv_change") : null, change ? this::showCard : null, !off.isEmpty(),
+                !off.isEmpty() ? NOTICE_SAFETY_MS : change ? NOTICE_MS : AFTER_BOX_MS);
     }
 
     private static final String SAFETY_CHANNEL = "driver";

@@ -22,7 +22,7 @@ import android.widget.TextView;
 
 /**
  * The driver page (#67): one screen per driver, everything that's a person's own on it with
- * its control right in the tile (lights, temperature, HUD, seat), and Driving and Phone one tap
+ * its control right in the tile (cabin light, temperature, HUD, seat), and Driving and Phone one tap
  * away in the app's usual boxes. Parked use, big targets, fits without scrolling both ways up.
  *
  * The tabs flip between the two drivers' pages without switching who's driving. The driver at
@@ -401,6 +401,10 @@ final class DriverScreen {
 
     /** A tile: its name with a line icon, and on the right a small word (shared, set in Park). */
     private LinearLayout box(int icon, String title, String corner) {
+        return box(icon, title, corner, SUB);
+    }
+
+    private LinearLayout box(int icon, String title, String corner, int cornerColour) {
         LinearLayout t = new LinearLayout(a);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setBackground(MainActivity.round(CARD, a.dp(22)));
@@ -413,7 +417,7 @@ final class DriverScreen {
         n.setPadding(a.dp(12), 0, 0, 0);
         h.addView(n, new LinearLayout.LayoutParams(-2, -2));
         if (corner != null) {
-            TextView c = a.text(corner, 15, SUB, false);
+            TextView c = a.text(corner, 15, cornerColour, false);
             c.setSingleLine(true);
             c.setGravity(Gravity.END);
             c.setPadding(a.dp(10), 0, 0, 0);
@@ -436,38 +440,52 @@ final class DriverScreen {
         return follows ? null : Words.t("dp_shared");
     }
 
+    /** The cabin light: eight colours to tap (the four matched on a car, then four more worked
+     *  out round the colour wheel), More colours for the car's whole range, and brightness.
+     *  The only colour picker in the app. */
     private View lightsTile() {
-        LinearLayout t = box(Icon.LIGHTS, Words.t("dp_lights"), sharedWord(Drivers.ambientSync(a)));
-        LinearLayout f = fill(t);
         final DriverPage.Shown col = lightsColour(), br = lightsBright();
         final String what = Words.t("dp_lights");
-        LinearLayout sw = new LinearLayout(a);
-        sw.setGravity(Gravity.CENTER_VERTICAL);
-        int ki = col.known() ? DriverPage.colourIndex(col.a) : -1;
-        for (int i = 0; i < DriverKeys.IAL_COLOURS.length; i++) {
-            final int raw = DriverKeys.IAL_COLOURS[i];
-            boolean chosen = i == ki;
-            View s = swatch(DriverKeys.COLOURS[i], chosen);
-            s.setContentDescription(DriverKeys.colourName(i));
-            s.setSelected(chosen);
-            s.setOnClickListener(v -> {
-                final DriverPage.Pending p = pColour;
-                tapped(p, raw, 0);
-                NagService.driverLights(a, view, raw, 0, r -> answered(what, r, p));
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.dp(54), a.dp(54));
-            if (i > 0) lp.leftMargin = a.dp(14);
-            sw.addView(s, lp);
-        }
+        // top right: shared by both, and why no swatch is lit (no reading, not kept, or a
+        // colour that isn't one of the eight)
+        String shared = sharedWord(Drivers.ambientSync(a));
         String other = missing(col);
-        if (other == null && ki < 0) other = Words.f("dp_car_colour", col.a);   // set in BYD's own menu
-        if (other != null) {
-            TextView o = a.text(other, 15, col.state == DriverPage.NO_READING ? MainActivity.WARN : SUB, false);
-            o.setSingleLine(true);
-            o.setPadding(a.dp(16), 0, 0, 0);
-            sw.addView(o, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (other == null && CabinLight.preset(col.a) < 0) other = CabinLight.name(col.a);
+        String corner = shared == null ? other : other == null ? shared : shared + " \u00B7 " + other;
+        LinearLayout t = box(Icon.LIGHTS, what, corner, col.state == DriverPage.NO_READING ? MainActivity.WARN : SUB);
+        LinearLayout f = fill(t);
+        int chosen = col.known() ? CabinLight.preset(col.a) : -1;
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = new LinearLayout(a);
+            for (int i = r * 5; i < Math.min(CabinLight.PRESETS.length, r * 5 + 5); i++) {
+                final int raw = CabinLight.PRESETS[i];
+                View s = swatch(CabinLight.argb(raw), i == chosen);
+                s.setContentDescription(CabinLight.name(raw));
+                s.setSelected(i == chosen);
+                s.setOnClickListener(v -> sendColour(raw));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(48), 1f);
+                if (i % 5 > 0) lp.leftMargin = a.dp(8);
+                row.addView(s, lp);
+            }
+            if (r == 1) {
+                LinearLayout more = new LinearLayout(a);
+                more.setGravity(Gravity.CENTER);
+                more.setBackground(a.buttonBg(RAISED, 0xFF3A3B40, RAISED, a.dp(14), 0));
+                TextView mt = a.text(Words.t("dp_more_colours"), 17, TEXT, true);
+                mt.setSingleLine(true);
+                more.addView(mt);
+                more.addView(new Icon(a, Icon.CHEV, SUB), new LinearLayout.LayoutParams(a.dp(20), a.dp(20)));
+                more.setClickable(true);
+                more.setContentDescription(Words.t("dp_more_colours"));
+                more.setOnClickListener(v -> coloursSheet());
+                LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(0, a.dp(48), 2f);
+                ml.leftMargin = a.dp(8);
+                row.addView(more, ml);
+            }
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+            if (r > 0) rl.topMargin = a.dp(8);
+            f.addView(row, rl);
         }
-        f.addView(sw);
         String[] lv = {"1", "2", "3", "4", "5", "6"};
         View seg = seg(lv, br.known() ? br.a - 1 : -1, i -> {
             final DriverPage.Pending p = pBright;
@@ -475,9 +493,155 @@ final class DriverScreen {
             NagService.driverLights(a, view, 0, i + 1, r -> answered(what, r, p));
         });
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
-        sl.topMargin = a.dp(16);
+        sl.topMargin = a.dp(8);
         f.addView(seg, sl);
         return t;
+    }
+
+    /** A colour for this page's driver: shown at once, sent (or kept for the other driver),
+     *  and the answer said in the header. */
+    private void sendColour(int raw) {
+        final DriverPage.Pending p = pColour;
+        final String what = Words.t("dp_lights");
+        tapped(p, raw, 0);
+        NagService.driverLights(a, view, raw, 0, r -> answered(what, r, p));
+    }
+
+    /** More colours: the car's 127 along a strip, with one-step buttons. While the colour the
+     *  cabin has now is known (so it can be put back), each one tried shows in the cabin
+     *  straight away, to pick by eye; the strip's own colours are worked out from the four
+     *  matched on a car (CabinLight). Closing without Keep puts the cabin back as it was. */
+    private void coloursSheet() {
+        final DriverPage.Shown col = lightsColour();
+        final boolean toCar = DriverPage.route(Drivers.two(a) && Drivers.ambientSync(a), view, Drivers.current(a)) == DriverPage.CAR;
+        final int before = now != null && CabinLight.ok(now.colour) ? now.colour : 0;
+        final boolean tries = before > 0;
+        final int[] pick = {col.known() ? col.a : tries ? before : CabinLight.PRESETS[0]};
+        final boolean[] kept = {false};
+        final Sheet sh = new Sheet(a, Words.t("dp_colour_title"));
+        sh.note(Words.t(tries ? "dp_colour_note" : "dp_colour_note_blind"));
+        final Strip strip = new Strip(a);
+        final View sw = new View(a);
+        final TextView nm = a.text("", 24, TEXT, false), of = a.text("", 15, SUB, false);
+        nm.setSingleLine(true);
+        final Runnable show = () -> {
+            strip.set(pick[0]);
+            sw.setBackground(MainActivity.round(CabinLight.argb(pick[0]), a.dp(20)));
+            nm.setText(CabinLight.name(pick[0]));
+            of.setText(Words.f("dp_colour_of", pick[0]));
+            strip.setContentDescription(CabinLight.name(pick[0]));
+        };
+        final Pick to = raw -> {
+            if (raw == pick[0]) return;
+            pick[0] = raw;
+            show.run();
+            if (tries) NagService.previewLight(a, raw);
+        };
+        strip.onPick = to;
+        LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(-1, a.dp(88));
+        stl.topMargin = a.dp(6);
+        sh.body().addView(strip, stl);
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(sw, new LinearLayout.LayoutParams(a.dp(84), a.dp(84)));
+        LinearLayout words = new LinearLayout(a);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.setPadding(a.dp(18), 0, a.dp(12), 0);
+        words.addView(nm);
+        of.setPadding(0, a.dp(4), 0, 0);
+        words.addView(of);
+        row.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(round(Icon.MINUS, Words.t("dp_step_back"), true, () -> to.picked(CabinLight.step(pick[0], -1))),
+                new LinearLayout.LayoutParams(a.dp(64), a.dp(64)));
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(a.dp(64), a.dp(64));
+        pl.leftMargin = a.dp(12);
+        row.addView(round(Icon.PLUS, Words.t("dp_step_on"), true, () -> to.picked(CabinLight.step(pick[0], 1))), pl);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+        rl.topMargin = a.dp(18);
+        sh.body().addView(row, rl);
+        show.run();
+        // Tried in the cabin but not kept there (closed, or kept for the other driver): put it
+        // back. Posted, so Keep's own tap has been counted whichever of the two runs first.
+        sh.onDismiss(() -> a.ui.post(() -> {
+            if (tries && !(kept[0] && toCar)) NagService.previewLight(a, before);
+        }));
+        sh.button(Words.t("dp_back"), false, null);
+        sh.button(Words.f("dp_keep_for", name()), true, () -> {
+            kept[0] = true;
+            sendColour(pick[0]);
+        }).show();
+    }
+
+    /** The car's 127 cabin light colours side by side, and a thumb on the one picked. A finger
+     *  anywhere on it picks the colour under it. */
+    static final class Strip extends View {
+        Pick onPick;
+        private int raw = CabinLight.MIN;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float d;
+        private final RectF bar = new RectF();
+
+        Strip(Context c) {
+            super(c);
+            d = c.getResources().getDisplayMetrics().density;
+            setClickable(true);
+        }
+
+        void set(int raw) {
+            this.raw = raw;
+            invalidate();
+        }
+
+        int picked() {
+            return raw;
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int ow, int oh) {
+            bar.set(14 * d, 8 * d, w - 14 * d, h - 8 * d);
+            int[] cols = new int[CabinLight.MAX];
+            for (int n = CabinLight.MIN; n <= CabinLight.MAX; n++) cols[n - 1] = CabinLight.argb(n);
+            p.setShader(new android.graphics.LinearGradient(bar.left, 0, bar.right, 0, cols, null, android.graphics.Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            if (bar.width() <= 0) return;
+            p.setStyle(Paint.Style.FILL);
+            c.drawRoundRect(bar, 18 * d, 18 * d, p);
+            float x = bar.left + CabinLight.where(raw) * bar.width();
+            RectF thumb = new RectF(x - 14 * d, 2 * d, x + 14 * d, getHeight() - 2 * d);
+            Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+            t.setColor(CabinLight.argb(raw));
+            c.drawRoundRect(thumb, 14 * d, 14 * d, t);
+            t.setStyle(Paint.Style.STROKE);
+            t.setStrokeWidth(4 * d);
+            t.setColor(TEXT);
+            c.drawRoundRect(thumb, 14 * d, 14 * d, t);
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent e) {
+            int action = e.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN || action == android.view.MotionEvent.ACTION_MOVE) {
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);   // the box's body scrolls
+                if (bar.width() <= 0) return true;
+                int at = CabinLight.at((e.getX() - bar.left) / bar.width());
+                if (at != raw) {
+                    raw = at;
+                    invalidate();
+                    if (onPick != null) onPick.picked(at);
+                }
+            } else if (action == android.view.MotionEvent.ACTION_UP) {
+                performClick();
+            }
+            return true;
+        }
+
+        @Override
+        public boolean performClick() {
+            return super.performClick();
+        }
     }
 
     private View tempTile() {
@@ -640,7 +804,7 @@ final class DriverScreen {
     private View swatch(int colour, boolean chosen) {
         View v = new View(a);
         GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
+        g.setCornerRadius(a.dp(14));
         g.setColor(colour);
         if (chosen) g.setStroke(a.dp(4), TEXT);
         v.setBackground(g);
@@ -705,7 +869,8 @@ final class DriverScreen {
     // ---- Line icons on a 24-unit grid, one stroke weight (no icon font on the car)
 
     static final class Icon extends View {
-        static final int BACK = 0, LIGHTS = 1, TEMP = 2, HUD = 3, SEAT = 4, DRIVE = 5, PHONE = 6, MINUS = 7, PLUS = 8, CHEV = 9, GEAR = 10;
+        static final int BACK = 0, LIGHTS = 1, TEMP = 2, HUD = 3, SEAT = 4, DRIVE = 5, PHONE = 6, MINUS = 7, PLUS = 8, CHEV = 9, GEAR = 10,
+                X = 11, WARN = 12;
         private final int kind;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -730,14 +895,16 @@ final class DriverScreen {
             switch (kind) {
                 case BACK: q.moveTo(15, 5); q.lineTo(8, 12); q.lineTo(15, 19); break;
                 case CHEV: q.moveTo(9, 5); q.lineTo(16, 12); q.lineTo(9, 19); break;
-                case GEAR:
-                    q.addCircle(12, 12, 3, Path.Direction.CW);
-                    for (int i = 0; i < 8; i++) {
-                        double r = Math.PI / 4 * i;
-                        q.moveTo(12 + 6 * (float) Math.cos(r), 12 + 6 * (float) Math.sin(r));
-                        q.lineTo(12 + 9 * (float) Math.cos(r), 12 + 9 * (float) Math.sin(r));
-                    }
-                    q.addCircle(12, 12, 6, Path.Direction.CW);
+                case GEAR:   // set-up: two sliders (a toothed wheel at this size reads as a sun)
+                    q.moveTo(4, 7); q.lineTo(13, 7); q.moveTo(17, 7); q.lineTo(20, 7);
+                    q.moveTo(4, 17); q.lineTo(7, 17); q.moveTo(11, 17); q.lineTo(20, 17);
+                    q.addCircle(15, 7, 2, Path.Direction.CW);
+                    q.addCircle(9, 17, 2, Path.Direction.CW);
+                    break;
+                case X: q.moveTo(6, 6); q.lineTo(18, 18); q.moveTo(18, 6); q.lineTo(6, 18); break;
+                case WARN:
+                    q.moveTo(12, 3); q.lineTo(22, 21); q.lineTo(2, 21); q.close();
+                    q.moveTo(12, 10); q.lineTo(12, 14.5f); q.moveTo(12, 17.6f); q.lineTo(12, 17.7f);
                     break;
                 case MINUS: q.moveTo(7, 12); q.lineTo(17, 12); break;
                 case PLUS: q.moveTo(7, 12); q.lineTo(17, 12); q.moveTo(12, 7); q.lineTo(12, 17); break;

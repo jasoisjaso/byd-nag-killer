@@ -97,8 +97,8 @@ final class DriverKeys {
 
     // ---- Names, colours, initials
 
-    /** Blue, teal, purple, pink. Never orange, green, amber or red: in this app those mean
-     *  "needs you", "healthy", "low / can't read" and danger (DESIGN.md). */
+    /** Blue, teal, purple, pink: the four cabin light colours matched on a car (IAL_COLOURS),
+     *  and up to 0.10.25-exp1 each driver's own colour. */
     static final int[] COLOURS = {0xFF3E7BFA, 0xFF1FB5A8, 0xFF8C6CF2, 0xFFE35D9C};
     static final String[] COLOUR_NAMES = {"Blue", "Teal", "Purple", "Pink"};
     /** The car's ambient light colour (1-127) nearest each of COLOURS, matched in the dark on
@@ -110,6 +110,9 @@ final class DriverKeys {
     }
     /** Driver 1 before anyone has named them. */
     static final int UNNAMED = 0xFF5D6066;
+    /** The badge behind every driver's initials (the same for both: they're told apart by the
+     *  letters, and the cabin light's are the only colours to pick: owner, 25 Dec). */
+    static final int BADGE = 0xFF45474D;
 
     // ---- Regen braking and drive mode (issue #29): per driver, only ever set in Park
 

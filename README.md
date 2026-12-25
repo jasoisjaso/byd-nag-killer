@@ -169,11 +169,13 @@ has the version, updates and the car report.
 * **Start-up:** seats, sunshade, Open at start and Keep Wi-Fi on. Open at start and Keep Wi-Fi
   on need debugging left on in the car.
 * **Driver profiles:** tap the person button at the top of the menu, then Add driver. With two
-  drivers, tapping who's driving opens that driver's page: lights, temperature, HUD, seat,
+  drivers, tapping who's driving opens that driver's page: cabin light, temperature, HUD, seat,
   Driving and Phone, each in its own tile. To set each person's seat, sit it their way and tap
   **Save seat** on their page (in Park). Drive mode, regen, steering feel and brake feel are in
-  the **Driving** tile. Names, colours and what each driver keeps for themselves are in
-  **Driver set-up**, behind the gear on the page.
+  the **Driving** tile. **Cabin light** has eight colours to tap, and **More colours** for the
+  car's whole range: drag along the strip and the cabin changes as you go. Names, the **Who's
+  driving box at start**, the **Driver button** and what each driver keeps for themselves are
+  in **Driver set-up**, behind the sliders button on the page.
 * **Comfort buttons:** Start-up > **Comfort buttons** (next to Seats). A small card on the car's
   home screen with seat heat and seat fans for both front seats, and wheel heat on cars that
   have it. Tap to step up (off, low, high, off), hold and drag to move it. **Background** sets how solid the card is (50% at the least, so the icons stay readable).
@@ -295,8 +297,19 @@ Sport). The last four are in the Driving tile on each driver's page, and are onl
 Every change on the page is read back from the car, and the top line says whether the car took
 it; with no reading the tile says "No reading" instead of guessing. In Driver set-up, three more
 things can be each driver's own (on by default for a second driver added from 0.10.24, off for
-drivers added before): ambient lights (colour and brightness), HUD height and brightness (set when
-the car is standing still), and the cabin temperature (only set while the A/C is on). **Phone
+drivers added before): the cabin light (colour and brightness), HUD height and brightness (set when
+the car is standing still), and the cabin temperature (only set while the A/C is on). The cabin
+light takes any of the car's 127 colours. Only four of them have been matched by eye on a car
+(blue, teal, purple, pink); the other swatches and the More colours strip are drawn by joining
+those four round the colour wheel, so go by what the cabin shows, not by the picture. **Who's
+driving box at start** (experimental from 0.10.25, never yet on a car): top centre over the
+car's screen, both drivers as tiles saying what switching brings (seat position, cabin light,
+temperature, and any safety system that driver keeps off), a close button and a bar that runs
+out after 10, 20, 30 or 60 seconds. A tap on the other driver switches; closing it, a tap
+outside it or the time running out changes nothing. On by default for a second driver added
+from 0.10.25, as it was for drivers added before. The **Driver button** can be Off, **Home
+only** (the car's home screen; it steps aside over CarPlay and maps, like the mini window) or
+Always. Drivers are shown by their initials; they no longer have a colour of their own. **Phone
 follows the driver** (experimental, a test feature, Sealion 7 only, off by default,
 [#50](https://github.com/jasoisjaso/byd-nag-killer/issues/50)): pick each driver's phone from the
 phones the car knows. In Park, at a driver switch and about 20 seconds after each start, the
