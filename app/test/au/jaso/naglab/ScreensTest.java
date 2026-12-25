@@ -4157,7 +4157,7 @@ public class ScreensTest {
      *  app Open at start brings up, a tap on the car's own bar) stays until it's closed or its
      *  time runs out, and the "Driving: name" bar comes after it: that bar is where the driver
      *  is told which safety systems they keep off (docs/adr/0002). Only the button steps aside.
-     *  Up to 0.10.25-owner-cartest2 the box went with the button, and no bar came. */
+     *  In the builds before 0.10.25 the box went with the button, and no bar came. */
     @Test
     public void startBoxStaysWhenAnotherAppComesToTheFront() {
         twoDrivers();

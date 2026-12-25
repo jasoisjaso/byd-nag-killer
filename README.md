@@ -17,13 +17,15 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
-**New in 0.10.24:** a page for each driver (lights, temperature, HUD, seat, driving and phone,
-every change read back from the car), comfort buttons on the car's home screen (seat heat, seat
-fans and wheel heat), the menu on the driver's side, why a charge stopped in the car's own words,
-and Reset on the Trips card while driving. Nag Killer is now GPL 3.0 (see [Licence](#licence)).
-On my car before release: the driver page, HUD read-back and the seat recall fix. Not yet on a
-car: the comfort buttons, quick taps on the driver page, the menu move and charge stop reasons.
-Everything is checked by the app's tests and screen checks in all 7 languages.
+**New in 0.10.25:** with two drivers, a Who's driving box at each start (close it to keep who's
+driving) and a driver button that can stay on the home screen only; eight cabin light colours to
+tap and the car's whole range of 127 behind More colours; Keep debugging on (the app switches
+debugging back on when the car turns it off); more tries for Open BYD navigation at start; and
+Nag Killer in Italian. On my car before release (25 Dec): Keep debugging on, the Who's driving
+box, the driver button and the cabin light colours. Not confirmed on any car: the new tries for
+Open BYD navigation at start, the driver button hiding over CarPlay and Android Auto, and anything
+in this release on a Shark 6 or a Sealion 5. Everything is checked by the app's tests and screen
+checks in all 8 languages.
 [What's new](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
 
 **Live on the dash.** Your own live stats on the driver's display, where BYD's
@@ -138,13 +140,15 @@ When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. T
 
 **Updating:** in the app, About > Check for update (debugging on). Settings are kept.
 
-**Keep debugging on (new, test builds):** the car sometimes switches debugging off by itself
+**Keep debugging on (new in 0.10.25):** the car sometimes switches debugging off by itself
 (after a BYD update, and on some cars after a restart). Updates, Open at start, Keep Wi-Fi on and
 the background helper all need it, so Nag Killer now switches it straight back on. It needs one
 permission that only debugging can give, so it's given once while debugging still works: the
 installers and the in-app update do it, and the app does it itself the next time it starts with
 debugging on. Switch it off under About > Check for update if you want debugging to stay off.
 The car report says whether it's on, whether the permission is there, and what it last did.
+On my Sealion 7 it had debugging back within 2 seconds, both when I switched it off by hand and
+when a screen restart switched it off. It hasn't been on a Shark 6 or a Sealion 5 yet.
 
 **Taking it off** (before a service visit, say): turn debugging on and run the remover the same
 way as the installer: the same line with `uninstall-` in place of `install-`, or
@@ -249,7 +253,9 @@ to the next over the time the car takes between them, instead of jumping and wai
   each start it opens BYD's navigation for a moment, then goes back to what was on screen. Off by
   default, and it steps aside if CarPlay or Android Auto is on screen. It works through the
   car's debugging, so debugging has to be left on in the car; when the car has switched it off,
-  nothing opens until it's back on. Still empty? Send a car
+  nothing opens until it's back on. From 0.10.25 it tries again when debugging doesn't answer
+  at first, and waits for Keep debugging on to bring debugging back. Those tries haven't been
+  confirmed on a car yet. Still empty? Send a car
   report (About > Car report > Send it) and post the code on
   [#53](https://github.com/jasoisjaso/byd-nag-killer/issues/53).
 * **Battery preheating** shows in the middle of the gauge while it's happening. See
@@ -303,7 +309,7 @@ the car is standing still), and the cabin temperature (only set while the A/C is
 light takes any of the car's 127 colours. Only four of them have been matched by eye on a car
 (blue, teal, purple, pink); the other swatches and the More colours strip are drawn by joining
 those four round the colour wheel, so go by what the cabin shows, not by the picture. **Who's
-driving box at start** (experimental from 0.10.25, never yet on a car): top centre over the
+driving box at start** (new look in 0.10.25, tried on my car): top centre over the
 car's screen, both drivers as tiles saying what switching brings (seat position, cabin light,
 temperature, and any safety system that driver keeps off), a close button and a bar that runs
 out after 10, 20, 30 or 60 seconds. A tap on the other driver switches; closing it, a tap
@@ -516,7 +522,8 @@ no code needed. Want the app in your language? See [Translations](CONTRIBUTING.m
 * **No debugging button after 7 taps:** turn the screen to portrait. If nothing happened, tap
   again slowly and evenly.
 * **Installer or `adb connect` can't find the car:** the car turns debugging off after it's been
-  parked a while. Turn it on again (once is enough on builds with Keep debugging on). On Windows you can type the car's IP when asked. Still
+  parked a while. Turn it on again (from 0.10.25 Keep debugging on then switches it back by
+  itself). On Windows you can type the car's IP when asked. Still
   stuck: `adb kill-server` and try again.
 * **Floating buttons don't show:** run the `appops` line from the manual install.
 * **App doesn't come back after the car's been off:** run the `allow_listener` line and open the
@@ -576,6 +583,11 @@ drive modes) and [@m1ckyb](https://github.com/m1ckyb) (the Trips driver badge fi
 result) and [@chrisfriday](https://github.com/chrisfriday) (the phone route behind phone follows
 the driver). For 0.10.24: [@dizzie131](https://github.com/dizzie131) (the driver page idea and
 lights per driver) and [@sbormann](https://github.com/sbormann) (comfort buttons on the home screen).
+For 0.10.25: [@christianzappa](https://github.com/christianzappa) (the driver button on the home
+screen only), [@dizzie131](https://github.com/dizzie131) (more cabin light colours),
+[@tomistef30-star](https://github.com/tomistef30-star) and
+[@dragonspy00](https://github.com/dragonspy00) (the Who's driving box at start and how long it
+waits) and [@kosmos5457](https://github.com/kosmos5457) (asked for debugging to stay on).
 
 Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
 
