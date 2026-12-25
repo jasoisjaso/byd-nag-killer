@@ -30,9 +30,11 @@ public class NavWakeTest {
         private int turnsTo;
         private long turnsAt = Long.MAX_VALUE;
         long answersFrom;              // debugging answers from this moment on
+        long refusedFrom = Long.MAX_VALUE;   // ...and stops answering again from this one
         Exception refusal;             // what a connection that doesn't answer throws (null: refused)
         long offFrom = Long.MAX_VALUE; // the car is switched off from this moment on
         String front = LAUNCHER;
+        String home = "com.android.launcher3";   // the car's home screen app, null when it can't be told
         boolean refusesMap;            // am start comes back with an error
         String overMap;                // this app takes the front as soon as the map is asked for
         private String frontNext;      // what comes to the front by itself, and when
@@ -50,7 +52,7 @@ public class NavWakeTest {
         @Override
         public NavWake.Link connect() throws Exception {
             triedAt.add(now);
-            if (now < answersFrom) throw refusal != null ? refusal : new ConnectException("Connection refused");
+            if (now < answersFrom || now >= refusedFrom) throw refusal != null ? refusal : new ConnectException("Connection refused");
             connects++;
             return new NavWake.Link() {
                 @Override
@@ -99,12 +101,17 @@ public class NavWakeTest {
         }
 
         @Override
+        public String home() {
+            return home;
+        }
+
+        @Override
         public long sinceBootMs() {
             return now;
         }
 
         @Override
-        public boolean off() {
+        public boolean over() {
             return now >= offFrom;
         }
 
@@ -273,6 +280,37 @@ public class NavWakeTest {
         check(said.equals("already in front, try 2") && car.asks() == 0, "the driver opened the map between tries: nothing to do (" + said + ")");
         check(car.connects == 1 && car.closes == 1, "...and the connection closed");
 
+        // A try that comes after a wait only goes up over the home screen: an app that came to
+        // the front while debugging wasn't answering is the driver's (or Open at start's), and
+        // the map never goes over it
+        car = new FakeCar(20_000);
+        car.answersFrom = 60_000;
+        car.frontTurns(SPOTIFY, 30_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("left it, " + SPOTIFY + " in front, try 9") && car.asks() == 0 && car.front.equals(SPOTIFY),
+                "just booted, an app opened before debugging answered: left alone (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.answersFrom = 9 * HOUR + 5_000;
+        car.frontTurns(SPOTIFY, 9 * HOUR + 3_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("left it, " + SPOTIFY + " in front, try 2") && car.asks() == 0, "an app opened between tries: left alone (" + said + ")");
+        car = new FakeCar(20_000);
+        car.debugging = NavWake.DEBUG_OFF;
+        car.debugTurns(NavWake.DEBUG_ON, 40_000);
+        car.frontTurns(SPOTIFY, 30_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("left it, " + SPOTIFY + " in front") && car.asks() == 0, "an app opened while debugging read off: left alone (" + said + ")");
+        // Which app is the home screen can't be told: after a wait that is not taken for yes
+        car = new FakeCar(9 * HOUR);
+        car.home = null;
+        car.answersFrom = 9 * HOUR + 5_000;
+        said = new NavWake(car, car).run();
+        check(said.equals("left it, can't tell the home screen, try 2") && car.asks() == 0, "home screen unknown, after a wait: left alone (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.home = null;
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 1 try, back to " + LAUNCHER), "home screen unknown, first try at once: as before (" + said + ")");
+
         // A try that lost its connection with the map up: the next one puts back what was in
         // front and never asks for the map a second time
         car = new FakeCar(9 * HOUR);
@@ -300,6 +338,50 @@ public class NavWakeTest {
         check(said.equals("opened after 2 tries, back to " + LAUNCHER) && car.asks() == 2 && car.front.equals(LAUNCHER),
                 "connection lost before the map came up, nothing else in front since: asked again (" + said + ")");
 
+        // The ask was lost and something else is in front by the next try: the map isn't asked
+        // for again, and the line doesn't claim it opened
+        car = new FakeCar(9 * HOUR);
+        car.dropOn = 2;
+        car.frontTurns(SPOTIFY, 9 * HOUR + 5_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("left it, " + SPOTIFY + " in front, try 2") && car.asks() == 1 && car.front.equals(SPOTIFY),
+                "ask lost, another app in front since: left alone, not called opened (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.front = "odd/.In$ner";
+        car.dropOn = 2;
+        said = new NavWake(car, car).run();
+        check(said.equals("left it, can't tell what's in front, try 2") && car.asks() == 1,
+                "ask lost, what's in front can't be read either time: not asked again (" + said + ")");
+        // The map did go up, the connection went, and the driver was back on the home screen
+        // before the next try: it has had its moment, it is never asked for twice
+        car = new FakeCar(9 * HOUR);
+        car.dropOn = 3;
+        car.frontTurns(LAUNCHER, 9 * HOUR + 5_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 2 tries, back to " + LAUNCHER) && car.asks() == 1 && car.front.equals(LAUNCHER),
+                "map went up, driver back home before the next try: not asked for twice (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.dropOn = 3;
+        car.frontTurns("odd/.In$ner", 9 * HOUR + 5_000);
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 2 tries, can't tell what's in front now") && car.asks() == 1,
+                "map went up, what's in front now can't be read: left alone (" + said + ")");
+
+        // Debugging went away with the map up and never came back: the line says the map
+        // opened and wasn't put back, not that nothing happened
+        car = new FakeCar(9 * HOUR);
+        car.dropOn = 3;
+        car.refusedFrom = 9 * HOUR + 1;
+        said = new NavWake(car, car).run();
+        check(said.equals("opened after 3 tries, couldn't put back (ConnectException)") && car.asks() == 1 && car.front.equals(NavWake.BYD_NAV_MAIN),
+                "map up, debugging gone for good: says the map wasn't put back (" + said + ")");
+        car = new FakeCar(9 * HOUR);
+        car.dropOn = 2;
+        car.refusedFrom = 9 * HOUR + 1;
+        said = new NavWake(car, car).run();
+        check(said.equals("couldn't after 3 tries (ConnectException), the map may be up") && car.asks() == 1,
+                "ask lost, debugging gone for good: says the map may be up (" + said + ")");
+
         // The "is BYD navigation running" look a few seconds into a start fails the same way:
         // with debugging off it says so instead of naming the error
         ConnectException refused = new ConnectException("Connection refused");
@@ -308,9 +390,9 @@ public class NavWakeTest {
         check(NavWake.cantTell(NavWake.DEBUG_UNKNOWN, refused).equals("can't tell (ConnectException)"), "running check, setting unreadable: not called off");
 
         // Android's adb_enabled: only a plain 0 is off
-        check(NavWake.debugging(0) == NavWake.DEBUG_OFF && NavWake.debugging(1) == NavWake.DEBUG_ON, "the car's setting: 1 on, 0 off");
-        check(NavWake.debugging(Integer.MIN_VALUE) == NavWake.DEBUG_UNKNOWN && NavWake.debugging(-1) == NavWake.DEBUG_UNKNOWN
-                && NavWake.debugging(2) == NavWake.DEBUG_UNKNOWN, "...anything else, or no setting: unknown, never off");
+        check(NavWake.debuggingOf(0) == NavWake.DEBUG_OFF && NavWake.debuggingOf(1) == NavWake.DEBUG_ON, "the car's setting: 1 on, 0 off");
+        check(NavWake.debuggingOf(Integer.MIN_VALUE) == NavWake.DEBUG_UNKNOWN && NavWake.debuggingOf(-1) == NavWake.DEBUG_UNKNOWN
+                && NavWake.debuggingOf(2) == NavWake.DEBUG_UNKNOWN, "...anything else, or no setting: unknown, never off");
 
         System.out.println("NavWakeTest: " + pass + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);

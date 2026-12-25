@@ -1807,8 +1807,9 @@ public class NagService extends Service implements DmsClient.Listener {
      *  default: the owner's car doesn't need it. */
     static final String KEY_NAV_WAKE = "live_dash_open_nav";   // not live_dash_nav_*: SettingsFile skips those
     static final long NAV_WAKE_AFTER_MS = 4_000;
-    /** Which car start this is: one more each time the car reads off (carOff), so a job begun
-     *  for one start can tell that the start is over. */
+    /** Which set of BYD navigation tries is the current one: one more at each start that asks
+     *  for them (dashAtStart) and each time the car reads off (carOff), so a set begun earlier
+     *  can tell it has been overtaken. Handler thread writes. */
     private static volatile int startNo;
 
     /** The dash compares this drive with the car's lifetime average instead of recent use
@@ -1836,7 +1837,7 @@ public class NagService extends Service implements DmsClient.Listener {
     /** The car's debugging switch as Android has it (NavWake.DEBUG_*). Any thread. */
     static int debugging(Context c) {
         try {
-            return NavWake.debugging(android.provider.Settings.Global.getInt(c.getContentResolver(),
+            return NavWake.debuggingOf(android.provider.Settings.Global.getInt(c.getContentResolver(),
                     NavWake.DEBUG_SETTING, Integer.MIN_VALUE));
         } catch (Throwable t) {
             return NavWake.DEBUG_UNKNOWN;
@@ -1880,8 +1881,19 @@ public class NagService extends Service implements DmsClient.Listener {
                 }
 
                 @Override
-                public boolean off() {
+                public boolean over() {
                     return !running || startNo != start;
+                }
+
+                @Override
+                public String home() {
+                    try {
+                        android.content.pm.ResolveInfo r = app.getPackageManager().resolveActivity(
+                                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
+                        return r != null && r.activityInfo != null ? r.activityInfo.packageName : null;
+                    } catch (Throwable t) {
+                        return null;
+                    }
                 }
 
                 @Override
@@ -3248,7 +3260,7 @@ public class NagService extends Service implements DmsClient.Listener {
         // Whether it was running a little into each start goes in the event log (car report).
         final Context app = getApplicationContext();
         if (navWakeOn(this) && !justUpdated(this)) {
-            final int start = startNo;
+            final int start = ++startNo;   // a set of tries still running from before this ends at its next look
             h.postDelayed(() -> new Thread(() -> navWake(app, start), "naglab-navwake").start(), NAV_WAKE_AFTER_MS);
         }
         h.postDelayed(() -> new Thread(() -> event(app, "dash at start: BYD navigation " + bydNavState(app)

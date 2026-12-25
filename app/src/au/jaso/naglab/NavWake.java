@@ -4,6 +4,17 @@ package au.jaso.naglab;
  * "Open BYD navigation at start" (Live settings, #53): opens BYD's navigation for a moment and
  * puts back what was in front, over the car's debugging in the app. No Android in here: tested
  * on the Mac by NavWakeTest against a pretend car.
+ *
+ * The car's debugging often doesn't answer at a start (car reports 25 Dec: refused on 110 of 398
+ * starts, nearly always the first start after a screen restart), so it tries again: see pause.
+ * What a later try may do is narrower than the first:
+ *
+ *   every try:    a fresh connection and the whole check. CarPlay / Android Auto in front: left
+ *                 alone. The map in front already: nothing to do.
+ *   a late try:   (anything after a wait) the map only goes up over the home screen. Another
+ *                 app in front came up while this waited and stays there.
+ *   after an ask: the map is never asked for twice. A try that follows a lost connection only
+ *                 puts back what was in front, and only if the map is still up.
  */
 final class NavWake {
     /** One debugging connection, for one try. */
@@ -19,11 +30,15 @@ final class NavWake {
         /** The car's debugging setting: DEBUG_ON, DEBUG_OFF, or DEBUG_UNKNOWN when it can't be read. */
         int debugging();
 
+        /** The package of the car's home screen app, null when it can't be told. */
+        String home();
+
         /** How long the screen has been up since it last booted. */
         long sinceBootMs();
 
-        /** The car has been switched off since this began. */
-        boolean off();
+        /** This start is over: the car has been switched off since this began, or the app's
+         *  service has stopped. */
+        boolean over();
 
         /** For logcat: what each try did. Never the event log. */
         void note(String s);
@@ -59,21 +74,27 @@ final class NavWake {
 
     /** What that setting's number means. Only a plain 0 is off: no setting, or a value
      *  Android doesn't write, is unknown, and unknown still gets its tries. */
-    static int debugging(int setting) {
+    static int debuggingOf(int setting) {
         return setting == 0 ? DEBUG_OFF : setting == 1 ? DEBUG_ON : DEBUG_UNKNOWN;
     }
 
+    /** The event line's words when nothing was tried because the car's debugging reads off. */
+    static final String DEBUGGING_OFF = "debugging off";
+
     /** Why the start's "is BYD navigation running" look (same connection) has no answer. */
     static String cantTell(int debugging, Throwable t) {
-        return debugging == DEBUG_OFF ? "debugging off" : "can't tell (" + t.getClass().getSimpleName() + ")";
+        return debugging == DEBUG_OFF ? DEBUGGING_OFF : "can't tell (" + t.getClass().getSimpleName() + ")";
     }
 
     private final Car car;
     private final AutoOpener.Clock clock;
     private int tries;
-    /** A try has asked the car for the map; prev is what was in front just before it did. */
-    private boolean asked;
+    /** A try has asked the car for the map (prev is what was in front just before it did),
+     *  and the car said it opened it: an ask can be lost before the answer comes. */
+    private boolean asked, took;
     private String prev;
+    /** This run has waited at least once: a try from here on isn't the start's first look. */
+    private boolean waited;
 
     NavWake(Car car, AutoOpener.Clock clock) {
         this.car = car;
@@ -86,7 +107,10 @@ final class NavWake {
         String why = null;
         boolean debugOff = false;
         while (true) {
-            if (car.off()) return tries > 0 ? couldnt(why) + ", car off" : debugOff ? "debugging off" : "not tried, car off";
+            if (car.over()) {
+                if (tries > 0) return couldnt(why) + ", car off";
+                return debugOff ? DEBUGGING_OFF : "not tried, car off";
+            }
             debugOff = car.debugging() == DEBUG_OFF;   // unknown is not off: it still tries
             boolean again = true;
             if (!debugOff) {
@@ -107,13 +131,16 @@ final class NavWake {
                 }
             }
             long wait = again ? pause(car.sinceBootMs(), debugOff, tries) : GIVE_UP;
-            if (wait == GIVE_UP) return tries == 0 ? "debugging off" : couldnt(why) + (debugOff ? ", debugging off now" : "");
+            if (wait == GIVE_UP) return tries == 0 ? DEBUGGING_OFF : couldnt(why) + (debugOff ? ", debugging off now" : "");
             clock.sleep(wait);
+            waited = true;
         }
     }
 
+    /** It ends without an answer. With the map asked for, the line says where that left it. */
     private String couldnt(String why) {
-        return "couldn't after " + tries() + " (" + why + ")";
+        if (took) return opened() + "couldn't put back (" + why + ")";
+        return "couldn't after " + triesSaid() + " (" + why + ")" + (asked ? ", the map may be up" : "");
     }
 
     /** One try on a connection that answered: the whole check from the top, then the map and
@@ -122,18 +149,32 @@ final class NavWake {
         String before = sh.run(AutoOpen.RESUMED);
         String front = AutoOpen.resumedComponent(before);
         if (AutoOpen.phoneOnScreen(before)) return "left it, CarPlay / Android Auto on screen" + nth();
-        if (asked) {
-            // An earlier try asked for the map and lost its connection. Still up: put back what
-            // was in front. Something else in front by now: it stays, the map is never asked
-            // for over it. The same thing in front as before the ask: the ask never took.
+        if (took) {
+            // An earlier try got the map up and lost its connection. Still up: put back what
+            // was in front. Anything else: the map has had its moment and is never asked for twice.
             if (isNav(front)) return back(sh);
-            if (front == null || !front.equals(prev)) return opened() + (front == null ? "something else" : front) + " came up over it";
-        } else if (isNav(front)) {
-            return "already in front" + nth();
+            if (front == null) return opened() + "can't tell what's in front now";
+            return opened() + (front.equals(prev) ? "back to " + front : front + " came up over it");
+        }
+        if (isNav(front)) {
+            // lost ask: it took after all (the answer never came). Otherwise the map was there already.
+            return asked ? back(sh) : "already in front" + nth();
+        }
+        if (asked) {
+            // An earlier try's ask was lost before the car answered. The same thing in front
+            // as before it: nothing has come up, ask again. Anything else stays in front.
+            if (front == null || !front.equals(prev)) return leftIt(front);
+        } else if (waited) {
+            // Not the first look of this start: whatever is in front may have come up while
+            // this waited, so the map only goes up over the home screen.
+            String home = car.home();
+            if (home == null) return "left it, can't tell the home screen" + nth();
+            if (front == null || !front.startsWith(home + "/")) return leftIt(front);
         }
         prev = front;
         asked = true;
         if (AutoOpen.amFailed(sh.run(AutoOpen.start(BYD_NAV_MAIN, AutoOpen.FULLSCREEN)))) return "the car didn't open it" + nth();
+        took = true;
         clock.sleep(SHOWN_MS);
         String now = AutoOpen.resumedComponent(sh.run(AutoOpen.RESUMED));
         if (now != null && !isNav(now)) return opened() + now + " came up over it";   // Open at start got there first
@@ -147,8 +188,12 @@ final class NavWake {
         return opened() + "back to the home screen";
     }
 
+    private String leftIt(String front) {
+        return "left it, " + (front == null ? "can't tell what's" : front) + " in front" + nth();
+    }
+
     private String opened() {
-        return "opened after " + tries() + ", ";
+        return "opened after " + triesSaid() + ", ";
     }
 
     /** Which try it was, said only when it wasn't the first. */
@@ -156,7 +201,7 @@ final class NavWake {
         return tries == 1 ? "" : ", try " + tries;
     }
 
-    private String tries() {
+    private String triesSaid() {
         return tries == 1 ? "1 try" : tries + " tries";
     }
 
