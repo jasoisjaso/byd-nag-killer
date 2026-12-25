@@ -1722,7 +1722,7 @@ public class ScreensTest {
             fail("update-prompt: Keep debugging on or Install isn't on the screen without scrolling");
         }
         if (!shows(shown, "Needs one connection: open the app with debugging on, or run the installer.")
-                && !shows(shown, "Switches debugging back on if the car turns it off. Updates need it.")) {
+                && !shows(shown, "Switches debugging back on whenever it's switched off. Updates need it.")) {
             fail("update-prompt: the Keep debugging on line is cut");
         }
     }

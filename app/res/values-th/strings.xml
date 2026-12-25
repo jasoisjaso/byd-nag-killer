@@ -567,7 +567,7 @@
     <string name="main_auto_check">"ตรวจทุกครั้งที่สตาร์ท"</string>
     <string name="main_auto_check_sub">"วันละครั้งต่อการขับ และแจ้งเตือนเมื่อมีเวอร์ชันใหม่"</string>
     <string name="main_adb_keep">"เปิดดีบักไว้เสมอ"</string>
-    <string name="main_adb_keep_sub">"เปิดการดีบักกลับเมื่อรถปิดมัน การอัปเดตต้องใช้"</string>
+    <string name="main_adb_keep_sub">"เปิดการดีบักกลับทุกครั้งที่ถูกปิด การอัปเดตต้องใช้"</string>
     <string name="main_adb_keep_sub_nogrant">"ต้องเชื่อมต่อหนึ่งครั้ง: เปิดแอปตอนที่เปิดดีบักอยู่ หรือใช้ตัวติดตั้ง"</string>
     <string name="main_checking_update">"กำลังตรวจหาอัปเดต..."</string>
     <string name="main_update">"อัปเดต"</string>

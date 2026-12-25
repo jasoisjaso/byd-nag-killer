@@ -627,7 +627,7 @@
     <string name="main_auto_check">"Bei jedem Start prüfen"</string>
     <string name="main_auto_check_sub">"Einmal pro Fahrt, mit Mitteilung bei neuer Version."</string>
     <string name="main_adb_keep">"Debugging anlassen"</string>
-    <string name="main_adb_keep_sub">"Schaltet Debugging wieder ein, wenn das Auto es ausschaltet. Updates brauchen es."</string>
+    <string name="main_adb_keep_sub">"Schaltet Debugging wieder ein, sobald es ausgeschaltet wird. Updates brauchen es."</string>
     <string name="main_adb_keep_sub_nogrant">"Braucht eine Verbindung: App mit Debugging an öffnen oder Installer starten."</string>
     <string name="main_checking_update">"Suche nach Update..."</string>
     <string name="main_update">"Update"</string>

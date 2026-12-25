@@ -177,7 +177,8 @@ has the version, updates and the car report.
   Driving and Phone, each in its own tile. To set each person's seat, sit it their way and tap
   **Save seat** on their page (in Park). Drive mode, regen, steering feel and brake feel are in
   the **Driving** tile. **Cabin light** has eight colours to tap, and **More colours** for the
-  car's whole range: drag along the strip and the cabin changes as you go. Names, the **Who's
+  car's whole range: drag along the strip and the cabin changes as you go. **Back** puts the
+  cabin back as it was, **Keep** keeps the colour. Names, the **Who's
   driving box at start**, the **Driver button** and what each driver keeps for themselves are
   in **Driver set-up**, behind the sliders button on the page.
 * **Comfort buttons:** Start-up > **Comfort buttons** (next to Seats). A small card on the car's
@@ -315,8 +316,11 @@ temperature, and any safety system that driver keeps off), a close button and a 
 out after 10, 20, 30 or 60 seconds. A tap on the other driver switches; closing it, a tap
 outside it or the time running out changes nothing. On for a second driver added from 0.10.25;
 cars that already had two drivers keep what they had (switch it on in Driver set-up). The **Driver button** can be Off, **Home
-only** (the car's home screen; it steps aside over CarPlay and maps, like the mini window) or
-Always. Drivers are shown by their initials; they no longer have a colour of their own. **Phone
+only** (the car's home screen; it steps aside over CarPlay, maps and other apps, like the mini
+window) or Always. A button you already had stays over every app, as it was, until you pick Home
+only in Driver set-up; a second driver added from 0.10.25 starts with Home only. When the app
+can't tell which app is in front, Home only shows the button everywhere. Drivers are shown by
+their initials; they no longer have a colour of their own. **Phone
 follows the driver** (experimental, a test feature, Sealion 7 only, off by default,
 [#50](https://github.com/jasoisjaso/byd-nag-killer/issues/50)): pick each driver's phone from the
 phones the car knows. In Park, at a driver switch and about 20 seconds after each start, the

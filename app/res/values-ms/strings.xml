@@ -567,7 +567,7 @@
     <string name="main_auto_check">"Semak pada setiap permulaan"</string>
     <string name="main_auto_check_sub">"Sekali setiap pemanduan, dan pemberitahuan apabila ada versi baharu."</string>
     <string name="main_adb_keep">"Kekalkan nyahpepijat"</string>
-    <string name="main_adb_keep_sub">"Hidupkan semula nyahpepijat jika kereta mematikannya. Kemas kini memerlukannya."</string>
+    <string name="main_adb_keep_sub">"Hidupkan semula nyahpepijat setiap kali ia dimatikan. Kemas kini memerlukannya."</string>
     <string name="main_adb_keep_sub_nogrant">"Perlu satu sambungan: buka aplikasi dengan nyahpepijat hidup, atau jalankan pemasang."</string>
     <string name="main_checking_update">"Menyemak kemas kini..."</string>
     <string name="main_update">"Kemas kini"</string>

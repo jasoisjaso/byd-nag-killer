@@ -779,7 +779,7 @@
     <string name="main_auto_check">"Controlla a ogni avvio"</string>
     <string name="main_auto_check_sub">"Una volta per viaggio, con una notifica quando c\'è una nuova versione."</string>
     <string name="main_adb_keep">"Tieni attivo il debug"</string>
-    <string name="main_adb_keep_sub">"Riattiva il debug se l\'auto lo spegne. Serve per gli aggiornamenti."</string>
+    <string name="main_adb_keep_sub">"Riattiva il debug appena viene spento. Serve per gli aggiornamenti."</string>
     <string name="main_adb_keep_sub_nogrant">"Serve un collegamento: apri l\'app con il debug attivo o avvia l\'installer."</string>
     <!-- A short pop-up message. -->
     <string name="main_checking_update">"Cerco aggiornamenti..."</string>

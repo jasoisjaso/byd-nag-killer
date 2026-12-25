@@ -568,7 +568,7 @@
     <string name="main_auto_check">"Comprobar en cada arranque"</string>
     <string name="main_auto_check_sub">"Una vez por trayecto, con una notificación cuando haya una versión nueva."</string>
     <string name="main_adb_keep">"Mantener depuración"</string>
-    <string name="main_adb_keep_sub">"Vuelve a activar la depuración si el coche la apaga. Las actualizaciones la necesitan."</string>
+    <string name="main_adb_keep_sub">"Vuelve a activar la depuración cada vez que se apaga. Las actualizaciones la necesitan."</string>
     <string name="main_adb_keep_sub_nogrant">"Necesita una conexión: abre la app con la depuración activada o usa el instalador."</string>
     <string name="main_checking_update">"Buscando actualización..."</string>
     <string name="main_update">"Actualización"</string>
