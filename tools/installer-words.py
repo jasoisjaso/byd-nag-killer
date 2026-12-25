@@ -13,7 +13,7 @@ Run from anywhere:  python3 tools/installer-words.py      (--check: only check, 
 import os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LANGS = ["en", "de", "pl", "fr", "es", "ms", "th"]
+LANGS = ["en", "de", "pl", "fr", "es", "it", "ms", "th"]
 START = "# ---- words: made by tools/installer-words.py from install/words.tsv. Edit them there."
 END = "# ---- end of words"
 

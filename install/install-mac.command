@@ -303,6 +303,62 @@ nk_words_es() {
   W_restore_failed='No se pudieron volver a poner sus ajustes (%s). Su copia sigue en la carpeta nag-killer-backup.'
 }
 # shellcheck disable=SC2034  # read through t()
+nk_words_it() {
+  W_title='Installazione di Nag Killer'
+  W_before='Prima di iniziare, nell'\''auto (parcheggiata, sullo stesso Wi-Fi di questo computer):'
+  W_before1='  Impostazioni > Sistema > Versione. Tocca 7 volte la scritta bianca "Factory reset"'
+  W_before2='  (ripristino, NON il pulsante blu), gira lo schermo in verticale e tocca'
+  W_before3='  "CONNECT USB TO ENABLE DEBUGGING MODE". Nel dettaglio: jasoisjaso.github.io/byd-nag-killer'
+  W_need_unix='Questa installazione è per Mac e Linux. Su Windows usa install-windows.bat.'
+  W_dl_adb='Scarico lo strumento adb di Google...'
+  W_no_adb_dl='Impossibile scaricare adb. Controlla la connessione a internet di questo computer.'
+  W_no_unzip='Impossibile estrarre adb.'
+  W_adb_missing='Manca adb.'
+  W_dl_app='Scarico l'\''ultimo Nag Killer...'
+  W_no_app_dl='Impossibile scaricare Nag Killer da GitHub.'
+  W_apk_empty='Il file dell'\''app manca o è vuoto: %s'
+  W_looking='Cerco l'\''auto sul tuo Wi-Fi (qualche secondo)...'
+  W_found='Trovata su %s.'
+  W_many='Ha risposto più di un dispositivo:'
+  W_type_addr='Scrivi l'\''indirizzo dell'\''auto (nell'\''auto: Impostazioni > Wi-Fi > la tua rete):'
+  W_not_found='Auto non trovata. Controlla che il debug sia attivo e che l'\''auto sia sullo stesso Wi-Fi di questo computer.'
+  W_where_ip='Dove trovarlo: nell'\''auto, Impostazioni > Wi-Fi, tocca la rete a cui è collegata. Lì c'\''è l'\''indirizzo IP (tipo 192.168.1.50).'
+  W_again_or_addr='Premi Invio per cercare di nuovo, o scrivi l'\''indirizzo dell'\''auto (per es. 192.168.1.50):'
+  W_no_answer='Nessuno risponde su %s. Il debug è attivo nell'\''auto, ed è su questo Wi-Fi?'
+  W_allow='Lo schermo dell'\''auto chiederà "Consentire il debug USB?" (Allow USB debugging?). Spunta "Consenti sempre" (Always allow) e tocca Consenti.'
+  W_allow_wait='Hai già toccato Consenti? Allora aspetta qui.'
+  W_allow_look='Guarda lo schermo dell'\''auto: quando chiede "Consentire il debug USB?", spunta "Consenti sempre" e tocca Consenti.'
+  W_not_allowed='L'\''auto non ha consentito la connessione. Avvia di nuovo questa installazione e tocca Consenti sullo schermo dell'\''auto.'
+  W_not_byd='Il dispositivo su %s ("%s") non sembra lo schermo di un'\''auto BYD.'
+  W_install_anyway='Installare lo stesso? Scrivi sì per continuare:'
+  W_nothing_installed='Non è stato installato niente.'
+  W_installing='Installo Nag Killer sull'\''auto...'
+  W_newer_back='Sull'\''auto c'\''era una versione più nuova dell'\''ultima uscita. La rimetto (%s)...'
+  W_err_downgrade='Sull'\''auto c'\''è una versione più nuova di questa, o le impostazioni salvate di una. Per tornare a questa versione, prima togli tutto: avvia %s (accanto a questa installazione su GitHub) e scegli 2. Cancella le sue impostazioni. Poi avvia di nuovo questa.'
+  W_err_signature='Sull'\''auto c'\''è una copia da un'\''altra fonte. Prima toglila:  %s  poi avvia di nuovo questa.'
+  W_err_failed='L'\''installazione non è riuscita (il messaggio è qui sopra).'
+  W_note_listener='Nota: impossibile dare il permesso di riavvio. L'\''app lo chiederà nell'\''auto.'
+  W_note_overlay='Nota: impossibile dare il permesso del pulsante flottante.'
+  W_finished='Fatto. Nag Killer %s è installato e aperto sullo schermo dell'\''auto.'
+  W_done2='Scegli nell'\''auto gli avvisi da tenere spenti. Questo computer non ti serve più.'
+  W_done3='Puoi cancellare la cartella "nag-killer-install".'
+  W_done_tip='Nag Killer è gratis. Se per te vale un caffè: jasoisjaso.github.io/byd-nag-killer/#coffee'
+  W_close='Premi Invio per chiudere.'
+  W_stopped='FERMATO: %s'
+  W_send1='Ti serve aiuto? Si può inviare quello che mostra questa finestra allo sviluppatore di Nag Killer.'
+  W_send2='Sono solo i passaggi qui sopra: gli indirizzi Wi-Fi provati e cosa ha risposto l'\''auto.'
+  W_send3='Non ci sono il tuo nome né le tue cartelle. Una copia resta in: %s'
+  W_send_q='Inviarlo? Scrivi y e premi Invio, o premi solo Invio per saltare:'
+  W_sent='Inviato. Il tuo codice è  %s'
+  W_sent2='Pubblicalo in una nuova segnalazione (%s) o rispondi con il codice dove hai chiesto aiuto.'
+  W_send_fail='Impossibile inviarlo (%s). Puoi allegare il file di log qui sopra a una segnalazione.'
+  W_restore_q='Trovate le impostazioni di Nag Killer salvate il %s (impostazioni, guidatori, viaggi). Rimetterle? Premi Invio per sì, o scrivi no:'
+  W_restoring='Rimetto le tue impostazioni...'
+  W_restored='Impostazioni, guidatori e viaggi sono tornati.'
+  W_restore_old='Questa versione di Nag Killer non può ricevere impostazioni salvate (dalla 0.10.17-exp5 in poi sì). La tua copia è ancora nella cartella nag-killer-backup.'
+  W_restore_failed='Impossibile rimettere le tue impostazioni (%s). La tua copia è ancora nella cartella nag-killer-backup.'
+}
+# shellcheck disable=SC2034  # read through t()
 nk_words_ms() {
   W_title='Pemasang Nag Killer'
   W_before='Sebelum mula, dalam kereta (diparkir, dalam Wi-Fi yang sama dengan komputer ini):'
@@ -422,7 +478,7 @@ nk_lang() {
   fi
   [ -n "$l" ] || l="${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
   l="$(printf '%s' "$l" | cut -c1-2 | tr '[:upper:]' '[:lower:]')"
-  case "$l" in de|pl|fr|es|ms|th) printf '%s' "$l" ;; *) printf en ;; esac
+  case "$l" in de|pl|fr|es|it|ms|th) printf '%s' "$l" ;; *) printf en ;; esac
 }
 NK_LANG="$(nk_lang)"
 nk_words_en
@@ -441,7 +497,7 @@ send_log() {
   t send1; echo
   t send2; echo
   t send3 "$LOG"; echo
-  case "$(ask "$(t send_q)")" in y|Y|yes|Yes|YES|j|ja|Ja|t|tak|o|oui|s|si|sí|ya|Ya|ใช่) ;; *) return 0 ;; esac
+  case "$(ask "$(t send_q)")" in y|Y|yes|Yes|YES|j|ja|Ja|t|tak|o|oui|s|si|sí|sì|ya|Ya|ใช่) ;; *) return 0 ;; esac
   local body reply code
   # progress bars and colours out, your home folder as ~, then JSON by hand (no jq or python
   # on a stock Mac)
@@ -584,7 +640,7 @@ A() { "$ADB" -s "$SER" "$@" </dev/null; }   # (adb must not swallow what is type
 if ! A shell pm list packages 2>/dev/null | grep -q -i "byd"; then
   MODEL="$(A shell getprop ro.product.model 2>/dev/null | tr -d '\r')"
   t not_byd "$IP" "$MODEL"; echo
-  case "$(ask "$(t install_anyway)")" in yes|Yes|YES|ja|Ja|tak|Tak|oui|Oui|sí|Sí|si|Si|ya|Ya|ใช่) ;; *) die "$(t nothing_installed)" ;; esac
+  case "$(ask "$(t install_anyway)")" in yes|Yes|YES|ja|Ja|tak|Tak|oui|Oui|sí|Sí|sì|Sì|si|Si|ya|Ya|ใช่) ;; *) die "$(t nothing_installed)" ;; esac
 fi
 
 # ---- 6. install and set up

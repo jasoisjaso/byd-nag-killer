@@ -665,6 +665,13 @@ public class ScreensTest {
     }
 
     @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianChargingStopReason() throws Exception {
+        chargeStopScene();
+        chargeStopShown("it-charging-stop-reason", MainActivity.TAB_BATTERY, "batt_stop_5");
+    }
+
+    @Test
     @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
     public void polishChargingStopReason() throws Exception {
         chargeStopScene();
@@ -1089,7 +1096,7 @@ public class ScreensTest {
         Context c = app();
         boolean upright = scene.contains("upright");
         try {
-            for (String lang : new String[]{"en", "de", "fr", "es", "pl", "ms", "th"}) {
+            for (String lang : new String[]{"en", "de", "fr", "es", "it", "pl", "ms", "th"}) {
                 Lang.pick(c, lang);
                 Lang.apply(c);
                 List<TextView> box = sheet(scene + "-" + lang, MainActivity.TAB_NAGS, "tip");
@@ -1727,7 +1734,7 @@ public class ScreensTest {
             fail("language-sheet: a language button isn't on the screen");
         }
         if (!shows(shown, "Distances in miles")) fail("language-sheet: the miles switch isn't on the screen");
-        for (String own : new String[]{"Deutsch", "Français", "Español", "ไทย"}) {
+        for (String own : new String[]{"Deutsch", "Français", "Español", "Italiano", "ไทย"}) {
             if (!shows(shown, own)) fail("language-sheet: " + own + " isn't in the list");
         }
         if (!shows(shown, "French") || !shows(shown, "Thai")) fail("language-sheet: no name in English under a language");
@@ -2509,6 +2516,135 @@ public class ScreensTest {
         List<TextView> shown = sheet("es-language-sheet", MainActivity.TAB_NAGS, "languages");
         if (!shows(shown, "Idioma del coche")) fail("es-language-sheet: not in Spanish");
         if (!shows(shown, "English") || !shows(shown, "Polski")) fail("es-language-sheet: a language row is missing");
+    }
+
+    // ---- Italian: first go, long words (French, Spanish) and a script of its own (Thai).
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianNagsBackOn() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD, NagService.NAG_ELKA);
+        carSays(0, 3, 1, 1, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        check("it-nags-back-on", MainActivity.TAB_NAGS);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianNagsNothingKept() throws Exception {
+        keep();
+        carSays(1, 3, 1, 1, 1, 1, 1);
+        check("it-nags-nothing-kept", MainActivity.TAB_NAGS);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianDriversNags() throws Exception {
+        twoDrivers();
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        check("it-drivers-nags", MainActivity.TAB_NAGS);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w720dp-h1164dp-port-hdpi")
+    public void italianNagsUpright() throws Exception {
+        keep(NagService.NAG_DMS, NagService.NAG_CPD, NagService.NAG_ELKA);
+        carSays(0, 3, 1, 1, 1, 1, 1);
+        NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+        check("it-nags-upright", MainActivity.TAB_NAGS);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianStartupFull() throws Exception {
+        autoSeats();
+        twoApps();
+        NagService.outsideTemp = 21f;
+        rearAndWheel();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20).commit();
+        check("it-startup-full", MainActivity.TAB_START);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianStartupSeatSwitch() throws Exception {
+        twoApps();
+        rearAndWheel();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NagService.KEY_SEAT_DRIVER, Seats.HEAT_HIGH).putInt(NagService.KEY_SEAT_PASS, Seats.FAN_LOW)
+                .putBoolean(NagService.KEY_SEAT_OCCUPANCY, true).putBoolean(NagService.KEY_KEEP_WIFI, true)
+                .putInt(NagService.KEY_SUNSHADE, Sunshade.COOL).putInt(NagService.KEY_SUNSHADE_BELOW, 20)
+                .putInt(NagService.KEY_SUNSHADE_PCT, 50).commit();
+        check("it-startup-seat-switch", MainActivity.TAB_START);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianTripsParked() throws Exception {
+        tripsParkedAfter46kmScene();
+        check("it-trips-parked-46.5km", MainActivity.TAB_TRIPS);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianTripsDriving() throws Exception {
+        store(history());
+        driving(88.4f, 95, 15.9f, 96, 76, 318);
+        check("it-trips-driving-1h35", MainActivity.TAB_TRIPS);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w720dp-h1164dp-port-hdpi")
+    public void italianTripsUpright() throws Exception {
+        tripsParkedAfter46kmScene();
+        check("it-trips-upright-46.5km", MainActivity.TAB_TRIPS);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianCharging() throws Exception {
+        store(history());
+        NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
+        check("it-charging", MainActivity.TAB_BATTERY);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianHealthTested() throws Exception {
+        testedScene();
+        check("it-health-tested", MainActivity.TAB_HEALTH);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianHealthNoTest() throws Exception {
+        batteryTest(null);
+        NagService.live = car(false, 0f, 0, 0f, 76, 412, 5642.3f, 1012f);
+        check("it-health-no-test", MainActivity.TAB_HEALTH);
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianHealthSheets() throws Exception {
+        restSheets("it-");
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
+    @Test
+    @Config(qualifiers = "it-w720dp-h1164dp-port-hdpi")
+    public void italianSheetsUpright() throws Exception {
+        everySheet("it-upright-");
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void italianLanguageSheet() throws Exception {
+        List<TextView> shown = sheet("it-language-sheet", MainActivity.TAB_NAGS, "languages");
+        if (!shows(shown, "Lingua dell'auto")) fail("it-language-sheet: not in Italian");
+        if (!shows(shown, "English") || !shows(shown, "Polski")) fail("it-language-sheet: a language row is missing");
     }
 
     // ---- Malay: first go, long words (French, Spanish) and a script of its own (Thai).
@@ -3457,7 +3593,7 @@ public class ScreensTest {
         Drivers.setPhone(c, 1, "AA:BB:CC:00:11:01", "Pixel 8");
         Drivers.setPhoneSync(c, true);
         boolean shark = Trips.CAR == CarModel.SHARK_6;
-        String[] langs = languages ? new String[]{"en", "de", "fr", "es", "pl", "ms", "th"} : new String[]{"en"};
+        String[] langs = languages ? new String[]{"en", "de", "fr", "es", "it", "pl", "ms", "th"} : new String[]{"en"};
         try {
             for (String lang : langs) {
                 Lang.pick(c, lang);
@@ -4484,7 +4620,7 @@ public class ScreensTest {
      *  fits in every language, and a tap reaches the button under the finger. */
     @Test
     public void comfortCard() throws Exception {
-        String[] langs = {"en", "de", "fr", "es", "pl", "ms", "th"};
+        String[] langs = {"en", "de", "fr", "es", "it", "pl", "ms", "th"};
         Context c = app();
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
         final List<Integer> taps = new ArrayList<>();
@@ -4731,7 +4867,7 @@ public class ScreensTest {
         longOne.km = 128.6f;
         longOne.kwh = 30.1f;
         try {
-            for (String lang : new String[]{"en", "de", "fr", "es", "pl", "ms", "th"}) {
+            for (String lang : new String[]{"en", "de", "fr", "es", "it", "pl", "ms", "th"}) {
                 Lang.pick(app(), lang);
                 dashTrip = his;
                 dashPicture("dash-89-" + lang, 0, 2, 42f, 5.9, 1.2, 0.232, 18.5f);
@@ -4756,7 +4892,7 @@ public class ScreensTest {
     @Test
     public void dashRangeSideEveryLanguage() throws Exception {
         try {
-            for (String lang : new String[]{"en", "de", "fr", "es", "pl", "ms", "th"}) {
+            for (String lang : new String[]{"en", "de", "fr", "es", "it", "pl", "ms", "th"}) {
                 Lang.pick(app(), lang);
                 dashSoc = 12;
                 dashPicture("dash-90-low-" + lang, 0, 2, 42f, 12.6, 3.1, 0.82, 18.5f);
@@ -4835,7 +4971,7 @@ public class ScreensTest {
     public void dashBeforeDriveEveryLanguage() throws Exception {
         dashPs = true;
         try {
-            for (String lang : new String[]{"en", "de", "fr", "es", "pl", "ms", "th"}) {
+            for (String lang : new String[]{"en", "de", "fr", "es", "it", "pl", "ms", "th"}) {
                 Lang.pick(app(), lang);
                 dashPicture("dash-before-" + lang, 2, 2, 3f, 0, 0, 0, 18.5f);
                 dashPicture("dash-compare-" + lang, 2, 2, -96f, 12.6, 3.1, 0.82, 18.5f);

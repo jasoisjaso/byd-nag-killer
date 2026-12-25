@@ -22,7 +22,7 @@ final class Lang {
     /** The languages the app has, English first. A language can be held back to test builds
      *  by listing it in {@link #DRAFT} (none are: owner, 11 Dec 2026, languages ship as they are
      *  and owners fix wrong words through the Translation fix form). */
-    static final String[] CODES = {"en", "pl", "de", "fr", "es", "ms", "th"};
+    static final String[] CODES = {"en", "pl", "de", "fr", "es", "it", "ms", "th"};
     static final String[] DRAFT = {};
 
     static boolean draft(String code) {
@@ -80,7 +80,7 @@ final class Lang {
                 return v;
             }
         };
-        // The language the words actually come out in (a car set to Italian gets English words,
+        // The language the words actually come out in (a car set to Dutch gets English words,
         // and its day names must be English too).
         String served = s.get("lang_code");
         Words.use(s, served == null ? Locale.ENGLISH : Locale.forLanguageTag(served));

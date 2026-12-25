@@ -79,7 +79,7 @@ the car.
 
 ## Install
 
-**Easiest: the install page, in seven languages:
+**Easiest: the install page, in eight languages:
 [jasoisjaso.github.io/byd-nag-killer](https://jasoisjaso.github.io/byd-nag-killer/)**
 
 You need a Mac or Windows computer on the same Wi-Fi as the car for a few minutes. The car
@@ -470,11 +470,12 @@ miles, so the app only changes km to mi.
 | Deutsch | new, fixes welcome |
 | Français | first go, not yet checked by a French speaker: fixes welcome |
 | Español | first go, not yet checked by a Spanish speaker: fixes welcome |
+| Italiano | first go, not yet checked by an Italian speaker: fixes welcome |
 | Bahasa Melayu | first go, not yet checked by a Malay speaker: fixes welcome |
 | ไทย (Thai) | first go, not yet checked by a Thai speaker: fixes welcome |
 
 The computer installers and the [install page](https://jasoisjaso.github.io/byd-nag-killer/) speak
-the same seven languages.
+the same eight languages.
 
 Spot a wrong or clumsy word? Open a
 [translation fix](https://github.com/jasoisjaso/byd-nag-killer/issues/new?template=translation.yml),
