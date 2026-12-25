@@ -1483,7 +1483,7 @@
     <string name="main_phone">"Telefon"</string>
     <string name="main_phone_on">"Za kierowcą"</string>
     <string name="main_phone_off">"Wył."</string>
-    <string name="main_phone_note">"Wersja testowa. Na P Bluetooth auta przechodzi na telefon kierowcy przy zmianie kierowcy i raz przy każdym starcie, a drugi telefon jest rozłączany. Oba telefony muszą być sparowane z autem."</string>
+    <string name="main_phone_note">"Wersja testowa. Na P CarPlay i Bluetooth auta przechodzą na telefon kierowcy przy zmianie kierowcy i raz przy każdym starcie. Drugi telefon wychodzi z CarPlay, ale może pozostać połączony przez Bluetooth. Oba telefony muszą być sparowane z autem."</string>
     <string name="main_phone_switch">"Telefon za kierowcą"</string>
     <string name="main_phone_switch_sub">"Tylko na P. Rozmowa na drugim telefonie zostanie przerwana."</string>
     <string name="main_phone_none">"Bez telefonu"</string>

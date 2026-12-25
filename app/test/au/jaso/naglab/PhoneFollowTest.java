@@ -24,13 +24,13 @@ public class PhoneFollowTest {
         long now;
         boolean disconnected;
         final List<String> asked = new ArrayList<>();
-        PhoneFollow.Reply fav = yes(), con = yes(), let = yes(), drop = yes(), cp = yes();
+        PhoneFollow.Reply fav = yes(), con = yes(), let = yes(), cp = yes();
         final java.util.Map<String, boolean[]> on = new java.util.LinkedHashMap<>();   // mac -> {online, favourite, cable, CarPlay before}
         final java.util.Map<String, String> names = new java.util.HashMap<>();
         final java.util.Map<String, Integer> air = new java.util.HashMap<>();
         /** the phone isn't in the car: it never comes on */
         String away;
-        /** a phone the car keeps on, whatever is asked */
+        /** a phone the car keeps on CarPlay, whatever is asked */
         String sticky;
         /** from this time on the car can't say who is connected / every look fails */
         long deafFrom = -1, failFrom = -1;
@@ -81,13 +81,8 @@ public class PhoneFollowTest {
         }
 
         public PhoneFollow.Reply letGo(PhonePlan.Phone p) {
-            if (let.ok) air.put(p.mac, 0);
+            if (let.ok && !p.mac.equals(sticky)) air.put(p.mac, 0);
             return ask("letGo", p, let);
-        }
-
-        public PhoneFollow.Reply drop(PhonePlan.Phone p) {
-            if (drop.ok && !p.mac.equals(sticky)) on.get(p.mac)[0] = false;
-            return ask("drop", p, drop);
         }
 
         public PhoneFollow.Reply carPlay(PhonePlan.Phone p) {
@@ -171,15 +166,15 @@ public class PhoneFollowTest {
         // Both on, CarPlay on the other phone: off CarPlay, then off Bluetooth, then CarPlay on theirs
         FakeCar car = both();
         Run r = new Run(car, TWO, 2, "driver switch");
-        check(car.asked.equals(Arrays.asList("setFavorite 2202", "letGo 1101", "drop 1101", "carPlay 2202")),
-                "both on: the other phone off CarPlay, dropped, then CarPlay on theirs (" + car.asked + ")");
-        check(car.air.get(TWO) == 512 && !car.on.get(ONE)[0], "both on: the car ends up on the driver's phone alone");
+        check(car.asked.equals(Arrays.asList("setFavorite 2202", "letGo 1101", "carPlay 2202")),
+                "both on: the other phone off CarPlay, then CarPlay on theirs (" + car.asked + ")");
+        check(car.air.get(TWO) == 512 && car.air.get(ONE) == 0, "both on: the car ends up on the driver's phone");
         check(r.lines.contains("phone for driver 2 (driver switch): favourite set, other phone off CarPlay after 0 s, "
-                + "other phone dropped after 0 s, CarPlay asked; after 8 s their phone is the one connected"), "both on: the summary (" + r.find("phone for driver") + ")");
-        check(r.find("driver 2 (driver switch), chose driver 2's phone 2202: setFavorite=1 letGo=1 drop=1 carPlay=1") != null, "both on: the car's raw answers are logged");
-        check(r.has("0s: driver 1's phone 1101 connected n favourite n", 0)
+                + "CarPlay asked; after 8 s their phone is on CarPlay, the other one still on Bluetooth"), "both on: the summary (" + r.find("phone for driver") + ")");
+        check(r.find("driver 2 (driver switch), chose driver 2's phone 2202: setFavorite=1 letGo=1 carPlay=1") != null, "both on: the car's raw answers are logged");
+        check(r.has("0s: driver 1's phone 1101 connected y favourite n", 0)
                 && r.has("8s: driver 2's phone 2202 connected y favourite y on CarPlay", 8000)
-                && r.has("20s: driver 1's phone 1101 connected n favourite n", 20000)
+                && r.has("20s: driver 1's phone 1101 connected y favourite n", 20000)
                 && r.has("45s: driver 2's phone 2202 connected y favourite y on CarPlay", 45000), "both on: both phones at 0, 8, 20 and 45 s, and who is on CarPlay");
         boolean full = false;
         for (String l : r.lines) full |= l.contains(ONE) || l.contains(TWO) || l.contains("00:11") || l.contains("00:22");
@@ -190,41 +185,40 @@ public class PhoneFollowTest {
         // Theirs not on yet: brought on first, before the other one is touched
         car = oneOn();
         r = new Run(car, TWO, 2, "driver switch");
-        check(car.asked.equals(Arrays.asList("setFavorite 2202", "connect 2202", "letGo 1101", "drop 1101", "carPlay 2202")), "theirs not on: brought on first (" + car.asked + ")");
+        check(car.asked.equals(Arrays.asList("setFavorite 2202", "connect 2202", "letGo 1101", "carPlay 2202")), "theirs not on: brought on first (" + car.asked + ")");
         // ... and when it isn't in the car, the other phone stays as it is
         car = oneOn();
         car.away = TWO;
         r = new Run(car, TWO, 2, "driver switch");
         check(car.asked.equals(Arrays.asList("setFavorite 2202", "connect 2202")) && car.on.get(ONE)[0] && car.air.get(ONE) == 512,
                 "theirs isn't in the car: the other phone keeps its call and CarPlay (" + car.asked + ")");
-        check(r.find("connect asked, their phone didn't come on: the other phone left alone; after 8 s their phone is NOT the only one connected") != null, "...and the line says so");
+        check(r.find("connect asked, their phone didn't come on: the other phone left alone; after 8 s the OTHER phone is on CarPlay") != null, "...and the line says so");
 
         // The other phone on Bluetooth only: nothing to take off CarPlay
         car = new FakeCar().phone(ONE, "Phone One", true, false, 0, false, true).phone(TWO, "Phone Two", true, true, 512, false, true);
         new Run(car, TWO, 2, "car start");
-        check(car.asked.equals(Arrays.asList("setFavorite 2202", "drop 1101")) && car.air.get(TWO) == 512, "theirs on CarPlay already: only the other one is dropped (" + car.asked + ")");
+        check(car.asked.equals(Arrays.asList("setFavorite 2202")) && car.air.get(TWO) == 512, "theirs on CarPlay already: only made the favourite (" + car.asked + ")");
         // Android Auto is let go too; a phone never on CarPlay here isn't asked onto it
         car = new FakeCar().phone(ONE, "Phone One", true, true, 1024, false, false).phone(TWO, "Phone Two", true, false, 0, false, false);
         r = new Run(car, TWO, 2, "driver switch");
-        check(car.asked.equals(Arrays.asList("setFavorite 2202", "letGo 1101", "drop 1101")) && r.find("other phone off Android Auto") != null, "Android Auto on the other phone; theirs never on CarPlay here (" + car.asked + ")");
+        check(car.asked.equals(Arrays.asList("setFavorite 2202", "letGo 1101")) && r.find("other phone off Android Auto") != null, "Android Auto on the other phone; theirs never on CarPlay here (" + car.asked + ")");
         check(car.now == 20000, "no CarPlay asked: no 45 s look");
         // On a cable: left alone, nobody pulls a plug from here
         car = new FakeCar().phone(ONE, "Phone One", true, true, 0, true, true).phone(TWO, "Phone Two", true, false, 0, false, false);
         r = new Run(car, TWO, 2, "driver switch");
         check(car.asked.equals(Arrays.asList("setFavorite 2202")) && r.find("other phone is on a cable: left alone") != null, "the other phone on a cable: left alone (" + car.asked + ")");
 
-        // The car says yes and keeps the phone on: said, never called dropped
+        // The car says yes and keeps the other phone on CarPlay: said, never called moved
         car = both();
         car.sticky = ONE;
         r = new Run(car, TWO, 2, "driver switch");
-        check(r.find("other phone dropped asked, still on") != null && r.find("NOT the only one connected") != null, "a yes that did nothing is said (" + r.find("phone for driver") + ")");
-        check(r.doneAt == 8000 + PhoneFollow.DROP_S * 1000L, "...after giving it " + PhoneFollow.DROP_S + " s");
+        check(r.find("other phone off CarPlay asked, still on") != null && r.find("after 8 s the OTHER phone is on CarPlay") != null, "a yes that did nothing is said (" + r.find("phone for driver") + ")");
+        check(r.doneAt == 8000 + PhoneFollow.LET_GO_S * 1000L, "...after giving it " + PhoneFollow.LET_GO_S + " s");
         // Refused outright
         car = both();
         car.let = no();
-        car.drop = no();
         r = new Run(car, TWO, 2, "driver switch");
-        check(r.find("other phone off CarPlay refused, other phone not dropped") != null, "refusals are said (" + r.find("phone for driver") + ")");
+        check(r.find("other phone off CarPlay refused") != null, "refusals are said (" + r.find("phone for driver") + ")");
 
         // The driver changed, or drove off, while their phone was coming on: the other one isn't touched
         boolean[] no = {false}, yes = {true};
@@ -288,7 +282,7 @@ public class PhoneFollowTest {
         FakeCar flaky = both();
         flaky.failFrom = 20000;
         Run f = new Run(flaky, TWO, 2, "driver switch");
-        check(f.find("after 8 s their phone is the one") != null && f.find("stopped:") == null
+        check(f.find("after 8 s their phone is on CarPlay") != null && f.find("stopped:") == null
                 && f.find("20s: the car didn't say") != null && flaky.disconnected && f.dones == 1, "a failing last look: summary kept, service let go");
 
         // phones by role only: never their Bluetooth names, not even inside the car's answers

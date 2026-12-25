@@ -956,7 +956,7 @@
     <string name="main_phone">"Telefon"</string>
     <string name="main_phone_on">"Ikut pemandu"</string>
     <string name="main_phone_off">"Mati"</string>
-    <string name="main_phone_note">"Versi ujian. Dalam P, Bluetooth kereta bertukar ke telefon pemandu apabila anda menukar pemandu dan sekali pada setiap mula, dan telefon yang satu lagi diputuskan. Kedua-dua telefon mesti dipasangkan dengan kereta."</string>
+    <string name="main_phone_note">"Versi ujian. Dalam P, CarPlay dan Bluetooth kereta bertukar ke telefon pemandu apabila anda menukar pemandu dan sekali pada setiap mula. Telefon yang satu lagi keluar dari CarPlay tetapi boleh kekal bersambung melalui Bluetooth. Kedua-dua telefon mesti dipasangkan dengan kereta."</string>
     <string name="main_phone_switch">"Telefon ikut pemandu"</string>
     <string name="main_phone_switch_sub">"Hanya dalam P. Panggilan pada telefon lain akan terputus."</string>
     <string name="main_phone_none">"Tiada telefon"</string>

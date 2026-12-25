@@ -12,8 +12,12 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Android Auto, "drop the other phones" answers yes and does nothing, and its "connect" is an
  * empty command that always answers no. So: the driver's phone is brought on first (it isn't in
  * the car: the other one is left alone); the other phone is taken off CarPlay the way a tap in the
- * car's phone list does it, or the car brings it straight back; then its Bluetooth is dropped; and
- * CarPlay is asked for on the driver's phone. A phone on a cable is left alone.
+ * car's phone list does it, or the car brings it straight back; and CarPlay is asked for on the
+ * driver's phone. A phone on a cable is left alone.
+ *
+ * The other phone's Bluetooth is not touched. The car refused to drop it both times it was asked
+ * (owner's car, 25 Dec, report 3NMK2S, CarPlay moved all the same), and before it refuses, that
+ * command tries to set "never connect by itself" on the phone.
  *
  * When the car lists the phones but can't say who is connected, that is "not known", not "not
  * connected": only the favourite is set, and the summary says the car didn't say.
@@ -71,9 +75,6 @@ final class PhoneFollow {
         /** Take it off wireless CarPlay / Android Auto (p.air says which). */
         Reply letGo(PhonePlan.Phone p);
 
-        /** Drop its Bluetooth. */
-        Reply drop(PhonePlan.Phone p);
-
         /** Wireless CarPlay on this phone, please. */
         Reply carPlay(PhonePlan.Phone p);
 
@@ -99,7 +100,7 @@ final class PhoneFollow {
     };
 
     /** How long the car gets for each step. */
-    static final int ON_S = 15, LET_GO_S = 20, DROP_S = 10;
+    static final int ON_S = 15, LET_GO_S = 20;
 
     interface Sleeper {
         void sleep(long ms);
@@ -221,11 +222,7 @@ final class PhoneFollow {
                         phones(log, id, "0s", Look.forLog(car, roles), roles);
                         sleeper.sleep(8000);   // Bluetooth takes a few seconds to move
                         eight = Look.at(car, roles);
-                        Boolean on = PhonePlan.landed(eight.phones, mac, eight.onlineKnown);
-                        // can't tell is never a failure: no answer, or no list of who is connected
-                        line = head + did + "; after 8 s " + (on == null
-                                ? (eight.phones == null ? "the car didn't say" : "the car didn't say who is connected")
-                                : on ? "their phone is the one connected" : "their phone is NOT the only one connected");
+                        line = head + did + "; after 8 s " + PhonePlan.outcome(eight.phones, mac, eight.onlineKnown);
                     }
                 }
             } catch (RuntimeException e) {
@@ -315,14 +312,14 @@ final class PhoneFollow {
             return null;
         }
 
-        private static final int ON = 0, OFF_AIR = 1, OFF = 2;
+        private static final int ON = 0, OFF_AIR = 1;
 
         /** Seconds until the phone is as wanted, or -1 when it isn't after max. A look the car
          *  doesn't answer is neither. */
         private int until(PhonePlan.Phone p, int want, int max) {
             for (int s = 0; ; s++) {
                 PhonePlan.Phone n = now(p);
-                if (n != null && (want == ON ? n.online : want == OFF ? !n.online : n.air == 0)) return s;
+                if (n != null && (want == ON ? n.online : n.air == 0)) return s;
                 if (s >= max) return -1;
                 sleeper.sleep(1000);
             }
@@ -367,8 +364,6 @@ final class PhoneFollow {
                     did.append(n.air == PhonePlan.AIR_CARPLAY ? ", other phone off CarPlay" : ", other phone off Android Auto")
                             .append(ok ? after(until(x, OFF_AIR, LET_GO_S)) : " refused");
                 }
-                boolean ok = asked("drop", car.drop(x)).ok;
-                did.append(", other phone ").append(ok ? "dropped" + after(until(x, OFF, DROP_S)) : "not dropped");
             }
             PhonePlan.Phone n = now(me);
             if (n != null && n.online && n.carPlayBefore && n.air == 0 && !n.cable && (cut || p.connect)) {

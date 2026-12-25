@@ -90,7 +90,7 @@ final class PhonePlan {
                 case CANT_TELL: return "the car didn't say who is connected, left alone";
                 default:
                     if (!onlineKnown) return "favourite only (the car didn't say who is connected)";
-                    return "favourite" + (connect ? " + connect" : "") + (dropOthers ? " + drop the other phone" : "");
+                    return "favourite" + (connect ? " + connect" : "") + (dropOthers ? " + take over from the other phone" : "");
             }
         }
     }
@@ -122,16 +122,24 @@ final class PhonePlan {
         return new Plan(Step.PREFER, p, !p.online, othersOnline);
     }
 
-    /** After asking: is the driver's phone the only one on now? null = can't tell: no answer,
-     *  or (onlineKnown false) the car listed the phones but not who is connected. */
-    static Boolean landed(List<Phone> car, String wantMac, boolean onlineKnown) {
-        if (car == null || !onlineKnown) return null;
-        boolean mine = false, other = false;
+    /** After asking, for the event log: which phone the car is on. Can't tell (no answer, or the
+     *  car listed the phones but not who is connected) is never a failure. */
+    static String outcome(List<Phone> car, String wantMac, boolean onlineKnown) {
+        if (car == null) return "the car didn't say";
+        if (!onlineKnown) return "the car didn't say who is connected";
+        Phone mine = null;
+        boolean other = false;
         for (Phone x : car) {
-            if (!x.online) continue;
-            if (sameMac(x.mac, wantMac)) mine = true;
-            else other = true;
+            if (sameMac(x.mac, wantMac)) mine = x;
+            else if (x.air != 0 || x.cable) return "the OTHER phone is on " + (x.cable ? "a cable" : air(x));
+            else if (x.online) other = true;
         }
-        return mine && !other;
+        if (mine == null || !mine.online) return "their phone is NOT connected";
+        return "their phone is " + (mine.air != 0 ? "on " + air(mine) : mine.cable ? "on a cable" : "connected")
+                + (other ? ", the other one still on Bluetooth" : "");
+    }
+
+    private static String air(Phone p) {
+        return p.air == AIR_CARPLAY ? "CarPlay" : "Android Auto";
     }
 }

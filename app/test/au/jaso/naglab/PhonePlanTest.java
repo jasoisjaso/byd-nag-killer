@@ -15,6 +15,11 @@ public class PhonePlanTest {
         return new PhonePlan.Phone(mac, "x", online, fav);
     }
 
+    static void said(List<PhonePlan.Phone> car, boolean known, String want) {
+        String got = PhonePlan.outcome(car, "AA:BB:CC:00:00:01", known);
+        check(want.equals(got), "outcome: " + want + " (" + got + ")");
+    }
+
     public static void main(String[] a) {
         String mine = "AA:BB:CC:00:00:01", hers = "AA:BB:CC:00:00:02";
 
@@ -52,16 +57,19 @@ public class PhonePlanTest {
                 "who is connected not known, mine the favourite already: nothing sent");
         check("the car didn't say who is connected, left alone".equals(p.words()), "and not called already on this driver's phone (" + p.words() + ")");
 
-        List<PhonePlan.Phone> after = Arrays.asList(ph(mine, true, true), ph(hers, false, false));
-        check(Boolean.TRUE.equals(PhonePlan.landed(after, mine, true)), "landed: mine is the only one on");
-        check(Boolean.FALSE.equals(PhonePlan.landed(Arrays.asList(ph(mine, true, true), ph(hers, true, false)), mine, true)),
-                "not landed: hers still on too");
-        check(PhonePlan.landed(null, mine, true) == null, "landed: can't tell without an answer");
-        // The car lists the phones but can't say who is connected (every phone then reads "not
-        // connected"): that is "can't tell", never "their phone is not the one connected".
         List<PhonePlan.Phone> blind = Arrays.asList(ph(mine, false, true), ph(hers, false, false));
-        check(PhonePlan.landed(blind, mine, false) == null, "landed: can't tell when the car didn't say who is connected");
-        check(Boolean.FALSE.equals(PhonePlan.landed(blind, mine, true)), "landed: said, and mine is not on: not landed");
+        said(Arrays.asList(ph(mine, true, true), ph(hers, false, false)), true, "their phone is connected");
+        said(Arrays.asList(ph(mine, true, true), ph(hers, true, false)), true, "their phone is connected, the other one still on Bluetooth");
+        // the owner's car after each switch, 25 Dec (3NMK2S)
+        said(Arrays.asList(new PhonePlan.Phone(mine, "", true, true, 512, false, true), ph(hers, true, false)), true,
+                "their phone is on CarPlay, the other one still on Bluetooth");
+        said(Arrays.asList(ph(mine, true, true), new PhonePlan.Phone(hers, "", true, false, 512, false, true)), true, "the OTHER phone is on CarPlay");
+        said(Arrays.asList(ph(mine, true, true), new PhonePlan.Phone(hers, "", true, false, 0, true, true)), true, "the OTHER phone is on a cable");
+        said(Arrays.asList(new PhonePlan.Phone(mine, "", true, true, 1024, false, false)), true, "their phone is on Android Auto");
+        said(null, true, "the car didn't say");
+        // not known who is connected reads as every phone off: never called a failure
+        said(blind, false, "the car didn't say who is connected");
+        said(blind, true, "their phone is NOT connected");
 
         check(!PhonePlan.plan(Arrays.asList(ph(mine, false, false)), mine, true).words().contains(mine)
                         && !PhonePlan.plan(Arrays.asList(ph(mine, false, false)), mine, true).words().contains("x"),

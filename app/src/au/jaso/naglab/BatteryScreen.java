@@ -220,7 +220,7 @@ final class BatteryScreen {
         LinearLayout.LayoutParams tb = new LinearLayout.LayoutParams(-2, -2);
         tb.rightMargin = a.dp(56);
         two.addView(timeBox, tb);
-        liveKw = thin("", 44, MainActivity.ACCENT_TEXT);
+        liveKw = thin("", 44, MainActivity.GREEN);
         kwBox = stat(liveKw, a.text(Words.t("batt_kw_going_in"), 16, MainActivity.SUB, false));
         two.addView(kwBox);
         LinearLayout.LayoutParams twp = new LinearLayout.LayoutParams(-1, -2);
@@ -556,7 +556,7 @@ final class BatteryScreen {
             hVerdict.setText(Trips.verdict(pct));
             hVerdict.setTextColor(pct < Trips.WARRANTY_PCT ? MainActivity.ACCENT_TEXT : MainActivity.TEXT);
             ((android.graphics.drawable.GradientDrawable) hDot.getBackground()).setColor(
-                    pct >= Trips.HEALTHY_PCT ? GREEN : pct >= Trips.WARRANTY_PCT ? MainActivity.SUB : MainActivity.ACCENT);
+                    pct >= Trips.HEALTHY_PCT ? MainActivity.GREEN : pct >= Trips.WARRANTY_PCT ? MainActivity.SUB : MainActivity.ACCENT);
             hTested.setText(Float.isNaN(run.lowOdo) ? Words.f("batt_tested", Trips.dateShown(run.endWall, cal))
                     : Words.f("batt_tested_at", Trips.dateShown(run.endWall, cal),
                     String.format(java.util.Locale.US, "%,.0f", run.lowOdo)));
@@ -637,7 +637,7 @@ final class BatteryScreen {
             if (Trips.driveAgrees(drive[0] / drive[1])) agree++;
         }
         hChecked.setText(checks == 0 ? "" : Words.t(agree < checks ? "batt_checks_disagree" : checks == 2 ? "batt_checks_two" : !Float.isNaN(chg) && chg > 0 ? "batt_checks_one" : "batt_checks_drive"));
-        hChecked.setTextColor(agree < checks ? MainActivity.ACCENT_TEXT : GREEN);
+        hChecked.setTextColor(agree < checks ? MainActivity.ACCENT_TEXT : MainActivity.GREEN);
         hChecked.setVisibility(checks == 0 ? View.GONE : View.VISIBLE);
         checkLine.setText(line == null ? "" : line);
         checkLine.setTextColor(colour);
@@ -720,8 +720,6 @@ final class BatteryScreen {
                 () -> setSharing(!on)).button(Words.t("btn_close"), true, null).show();
     }
 
-    /** The one green in the app: the dot beside a "Healthy" verdict. */
-    private static final int GREEN = 0xFF05D77C;
 
 
     private View chargeRow(Trips.Charge c, long now) {
@@ -1240,6 +1238,26 @@ final class BatteryScreen {
         return prefs(c).getFloat("chg_paid_" + ch.from, Float.NaN);
     }
 
+    /** Plugged in, not moving, and power is going into the battery. */
+    static boolean chargingNow(Trips.Reading r) {
+        return NagService.plugged && r != null && !r.moving() && r.soc >= 0
+                && !Float.isNaN(NagService.chargeKw) && NagService.chargeKw > 0.2f;
+    }
+
+    private int lastEnd = -1, lastEndVersion = -1;
+
+    /** Battery % this charge started from = at the end of the last trip, or -1 when not known.
+     *  The trips are only read again when one was added: the menu asks every second. */
+    int chargeFrom(int soc) {
+        int v = NagService.tripsVersion;
+        if (lastEndVersion != v) {
+            List<Trips.Trip> l = Trips.load(new File(a.getFilesDir(), NagService.TRIPS_FILE));
+            lastEnd = l.isEmpty() ? -1 : l.get(l.size() - 1).socEnd;
+            lastEndVersion = v;
+        }
+        return lastEnd >= 0 && lastEnd <= soc ? lastEnd : -1;
+    }
+
     /** Called about once a second while one of the two tabs is on screen. */
     void render() {
         long now = System.currentTimeMillis();
@@ -1269,8 +1287,7 @@ final class BatteryScreen {
         }
 
         boolean plugged = NagService.plugged && !moving;
-        boolean charging = plugged && r != null && r.soc >= 0 && !Float.isNaN(NagService.chargeKw)
-                && NagService.chargeKw > 0.2f;
+        boolean charging = chargingNow(r);
         chargingRow.setVisibility(charging ? View.VISIBLE : View.GONE);
         int soc = r == null ? -1 : r.soc;
         livePct.setText(soc < 0 ? "–" : soc + "%");
@@ -1308,7 +1325,7 @@ final class BatteryScreen {
         sinceRow.setVisibility(View.GONE);
         // Where this charge started: the battery at the end of the last trip.
         Trips.Trip last = done.isEmpty() ? null : done.get(done.size() - 1);
-        int from = last != null && last.socEnd >= 0 && last.socEnd <= soc ? last.socEnd : -1;
+        int from = chargeFrom(soc);
         float added = last != null && !Float.isNaN(last.batEnd) && !Float.isNaN(r.bat) ? r.bat - last.batEnd
                 : Float.NaN;
         rightLabel.setText(Words.t("batt_charging_label"));

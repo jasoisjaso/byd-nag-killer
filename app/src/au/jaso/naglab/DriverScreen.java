@@ -494,7 +494,9 @@ final class DriverScreen {
             if (r > 0) rl.topMargin = a.dp(8);
             f.addView(row, rl);
         }
-        View seg = seg(CabinLight.STEPS, br.known() ? CabinLight.stepOf(br.a) : -1, i -> {
+        String[] steps = CabinLight.STEPS.clone();
+        steps[0] = offStep();
+        View seg = seg(steps, br.known() ? CabinLight.stepOf(br.a) : -1, i -> {
             final DriverPage.Pending p = pBright;
             final int raw = CabinLight.rawOf(i);
             tapped(p, raw, 0);
@@ -825,6 +827,14 @@ final class DriverScreen {
     }
 
     /** A row of choices, the chosen one white (DESIGN.md); chosen -1 = none (no reading). */
+    private static final int SEG_W = 52;
+
+    /** The lowest brightness is the light off. The word where it fits the button, else 0. */
+    private String offStep() {
+        String w = Words.t("off");
+        return a.text(w, 18, BG, true).getPaint().measureText(w) <= a.dp(SEG_W - 6) ? w : CabinLight.STEPS[0];
+    }
+
     private View seg(String[] opts, int chosen, final Pick p) {
         LinearLayout s = new LinearLayout(a);
         s.setBackground(MainActivity.round(BG, a.dp(14)));
@@ -840,7 +850,7 @@ final class DriverScreen {
             b.setSelected(on);
             b.setClickable(true);
             b.setOnClickListener(v -> p.picked(ii));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.dp(52), a.dp(48));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.dp(SEG_W), a.dp(48));
             if (i > 0) lp.leftMargin = a.dp(2);
             s.addView(b, lp);
         }

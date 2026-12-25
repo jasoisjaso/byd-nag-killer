@@ -32,7 +32,7 @@ final class PhoneClient implements PhoneFollow.Car {
     private static final String CLS = "com.ts.car.dcm.dccontroller.connectionmanagerservice.CmService";
     private static final String STUB = "Lts/car/dcm/common/aidl/IConnectionManagementService$Stub;";
     static final String[] USED = {"getDevices", "getOnlineDevices", "setFavoritePhone", "connectBtProfile",
-            "disconnectDevice", "disconnectProjection"};
+            "disconnectProjection"};
 
     private final Context ctx;
     private final Object lock = new Object();
@@ -168,9 +168,9 @@ final class PhoneClient implements PhoneFollow.Car {
         return call(codes.get("setFavoritePhone"), id(p));
     }
 
-    /** The car's numbers: hands-free profile, a Bluetooth link, and "the user disconnected it",
+    /** The car's numbers: hands-free profile, and "the user disconnected it",
      *  as a tap in the car's own phone list sends it. */
-    private static final int HANDS_FREE = 1, BLUETOOTH = 2, USER_DISCONNECT = 3;
+    private static final int HANDS_FREE = 1, USER_DISCONNECT = 3;
 
     /** connectBtDevice is an empty command on this car (always 0): the hands-free profile is what
      *  brings a phone on. */
@@ -182,13 +182,6 @@ final class PhoneClient implements PhoneFollow.Car {
     @Override
     public PhoneFollow.Reply letGo(PhonePlan.Phone p) {
         return call(codes.get("disconnectProjection"), id(p), p.air, USER_DISCONNECT);
-    }
-
-    /** Not disconnectBtDevice or disconnectOtherBtDevices: with any phone on CarPlay those answer
-     *  1 and do nothing. This one goes straight to Bluetooth. */
-    @Override
-    public PhoneFollow.Reply drop(PhonePlan.Phone p) {
-        return call(codes.get("disconnectDevice"), id(p), BLUETOOTH);
     }
 
     @Override

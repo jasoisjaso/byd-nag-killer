@@ -1407,7 +1407,7 @@
     <string name="main_phone">"Phone"</string>
     <string name="main_phone_on">"Follows the driver"</string>
     <string name="main_phone_off">"Off"</string>
-    <string name="main_phone_note">"Test build. In Park, the car's Bluetooth moves to the driver's phone when you switch driver and once at each start, and the other phone is disconnected. Both phones must be paired with the car."</string>
+    <string name="main_phone_note">"Test build. In Park, CarPlay and the car's Bluetooth move to the driver's phone when you switch driver and once at each start. The other phone comes off CarPlay but can stay connected by Bluetooth. Both phones must be paired with the car."</string>
     <string name="main_phone_switch">"Phone follows the driver"</string>
     <string name="main_phone_switch_sub">"Only in Park. Calls on the other phone are cut."</string>
     <string name="main_phone_none">"No phone"</string>

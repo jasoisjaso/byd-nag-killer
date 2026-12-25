@@ -1396,7 +1396,7 @@
     <string name="main_phone">"Telefono"</string>
     <string name="main_phone_on">"Segue il guidatore"</string>
     <string name="main_phone_off">"Off"</string>
-    <string name="main_phone_note">"Versione di prova. In P, il Bluetooth dell\'auto passa al telefono del guidatore quando cambi guidatore e una volta a ogni avvio, e l\'altro telefono viene scollegato. Entrambi i telefoni devono essere associati all\'auto."</string>
+    <string name="main_phone_note">"Versione di prova. In P, CarPlay e il Bluetooth dell\'auto passano al telefono del guidatore quando cambi guidatore e una volta a ogni avvio. L\'altro telefono esce da CarPlay ma può restare collegato via Bluetooth. Entrambi i telefoni devono essere associati all\'auto."</string>
     <string name="main_phone_switch">"Il telefono segue il guidatore"</string>
     <string name="main_phone_switch_sub">"Solo in P. Le chiamate sull\'altro telefono cadono."</string>
     <string name="main_phone_none">"Nessun telefono"</string>

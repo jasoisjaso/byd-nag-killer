@@ -118,10 +118,14 @@ public final class DriverPageTest {
         p.sent(t2, 0);
         eq(t1 + "," + t2, "22,23");
         eq(p.over(carT).a, 23);                  // shows 23 straight away
+        eq(p.isLast(), false);
         eq(p.answered(), false);                 // first answer in: one still out, no re-read
         eq(p.over(carT).a, 23);
+        eq(p.isLast(), true);                    // the last one: the car is read first, and until
+        eq(p.over(carT).a, 23);                  // that's back the old 21 is never shown (PR #91)
         eq(p.answered(), true);                  // all in: read the car again
         eq(p.over(carT).a, 21);                  // and from then on the car's reading is shown
+        eq(p.isLast(), false);
         eq(p.answered(), false);                 // a stray answer never goes below zero
         // HUD: height and brightness steps pile up the same way
         DriverPage.Pending ph = new DriverPage.Pending();

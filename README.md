@@ -309,7 +309,8 @@ drivers added before): the cabin light (colour and brightness), HUD height and b
 the car is standing still), and the cabin temperature (only set while the A/C is on). The cabin
 light takes any of the car's 127 colours. Only four of them have been matched by eye on a car
 (blue, teal, purple, pink); the swatches and the More colours strip are drawn in the colours BYD's
-own light page uses for each number. Brightness runs from 0 (off) to 5. BYD's own **dynamic
+own light page uses for each number. Brightness runs from Off (0 where the word
+is too long for the button) to 5. BYD's own **dynamic
 multi-colour** and **music rhythm** effects run the light by themselves, so picking a colour or 0
 switches them off, and the page says so. **Who's
 driving box at start** (new look in 0.10.25, tried on my car): top centre over the
@@ -326,10 +327,13 @@ their initials; they no longer have a colour of their own. **Phone
 follows the driver** (experimental, a test feature, Sealion 7 only, off by default,
 [#50](https://github.com/jasoisjaso/byd-nag-killer/issues/50)): pick each driver's phone from the
 phones the car knows. In Park, at a driver switch and about 20 seconds after each start, the
-driver's phone becomes the car's favourite and is connected, and the other phone is dropped.
-Dropping the other phone cuts its call, so don't switch driver mid-call. When the car can't say
-which phone is connected, the app only sets the favourite and connects or drops nothing. It isn't
-working yet on the one car that reported back. Switching
+driver's phone becomes the car's favourite and is connected, the other phone is taken off CarPlay
+or Android Auto, and CarPlay comes up on the driver's phone if it has been on CarPlay in this car
+before. The other phone can stay connected by Bluetooth, and one on a cable is left alone. If the
+driver's phone isn't in the car, nothing is taken off the other one. Don't switch driver mid-call.
+When the car can't say which phone is connected, the app only sets the favourite. CarPlay moved
+both ways between two iPhones on one Sealion 7 (25 December); the swap at a start and Android Auto
+haven't been seen on a car yet. Switching
 ambient lights off is meant to put the car's own colour back, which hasn't been checked on a car
 yet. The same for everyone: passenger and rear
 seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
@@ -593,7 +597,10 @@ For 0.10.25: [@christianzappa](https://github.com/christianzappa) (the driver bu
 screen only), [@dizzie131](https://github.com/dizzie131) (more cabin light colours),
 [@tomistef30-star](https://github.com/tomistef30-star) and
 [@dragonspy00](https://github.com/dragonspy00) (the Who's driving box at start and how long it
-waits) and [@kosmos5457](https://github.com/kosmos5457) (asked for debugging to stay on).
+waits) and [@kosmos5457](https://github.com/kosmos5457) (asked for debugging to stay on). For 0.10.26:
+[@m1ckyb](https://github.com/m1ckyb) (the driver page no longer flashing the old value, the green
+charging bar and Off on the cabin light) and [@chrisfriday](https://github.com/chrisfriday) (how to
+ask the car for CarPlay on a phone).
 
 Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
 

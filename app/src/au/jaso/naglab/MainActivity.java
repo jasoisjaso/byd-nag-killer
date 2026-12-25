@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
     static final int ACCENT = 0xFFE2620E;     // icon orange: fills (4.9:1), dark text on it 5.4:1
     static final int ACCENT_TEXT = 0xFFF2894A; // orange text on dark (6.9:1); also the pressed fill
     static final int ACCENT_DEEP = 0xFF3A2414; // tint behind orange text (5.9:1 with ACCENT_TEXT)
+    static final int GREEN = 0xFF05D77C;      // healthy, or energy going into the battery now (9.6:1)
     static final int WARN = 0xFFF2B65A;       // needs attention (9.4:1), always with a word or "!"
 
     /** "Connecting" / "..." give up after this and say so (unsupported car, service missing). */
@@ -2364,8 +2365,9 @@ public class MainActivity extends Activity {
         menuReal.setText(second);
         menuReal.setVisibility(second.isEmpty() ? View.GONE : View.VISIBLE);
         if (menuBar != null) {
-            menuBar.setLow(soc >= 0 && soc <= BatteryScreen.LOW_PCT);
-            menuBar.set(-1, Math.max(0, soc), false);
+            boolean charging = BatteryScreen.chargingNow(r) && battery != null;
+            menuBar.setLow(!charging && soc >= 0 && soc <= BatteryScreen.LOW_PCT);
+            menuBar.set(charging ? battery.chargeFrom(soc) : -1, Math.max(0, soc), charging);
         }
         // Since 0.6 the notification-listener grant brings the app back on its own; the shell
         // helper is the fast path. So a dead helper is only amber when that grant is missing too:

@@ -19,15 +19,16 @@ final class BatteryViews {
         return Typeface.create("sans-serif-medium", Typeface.NORMAL);
     }
 
-    /** A battery lying on its side: white up to where the charge started, orange for what this
-     *  charge added. While charging a band of light runs along the orange part (about 15 frames
-     *  a second, only while it is on screen). */
+    /** A battery lying on its side: white for what's in it. While charging, what this charge added
+     *  is green, a small gap marks where it started, and a band of light runs along the green part
+     *  (about 15 frames a second, only while it is on screen). Nothing added yet, or the start
+     *  isn't known: only the tip is green, so it never claims more than is known. */
     static final class Bar extends View {
         private float from, to;
         private boolean charging, low, quiet;
 
         /** A charge in the history list: what was there in grey, what the charge added in white.
-         *  (Orange is for energy going in right now.) */
+         *  (Green is for energy going in right now.) */
         void setQuiet() {
             quiet = true;
         }
@@ -100,13 +101,19 @@ final class BatteryViews {
             android.graphics.Path clip = new android.graphics.Path();
             clip.addRoundRect(r, ir, ir, android.graphics.Path.Direction.CW);
             c.clipPath(clip);
-            if (a > 0) {
+            float edge = pad + iw * a;   // where the second colour starts
+            if (charging && to > 0) {
+                float end = pad + iw * to;
+                edge = Math.max(pad, Math.min(from < 0 ? end : edge, end - 8 * d));
+                p.setColor(MainActivity.TEXT);
+                if (edge - 2 * d > pad) c.drawRect(pad, pad, edge - 2 * d, pad + ih, p);
+            } else if (a > 0) {
                 p.setColor(quiet ? 0xFF6B7078 : MainActivity.TEXT);
                 c.drawRect(pad, pad, pad + iw * Math.min(a, to), pad + ih, p);
             }
-            if (to > a) {
-                p.setColor(from < 0 ? (low ? MainActivity.WARN : MainActivity.TEXT) : quiet ? MainActivity.TEXT : MainActivity.ACCENT);
-                float x0 = pad + iw * a, x1 = pad + iw * to;
+            if (to > a || (charging && to > 0)) {
+                p.setColor(charging ? MainActivity.GREEN : low ? MainActivity.WARN : MainActivity.TEXT);
+                float x0 = edge, x1 = pad + iw * to;
                 c.drawRect(x0, pad, x1, pad + ih, p);
                 if (charging) {
                     // energy going in: a soft bright band travels along what this charge added,

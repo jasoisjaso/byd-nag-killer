@@ -1085,7 +1085,7 @@
     <string name="main_phone">"Handy"</string>
     <string name="main_phone_on">"Folgt dem Fahrer"</string>
     <string name="main_phone_off">"Aus"</string>
-    <string name="main_phone_note">"Testversion. In P wechselt das Bluetooth des Autos zum Handy des Fahrers, wenn du den Fahrer wechselst und einmal bei jedem Start. Das andere Handy wird getrennt. Beide Handys müssen mit dem Auto gekoppelt sein."</string>
+    <string name="main_phone_note">"Testversion. In P wechseln CarPlay und das Bluetooth des Autos zum Handy des Fahrers, wenn du den Fahrer wechselst und einmal bei jedem Start. CarPlay auf dem anderen Handy endet, es kann aber per Bluetooth verbunden bleiben. Beide Handys müssen mit dem Auto gekoppelt sein."</string>
     <string name="main_phone_switch">"Handy folgt dem Fahrer"</string>
     <string name="main_phone_switch_sub">"Nur in P. Anrufe auf dem anderen Handy brechen ab."</string>
     <string name="main_phone_none">"Kein Handy"</string>

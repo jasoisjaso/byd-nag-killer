@@ -870,6 +870,68 @@ public class ScreensTest {
         check("charging-live", MainActivity.TAB_BATTERY);
     }
 
+    /** The battery bar while charging: white up to where it started, a gap, green for what was
+     *  added; only the tip green when nothing is added yet or the start isn't known; and no green
+     *  at all when nothing is going in. */
+    @Test
+    public void chargingBarColours() {
+        int white = MainActivity.TEXT, green = MainActivity.GREEN, empty = MainActivity.RAISED, amber = MainActivity.WARN;
+        bar("bar-added", 40, 80, true, false, white, white, green, empty);
+        bar("bar-just-plugged-in", 80, 80, true, false, white, white, white, empty);
+        bar("bar-start-unknown", -1, 80, true, false, white, white, white, empty);
+        bar("bar-paused", -1, 80, false, false, white, white, white, empty);
+        bar("bar-full", -1, 100, false, false, white, white, white, white);
+        bar("bar-low", -1, 12, false, true, amber, empty, empty, empty);
+        for (int from : new int[]{80, -1}) if (at(from, 80, true, false, 0.79f) != green) problems.add("charging from " + from + ": the tip isn't green");
+        if (at(3, 4, true, false, 0.02f) != green) problems.add("charging at 4%: no green to see");
+        if (at(40, 80, true, false, 0.3975f) == white || at(40, 80, true, false, 0.3975f) == green) problems.add("no gap where the charge started");
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
+    private void bar(String name, int from, int to, boolean charging, boolean low, int... want) {
+        float[] x = {0.05f, 0.3f, 0.6f, 0.9f};
+        for (int i = 0; i < x.length; i++) {
+            int got = at(from, to, charging, low, x[i]);
+            if (got != want[i]) problems.add(name + " at " + x[i] + ": " + Integer.toHexString(got) + ", not " + Integer.toHexString(want[i]));
+        }
+    }
+
+    /** The bar's colour at x (0 to 1), the band of light left out of it. */
+    private int at(int from, int to, boolean charging, boolean low, float x) {
+        BatteryViews.Bar b = new BatteryViews.Bar(app());
+        float dens = app().getResources().getDisplayMetrics().density;
+        int w = Math.round(400 * dens), h = Math.round(7 * dens);
+        b.layout(0, 0, w, h);
+        b.setLow(low);
+        b.set(from, to, charging);
+        ShadowLooper.idleMainLooper(1000, TimeUnit.MILLISECONDS);
+        int seen = 0, votes = 0;
+        java.util.Map<Integer, Integer> n = new java.util.HashMap<>();
+        for (int i = 0; i < 9; i++) {   // the band passes: the plain colour is the one seen most
+            Bitmap m = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            b.draw(new android.graphics.Canvas(m));
+            int px = m.getPixel(Math.min(w - 1, Math.round(w * x)), h / 2);
+            int k = n.merge(px, 1, Integer::sum);
+            if (k > votes) {
+                votes = k;
+                seen = px;
+            }
+            ShadowLooper.idleMainLooper(200, TimeUnit.MILLISECONDS);
+        }
+        return seen;
+    }
+
+    /** Plugged in at the wallbox and full, or waiting for its time: nothing goes in, so no green. */
+    @Test
+    public void chargingPaused() throws Exception {
+        store(history());
+        testedScene();
+        NagService.live = car(false, 0f, 0, 0f, 62, 335, 5642.3f, 1012f);
+        NagService.plugged = true;
+        NagService.chargeKw = 0f;
+        check("charging-paused", MainActivity.TAB_BATTERY);
+    }
+
     /** Nearly empty: the bar goes amber. */
     @Test
     public void chargingLow() throws Exception {
@@ -1636,10 +1698,6 @@ public class ScreensTest {
                 return new PhoneFollow.Reply(false, "threw java.lang.SecurityException: Alex's Pixel");
             }
 
-            public PhoneFollow.Reply drop(PhonePlan.Phone p) {
-                return new PhoneFollow.Reply(false, "threw java.lang.SecurityException: Alex's Pixel");
-            }
-
             public PhoneFollow.Reply carPlay(PhonePlan.Phone p) {
                 return new PhoneFollow.Reply(false, "0");
             }
@@ -1685,7 +1743,7 @@ public class ScreensTest {
             PhoneFollow.Reply r = pc.connect(p);
             if (r.ok || !"0".equals(r.raw)) fail("phone: a 0 answer came out as " + r.raw);
             phoneAnswers(pc, (reply) -> reply.writeException(new SecurityException("no AA:BB:CC:00:22:02")));
-            r = pc.drop(p);
+            r = pc.letGo(p);
             if (r.ok || !r.raw.startsWith("threw") || !r.raw.contains("SecurityException") || r.raw.contains("00:22")) {
                 fail("phone: a refusal came out as " + r.raw);
             }
@@ -4317,10 +4375,12 @@ public class ScreensTest {
                         problems.add(tag + "-page: the swatch for " + raw + " is under 48 dp tall");
                     }
                 }
-                // brightness: the car's 4 is step 3 of 0 to 5, and the first step is said as off
+                // brightness: the car's 4 is step 3 of off, 1 to 5, and the first step is said as off
                 View three = described(page, Words.t("dp_brightness") + " 3"), none = described(page, Words.t("dp_brightness") + " " + Words.t("off"));
                 if (three == null || !three.isSelected()) problems.add(tag + "-page: the car reads brightness 4, step 3 isn't lit");
-                if (none == null || !"0".contentEquals(((TextView) none).getText())) problems.add(tag + "-page: no 0 step said as off");
+                // the word where it fits the button; Apagado and Désactivé don't, those pages say 0
+                String offStep = lang.equals("es") || lang.equals("fr") ? "0" : Words.t("off");
+                if (none == null || !offStep.contentEquals(((TextView) none).getText())) problems.add(tag + "-page: the lowest step isn't \"" + offStep + "\"");
                 // the two lines about BYD's own effects fit the header
                 for (int said : new int[]{DriverPage.EFFECTS_OFF, DriverPage.EFFECTS_ON}) {
                     driverPage.answered(Words.t("dp_lights"), said, new DriverPage.Pending());
