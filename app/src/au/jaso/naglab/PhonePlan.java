@@ -16,12 +16,28 @@ final class PhonePlan {
     private PhonePlan() {
     }
 
+    /** The car's numbers for wireless CarPlay and wireless Android Auto. */
+    static final int AIR_CARPLAY = 512, AIR_ANDROID = 1024;
+
     /** One phone as the car lists it. */
     static final class Phone {
         final String mac, name;
         final boolean online, favourite;
+        /** What it runs over the air on the car's screen now: AIR_CARPLAY, AIR_ANDROID, or 0. */
+        final int air;
+        /** It runs CarPlay or Android Auto over a cable now. */
+        final boolean cable;
+        /** It has been on wireless CarPlay in this car before, so asking for it is no surprise. */
+        final boolean carPlayBefore;
 
         Phone(String mac, String name, boolean online, boolean favourite) {
+            this(mac, name, online, favourite, 0, false, false);
+        }
+
+        Phone(String mac, String name, boolean online, boolean favourite, int air, boolean cable, boolean carPlayBefore) {
+            this.air = air;
+            this.cable = cable;
+            this.carPlayBefore = carPlayBefore;
             this.mac = mac;
             this.name = name == null ? "" : name;
             this.online = online;

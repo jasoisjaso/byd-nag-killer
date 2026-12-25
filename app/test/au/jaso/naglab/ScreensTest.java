@@ -1632,8 +1632,16 @@ public class ScreensTest {
                 return new PhoneFollow.Reply(false, "threw java.lang.IllegalStateException: Alex's Pixel holds the line");
             }
 
-            public PhoneFollow.Reply disconnectOthers(PhonePlan.Phone p) {
+            public PhoneFollow.Reply letGo(PhonePlan.Phone p) {
                 return new PhoneFollow.Reply(false, "threw java.lang.SecurityException: Alex's Pixel");
+            }
+
+            public PhoneFollow.Reply drop(PhonePlan.Phone p) {
+                return new PhoneFollow.Reply(false, "threw java.lang.SecurityException: Alex's Pixel");
+            }
+
+            public PhoneFollow.Reply carPlay(PhonePlan.Phone p) {
+                return new PhoneFollow.Reply(false, "0");
             }
 
             public void disconnect() {
@@ -1641,7 +1649,7 @@ public class ScreensTest {
         };
         Drivers.setPhone(c, 2, mine, "Phone Two");
         try {
-            PhoneFollow.run(car, mine, null, mine, 2, "driver switch", ms -> { }, line -> NagService.phoneLine(c, line), () -> { });
+            PhoneFollow.run(car, mine, null, mine, 2, "driver switch", PhoneFollow.ALWAYS, ms -> { }, line -> NagService.phoneLine(c, line), () -> { });
             String[] report = CarReport.make(c);
             String log = new String(java.nio.file.Files.readAllBytes(new java.io.File(dir, EventLog.FILE).toPath()),
                     java.nio.charset.StandardCharsets.UTF_8);
@@ -1677,7 +1685,7 @@ public class ScreensTest {
             PhoneFollow.Reply r = pc.connect(p);
             if (r.ok || !"0".equals(r.raw)) fail("phone: a 0 answer came out as " + r.raw);
             phoneAnswers(pc, (reply) -> reply.writeException(new SecurityException("no AA:BB:CC:00:22:02")));
-            r = pc.disconnectOthers(p);
+            r = pc.drop(p);
             if (r.ok || !r.raw.startsWith("threw") || !r.raw.contains("SecurityException") || r.raw.contains("00:22")) {
                 fail("phone: a refusal came out as " + r.raw);
             }

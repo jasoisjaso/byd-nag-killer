@@ -5,8 +5,15 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * One phone switch (#50): plan it, ask the car, look again after 8 s. Pure Java; the car is behind
+ * One phone switch (#50): plan it, move the car to the driver's phone, look again after 8 s. Pure Java; the car is behind
  * Car (PhoneClient), so a report's sequence can be replayed on the computer (PhoneFollowTest).
+ *
+ * The order matters (read from the car's phone service, 25 Dec). While any phone is on CarPlay or
+ * Android Auto, "drop the other phones" answers yes and does nothing, and its "connect" is an
+ * empty command that always answers no. So: the driver's phone is brought on first (it isn't in
+ * the car: the other one is left alone); the other phone is taken off CarPlay the way a tap in the
+ * car's phone list does it, or the car brings it straight back; then its Bluetooth is dropped; and
+ * CarPlay is asked for on the driver's phone. A phone on a cable is left alone.
  *
  * When the car lists the phones but can't say who is connected, that is "not known", not "not
  * connected": only the favourite is set, and the summary says the car didn't say.
@@ -58,12 +65,41 @@ final class PhoneFollow {
 
         Reply setFavorite(PhonePlan.Phone p);
 
+        /** Bring its Bluetooth on. */
         Reply connect(PhonePlan.Phone p);
 
-        Reply disconnectOthers(PhonePlan.Phone p);
+        /** Take it off wireless CarPlay / Android Auto (p.air says which). */
+        Reply letGo(PhonePlan.Phone p);
+
+        /** Drop its Bluetooth. */
+        Reply drop(PhonePlan.Phone p);
+
+        /** Wireless CarPlay on this phone, please. */
+        Reply carPlay(PhonePlan.Phone p);
 
         void disconnect();
     }
+
+    /** Is the switch still wanted? Asked before the other phone is touched, and on the way. */
+    interface Still {
+        /** the same driver is driving */
+        boolean driver();
+
+        boolean parked();
+    }
+
+    static final Still ALWAYS = new Still() {
+        public boolean driver() {
+            return true;
+        }
+
+        public boolean parked() {
+            return true;
+        }
+    };
+
+    /** How long the car gets for each step. */
+    static final int ON_S = 15, LET_GO_S = 20, DROP_S = 10;
 
     interface Sleeper {
         void sleep(long ms);
@@ -145,19 +181,22 @@ final class PhoneFollow {
     }
 
     /**
-     * Blocks for 20 s.
+     * Blocks for 20 s, plus what the car needs to move (up to a minute).
      *
      * @param one  driver 1's phone (address), or null
      * @param two  driver 2's phone (address), or null
      * @param done run once, when the next switch may start: at once if nothing was asked, else
      *             after 8 s. The 20 s look happens after it.
+     * @return false: stopped before the other phone was touched because the car isn't in Park any
+     *         more. Try again at the next Park.
      */
-    static void run(Car car, String mac, String one, String two, int driver, String why, Sleeper sleeper,
-                    Log log, Runnable done) {
+    static boolean run(Car car, String mac, String one, String two, int driver, String why, Still still, Sleeper sleeper,
+                       Log log, Runnable done) {
         final int id = switches.incrementAndGet();
         final Roles roles = new Roles(one, two);
         String head = "phone for driver " + driver + " (" + why + "): ";
         boolean released = false;
+        final Move move = new Move(car, still, sleeper);
         try {
             boolean look = false, asked = false;
             String line;
@@ -177,7 +216,8 @@ final class PhoneFollow {
                         phones(log, id, "0s", first, roles);
                     } else {
                         asked = true;
-                        String did = prefer(car, p, tag, log, roles);
+                        String did = move.to(p, first.phones);
+                        log.line(tag + roles.scrub(move.raw.toString()));
                         phones(log, id, "0s", Look.forLog(car, roles), roles);
                         sleeper.sleep(8000);   // Bluetooth takes a few seconds to move
                         eight = Look.at(car, roles);
@@ -197,7 +237,7 @@ final class PhoneFollow {
             if (!asked) {
                 released = true;
                 done.run();
-                if (!look) return;
+                if (!look) return true;
                 sleeper.sleep(8000);
                 eight = Look.forLog(car, roles);
             }
@@ -206,9 +246,14 @@ final class PhoneFollow {
                 released = true;
                 done.run();
             }
-            if (!look) return;
+            if (!look) return !move.leftPark;
             sleeper.sleep(12_000);
             phones(log, id, "20s", Look.forLog(car, roles), roles);
+            if (move.askedCarPlay) {   // CarPlay starts its own link: it can take most of a minute
+                sleeper.sleep(25_000);
+                phones(log, id, "45s", Look.forLog(car, roles), roles);
+            }
+            return !move.leftPark;
         } finally {
             if (!released) done.run();
             car.disconnect();
@@ -226,7 +271,9 @@ final class PhoneFollow {
         if (l.phones.isEmpty()) log.line(tag + "no paired phones listed");
         for (PhonePlan.Phone p : l.phones) {
             log.line(tag + roles.of(p.mac) + " " + tail(p.mac) + " connected "
-                    + (l.onlineKnown ? yn(p.online) : "?") + " favourite " + yn(p.favourite));
+                    + (l.onlineKnown ? yn(p.online) : "?") + " favourite " + yn(p.favourite)
+                    + (p.air == PhonePlan.AIR_CARPLAY ? " on CarPlay" : p.air == PhonePlan.AIR_ANDROID ? " on Android Auto" : "")
+                    + (p.cable ? " on a cable" : ""));
         }
     }
 
@@ -240,20 +287,97 @@ final class PhoneFollow {
         return s.substring(Math.max(0, s.length() - 4));
     }
 
-    /** Carry out a PREFER plan. Returns words for the summary line (no names or addresses). */
-    private static String prefer(Car car, PhonePlan.Plan p, String tag, Log log, Roles roles) {
-        if (!car.knows(p.phone)) {
-            log.line(tag + "nothing asked (lost the car's id)");
-            return "lost the car's id for the phone";
+    /** Carries out a PREFER plan, one step at a time, each one seen through before the next. */
+    private static final class Move {
+        private final Car car;
+        private final Still still;
+        private final Sleeper sleeper;
+        /** What was asked and exactly what came back. */
+        final StringBuilder raw = new StringBuilder();
+        boolean leftPark, askedCarPlay;
+
+        Move(Car car, Still still, Sleeper sleeper) {
+            this.car = car;
+            this.still = still;
+            this.sleeper = sleeper;
         }
-        Reply fav = car.setFavorite(p.phone);
-        Reply con = p.connect ? car.connect(p.phone) : null;
-        Reply drop = p.dropOthers ? car.disconnectOthers(p.phone) : null;
-        log.line(tag + roles.scrub("setFavorite=" + raw(fav) + " connect=" + raw(con) + " disconnectOthers=" + raw(drop)));
-        return "favourite " + (fav.ok ? "set" : "refused")
-                + (p.onlineKnown ? "" : ", nothing connected or dropped (the car didn't say who is connected)")
-                + (con == null ? "" : ", connect " + (con.ok ? "asked" : "refused"))
-                + (drop == null ? "" : ", other phone " + (drop.ok ? "dropped" : "not dropped"));
+
+        private Reply asked(String what, Reply r) {
+            raw.append(raw.length() == 0 ? "" : " ").append(what).append('=').append(raw(r));
+            return r;
+        }
+
+        /** The phone as the car lists it now, or null (not listed, or the car didn't say). */
+        private PhonePlan.Phone now(PhonePlan.Phone p) {
+            List<PhonePlan.Phone> l = car.phones();
+            if (l == null || !car.onlineKnown()) return null;
+            for (PhonePlan.Phone x : l) if (PhonePlan.sameMac(x.mac, p.mac)) return x;
+            return null;
+        }
+
+        private static final int ON = 0, OFF_AIR = 1, OFF = 2;
+
+        /** Seconds until the phone is as wanted, or -1 when it isn't after max. A look the car
+         *  doesn't answer is neither. */
+        private int until(PhonePlan.Phone p, int want, int max) {
+            for (int s = 0; ; s++) {
+                PhonePlan.Phone n = now(p);
+                if (n != null && (want == ON ? n.online : want == OFF ? !n.online : n.air == 0)) return s;
+                if (s >= max) return -1;
+                sleeper.sleep(1000);
+            }
+        }
+
+        private static String after(int s) {
+            return s < 0 ? " asked, still on" : " after " + s + " s";
+        }
+
+        /** Returns words for the summary line (no names or addresses). */
+        String to(PhonePlan.Plan p, List<PhonePlan.Phone> phones) {
+            PhonePlan.Phone me = p.phone;
+            if (!car.knows(me)) {
+                raw.append("nothing asked (lost the car's id)");
+                return "lost the car's id for the phone";
+            }
+            StringBuilder did = new StringBuilder("favourite ").append(asked("setFavorite", car.setFavorite(me)).ok ? "set" : "refused");
+            if (!p.onlineKnown) return did.append(", nothing connected or dropped (the car didn't say who is connected)").toString();
+            if (p.connect) {
+                boolean ok = asked("connect", car.connect(me)).ok;
+                int s = until(me, ON, ON_S);
+                if (s < 0) return did.append(", connect ").append(ok ? "asked" : "refused").append(", their phone didn't come on: the other phone left alone").toString();
+                did.append(", their phone on after ").append(s).append(" s");
+            }
+            boolean cut = false;
+            for (PhonePlan.Phone x : phones) {
+                if (!p.dropOthers || !x.online || PhonePlan.sameMac(x.mac, me.mac)) continue;
+                if (x.cable) {
+                    did.append(", other phone is on a cable: left alone");
+                    continue;
+                }
+                if (!still.driver()) return did.append(", stopped: the driver changed").toString();
+                // once the other phone has been taken off, the rest is seen through in any gear
+                if (!cut && !still.parked()) {
+                    leftPark = true;
+                    return did.append(", stopped: not in Park any more").toString();
+                }
+                cut = true;
+                PhonePlan.Phone n = now(x);
+                if (n != null && n.air != 0) {
+                    boolean ok = asked("letGo", car.letGo(n)).ok;
+                    did.append(n.air == PhonePlan.AIR_CARPLAY ? ", other phone off CarPlay" : ", other phone off Android Auto")
+                            .append(ok ? after(until(x, OFF_AIR, LET_GO_S)) : " refused");
+                }
+                boolean ok = asked("drop", car.drop(x)).ok;
+                did.append(", other phone ").append(ok ? "dropped" + after(until(x, OFF, DROP_S)) : "not dropped");
+            }
+            PhonePlan.Phone n = now(me);
+            if (n != null && n.online && n.carPlayBefore && n.air == 0 && !n.cable && (cut || p.connect)) {
+                if (!still.driver()) return did.append(", stopped: the driver changed").toString();
+                askedCarPlay = asked("carPlay", car.carPlay(me)).ok;
+                did.append(", CarPlay ").append(askedCarPlay ? "asked" : "refused");
+            }
+            return did.toString();
+        }
     }
 
     private static String raw(Reply r) {

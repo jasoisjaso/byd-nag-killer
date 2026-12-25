@@ -23,6 +23,8 @@
     <!-- Keep debugging on (AdbKeep): granted once by the shell (pm grant), never at install. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <!-- protectionLevel normal on the Sealion 7; for the speed-chime / lane-assist work later. -->
+    <!-- Phone follows the driver (#50): ask the car's CarPlay for the driver's phone -->
+    <uses-permission android:name="car.permission.CARPLAY_DEVICE_LIST" />
     <uses-permission android:name="android.permission.BYDAUTO_SETTING_GET" />
     <uses-permission android:name="android.permission.BYDAUTO_SETTING_SET" />
     <uses-permission android:name="android.permission.BYDAUTO_ADAS_GET" />

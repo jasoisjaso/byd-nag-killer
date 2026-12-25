@@ -11,6 +11,8 @@ public final class ConnDevice implements Parcelable {
     public String uuid, friendlyName, usbSerial, btAddr, wifiAddr, wifiIp, lastUptime, mobileDeviceId;
     public int deviceType, accepted, connectedState, lastService, capability, availableCapability, activeCapability, alwaysCapability;
     public boolean last, favorite, paired;
+    /** When it was last on wireless CarPlay in this car, 0 = never. */
+    public long wirelessCarPlayAt;
     public final HashMap<String, Object> connectedTypeState = new HashMap<>();
     public final HashMap<String, Object> activeCapabilityState = new HashMap<>();
     public final HashMap<String, Object> btProfileState = new HashMap<>();
@@ -48,7 +50,7 @@ public final class ConnDevice implements Parcelable {
         in.readString();        // usb ncm node
         paired = in.readByte() != 0;
         in.readLong();          // bluetooth paired time
-        in.readLong();          // wireless CarPlay connected time
+        wirelessCarPlayAt = in.readLong();
         in.readLong();          // USB CarPlay connected time
         in.readByte();          // USB OTG port
         in.readLong();          // wireless Android Auto connected time

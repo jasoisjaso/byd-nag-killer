@@ -298,7 +298,7 @@ final class CarReport {
                     Drivers.phoneMac(c, 2) != null ? "yes" : "no", svc));
             String looks = EventLog.tail(c.getFilesDir(), 80, PhoneFollow.LOG, true);
             if (!looks.isEmpty()) {
-                top.append("  phone switches, every paired phone at 0, 8 and 20 s, newest last:\n");
+                top.append("  phone switches, every paired phone at 0, 8, 20 (and 45) s, newest last:\n");
                 for (String l : looks.split("\n")) top.append("    ").append(l).append('\n');
             }
         }

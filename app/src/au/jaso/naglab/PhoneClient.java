@@ -31,8 +31,8 @@ final class PhoneClient implements PhoneFollow.Car {
     static final String PKG = "com.ts.car.dcm.dccontroller";
     private static final String CLS = "com.ts.car.dcm.dccontroller.connectionmanagerservice.CmService";
     private static final String STUB = "Lts/car/dcm/common/aidl/IConnectionManagementService$Stub;";
-    static final String[] USED = {"getDevices", "getOnlineDevices", "setFavoritePhone", "connectBtDevice",
-            "disconnectOtherBtDevices"};
+    static final String[] USED = {"getDevices", "getOnlineDevices", "setFavoritePhone", "connectBtProfile",
+            "disconnectDevice", "disconnectProjection"};
 
     private final Context ctx;
     private final Object lock = new Object();
@@ -139,9 +139,19 @@ final class PhoneClient implements PhoneFollow.Car {
             ConnDevice d = e.getValue();
             if (d == null || d.btAddr == null || d.btAddr.isEmpty()) continue;   // USB-only entries
             ids.put(d.btAddr.toUpperCase(java.util.Locale.ROOT), e.getKey());
-            out.add(new PhonePlan.Phone(d.btAddr, d.friendlyName, online != null && online.containsKey(e.getKey()), d.favorite));
+            out.add(new PhonePlan.Phone(d.btAddr, d.friendlyName, online != null && online.containsKey(e.getKey()), d.favorite,
+                    runs(d, PhonePlan.AIR_CARPLAY) ? PhonePlan.AIR_CARPLAY : runs(d, PhonePlan.AIR_ANDROID) ? PhonePlan.AIR_ANDROID : 0,
+                    runs(d, CABLE_CARPLAY) || runs(d, CABLE_ANDROID), d.wirelessCarPlayAt > 0));
         }
         return out;
+    }
+
+    private static final int CABLE_CARPLAY = 64, CABLE_ANDROID = 128;
+
+    /** On its way up (3), on (4) or on its way down (2): the car keeps a state per kind. */
+    private static boolean runs(ConnDevice d, int kind) {
+        Object s = ((Map<?, ?>) d.activeCapabilityState).get(kind);
+        return s instanceof Integer && (Integer) s >= 2 && (Integer) s <= 4;
     }
 
     private String id(PhonePlan.Phone p) {
@@ -155,21 +165,39 @@ final class PhoneClient implements PhoneFollow.Car {
 
     @Override
     public PhoneFollow.Reply setFavorite(PhonePlan.Phone p) {
-        return call(codes.get("setFavoritePhone"), id(p), null);
+        return call(codes.get("setFavoritePhone"), id(p));
     }
 
+    /** The car's numbers: hands-free profile, a Bluetooth link, and "the user disconnected it",
+     *  as a tap in the car's own phone list sends it. */
+    private static final int HANDS_FREE = 1, BLUETOOTH = 2, USER_DISCONNECT = 3;
+
+    /** connectBtDevice is an empty command on this car (always 0): the hands-free profile is what
+     *  brings a phone on. */
     @Override
     public PhoneFollow.Reply connect(PhonePlan.Phone p) {
-        return call(codes.get("connectBtDevice"), id(p), p.mac);
+        return call(codes.get("connectBtProfile"), id(p), p.mac, HANDS_FREE);
     }
 
     @Override
-    public PhoneFollow.Reply disconnectOthers(PhonePlan.Phone p) {
-        return call(codes.get("disconnectOtherBtDevices"), id(p), p.mac);
+    public PhoneFollow.Reply letGo(PhonePlan.Phone p) {
+        return call(codes.get("disconnectProjection"), id(p), p.air, USER_DISCONNECT);
+    }
+
+    /** Not disconnectBtDevice or disconnectOtherBtDevices: with any phone on CarPlay those answer
+     *  1 and do nothing. This one goes straight to Bluetooth. */
+    @Override
+    public PhoneFollow.Reply drop(PhonePlan.Phone p) {
+        return call(codes.get("disconnectDevice"), id(p), BLUETOOTH);
+    }
+
+    @Override
+    public PhoneFollow.Reply carPlay(PhonePlan.Phone p) {
+        return new CarPlayClient(ctx).connect(id(p));
     }
 
     /** Done = the service answered a non-zero int; raw says exactly what happened instead. */
-    private PhoneFollow.Reply call(int code, String a, String b) {
+    private PhoneFollow.Reply call(int code, Object... args) {
         IBinder s;
         synchronized (lock) {
             s = svc;
@@ -178,8 +206,10 @@ final class PhoneClient implements PhoneFollow.Car {
         Parcel d = Parcel.obtain(), r = Parcel.obtain();
         try {
             d.writeInterfaceToken(DESC);
-            d.writeString(a);
-            if (b != null) d.writeString(b);
+            for (Object a : args) {
+                if (a instanceof Integer) d.writeInt((Integer) a);
+                else d.writeString((String) a);
+            }
             if (!s.transact(code, d, r, 0)) return new PhoneFollow.Reply(false, "transact false");
             r.readException();
             int v = r.readInt();

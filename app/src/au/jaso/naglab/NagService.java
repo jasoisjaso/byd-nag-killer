@@ -738,7 +738,8 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /**
      * Handler thread. Phone follows the driver (#50): in Park, ask the car's phone service to
-     * make driver n's phone the favourite, connect it and drop the other phone. Not in Park: it
+     * make driver n's phone the favourite, connect it, drop the other phone and move CarPlay to
+     * it (PhoneFollow). Not in Park: it
      * waits for Park. The service calls block for seconds, so they run on their own thread.
      * False = not done (waiting for Park).
      */
@@ -752,8 +753,26 @@ public class NagService extends Service implements DmsClient.Listener {
         phoneBusy = true;
         final Context app = getApplicationContext();
         final String one = Drivers.phoneMac(this, 1), two = Drivers.phoneMac(this, 2);
-        new Thread(() -> PhoneFollow.run(new PhoneClient(app), mac, one, two, n, why, SystemClock::sleep,
-                line -> phoneLine(app, line), () -> phoneBusy = false), "phone-follow").start();
+        final PhoneFollow.Still still = new PhoneFollow.Still() {
+            @Override
+            public boolean driver() {
+                return Drivers.current(app) == n && Drivers.phoneSync(app);
+            }
+
+            @Override
+            public boolean parked() {
+                int g = adas.gear();
+                return g >= 0 && Seats.mayMove(g, adas.speed());
+            }
+        };
+        new Thread(() -> {
+            boolean through = PhoneFollow.run(new PhoneClient(app), mac, one, two, n, why, still, SystemClock::sleep,
+                    line -> phoneLine(app, line), () -> phoneBusy = false);
+            // driven off before the other phone was touched: the next Park does it
+            if (!through) h.post(() -> {
+                if (pendingPhone == 0 && still.driver()) pendingPhone = n;
+            });
+        }, "phone-follow").start();
         return true;
     }
 
