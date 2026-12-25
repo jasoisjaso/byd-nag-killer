@@ -505,7 +505,9 @@ public class MainActivity extends Activity {
             b[i] = text(choices[i], 18, TEXT, true);
             b[i].setGravity(Gravity.CENTER);
             b[i].setSingleLine(true);
-            b[i].setPadding(dp(14), 0, dp(14), 0);
+            // upright the choices share the row's width, so the words get all but a sliver of it
+            // ("Nur Startbildschirm" was 5 px short with the sideways padding)
+            b[i].setPadding(dp(portrait ? 6 : 14), 0, dp(portrait ? 6 : 14), 0);
             b[i].setMinWidth(dp(64));
             b[i].setClickable(true);
             paintPick(b[i], i == chosen);

@@ -2223,8 +2223,9 @@ public class ScreensTest {
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
         List<TextView> shown = sheet("pl-driver-sheet", MainActivity.TAB_NAGS, "driverSetupSheet");
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
-        if (!shows(shown, "Jaso") || !shows(shown, "Jess") || !shows(shown, "POZYCJA 2") || !shows(shown, "Oświetlenie")) {
-            fail("pl-driver-sheet: a driver or the own-settings row is missing");
+        if (!shows(shown, "Jaso") || !shows(shown, "Jess") || !shows(shown, "POZYCJA 2") || !shows(shown, Words.t("main_start_box"))
+                || !shows(shown, Words.t("main_driver_button")) || !shows(shown, Words.t("main_button_home"))) {
+            fail("pl-driver-sheet: a driver, the box at start or the driver button row is missing");
         }
     }
 
@@ -3232,8 +3233,9 @@ public class ScreensTest {
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
         List<TextView> shown = sheet("de-driver-sheet", MainActivity.TAB_NAGS, "driverSetupSheet");
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
-        if (!shows(shown, "Jaso") || !shows(shown, "Jess") || !shows(shown, "POSITION 2") || !shows(shown, "Licht")) {
-            fail("de-driver-sheet: a driver or the own-settings row is missing");
+        if (!shows(shown, "Jaso") || !shows(shown, "Jess") || !shows(shown, "POSITION 2") || !shows(shown, Words.t("main_start_box"))
+                || !shows(shown, Words.t("main_driver_button")) || !shows(shown, Words.t("main_button_home"))) {
+            fail("de-driver-sheet: a driver, the box at start or the driver button row is missing");
         }
     }
 
@@ -3817,6 +3819,42 @@ public class ScreensTest {
         }
     }
 
+    /** Driver set-up in every language, both ways up: the two choices (box at start, driver
+     *  button) with every choice's word whole, on screen without scrolling. */
+    @Test
+    @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
+    public void driverSetupSheetEveryLanguage() throws Exception {
+        driverSetupEveryLanguage("driver-setup");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void driverSetupSheetEveryLanguageUpright() throws Exception {
+        driverSetupEveryLanguage("driver-setup-upright");
+    }
+
+    private void driverSetupEveryLanguage(String scene) throws Exception {
+        twoDrivers();
+        Context c = app();
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        try {
+            for (String lang : Lang.CODES) {
+                Lang.pick(c, lang);
+                String tag = scene + "-" + lang;
+                List<TextView> shown = open(tag, MainActivity.TAB_NAGS, "driverSetupSheet");
+                for (String w : new String[]{Words.t("main_start_box"), Words.t("main_start_box_sub"), Words.t("main_driver_button"),
+                        Words.t("main_driver_button_sub"), Words.t("off"), Words.f("main_secs", 60), Words.t("main_button_home"),
+                        Words.t("main_button_always")}) {
+                    if (!shows(shown, w)) problems.add(tag + ": no \"" + w + "\"");
+                }
+            }
+        } finally {
+            Lang.pick(c, null);
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        }
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
     /** A car that already had two drivers before this version: the box at start stays as it
      *  was (off unless it was switched on, with the time that was picked), a driver button that
      *  was switched off stays off, and one that was on is on the home screen only from now. */
@@ -4010,6 +4048,7 @@ public class ScreensTest {
         final int[] picked = {0};
         DriverOverlay o = overlay(picked);
         String home = "com.android.launcher3";
+        NagService.uiOpen = false;   // an app page left open by an earlier scene would hide it
         try {
             o.sync();
             if (!o.buttonShowing()) fail("Home only with nothing known about what's in front: the button should show");
