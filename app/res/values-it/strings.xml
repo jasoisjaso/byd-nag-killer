@@ -156,7 +156,7 @@
     <!-- The nags' names, as the car's own menu names them. Use the car's wording in your language
     if you know it. -->
     <string name="pure_nag_dms">"Monitoraggio conducente"</string>
-    <string name="pure_nag_lane">"Assistenza al mantenimento della corsia"</string>
+    <string name="pure_nag_lane">"Assistenza mantenimento corsia"</string>
     <string name="pure_nag_elka">"Mantenimento corsia d\'emergenza"</string>
     <string name="pure_nag_fctb">"Frenata traffico trasversale"</string>
     <string name="pure_nag_aeb">"Frenata automatica d\'emergenza"</string>
@@ -173,13 +173,13 @@
     <!-- The box shown before a safety system is kept off. Title, then the text. Safety words:
     translate the meaning exactly, don't soften it. -->
     <string name="pure_nag_elka_confirm_title">"Tenere spento il mantenimento corsia d\'emergenza?"</string>
-    <string name="pure_nag_elka_confirm">"Il mantenimento corsia d\'emergenza ti riporta in corsia se vai verso un\'altra auto o fuori strada. Con «Sempre spento» attivo, resta spento a ogni avvio."</string>
+    <string name="pure_nag_elka_confirm">"Il mantenimento corsia d\'emergenza ti riporta in corsia se vai verso un\'altra auto o fuori strada. Con «Spegni» attivo, resta spento a ogni avvio."</string>
     <string name="pure_nag_fctb_confirm_title">"Tenere spenta la frenata traffico trasversale?"</string>
-    <string name="pure_nag_fctb_confirm">"La frenata traffico trasversale può frenare l\'auto a bassa velocità per il traffico che ti passa davanti. Con «Sempre spento» attivo, resta spenta a ogni avvio."</string>
+    <string name="pure_nag_fctb_confirm">"La frenata traffico trasversale può frenare l\'auto a bassa velocità per il traffico che ti passa davanti. Con «Spegni» attivo, resta spenta a ogni avvio."</string>
     <string name="pure_nag_aeb_confirm_title">"Tenere spenta la frenata automatica d\'emergenza?"</string>
-    <string name="pure_nag_aeb_confirm">"La frenata automatica d\'emergenza frena l\'auto da sola quando vede arrivare un urto, anche con pedoni e ciclisti. Con «Sempre spento» attivo, resta spenta a ogni avvio e l\'auto non frenerà per te."</string>
+    <string name="pure_nag_aeb_confirm">"La frenata automatica d\'emergenza frena l\'auto da sola quando vede arrivare un urto, anche con pedoni e ciclisti. Con «Spegni» attivo, resta spenta a ogni avvio e l\'auto non frenerà per te."</string>
     <string name="pure_nag_cpd_confirm_title">"Tenere spento il rilevamento presenza bambini?"</string>
-    <string name="pure_nag_cpd_confirm">"Il rilevamento presenza bambini ti avvisa se un bambino resta in auto. Con «Sempre spento» attivo, resta spento a ogni avvio."</string>
+    <string name="pure_nag_cpd_confirm">"Il rilevamento presenza bambini ti avvisa se un bambino resta in auto. Con «Spegni» attivo, resta spento a ogni avvio."</string>
     <!-- Fallback title for a nag without its own line above. %1$s = the nag's name, first letter
     made lower case unless lowercase_in_sentences is false. -->
     <string name="pure_nag_confirm_title">"Tenere spento: %1$s?"</string>
@@ -256,8 +256,8 @@
 
     <!-- ===== Start-up page: seats and steering wheel ===== -->
     <!-- A seat's pick, on its button ("Off" is the shared word). -->
-    <string name="pure_seats_fan_low">"Ventola bassa"</string>
-    <string name="pure_seats_fan_high">"Ventola alta"</string>
+    <string name="pure_seats_fan_low">"Aria bassa"</string>
+    <string name="pure_seats_fan_high">"Aria alta"</string>
     <string name="pure_seats_heat_low">"Caldo basso"</string>
     <string name="pure_seats_heat_high">"Caldo alto"</string>
     <!-- Set by the outside temperature (seats and wheel). -->
@@ -267,8 +267,8 @@
     <string name="pure_wheel_med">"Medio"</string>
     <string name="pure_wheel_high">"Alto"</string>
     <!-- The same picks inside a sentence, after a seat's name (Driver fan low · Passenger auto). -->
-    <string name="pure_seats_in_fan_low">"ventola bassa"</string>
-    <string name="pure_seats_in_fan_high">"ventola alta"</string>
+    <string name="pure_seats_in_fan_low">"aria bassa"</string>
+    <string name="pure_seats_in_fan_high">"aria alta"</string>
     <string name="pure_seats_in_heat_low">"caldo basso"</string>
     <string name="pure_seats_in_heat_high">"caldo alto"</string>
     <string name="pure_seats_in_auto">"auto"</string>
@@ -291,15 +291,15 @@
     <!-- The line under "Seats". %1$s = the seats, e.g. "Driver heat low · Passenger auto" -->
     <string name="pure_seats_summary">"%1$s, a ogni avvio."</string>
     <!-- %1$s = the seats, %2$d = heat below this °C, %3$d = fan above this °C -->
-    <string name="pure_seats_summary_auto">"%1$s (caldo sotto i %2$d°C, ventola sopra i %3$d°C), a ogni avvio."</string>
+    <string name="pure_seats_summary_auto">"%1$s (caldo sotto i %2$d°C, aria sopra i %3$d°C), a ogni avvio."</string>
     <!-- %1$s = the seats, %2$d = heat below this °C -->
     <string name="pure_seats_summary_heat_auto">"%1$s (caldo sotto i %2$d°C), a ogni avvio."</string>
     <string name="pure_seats_none">"Non si accendono all\'avvio."</string>
     <!-- In the Seats box: what Auto does now. %1$d = the outside temperature in °C -->
     <string name="pure_seats_auto_heat_low">"Fuori ci sono %1$d°C, quindi i sedili in Auto vanno con caldo basso."</string>
     <string name="pure_seats_auto_heat_high">"Fuori ci sono %1$d°C, quindi i sedili in Auto vanno con caldo alto."</string>
-    <string name="pure_seats_auto_fan_low">"Fuori ci sono %1$d°C, quindi i sedili in Auto vanno con ventola bassa."</string>
-    <string name="pure_seats_auto_fan_high">"Fuori ci sono %1$d°C, quindi i sedili in Auto vanno con ventola alta."</string>
+    <string name="pure_seats_auto_fan_low">"Fuori ci sono %1$d°C, quindi i sedili in Auto vanno con aria bassa."</string>
+    <string name="pure_seats_auto_fan_high">"Fuori ci sono %1$d°C, quindi i sedili in Auto vanno con aria alta."</string>
     <string name="pure_seats_auto_between">"Fuori ci sono %1$d°C, una via di mezzo, quindi i sedili in Auto restano spenti."</string>
 
     <!-- ===== Start-up page: open at start ===== -->
@@ -541,10 +541,10 @@
     <string name="main_quick_spoken">"Impostazioni del pulsante rapido"</string>
     <!-- Small capitals column labels over the rows. Must stay short. -->
     <string name="main_col_car_now">"AUTO ORA"</string>
-    <string name="main_col_keep_off">"SEMPRE SPENTO"</string>
+    <string name="main_col_keep_off">"SPEGNI"</string>
     <string name="main_col_safety">"SISTEMI DI SICUREZZA  ·  CHIEDE PRIMA DI SPEGNERNE UNO"</string>
     <!-- Spoken by the screen reader: a nag's switch. %1$s = the nag's name. -->
-    <string name="main_keep_off_spoken">"%1$s, Sempre spento"</string>
+    <string name="main_keep_off_spoken">"%1$s, Spegni"</string>
     <!-- What the car says now, in a nag's row. Must stay short. -->
     <string name="main_no_reading">"Nessun dato"</string>
     <string name="main_back_on">"Riacceso"</string>
@@ -558,11 +558,11 @@
     <string name="main_dms_sub">"%1$s Spento: %2$s ›"</string>
     <string name="main_dms_all">"tutto"</string>
     <string name="main_dms_distraction">"solo distrazione"</string>
-    <string name="main_dms_body">"Cosa spegne Sempre spento. Solo distrazione lascia acceso l\'avviso di stanchezza, e sul cruscotto non compare la spia del monitoraggio spento."</string>
+    <string name="main_dms_body">"Cosa spegne l\'interruttore Spegni. Solo distrazione lascia acceso l\'avviso di stanchezza, e sul cruscotto non compare la spia del monitoraggio spento."</string>
     <string name="main_dms_all_btn">"Tutto"</string>
     <string name="main_dms_distraction_btn">"Solo distrazione"</string>
     <string name="main_lane_keep_steering">"solo sterzo"</string>
-    <string name="main_lane_body">"Cosa spegne Sempre spento. Solo sterzo mette la modalità di assistenza dell\'auto su Avviso: gli avvisi di corsia restano, ma l\'auto non ti riporta in corsia sterzando. A ogni avvio l\'auto torna su Entrambi, quindi l\'app la reimposta ogni volta."</string>
+    <string name="main_lane_body">"Cosa spegne l\'interruttore Spegni. Solo sterzo mette la modalità di assistenza dell\'auto su Avviso: gli avvisi di corsia restano, ma l\'auto non ti riporta in corsia sterzando. A ogni avvio l\'auto torna su Entrambi, quindi l\'app la reimposta ogni volta."</string>
     <string name="main_lane_all_btn">"Del tutto"</string>
     <string name="main_lane_steering_btn">"Solo sterzo"</string>
     <string name="main_lane_alert_btn">"Modalità avviso"</string>
@@ -585,7 +585,7 @@
     <string name="main_back_on_sub_one">"L\'app continua a spegnerlo. Tocca per farlo ora."</string>
     <string name="main_back_on_sub_many">"L\'app continua a spegnerli. Tocca per farlo ora."</string>
     <string name="main_nothing_kept">"Niente tenuto spento"</string>
-    <string name="main_nothing_kept_sub">"Attiva Sempre spento accanto a un avviso e verrà spento a ogni avvio."</string>
+    <string name="main_nothing_kept_sub">"Attiva Spegni accanto a un avviso e verrà spento a ogni avvio."</string>
     <string name="main_cant_read">"Non leggibile"</string>
     <!-- %1$s = the nags' names, separated by commas -->
     <string name="main_cant_read_sub">"Nessun dato dall\'auto per %1$s."</string>
@@ -741,14 +741,14 @@
     <string name="live_modes_note">"Solo l\'energia del motore, da ogni viaggio da quando c\'è questa versione."</string>
     <string name="live_raw">"Dall\'auto:"</string>
     <string name="tip_button">"Offrimi un caffè"</string>
-    <string name="tip_body">"Nag Killer è gratis e lo resterà sempre. Se ti risparmia qualche seccatura, un paio di euro aiutano a mandarlo avanti. Inquadra un codice col telefono."</string>
+    <string name="tip_body">"Nag Killer è e resterà gratis. Se ti evita qualche seccatura, un paio di euro aiutano a mandarlo avanti. Inquadra un codice col telefono."</string>
     <string name="tip_scan">"Niente account né login"</string>
     <string name="tip_card">"Carta, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
     <string name="tip_row_sub">"Un paio di euro aiutano a mandare avanti Nag Killer"</string>
     <!-- Christmas coffee, 1 Dec to 6 Jan (TipSeason) -->
     <string name="tip_button_xmas">"Offrimi un caffè di Natale"</string>
-    <string name="tip_body_xmas">"Buon Natale! Nag Killer è gratis e lo resterà sempre. Se quest\'anno ti ha risparmiato qualche seccatura, un caffè di Natale lo manda avanti. Inquadra un codice."</string>
+    <string name="tip_body_xmas">"Buon Natale! Nag Killer è e resterà gratis. Se quest\'anno ti ha evitato qualche seccatura, offrimi un caffè di Natale. Inquadra un codice."</string>
     <string name="tip_row_sub_xmas">"Buon Natale da Nag Killer"</string>
     <string name="tip_menu_xmas">"Caffè di Natale"</string>
     <string name="tip_hide">"Già offerto? Nascondilo"</string>
@@ -830,7 +830,7 @@
     <!-- Row that opens the Auto seats box. -->
     <string name="start_auto_temps">"Temperature Auto"</string>
     <!-- %1$d = temperature for heat, %2$d = temperature for the fan (both °C). -->
-    <string name="start_auto_value">"Caldo sotto i %1$d°C, ventola sopra i %2$d°C"</string>
+    <string name="start_auto_value">"Caldo sotto i %1$d°C, aria sopra i %2$d°C"</string>
     <!-- Row title and box title for moving the driver's seat to a saved position. -->
     <string name="start_move_seat">"Sposta il sedile guidatore"</string>
     <!-- %1$s, %2$s = the two drivers' seat names, shown as the row's value. -->
@@ -872,7 +872,7 @@
     <string name="start_auto_note">"Un sedile su Auto scalda quando parti al freddo e ventila quando parti al caldo. In mezzo resta spento."</string>
     <!-- Labels before a temperature with - and + buttons. Also spoken as "Decrease Heat below". -->
     <string name="start_heat_below">"Caldo sotto i"</string>
-    <string name="start_fan_above">"Ventola sopra i"</string>
+    <string name="start_fan_above">"Aria sopra i"</string>
     <string name="start_how_strong">"Intensità"</string>
     <!-- Seat heat / fan level. -->
     <string name="start_low">"Basso"</string>
@@ -984,7 +984,7 @@
     <string name="batt_full_since">"Ultima carica completa: %1$s, %2$s km fa"</string>
     <string name="batt_days_ago">"%1$d giorni fa"</string>
     <!-- %1$d = the car's range in km. Under the battery percent. -->
-    <string name="batt_range">"%1$d km di autonomia"</string>
+    <string name="batt_range">"Autonomia %1$d km"</string>
     <!-- %1$d = the range worked out from the owner's own recent driving. -->
     <string name="batt_range_real">"~%1$d km reali"</string>
     <!-- Plug-in hybrids only (Shark 6), beside the battery %. %1$d = fuel tank percent, %2$d = km on battery and fuel together. Short. -->
