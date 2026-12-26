@@ -369,7 +369,7 @@ a night parked, and checks once a minute while the car is on if Wi-Fi is off.
 **Join this Wi-Fi at start** (from 0.10.23, under Keep Wi-Fi on). Pick one of the car's saved networks,
 for example your phone's hotspot. A minute after each start the app switches Wi-Fi on and asks the
 car to join that network. Android only shows an app the saved networks if it has location access,
-so the app gets that when you open the list (never at setup); it doesn't read where you are or any
+so the app gets that when you open the list (never at setup); this doesn't read where you are or any
 password. Idea and first code by Mitch ([@MBj1703](https://github.com/MBj1703)).
 
 **Trips.** Copies the car's own trip counter, so figures match the dash. Stops under 10 minutes
@@ -378,6 +378,13 @@ join into one trip. A card with three tabs adds things up: **Since start** (0 at
 battery has gone up 2%), each with distance, time, kWh, kWh/100 km and average speed. Reset works
 while driving too and asks first. A second range figure, "~", is worked out from your own driving. A copy of
 the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
+
+**Map my trips** (off by default, on the Trips page under Record trips). Says what it does and asks
+first. While you drive, the app then saves the car's GPS position, and a trip with a › opens on a
+street map with your route, a green dot at the start and a red one at the end. GPS is only used
+while driving and for a minute after. The map is [OpenStreetMap](https://www.openstreetmap.org/copyright),
+no account or key needed; without internet you still see the route. When you switch it off you can
+delete the saved routes.
 
 **Charging.** Each charge with kWh and cost (enter your AC and DC prices). The car keeps no record
 of when charging started, so a charge row shows when the car was parked ("Parked 6:09 pm –
@@ -421,6 +428,10 @@ Everything stays on the car, with these exceptions:
   `y` when it asks. It's what the window showed (the Wi-Fi addresses it tried and what the car
   answered), with your home folder replaced by `~` and Windows' computer and user name left
   out. Same server, same code, same 90 days.
+* **The map, if you turn on Map my trips** (off unless you switch it on). Routes stay on the car
+  for 90 days and aren't in car reports, settings backups or `trips.csv`. Opening a trip loads the
+  map pictures from OpenStreetMap, so its servers see the car's network address and which area
+  you're looking at, not your route.
 * **Battery test results** are shared so owners can compare batteries at similar distances. On
   by default, shown clearly on the Health page, and off with one tap (your result is then
   deleted).

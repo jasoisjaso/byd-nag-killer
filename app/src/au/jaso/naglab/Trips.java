@@ -16,7 +16,8 @@ import java.util.Locale;
  * Trips, built from the car's OWN trip counters (BYD "current trip": distance, time and energy
  * since the car was switched on). The app never measures anything itself: it copies those
  * counters a few times a minute while the car is on, and a trip ends when the counters reset
- * (next car start). Cheap on purpose: no GPS, no extra polling, one small file.
+ * (next car start). Cheap on purpose: no GPS, no extra polling, one small file. (The map behind
+ * a trip is separate and off by default: see Routes.)
  *
  * Pure Java (no Android APIs) so it is tested on the Mac.
  */
