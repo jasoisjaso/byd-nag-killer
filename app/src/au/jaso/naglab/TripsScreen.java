@@ -27,8 +27,8 @@ final class TripsScreen {
     private View rightParked, rightNote;
     private LinearLayout list;
     private WeekBars bars;
-    private Toggle recToggle;
-    private TextView recWord;
+    private Toggle recToggle, mapToggle;
+    private TextView recWord, mapWord, mapSub;
     private int shownVersion = -1;
     private long listBuiltWall;
     private float shownCurKm = -2;
@@ -161,32 +161,16 @@ final class TripsScreen {
 
         // #81: Since start | Long term | Since charge, straight under the trip.
         col.addView(buildSums(), new LinearLayout.LayoutParams(-1, -2));
-        // Landscape: Record trips at the very bottom (pama84). Upright the page scrolls, so the
+        // Landscape: Record trips and its map at the very bottom (pama84). Upright the page scrolls, so the
         // bottom would be under the trip list: there it stays under the card.
         if (!a.portrait) col.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
 
         // Record trips on/off, small, under the summaries (pama84, #81). Shown while driving too,
         // but it's a setting: while moving it's dimmed and a tap does nothing.
-        LinearLayout rr = new LinearLayout(a);
-        rr.setGravity(Gravity.CENTER_VERTICAL);
-        rr.setPadding(a.dp(16), 0, 0, 0);
-        LinearLayout rt = new LinearLayout(a);
-        rt.setOrientation(LinearLayout.VERTICAL);
-        rt.addView(a.text(Words.t("trips_record"), 15, MainActivity.TEXT, true));
-        TextView rs = a.text(Words.t("trips_record_sub"), 13, MainActivity.SUB, false);
-        rs.setPadding(0, a.dp(1), a.dp(12), 0);
-        rt.addView(rs);
-        rr.addView(rt, new LinearLayout.LayoutParams(0, -2, 1f));
-        recWord = a.text("", 14, MainActivity.SUB, true);
-        recWord.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rw = new LinearLayout.LayoutParams(a.dp(64), -2);
-        rw.rightMargin = a.dp(8);
-        rr.addView(recWord, rw);
         recToggle = new Toggle(a);
-        recToggle.setLabel(Words.t("trips_record"));
-        rr.addView(recToggle, new LinearLayout.LayoutParams(a.dp(56), a.dp(30)));
-        rr.setMinimumHeight(a.dp(56));
-        rr.setOnClickListener(x -> recToggle.flip());
+        recWord = a.text("", 14, MainActivity.SUB, true);
+        recRow = switchRow(Words.t("trips_record"), a.text(Words.t("trips_record_sub"), 13, MainActivity.SUB, false),
+                recWord, recToggle);
         recToggle.setOn(NagService.tripsOn(a), false);
         recToggle.setOnChange(on -> {
             a.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
@@ -196,8 +180,25 @@ final class TripsScreen {
         });
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
         rlp.topMargin = a.dp(8);
-        col.addView(rr, rlp);
-        recRow = rr;
+        col.addView(recRow, rlp);
+
+        // Under it, the same way: the map behind each trip, off until asked for.
+        mapToggle = new Toggle(a);
+        mapWord = a.text("", 14, MainActivity.SUB, true);
+        mapSub = a.text(Words.t("trips_map_sub"), 13, MainActivity.SUB, false);
+        mapToggle.setOn(NagService.routesOn(a), false);
+        mapToggle.setOnChange(on -> {
+            if (!on) {
+                mapOff();
+                return;
+            }
+            mapToggle.setOn(false, false);   // stays off until the yes
+            askMap();
+        });
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
+        mlp.topMargin = a.dp(8);
+        mapRow = switchRow(Words.t("trips_map"), mapSub, mapWord, mapToggle);
+        col.addView(mapRow, mlp);
 
         ScrollView sv = new ScrollView(a);   // short screens: scroll rather than clip
         sv.setVerticalScrollBarEnabled(false);
@@ -206,7 +207,77 @@ final class TripsScreen {
         return sv;
     }
 
-    private View recRow;
+    private View recRow, mapRow;
+
+    /** A setting's name with a line under it, On or Off, and its switch. */
+    private View switchRow(String name, TextView sub, TextView word, Toggle toggle) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(a.dp(16), 0, 0, 0);
+        LinearLayout t = new LinearLayout(a);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.addView(a.text(name, 15, MainActivity.TEXT, true));
+        sub.setPadding(0, a.dp(1), a.dp(12), 0);
+        t.addView(sub);
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        word.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(a.dp(64), -2);
+        wp.rightMargin = a.dp(8);
+        row.addView(word, wp);
+        toggle.setLabel(name);
+        row.addView(toggle, new LinearLayout.LayoutParams(a.dp(56), a.dp(30)));
+        row.setMinimumHeight(a.dp(56));
+        row.setOnClickListener(x -> toggle.flip());
+        return row;
+    }
+
+    // ---- Map my trips (Routes): location is only read after a yes here, with what it means said first
+    /** UI thread: location access is being asked of the car. */
+    private boolean mapGranting;
+
+    private void askMap() {
+        new Sheet(a, Words.t("trips_map_ask"))
+                .text(Words.t("trips_map_ask_text"))
+                .note(Words.t("trips_map_ask_stays"))
+                .note(Words.t("trips_map_ask_osm"))
+                .button(Words.t("btn_not_now"), false, null)
+                .button(Words.t("trips_map_yes"), true, this::mapOn)
+                .show();
+    }
+
+    private void mapOn() {
+        if (mapGranting) return;
+        mapGranting = true;
+        final Context app = a.getApplicationContext();
+        new Thread(() -> {
+            final boolean ok = SavedWifi.allowed(app) || HelperSetup.grantLocation(app);
+            if (ok) app.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                    .putBoolean(NagService.KEY_ROUTES, true).apply();
+            a.runOnUiThread(() -> {
+                mapGranting = false;
+                if (a.isFinishing() || a.isDestroyed()) return;
+                mapToggle.setOn(ok, true);
+                shownVersion = -1;
+                render();
+                if (!ok) new Sheet(a, Words.t("trips_map")).text(Words.t("trips_map_denied"))
+                        .button(Words.t("btn_ok"), true, null).show();
+            });
+        }, "naglab-map-grant").start();
+    }
+
+    private void mapOff() {
+        prefs().edit().putBoolean(NagService.KEY_ROUTES, false).apply();
+        render();
+        if (!Routes.any(NagService.routesDir(a))) return;
+        new Sheet(a, Words.t("trips_map_delete")).text(Words.t("trips_map_delete_text"))
+                .button(Words.t("trips_map_delete_no"), false, null)
+                .button(Words.t("trips_map_delete_yes"), true, () -> {
+                    Routes.clear(NagService.routesDir(a));
+                    RouteMap.clear(a);
+                    shownVersion = -1;
+                    render();
+                }).show();
+    }
 
     // ---- #81 the three summaries (TripSums does the counting)
     static final String KEY_SUM_TAB = "trips_sum_tab", KEY_RESET_START = "trips_reset_start",
@@ -534,8 +605,27 @@ final class TripsScreen {
         r.addView(rr);
         r.setContentDescription(Words.f("trips_row_spoken", when, Trips.km(t.km), Trips.duration(t.min))
                 + (Float.isNaN(e) ? "" : ", " + Words.f("trips_eff_spoken", Trips.one(e))));
+        if (Routes.has(NagService.routesDir(a), t.start, t.end)) {
+            // The arrow sits in the row's own margin: the figures stay in their column, and
+            // the times keep the room they need for one line.
+            r.setPadding(a.dp(28), a.dp(6), a.dp(8), a.dp(6));
+            TextView chev = a.text("\u203A", 22, MainActivity.SUB, false);
+            chev.setGravity(Gravity.END);
+            chev.setPadding(0, 0, 0, a.dp(3));
+            chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            r.addView(chev, new LinearLayout.LayoutParams(a.dp(20), -2));
+            r.setBackground(a.ripple());
+            r.setOnClickListener(v -> openMap(t, when));
+        }
         if (current) liveRow = new LiveRow(r, when, s, kmT, es);
         return r;
+    }
+
+    /** Parked only, like the settings: a map is something to look at, not to drive by. */
+    private void openMap(Trips.Trip t, String when) {
+        Trips.Reading r = NagService.live;
+        if (r != null && r.moving()) return;
+        RouteActivity.open(a, t.start, t.end, when.replace("\n", "  "), rowKm(t) + "  ·  " + Trips.duration(t.min));
     }
 
     /** The drive in progress's row in the list: rewritten as the drive goes on (#81, pama84:
@@ -733,12 +823,22 @@ final class TripsScreen {
             recRow.setEnabled(!moving);
             recRow.setAlpha(moving ? 0.6f : 1f);
         }
+        boolean mapLocked = moving || !NagService.tripsOn(a);   // no trips, nothing to map
+        if (mapToggle.isEnabled() == mapLocked) {
+            mapToggle.setEnabled(!mapLocked);
+            mapRow.setEnabled(!mapLocked);
+            mapRow.setAlpha(mapLocked ? 0.6f : 1f);
+        }
         rightParked.setVisibility(View.VISIBLE);
         rightNote.setVisibility(View.GONE);
         rangeVal.setText(r != null && r.range >= 0 ? String.valueOf(r.range) : "–");
         // Same words as the Charging page (the narrow column there has no room for more).
         rangeUnit.setText(realKm >= 0 ? Words.f("trips_km_left_real", realKm) : Words.t("trips_km_left"));
         recWord.setText(Words.t(recToggle.isOn() ? "on" : "off"));
+        boolean map = NagService.routesOn(a);
+        mapWord.setText(Words.t(map ? "on" : "off"));
+        mapSub.setText(Words.t(!map ? "trips_map_sub" : a.getSystemService(android.location.LocationManager.class)
+                .isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ? "trips_map_sub_on" : "trips_map_gps_off"));
         float curKm = cur == null ? -1 : cur.km;
         if (shownVersion != NagService.tripsVersion
                 || (!moving && curKm != shownCurKm && now - listBuiltWall > 30_000)) {

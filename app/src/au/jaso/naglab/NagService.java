@@ -1112,6 +1112,65 @@ public class NagService extends Service implements DmsClient.Listener {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_TRIPS, true);
     }
 
+    /** Off by default (TripsScreen asks first). Location access can be taken away again in the
+     *  car's settings, and a restored backup has the setting without it. */
+    static final String KEY_ROUTES = "trip_routes";
+    static boolean routesOn(Context c) {
+        return tripsOn(c) && c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ROUTES, false)
+                && SavedWifi.allowed(c);
+    }
+
+    static java.io.File routesDir(Context c) {
+        return new java.io.File(c.getFilesDir(), Routes.DIR);
+    }
+
+    private static final long GPS_MS = 2_000, GPS_PARKED_MS = 60_000;
+    private boolean gpsOn;
+    private Routes.Point lastPoint;
+    private final android.location.LocationListener gps = new android.location.LocationListener() {
+        @Override
+        public void onLocationChanged(android.location.Location l) {
+            Routes.Point p = new Routes.Point(System.currentTimeMillis(), l.getLatitude(), l.getLongitude());
+            if (!Routes.keep(lastPoint, p, l.hasAccuracy() ? l.getAccuracy() : Float.MAX_VALUE)) return;
+            try {
+                Routes.append(routesDir(NagService.this), p);
+                lastPoint = p;
+            } catch (java.io.IOException e) {
+                Log.w(TAG, "route save failed: " + e);
+            }
+        }
+
+        // Android 10 calls these three; they only have a default from Android 11
+        @Override
+        public void onStatusChanged(String provider, int status, android.os.Bundle extras) {
+        }
+
+        @Override
+        public void onProviderEnabled(String provider) {
+        }
+
+        @Override
+        public void onProviderDisabled(String provider) {
+        }
+    };
+
+    /** On the handler thread, every energyLoop look: GPS is on only while the car is being driven
+     *  (and for a minute after, so a stop in P doesn't switch it off and on). The plain Android
+     *  GPS, the same on every BYD. */
+    private void routeTick(long now) {
+        boolean want = drivenAt != 0 && now - drivenAt < GPS_PARKED_MS && routesOn(this);
+        if (want == gpsOn) return;
+        android.location.LocationManager lm = getSystemService(android.location.LocationManager.class);
+        if (want) {
+            Routes.prune(routesDir(this), System.currentTimeMillis());
+            lm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, GPS_MS, 0, gps, thread.getLooper());
+        } else {
+            lm.removeUpdates(gps);
+        }
+        gpsOn = want;
+        Log.w(TAG, "route recording " + (want ? "on" : "off"));
+    }
+
     /** On the handler thread. */
     private void tripTick() {
         ShareClient.tick(this);   // a finished battery test waiting to be shared (does nothing otherwise)
@@ -2738,6 +2797,7 @@ public class NagService extends Service implements DmsClient.Listener {
                         Live.drive.add(0f, 0f, energyMode, energyRegen, now);
                     }
                 }
+                routeTick(now);
                 if (Live.stats.changed && now - energySavedAt >= ENERGY_SAVE_MS) {
                     energySavedAt = now;
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_LIVE_STATS, Live.stats.save()).apply();
@@ -5167,6 +5227,7 @@ public class NagService extends Service implements DmsClient.Listener {
             if (adbObserver != null) getContentResolver().unregisterContentObserver(adbObserver);
         } catch (Throwable ignored) {
         }
+        getSystemService(android.location.LocationManager.class).removeUpdates(gps);
         h.removeCallbacksAndMessages(null);
         mainH.removeCallbacksAndMessages(null);
         startupWifi.changed();

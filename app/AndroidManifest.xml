@@ -16,7 +16,8 @@
     <!-- local socket to the car's own adbd (127.0.0.1:5555) to start the shell watchdog -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <!-- Optional saved-network selection (SavedWifi), targetSdk 28 on Android 11. -->
+    <!-- Optional saved-network selection (SavedWifi), targetSdk 28 on Android 11. Location also
+         for Map my trips (Routes). Both off by default, granted only when switched on. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
@@ -53,6 +54,9 @@
              close themselves after 4.5 s. -->
         <activity
             android:name=".LiveActivity"
+            android:exported="false" />
+        <activity
+            android:name=".RouteActivity"
             android:exported="false" />
         <activity
             android:name=".GhostLeftActivity"

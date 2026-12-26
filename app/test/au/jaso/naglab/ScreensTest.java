@@ -80,6 +80,7 @@ public class ScreensTest {
                 .remove(Drivers.KEY_COUNT).remove(Drivers.KEY_CURRENT).remove(Drivers.KEY_BUTTON).remove(DmsMode.KEY)
                 .remove(LaneMode.KEY).remove(LaneMode.ALERT_KEY)
                 .remove(TripsScreen.KEY_SUM_TAB).remove(TripsScreen.KEY_RESET_START).remove(TripsScreen.KEY_RESET_CHARGE).remove(TripsScreen.KEY_RESET_LIFE)
+                .remove(NagService.KEY_ROUTES)
                 .remove(Drivers.KEY_NAME + 1).remove(Drivers.KEY_NAME + 2)
                 .remove(Drivers.KEY_COLOUR + 1).remove(Drivers.KEY_COLOUR + 2)
                 // the helper counts as running: the screen must not go looking for the car's adb
@@ -449,7 +450,7 @@ public class ScreensTest {
         if (!exactly(shown, "20.8")) fail(name + ": the big figures didn't follow the drive to 20.8 km");
     }
 
-    /** pama84 (#81, IMG_4576): Record trips small, at the very bottom, shown while driving too.
+    /** pama84 (#81, IMG_4576): Record trips small, at the very bottom with its map under it, shown while driving too.
      *  It's a setting, so while moving a tap doesn't change it (it stays On). */
     private void recordTripsAlwaysThere(String name, boolean atBottom) throws Exception {
         store(history());
@@ -457,19 +458,131 @@ public class ScreensTest {
         MainActivity a = openTab(MainActivity.TAB_TRIPS);
         List<TextView> shown = look(a, name);
         if (!exactly(shown, "Record trips") || !exactly(shown, "On")) fail(name + ": Record trips (On) isn't shown while driving");
-        TextView rec = null;
-        for (TextView t : shown) if (t.getText().toString().equals("Record trips")) rec = t;
+        TextView rec = null, map = null;
+        for (TextView t : shown) {
+            if (t.getText().toString().equals("Record trips")) rec = t;
+            if (t.getText().toString().equals("Map my trips")) map = t;
+        }
         View row = (View) rec.getParent().getParent();
+        if (at(shown, "Map my trips")[1] <= at(shown, "Record trips")[1]) fail(name + ": Map my trips isn't under Record trips");
         if (atBottom) {
+            View last = (View) map.getParent().getParent();
             int[] xy = new int[2];
-            row.getLocationInWindow(xy);
-            int bottom = xy[1] + row.getHeight(), screen = a.getWindow().getDecorView().getHeight();
+            last.getLocationInWindow(xy);
+            int bottom = xy[1] + last.getHeight(), screen = a.getWindow().getDecorView().getHeight();
             int room = Math.round(32 * app().getResources().getDisplayMetrics().density);
-            if (screen - bottom > room) fail(name + ": Record trips ends " + (screen - bottom) + " px above the bottom of the screen");
+            if (screen - bottom > room) fail(name + ": Map my trips ends " + (screen - bottom) + " px above the bottom of the screen");
         }
         row.performClick();
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
         if (!exactly(look(a, name + "-tapped"), "On") || !NagService.tripsOn(app())) fail(name + ": a tap while driving turned Record trips off");
+    }
+
+    /** Map my trips: off until asked for, and switching it on asks first. Not now leaves it off. */
+    private void mapAsksFirst(String name) throws Exception {
+        store(history());
+        NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
+        MainActivity a = openTab(MainActivity.TAB_TRIPS);
+        List<TextView> shown = look(a, name);
+        if (!exactly(shown, "Off")) fail(name + ": Map my trips isn't off to begin with");
+        if (shows(shown, "\u203A")) fail(name + ": a trip without a route has an arrow");
+        tapRow(shown, "Map my trips");
+        List<TextView> ask = drawDialog(name + "-ask");
+        if (!exactly(look(a, name + "-asked"), "Off")) fail(name + ": Map my trips went on before the yes");
+        for (TextView t : ask) if (t.getText().toString().equals("Not now")) t.performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        if (app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getBoolean(NagService.KEY_ROUTES, false)) {
+            fail(name + ": Not now switched Map my trips on");
+        }
+    }
+
+    private static void tapRow(List<TextView> shown, String label) {
+        for (TextView t : shown) if (t.getText().toString().equals(label)) ((View) t.getParent().getParent()).performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+    }
+
+    @Test
+    public void tripsMapAsksFirst() throws Exception {
+        mapAsksFirst("trips-map");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsUprightMapAsksFirst() throws Exception {
+        mapAsksFirst("trips-upright-map");
+    }
+
+    /** A trip with a route has an arrow and opens its map, but not while driving. No internet
+     *  here (the proxy leads nowhere): the route alone, and the page says so. */
+    private void tripOpensItsMap(String name) throws Exception {
+        List<Trips.Trip> l = history();
+        store(l);
+        Trips.Trip last = l.get(l.size() - 1);
+        File dir = NagService.routesDir(app());
+        dir.mkdirs();
+        for (int i = 0; i <= 8; i++) {
+            Routes.append(dir, new Routes.Point(last.start + i * 60_000L, -27.47 + i * 0.004, 153.02 + i * 0.002));
+        }
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        tapArrow(openTab(MainActivity.TAB_TRIPS), name + "-moving");
+        if (opened() != null) fail(name + ": the map opened while driving");
+        NagService.tripNow = null;
+        NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
+        tapArrow(openTab(MainActivity.TAB_TRIPS), name + "-list");
+        android.content.Intent map = opened();
+        if (map == null) fail(name + ": the trip didn't open its map");
+        String host = System.getProperty("https.proxyHost"), port = System.getProperty("https.proxyPort");
+        System.setProperty("https.proxyHost", "127.0.0.1");
+        System.setProperty("https.proxyPort", "9");
+        try {
+            RouteActivity a = Robolectric.buildActivity(RouteActivity.class, map).setup().get();
+            View decor = a.getWindow().getDecorView();
+            for (int i = 0; i < 50 && !offline(decor); i++) {
+                decor.draw(new Canvas(Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888)));
+                Thread.sleep(100);
+                ShadowLooper.idleMainLooper();
+            }
+            List<TextView> shown = look(a, name + "-page");
+            if (!exactly(shown, RouteMap.CREDIT)) fail(name + ": OpenStreetMap isn't credited");
+            if (!offline(decor)) fail(name + ": the page doesn't say there's no internet");
+            a.finish();
+        } finally {
+            property("https.proxyHost", host);
+            property("https.proxyPort", port);
+        }
+    }
+
+    private static void property(String key, String was) {
+        if (was == null) System.clearProperty(key);
+        else System.setProperty(key, was);
+    }
+
+    private static boolean offline(View decor) {
+        List<TextView> shown = new ArrayList<>();
+        collect(decor, shown);
+        return exactly(shown, "No internet, so only your route is shown");
+    }
+
+    private void tapArrow(MainActivity a, String name) throws Exception {
+        TextView arrow = null;
+        for (TextView t : look(a, name)) if (t.getText().toString().equals("\u203A")) arrow = t;
+        if (arrow == null) fail(name + ": no arrow on the trip with a route");
+        ((View) arrow.getParent()).performClick();
+    }
+
+    private static android.content.Intent opened() {
+        return org.robolectric.Shadows.shadowOf((android.app.Application) app()).getNextStartedActivity();
+    }
+
+    @Test
+    public void tripsTripOpensItsMap() throws Exception {
+        tripOpensItsMap("trips-route");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsUprightTripOpensItsMap() throws Exception {
+        tripOpensItsMap("trips-upright-route");
     }
 
     @Test
@@ -5803,7 +5916,7 @@ public class ScreensTest {
     }
 
     /** Draws the screen as it is now on an activity that's already open, and checks it. */
-    private List<TextView> look(MainActivity a, String name) throws Exception {
+    private List<TextView> look(android.app.Activity a, String name) throws Exception {
         View decor = a.getWindow().getDecorView();
 
         File out = new File(System.getProperty("screens.out", "build/screens"));

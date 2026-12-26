@@ -91,6 +91,25 @@
     <string name="unit_kwh_100km">"kWh/100km"</string>
     <string name="trips_record">"Record trips"</string>
     <string name="trips_record_sub">"From the car's own trip counter."</string>
+    <!-- Map my trips (off by default) and the page a trip opens -->
+    <string name="trips_map">"Map my trips"</string>
+    <string name="trips_map_sub">"Saves where you drive, on the car only."</string>
+    <string name="trips_map_sub_on">"Tap a trip to see it on a map."</string>
+    <string name="trips_map_gps_off">"Location is off in the car's settings."</string>
+    <string name="trips_map_ask">"Map my trips?"</string>
+    <string name="trips_map_ask_text">"While you drive, the app saves the car's location, so you can open a trip and see where you went."</string>
+    <string name="trips_map_ask_stays">"Routes stay on the car for 90 days. They aren't in backups or car reports, but anyone using this screen can open them."</string>
+    <string name="trips_map_ask_osm">"The map comes from OpenStreetMap over the internet. Opening a trip shows its servers which area you're looking at, not your route."</string>
+    <string name="trips_map_yes">"Switch on"</string>
+    <string name="trips_map_denied">"Couldn't get location access. Check the background helper is set up, then try again."</string>
+    <string name="trips_map_delete">"Delete the saved routes?"</string>
+    <string name="trips_map_delete_text">"No new routes are saved from now on. Your trips stay in the list either way."</string>
+    <string name="trips_map_delete_no">"Keep routes"</string>
+    <string name="trips_map_delete_yes">"Delete routes"</string>
+    <string name="route_offline">"No internet, so only your route is shown"</string>
+    <string name="route_map_spoken">"Your route on a map"</string>
+    <string name="route_zoom_in">"Zoom in"</string>
+    <string name="route_zoom_out">"Zoom out"</string>
     <!-- #81 the three summaries under Record trips. reset_at: %1$s = day, %2$s = time; charge: %1$d %2$d = battery %% before/after, %3$s %4$s = day, time -->
     <string name="trips_sum_start">"Since start"</string>
     <string name="trips_sum_charge">"Since charge"</string>
