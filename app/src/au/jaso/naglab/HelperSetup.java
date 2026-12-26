@@ -139,6 +139,22 @@ final class HelperSetup {
         }
     }
 
+    /** Location access (HelperScript.locationGrants) through the car's own debugging. Blocks:
+     *  not on the UI thread. True when the app has it. */
+    static boolean grantLocation(Context app) {
+        AdbLocal adb = null;
+        try {
+            // offerKey=false: no "Allow USB debugging?"; without the helper's key this fails
+            adb = AdbLocal.connect("127.0.0.1", 5555, loadKey(app), "naglab@sealion7", 3000, false, 10_000, null);
+            adb.shell(HelperScript.locationGrants(app.getPackageName()));
+        } catch (Throwable t) {
+            Log.w(TAG, "location grant failed: " + t.getMessage());
+        } finally {
+            if (adb != null) adb.close();
+        }
+        return SavedWifi.allowed(app);
+    }
+
     static AdbLocal.Key loadKey(Context ctx) throws Exception {
         File priv = new File(ctx.getFilesDir(), "adbkey");
         File pub = new File(ctx.getFilesDir(), "adbkey.x509");

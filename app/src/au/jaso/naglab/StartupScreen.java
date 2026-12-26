@@ -850,18 +850,7 @@ final class StartupScreen {
         wifiGranting = true;
         final Context app = a.getApplicationContext();
         new Thread(() -> {
-            AdbLocal adb = null;
-            try {
-                // offerKey=false: no "Allow USB debugging?"; without the helper's key this fails
-                adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app), "naglab@sealion7",
-                        3000, false, 10_000, null);
-                adb.shell(HelperScript.savedWifiGrants(app.getPackageName()));
-            } catch (Throwable t) {
-                android.util.Log.w(NagService.TAG, "saved Wi-Fi: grant failed: " + t.getMessage());
-            } finally {
-                if (adb != null) adb.close();
-            }
-            final boolean ok = SavedWifi.allowed(app);
+            final boolean ok = HelperSetup.grantLocation(app);
             a.runOnUiThread(() -> {
                 wifiGranting = false;
                 if (!a.isFinishing() && !a.isDestroyed()) showStartupWifi(ok);

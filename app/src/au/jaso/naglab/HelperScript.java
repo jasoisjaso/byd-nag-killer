@@ -42,9 +42,9 @@ final class HelperScript {
     }
 
     /** Android 11 gates saved-network names and selection behind location permission.
-     * No GPS API is used. Only run when the owner opens the saved-network picker (#74, Mitch's
-     * patch granted it at every helper setup; most owners never use it). */
-    static String savedWifiGrants(String pkg) {
+     * Only run when the owner opens the saved-network picker (#74, Mitch's patch granted it at
+     * every helper setup; most owners never use it) or says yes to Map my trips (GPS, Routes). */
+    static String locationGrants(String pkg) {
         return "pm grant " + quote(pkg) + " android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1; "
                 + "pm grant " + quote(pkg) + " android.permission.ACCESS_BACKGROUND_LOCATION >/dev/null 2>&1";
     }

@@ -85,6 +85,24 @@
     <string name="unit_kwh_100km">"kWh/100km"</string>
     <string name="trips_record">"Registra i viaggi"</string>
     <string name="trips_record_sub">"Dal contachilometri parziale dell\'auto."</string>
+    <string name="trips_map">"Viaggi sulla mappa"</string>
+    <string name="trips_map_sub">"Salva dove guidi, solo sull'auto."</string>
+    <string name="trips_map_sub_on">"Tocca un viaggio per vederlo sulla mappa."</string>
+    <string name="trips_map_gps_off">"La posizione è spenta nelle impostazioni dell'auto."</string>
+    <string name="trips_map_ask">"Vedere i viaggi su una mappa?"</string>
+    <string name="trips_map_ask_text">"Mentre guidi, l'app salva la posizione dell'auto, così puoi aprire un viaggio e vedere dove sei stato."</string>
+    <string name="trips_map_ask_stays">"I percorsi restano sull'auto per 90 giorni. Non sono nei backup né nei rapporti, ma chiunque usi questo schermo può aprirli."</string>
+    <string name="trips_map_ask_osm">"La mappa arriva da OpenStreetMap via internet. Quando apri un viaggio i suoi server vedono quale zona guardi, non il tuo percorso."</string>
+    <string name="trips_map_yes">"Attiva"</string>
+    <string name="trips_map_denied">"Impossibile accedere alla posizione. Controlla che l'aiuto in background sia impostato, poi riprova."</string>
+    <string name="trips_map_delete">"Eliminare i percorsi salvati?"</string>
+    <string name="trips_map_delete_text">"Da ora non vengono salvati nuovi percorsi. I viaggi restano comunque nell'elenco."</string>
+    <string name="trips_map_delete_no">"Tieni i percorsi"</string>
+    <string name="trips_map_delete_yes">"Elimina i percorsi"</string>
+    <string name="route_offline">"Niente internet, si vede solo il percorso"</string>
+    <string name="route_map_spoken">"Il tuo percorso su una mappa"</string>
+    <string name="route_zoom_in">"Ingrandisci"</string>
+    <string name="route_zoom_out">"Riduci"</string>
     <!-- #81 the three summaries under Record trips. reset_at: %1$s = day, %2$s = time; charge: %1$d %2$d = battery %% before/after, %3$s %4$s = day, time -->
     <string name="trips_sum_start">"Dall\'avvio"</string>
     <string name="trips_sum_charge">"Da ricarica"</string>
