@@ -48,13 +48,14 @@ final class DriverScreen {
     private int statusColour = SUB;
     /** Taps the car hasn't answered yet, per control (DriverPage.Pending). New per page shown. */
     private DriverPage.Pending pColour = new DriverPage.Pending(), pBright = new DriverPage.Pending(),
-            pTemp = new DriverPage.Pending(), pHud = new DriverPage.Pending();
+            pTemp = new DriverPage.Pending(), pHud = new DriverPage.Pending(), pHudPower = new DriverPage.Pending();
 
     private void freshPending() {
         pColour = new DriverPage.Pending();
         pBright = new DriverPage.Pending();
         pTemp = new DriverPage.Pending();
         pHud = new DriverPage.Pending();
+        pHudPower = new DriverPage.Pending();
     }
 
     DriverScreen(MainActivity a) {
@@ -178,6 +179,11 @@ final class DriverScreen {
     private DriverPage.Shown hud() {
         boolean car = fromCar() || !Drivers.hudSync(a);
         return pHud.over(DriverPage.hud(car, now == null ? null : now.hud, Drivers.hud(a, view)));
+    }
+
+    private DriverPage.Shown hudPower() {
+        boolean car = fromCar() || !Drivers.hudSync(a);
+        return pHudPower.over(DriverPage.hudPower(car, now == null ? 0 : now.hudPower, Drivers.hudPower(a, view)));
     }
 
     /** "No reading" / "Not kept yet" / null when there's a value. */
@@ -685,8 +691,40 @@ final class DriverScreen {
     private View hudTile() {
         LinearLayout t = box(Icon.HUD, Words.t("dp_hud"), sharedWord(Drivers.hudSync(a)));
         LinearLayout f = fill(t);
+        final DriverPage.Shown sp = hudPower();
         final DriverPage.Shown s = hud();
         final String what = Words.t("dp_hud");
+        // On / Off switch for the HUD (#100)
+        boolean canPower = sp.state != DriverPage.NO_READING;
+        LinearLayout pwrRow = new LinearLayout(a);
+        pwrRow.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < 2; i++) {
+            final boolean wantOn = i == 0;
+            boolean picked = sp.known() && (wantOn ? sp.a == DriverKeys.HUD_POWER_ON : sp.a == DriverKeys.HUD_POWER_OFF);
+            TextView btn = a.text(Words.t(wantOn ? "on" : "off"), 16,
+                    picked ? MainActivity.ACCENT : canPower ? TEXT : MainActivity.DIM, picked);
+            btn.setGravity(Gravity.CENTER);
+            btn.setPadding(a.dp(14), a.dp(8), a.dp(14), a.dp(8));
+            btn.setBackground(a.round(picked ? MainActivity.ACCENT_DEEP : RAISED, a.dp(10)));
+            btn.setClickable(canPower);
+            btn.setEnabled(canPower);
+            if (canPower) {
+                btn.setOnClickListener(v -> {
+                    int w = DriverPage.hudPowerPick(sp, wantOn);
+                    if (w == 0) return;
+                    final DriverPage.Pending p = pHudPower;
+                    tapped(p, w, 0);
+                    NagService.driverHudPower(a, view, w, r -> answered(what, r, p));
+                });
+            }
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i == 1) bl.leftMargin = a.dp(8);
+            pwrRow.addView(btn, bl);
+        }
+        LinearLayout.LayoutParams prl = new LinearLayout.LayoutParams(-1, -2);
+        prl.bottomMargin = a.dp(10);
+        f.addView(pwrRow, prl);
+
         boolean can = s.state != DriverPage.NO_READING;
         for (int k = 0; k < 2; k++) {
             final int which = k;

@@ -87,6 +87,19 @@ public final class DriverPageTest {
         eq(DriverPage.hudVerdict(new int[]{9, 11}, new int[]{0, 0}), DriverPage.NOT_READ);
         eq(DriverPage.hudVerdict(new int[]{9, 11}, null), DriverPage.NOT_READ);
 
+        // HUD on/off (#100): 1 = off, 2 = on; anything else is no reading
+        eq(DriverPage.hudPower(true, DriverKeys.HUD_POWER_ON, 0).a, DriverKeys.HUD_POWER_ON);
+        eq(DriverPage.hudPower(true, DriverKeys.HUD_POWER_OFF, 0).a, DriverKeys.HUD_POWER_OFF);
+        eq(DriverPage.hudPower(true, 0, DriverKeys.HUD_POWER_ON).state, DriverPage.NO_READING);
+        eq(DriverPage.hudPower(false, DriverKeys.HUD_POWER_ON, 0).state, DriverPage.NOT_KEPT);
+        eq(DriverPage.hudPower(false, 0, DriverKeys.HUD_POWER_OFF).a, DriverKeys.HUD_POWER_OFF);
+        eq(DriverPage.hudPowerPick(DriverPage.hudPower(true, 0, 0), false), 0);
+        eq(DriverPage.hudPowerPick(DriverPage.hudPower(true, DriverKeys.HUD_POWER_ON, 0), false), DriverKeys.HUD_POWER_OFF);
+        eq(DriverPage.hudPowerPick(DriverPage.hudPower(false, 0, 0), false), DriverKeys.HUD_POWER_OFF);
+        eq(DriverPage.hudPowerVerdict(DriverKeys.HUD_POWER_OFF, DriverKeys.HUD_POWER_OFF), DriverPage.TOOK);
+        eq(DriverPage.hudPowerVerdict(DriverKeys.HUD_POWER_OFF, DriverKeys.HUD_POWER_ON), DriverPage.DIDNT_TAKE);
+        eq(DriverPage.hudPowerVerdict(DriverKeys.HUD_POWER_OFF, 0), DriverPage.NOT_READ);
+
         // ---- The temperature only goes in while the A/C reads on (1). Off (2) waits for it;
         // anything else is no reading: it waits too, and says so, never "the A/C is off".
         eq(DriverPage.tempNow(1, false), DriverPage.NOW);
