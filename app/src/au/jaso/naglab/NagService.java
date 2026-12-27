@@ -1112,6 +1112,23 @@ public class NagService extends Service implements DmsClient.Listener {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_TRIPS, true);
     }
 
+    /** The FBT year log (Australian cars, switched on by the driver): keeps the year's start
+     *  reading and the last odometer, so 1 April is caught even with the app closed. */
+    private void fbtTick(Trips.Reading r) {
+        android.content.SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (r == null || !p.getBoolean(FbtYear.KEY_ON, false)) return;
+        FbtYear.State st = FbtYear.State.load(p.getString(FbtYear.KEY_STATE, null));
+        int closed = st.closed.size();
+        if (FbtYear.look(st, r.wall, r.odo, java.util.TimeZone.getDefault())) {
+            p.edit().putString(FbtYear.KEY_STATE, st.save()).apply();
+            if (st.closed.size() > closed) {
+                FbtYear.Closed c = st.lastYear();
+                event(this, "FBT year " + FbtYear.label(c.year, java.util.TimeZone.getDefault()) + " ended: "
+                        + Math.round(c.km()) + " km (odometer " + Math.round(c.fromOdo) + " to " + Math.round(c.toOdo) + ")");
+            }
+        }
+    }
+
     /** On the handler thread. */
     private void tripTick() {
         ShareClient.tick(this);   // a finished battery test waiting to be shared (does nothing otherwise)
@@ -1124,6 +1141,7 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         Trips.Reading r = adas.readTrip();
         live = r;
+        fbtTick(r);
         if (vin == null && vinTries < 5) {   // doesn't change: read it once
             vinTries++;
             vin = adas.vin();

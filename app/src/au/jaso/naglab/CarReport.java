@@ -652,7 +652,7 @@ final class CarReport {
         return CarId.software(classic, classic ? prop("persist.sys.version") : "", CarModel.firmware());
     }
 
-    private static String prop(String name) {
+    static String prop(String name) {
         try {
             Process p = new ProcessBuilder("getprop", name).redirectErrorStream(true).start();
             String v;

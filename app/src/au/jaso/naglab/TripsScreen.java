@@ -162,10 +162,6 @@ final class TripsScreen {
         // #81: Since start | Long term | Since charge, straight under the trip.
         col.addView(buildSums(), new LinearLayout.LayoutParams(-1, -2));
 
-        // Annual distance budget card (e.g. lease / FBT allowance until a chosen reset date)
-        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(-1, -2);
-        bLp.topMargin = a.dp(10);
-        col.addView(buildKmBudget(), bLp);
         // Landscape: Record trips at the very bottom (pama84). Upright the page scrolls, so the
         // bottom would be under the trip list: there it stays under the card.
         if (!a.portrait) col.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
@@ -199,9 +195,11 @@ final class TripsScreen {
             NagService.sync(a);
             render();
         });
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
-        rlp.topMargin = a.dp(8);
-        col.addView(rr, rlp);
+        // FBT year log (PR #97): Australian cars only, off by default, just above Record trips.
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-1, -2);
+        flp.topMargin = a.dp(8);
+        col.addView(buildFbtRow(), flp);
+        col.addView(rr, new LinearLayout.LayoutParams(-1, -2));
         recRow = rr;
 
         ScrollView sv = new ScrollView(a);   // short screens: scroll rather than clip
@@ -234,19 +232,24 @@ final class TripsScreen {
     private int sumTab;
     private TextView[] sumTabs;
     private TextView sumNote, sumKm, sumTime, sumTimeUnit, sumKwh, sumEff, sumSpeed, sumSpeedUnit;
+    private TextView sumKmUnit, sumKwhUnit, sumEffUnit, taxBtn;
+    private View resetBtn;
+    /** The fourth tab: the FBT year log. */
+    static final int FBT = 3;
     private TripSums.Sum[] sums;
 
     private View buildSums() {
-        sumTab = Math.max(0, Math.min(2, prefs().getInt(KEY_SUM_TAB, 0)));
+        sumTab = Math.max(0, Math.min(FBT, prefs().getInt(KEY_SUM_TAB, 0)));
         LinearLayout card = a.card();
         card.setPadding(a.dp(16), a.dp(8), a.dp(16), a.dp(12));
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout seg = new LinearLayout(a);
         seg.setGravity(Gravity.CENTER_VERTICAL);
-        sumTabs = new TextView[3];   // by TripSums.START/CHARGE/LIFE, laid out in TripSums.ORDER
-        for (final int which : TripSums.ORDER) {
-            TextView t = a.text(sumName(which), 15, MainActivity.SUB, true);
+        sumTabs = new TextView[4];   // by TripSums.START/CHARGE/LIFE, laid out in TripSums.ORDER, then FBT
+        int[] order = {TripSums.ORDER[0], TripSums.ORDER[1], TripSums.ORDER[2], FBT};
+        for (final int which : order) {
+            TextView t = a.text(which == FBT ? Words.t("fbt_tab") : sumName(which), 15, MainActivity.SUB, true);
             t.setGravity(Gravity.CENTER);
             t.setSingleLine(true);
             t.setPadding(a.dp(6), 0, a.dp(6), 0);
@@ -282,17 +285,34 @@ final class TripsScreen {
         g.setColor(MainActivity.TEXT);
         reset.addView(g, new FrameLayout.LayoutParams(a.dp(26), a.dp(26), Gravity.CENTER));
         top.addView(reset, new LinearLayout.LayoutParams(a.dp(52), a.dp(44)));
+        resetBtn = reset;
+        // On the FBT year tab the same place holds Tax time: nothing there resets.
+        taxBtn = a.text(Words.t("fbt_tax"), 15, MainActivity.TEXT, true);
+        taxBtn.setGravity(Gravity.CENTER);
+        taxBtn.setSingleLine(true);
+        taxBtn.setPadding(a.dp(14), 0, a.dp(14), 0);
+        taxBtn.setBackground(a.buttonBg(MainActivity.RAISED, MainActivity.LINE, MainActivity.RAISED, a.dp(8), 0));
+        taxBtn.setClickable(true);
+        taxBtn.setOnClickListener(v -> taxTime());
+        taxBtn.setVisibility(View.GONE);
+        top.addView(taxBtn, new LinearLayout.LayoutParams(-2, a.dp(48)));
         card.addView(top);
 
         LinearLayout five = new LinearLayout(a);
         five.setPadding(a.dp(8), a.dp(4), 0, 0);
         // km and kWh get a little more: Long term runs to four figures ("3,412")
-        sumKm = sumCell(five, Words.t("unit_km"), 1.1f)[0];
+        TextView[] k = sumCell(five, Words.t("unit_km"), 1.1f);
+        sumKm = k[0];
+        sumKmUnit = k[1];
         TextView[] t = sumCell(five, Words.t("unit_min"), 1.05f);
         sumTime = t[0];
         sumTimeUnit = t[1];
-        sumKwh = sumCell(five, "kWh", 1f)[0];   // pama84: kWh on all three
-        sumEff = sumCell(five, Words.t("unit_kwh_100km"), 1.15f)[0];
+        TextView[] kw = sumCell(five, "kWh", 1f);   // pama84: kWh on all three
+        sumKwh = kw[0];
+        sumKwhUnit = kw[1];
+        TextView[] ef = sumCell(five, Words.t("unit_kwh_100km"), 1.15f);
+        sumEff = ef[0];
+        sumEffUnit = ef[1];
         TextView[] sp = sumCell(five, "", 0.7f);
         sumSpeed = sp[0];
         sumSpeedUnit = sp[1];
@@ -320,234 +340,323 @@ final class TripsScreen {
         return a.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE);
     }
 
-    private static final String KEY_KB_ANNUAL = "trips_kb_annual",
-            KEY_KB_MONTH = "trips_kb_month", KEY_KB_DAY = "trips_kb_day",
-            KEY_KB_START_ODO = "trips_kb_start_odo";
-    private TextView kbTitle, kbBadge, kbHeadline, kbSub, kbDetail;
+    // ---- FBT year log (reworked from m1ckyb's PR #97; the counting is in FbtYear)
 
-    private View buildKmBudget() {
-        LinearLayout card = a.card();
-        card.setPadding(a.dp(16), a.dp(12), a.dp(16), a.dp(12));
-
-        LinearLayout hdr = new LinearLayout(a);
-        hdr.setGravity(Gravity.CENTER_VERTICAL);
-        kbTitle = a.eyebrow("ANNUAL BUDGET (TO 31 MAR)");
-        hdr.addView(kbTitle, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        kbBadge = a.text("On track", 12, 0xFF4ADE80, true);
-        kbBadge.setPadding(a.dp(8), a.dp(3), a.dp(8), a.dp(3));
-        kbBadge.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(8)));
-        LinearLayout.LayoutParams badLp = new LinearLayout.LayoutParams(-2, -2);
-        badLp.rightMargin = a.dp(8);
-        hdr.addView(kbBadge, badLp);
-
-        TextView editBtn = a.text("Edit", 13, MainActivity.ACCENT_TEXT, true);
-        editBtn.setGravity(Gravity.CENTER);
-        editBtn.setPadding(a.dp(12), a.dp(5), a.dp(12), a.dp(5));
-        editBtn.setBackground(MainActivity.round(MainActivity.ACCENT_DEEP, a.dp(8)));
-        editBtn.setClickable(true);
-        editBtn.setOnClickListener(v -> showKmBudgetDialog());
-        hdr.addView(editBtn, new LinearLayout.LayoutParams(-2, -2));
-        card.addView(hdr, new LinearLayout.LayoutParams(-1, -2));
-
-        LinearLayout mid = new LinearLayout(a);
-        mid.setGravity(Gravity.CENTER_VERTICAL);
-        mid.setPadding(0, a.dp(4), 0, 0);
-        kbHeadline = a.text("–", 26, MainActivity.TEXT, true);
-        mid.addView(kbHeadline, new LinearLayout.LayoutParams(-2, -2));
-        kbSub = a.text("", 14, MainActivity.SUB, false);
-        kbSub.setPadding(a.dp(12), 0, 0, 0);
-        mid.addView(kbSub, new LinearLayout.LayoutParams(0, -2, 1f));
-        card.addView(mid, new LinearLayout.LayoutParams(-1, -2));
-
-        kbDetail = a.text("", 13, MainActivity.SUB, false);
-        kbDetail.setPadding(0, a.dp(3), 0, 0);
-        card.addView(kbDetail, new LinearLayout.LayoutParams(-1, -2));
-        return card;
+    /** Australian car? Read from the car's own region once (getprop, off the main thread);
+     *  null until known, and then the switch stays hidden. Scenes set it directly. */
+    static volatile Boolean auCar;
+    private View fbtRow;
+    private Toggle fbtToggle;
+    private TextView fbtWord;
+    private static final java.util.TimeZone TZ() {
+        return java.util.TimeZone.getDefault();
     }
 
-    private void showKmBudget(Trips.Trip cur, Trips.Reading r) {
-        if (kbTitle == null) return;
-        android.content.SharedPreferences p = prefs();
-        int annual = p.getInt(KEY_KB_ANNUAL, KmBudget.DEFAULT_ANNUAL);
-        int month = p.getInt(KEY_KB_MONTH, KmBudget.DEFAULT_RESET_MONTH);
-        int day = p.getInt(KEY_KB_DAY, KmBudget.DEFAULT_RESET_DAY);
-        float startOdo = p.getFloat(KEY_KB_START_ODO, 0f);
-        double curOdo = (r != null && !Float.isNaN(r.odo) && r.odo > 0) ? r.odo : Double.NaN;
-        KmBudget.Result res = KmBudget.compute(Calendar.getInstance(), annual, month, day, startOdo, curOdo, done, cur);
-        kbTitle.setText("ANNUAL BUDGET (TO " + res.resetLabel().toUpperCase(java.util.Locale.US) + ")");
-        kbHeadline.setText(res.headline());
-        kbSub.setText(res.subline());
-        kbDetail.setText(res.detailLine());
-        kbBadge.setText(res.statusLabel());
-        int col = res.status == KmBudget.STATUS_OVER ? 0xFFF87171
-                : res.status == KmBudget.STATUS_TIGHT ? MainActivity.WARN : 0xFF4ADE80;
-        kbBadge.setTextColor(col);
+    private boolean fbtShown() {
+        return Boolean.TRUE.equals(auCar) && prefs().getBoolean(FbtYear.KEY_ON, false);
     }
 
-    private void showKmBudgetDialog() {
-        android.content.SharedPreferences p = prefs();
-        final int[] annual = { p.getInt(KEY_KB_ANNUAL, KmBudget.DEFAULT_ANNUAL) };
-        final int[] month = { p.getInt(KEY_KB_MONTH, KmBudget.DEFAULT_RESET_MONTH) };
-        final int[] day = { p.getInt(KEY_KB_DAY, KmBudget.DEFAULT_RESET_DAY) };
-        final float[] startOdo = { p.getFloat(KEY_KB_START_ODO, 0f) };
-
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(a.dp(24), a.dp(18), a.dp(24), a.dp(18));
-
-        TextView annVal = a.text("", 18, MainActivity.TEXT, true);
-        TextView rstVal = a.text("", 16, MainActivity.TEXT, true);
-        TextView odoVal = a.text("", 15, MainActivity.SUB, false);
-        Runnable syncLabels = () -> {
-            String u = Units.word();
-            annVal.setText(String.format(java.util.Locale.US, "Annual allowance: %,d %s", annual[0], u));
-            String[] ms = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-            rstVal.setText("Reset date: " + day[0] + " " + ms[Math.max(0, Math.min(11, month[0] - 1))]);
-            odoVal.setText(startOdo[0] > 0
-                    ? String.format(java.util.Locale.US, "Start odometer: %,.0f %s", startOdo[0], u)
-                    : "Start odometer: Auto (from logged trips)");
-        };
-        syncLabels.run();
-
-        box.addView(annVal);
-        LinearLayout r1 = new LinearLayout(a);
-        r1.setPadding(0, a.dp(6), 0, a.dp(12));
-        for (int delta : new int[]{-5000, -1000, 1000, 5000}) {
-            TextView b = a.text((delta > 0 ? "+" : "") + (delta / 1000) + "k", 14, MainActivity.TEXT, true);
-            b.setGravity(Gravity.CENTER);
-            b.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(8)));
-            b.setClickable(true);
-            b.setOnClickListener(v -> {
-                annual[0] = Math.max(1000, Math.min(200000, annual[0] + delta));
-                syncLabels.run();
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(42), 1f);
-            lp.rightMargin = a.dp(6);
-            r1.addView(b, lp);
+    private View buildFbtRow() {
+        LinearLayout rr = new LinearLayout(a);
+        rr.setGravity(Gravity.CENTER_VERTICAL);
+        rr.setPadding(a.dp(16), 0, 0, 0);
+        LinearLayout rt = new LinearLayout(a);
+        rt.setOrientation(LinearLayout.VERTICAL);
+        rt.addView(a.text(Words.t("fbt_switch"), 15, MainActivity.TEXT, true));
+        TextView rs = a.text(Words.t("fbt_switch_sub"), 13, MainActivity.SUB, false);
+        rs.setPadding(0, a.dp(1), a.dp(12), 0);
+        rt.addView(rs);
+        rr.addView(rt, new LinearLayout.LayoutParams(0, -2, 1f));
+        // the same On/Off word and switch as Record trips under it, so the two line up
+        fbtWord = a.text("", 14, MainActivity.SUB, true);
+        fbtWord.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams fw = new LinearLayout.LayoutParams(a.dp(64), -2);
+        fw.rightMargin = a.dp(8);
+        rr.addView(fbtWord, fw);
+        fbtToggle = new Toggle(a);
+        fbtToggle.setLabel(Words.t("fbt_switch"));
+        rr.addView(fbtToggle, new LinearLayout.LayoutParams(a.dp(56), a.dp(30)));
+        rr.setMinimumHeight(a.dp(56));
+        rr.setOnClickListener(x -> fbtToggle.flip());
+        fbtToggle.setOn(prefs().getBoolean(FbtYear.KEY_ON, false), false);
+        fbtWord.setText(Words.t(fbtToggle.isOn() ? "on" : "off"));
+        fbtToggle.setOnChange(on -> {
+            fbtWord.setText(Words.t(on ? "on" : "off"));
+            fbtSwitched(on);
+        });
+        fbtRow = rr;
+        rr.setVisibility(Boolean.TRUE.equals(auCar) ? View.VISIBLE : View.GONE);
+        if (auCar == null) {
+            new Thread(() -> {
+                boolean au = FbtYear.australian(CarReport.prop("persist.sys.area_prefix"),
+                        CarReport.prop("persist.sys.byd.countrycode"));
+                auCar = au;
+                a.runOnUiThread(() -> {
+                    if (fbtRow != null) fbtRow.setVisibility(au ? View.VISIBLE : View.GONE);
+                    sumTab = Math.max(0, Math.min(FBT, prefs().getInt(KEY_SUM_TAB, 0)));   // FBT tab kept if it was open
+                    showSums();
+                });
+            }, "naglab-region").start();
         }
-        box.addView(r1);
+        return rr;
+    }
 
-        box.addView(rstVal);
-        LinearLayout r2 = new LinearLayout(a);
-        r2.setPadding(0, a.dp(6), 0, a.dp(6));
-        int[][] presets = {{3, 31}, {6, 30}, {12, 31}};
-        String[] pNames = {"31 Mar (FBT)", "30 Jun (EOFY)", "31 Dec"};
-        for (int i = 0; i < presets.length; i++) {
-            final int pm = presets[i][0], pd = presets[i][1];
-            TextView b = a.text(pNames[i], 13, MainActivity.ACCENT_TEXT, true);
-            b.setGravity(Gravity.CENTER);
-            b.setBackground(MainActivity.round(MainActivity.ACCENT_DEEP, a.dp(8)));
-            b.setClickable(true);
-            b.setOnClickListener(v -> {
-                month[0] = pm;
-                day[0] = pd;
-                syncLabels.run();
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(40), 1f);
-            lp.rightMargin = a.dp(6);
-            r2.addView(b, lp);
+    private FbtYear.State fbtState() {
+        return FbtYear.State.load(prefs().getString(FbtYear.KEY_STATE, null));
+    }
+
+    private void saveFbt(FbtYear.State st) {
+        prefs().edit().putString(FbtYear.KEY_STATE, st.save()).apply();
+    }
+
+    private void fbtSwitched(boolean on) {
+        android.content.SharedPreferences.Editor e = prefs().edit().putBoolean(FbtYear.KEY_ON, on);
+        if (on) {
+            sumTab = FBT;
+            e.putInt(KEY_SUM_TAB, FBT);
+        } else if (sumTab == FBT) {
+            sumTab = 0;
+            e.putInt(KEY_SUM_TAB, 0);
         }
-        box.addView(r2);
+        e.apply();
+        FbtYear.State st = fbtState();
+        if (on && !st.started()) {
+            Trips.Reading r = NagService.live;
+            if (r != null && FbtYear.look(st, System.currentTimeMillis(), r.odo, TZ())) saveFbt(st);
+        }
+        showSums();
+        // Switched on after 1 April: the car never saw that day's reading, so ask for it.
+        if (on && st.started() && st.source == FbtYear.INSTALL) askApril();
+    }
 
-        LinearLayout r2b = new LinearLayout(a);
-        r2b.setPadding(0, 0, 0, a.dp(12));
-        int[] maxDays = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-        String[] stepLbls = {"Day −", "Day +", "Month −", "Month +"};
-        for (int i = 0; i < 4; i++) {
-            final int kind = i;
-            TextView sb = a.text(stepLbls[i], 13, MainActivity.TEXT, true);
-            sb.setGravity(Gravity.CENTER);
-            sb.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(8)));
-            sb.setClickable(true);
-            sb.setOnClickListener(v -> {
-                if (kind == 0) {
-                    int mx = maxDays[Math.max(0, Math.min(11, month[0] - 1))];
-                    day[0] = day[0] <= 1 ? mx : day[0] - 1;
-                } else if (kind == 1) {
-                    int mx = maxDays[Math.max(0, Math.min(11, month[0] - 1))];
-                    day[0] = day[0] >= mx ? 1 : day[0] + 1;
-                } else if (kind == 2) {
-                    month[0] = month[0] <= 1 ? 12 : month[0] - 1;
-                    day[0] = Math.min(day[0], maxDays[month[0] - 1]);
-                } else {
-                    month[0] = month[0] >= 12 ? 1 : month[0] + 1;
-                    day[0] = Math.min(day[0], maxDays[month[0] - 1]);
+    private static String whole(float v) {
+        return String.format(java.util.Locale.US, "%,.0f", v);
+    }
+
+    private static String dayMonth(long wall, Calendar cal) {
+        cal.setTimeInMillis(wall);
+        String[] m = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+        return cal.get(Calendar.DAY_OF_MONTH) + " " + m[cal.get(Calendar.MONTH)];
+    }
+
+    private void showFbt(long now) {
+        FbtYear.State st = fbtState();
+        int target = prefs().getInt(FbtYear.KEY_TARGET, 0);
+        Trips.Reading r = NagService.live;
+        FbtYear.View v = FbtYear.view(st, now, r == null ? Float.NaN : r.odo, target, TZ());
+        boolean est = v != null && target > 0;
+        ((View) sumSpeed.getParent()).setVisibility(View.GONE);
+        ((View) sumEff.getParent()).setVisibility(est ? View.VISIBLE : View.GONE);
+        sumKmUnit.setText(Words.t("unit_km"));
+        sumNote.setTextColor(MainActivity.SUB);
+        if (v == null) {
+            for (TextView t : new TextView[]{sumKm, sumTime, sumKwh}) t.setText("–");
+            sumTimeUnit.setText(Words.t("fbt_odometer"));
+            sumKwhUnit.setText(Words.t("fbt_days_left"));
+            sumNote.setText(Words.t("fbt_waiting"));
+            return;
+        }
+        sumKm.setText(whole(v.km));
+        if (est) {
+            sumTime.setText(whole(Math.max(0, v.left)));
+            sumTimeUnit.setText(Words.t("fbt_km_left"));
+            sumKwh.setText(whole(v.perMonth));
+            sumKwhUnit.setText(Words.t("fbt_a_month"));
+            sumEff.setText(String.valueOf(v.daysLeft));
+            sumEffUnit.setText(Words.t("fbt_days_left"));
+        } else {
+            sumTime.setText(whole(v.odoNow));
+            sumTimeUnit.setText(Words.t("fbt_odometer"));
+            sumKwh.setText(String.valueOf(v.daysLeft));
+            sumKwhUnit.setText(Words.t("fbt_days_left"));
+        }
+        TextView[] values = {sumKm, sumTime, sumKwh, sumEff};
+        int longest = 0;
+        for (TextView t : values) longest = Math.max(longest, t.length());
+        for (TextView t : values) t.setTextSize(longest >= 6 ? 23 : 28);
+
+        String first = v.source == FbtYear.INSTALL ? Words.f("fbt_since_on", dayMonth(v.from, cal))
+                : Words.f("fbt_since", dayMonth(v.from, cal), whole(v.startOdo));
+        cal.setTimeInMillis(v.end - 1);
+        String until = Words.f("fbt_until", "31 Mar " + cal.get(Calendar.YEAR));
+        String second;
+        switch (v.verdict) {
+            case FbtYear.ON_PLAN: second = Words.f("fbt_on_plan", whole(target)); break;
+            case FbtYear.UNDER: second = Words.f("fbt_under", whole(-v.ahead)); break;
+            case FbtYear.AHEAD: second = Words.f("fbt_ahead", whole(v.ahead)); break;
+            case FbtYear.OVER: second = Words.f("fbt_over", whole(target), whole(v.km - v.allowance)); break;
+            default: second = v.source == FbtYear.INSTALL ? Words.t("fbt_add_april") : until;
+        }
+        android.text.SpannableString sp = new android.text.SpannableString(first + "\n" + second);
+        if (v.attention()) {   // orange only when it needs a look, and the line says why in words
+            sp.setSpan(new android.text.style.ForegroundColorSpan(MainActivity.ACCENT_TEXT), first.length() + 1,
+                    sp.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        sumNote.setText(sp);
+    }
+
+    /** Tax time: the year's figures, saved on the car and served to a phone while the box is up. */
+    private ReportServer taxServer;
+    private Sheet taxSheet;
+    private boolean taxBusy;
+
+    private void taxTime() {
+        if (taxBusy) return;
+        final long now = System.currentTimeMillis();
+        final FbtYear.State st = fbtState();
+        final int target = prefs().getInt(FbtYear.KEY_TARGET, 0);
+        Trips.Reading r = NagService.live;
+        final FbtYear.View v = FbtYear.view(st, now, r == null ? Float.NaN : r.odo, target, TZ());
+        if (v == null) {
+            new Sheet(a, Words.t("fbt_tax")).text(Words.t("fbt_waiting"))
+                    .button(Words.t("fbt_april_btn"), false, this::askApril)
+                    .button(Words.t("btn_done"), true, null).show();
+            return;
+        }
+        if (done == null) done = Trips.load(new File(a.getFilesDir(), NagService.TRIPS_FILE));
+        final List<Trips.Trip> in = FbtYear.trips(done, v);
+        final String text = FbtYear.summary(st, v, in.size(), now, TZ());
+        final java.io.File dir = a.getExternalFilesDir(null);
+        final String base = "fbt-" + FbtYear.label(v.year, TZ()).replace("–", "-");
+        taxBusy = true;
+        new Thread(() -> {
+            String err = null;
+            ReportServer srv = null;
+            List<String> ips = new java.util.ArrayList<>();
+            try {
+                if (dir == null) throw new java.io.IOException("no storage");
+                java.io.File txt = new java.io.File(dir, base + ".txt");
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(txt)) {
+                    o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 }
-                syncLabels.run();
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(38), 1f);
-            lp.rightMargin = a.dp(6);
-            r2b.addView(sb, lp);
-        }
-        box.addView(r2b);
-
-        box.addView(odoVal);
-        android.widget.EditText odoInput = new android.widget.EditText(a);
-        odoInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        odoInput.setHint("Manual start odometer (blank = Auto from trips)");
-        odoInput.setHintTextColor(MainActivity.SUB);
-        odoInput.setTextColor(MainActivity.TEXT);
-        odoInput.setTextSize(15);
-        odoInput.setPadding(a.dp(12), a.dp(8), a.dp(12), a.dp(8));
-        odoInput.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(8)));
-        if (startOdo[0] > 0) odoInput.setText(String.valueOf(Math.round(startOdo[0])));
-        LinearLayout.LayoutParams oiLp = new LinearLayout.LayoutParams(-1, -2);
-        oiLp.topMargin = a.dp(6);
-        box.addView(odoInput, oiLp);
-
-        LinearLayout r3 = new LinearLayout(a);
-        r3.setPadding(0, a.dp(6), 0, 0);
-        TextView autoB = a.text("Auto (Trips)", 13, MainActivity.TEXT, true);
-        autoB.setGravity(Gravity.CENTER);
-        autoB.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(8)));
-        autoB.setClickable(true);
-        autoB.setOnClickListener(v -> {
-            startOdo[0] = 0f;
-            odoInput.setText("");
-            syncLabels.run();
-        });
-        LinearLayout.LayoutParams o1 = new LinearLayout.LayoutParams(0, a.dp(40), 1f);
-        o1.rightMargin = a.dp(6);
-        r3.addView(autoB, o1);
-
-        TextView curB = a.text("Set = Current Odo", 13, MainActivity.ACCENT_TEXT, true);
-        curB.setGravity(Gravity.CENTER);
-        curB.setBackground(MainActivity.round(MainActivity.ACCENT_DEEP, a.dp(8)));
-        curB.setClickable(true);
-        curB.setOnClickListener(v -> {
-            Trips.Reading liveR = NagService.live;
-            if (liveR != null && !Float.isNaN(liveR.odo) && liveR.odo > 0) {
-                startOdo[0] = liveR.odo;
-                odoInput.setText(String.valueOf(Math.round(liveR.odo)));
-                syncLabels.run();
+                java.io.File csv = new java.io.File(dir, base + "-trips.csv");
+                Trips.exportCsv(in, csv, Calendar.getInstance());
+                ips = ReportServer.addresses();
+                if (!ips.isEmpty()) {
+                    String html = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+                            + "<title>" + base + "</title><pre style='font:16px/1.5 sans-serif;white-space:pre-wrap'>"
+                            + text.replace("&", "&amp;").replace("<", "&lt;")
+                            + "</pre><p><a href='/trips.csv' style='font:18px sans-serif'>Trip list (CSV)</a></p>";
+                    srv = new ReportServer(html, java.nio.file.Files.readAllBytes(csv.toPath()));
+                    if (!srv.start()) srv = null;
+                }
+            } catch (Exception e) {
+                err = String.valueOf(e.getMessage());
             }
-        });
-        r3.addView(curB, new LinearLayout.LayoutParams(0, a.dp(40), 1f));
-        box.addView(r3);
+            final String fErr = err;
+            final ReportServer fSrv = srv;
+            final List<String> fIps = ips;
+            a.runOnUiThread(() -> showTax(st, v, base, fErr, fSrv, fIps));
+        }, "naglab-fbt").start();
+    }
 
-        android.widget.ScrollView dlgScroll = new android.widget.ScrollView(a);
-        dlgScroll.addView(box);
+    private void showTax(FbtYear.State st, FbtYear.View v, String base, String err, ReportServer srv, List<String> ips) {
+        taxBusy = false;
+        if (a.isFinishing() || a.isDestroyed()) {
+            if (srv != null) srv.stop();
+            return;
+        }
+        closeTax();
+        taxServer = srv;
+        Sheet sh = new Sheet(a, Words.f("fbt_tax_title", FbtYear.label(v.year, TZ())));
+        String src = Words.t(v.source == FbtYear.TYPED ? "fbt_src_typed" : v.source == FbtYear.AUTO ? "fbt_src_auto" : "fbt_src_install");
+        StringBuilder lines = new StringBuilder(Words.f("fbt_tax_from", dayMonth(v.from, cal), whole(v.startOdo), src))
+                .append('\n').append(Words.f("fbt_tax_now", whole(v.odoNow)))
+                .append('\n').append(Words.f("fbt_tax_driven", whole(v.km)));
+        if (v.target > 0) lines.append('\n').append(Words.f("fbt_target_line", whole(v.target), whole(Math.max(0, v.left))));
+        FbtYear.Closed last = st.lastYear();
+        if (last != null) {
+            lines.append('\n').append(Words.f("fbt_last_year", FbtYear.label(last.year, TZ()), whole(last.km()),
+                    whole(last.fromOdo), whole(last.toOdo)));
+        }
+        sh.text(lines.toString());
+        if (err != null) {
+            sh.text(Words.f("batt_report_failed", err));
+        } else if (taxServer != null) {
+            sh.text(Words.t("batt_report_open_wifi")).big("http://" + ips.get(0) + ":" + ReportServer.PORT);
+        } else {
+            sh.note(Words.f("fbt_saved", base + ".txt"));
+        }
+        sh.note(Words.t("fbt_disclaimer"));
+        taxSheet = sh;
+        sh.button(Words.t("fbt_april_btn"), false, this::askApril)
+                .button(Words.t("fbt_target_btn"), false, this::askTarget)
+                .button(Words.t("btn_done"), true, null)
+                .onDismiss(() -> {
+                    if (taxServer != null) taxServer.stop();
+                    taxServer = null;
+                    taxSheet = null;
+                }).show();
+    }
 
-        new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Annual Distance Budget")
-                .setView(dlgScroll)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Save", (d, w) -> {
-                    String rawOdo = odoInput.getText() != null ? odoInput.getText().toString().trim() : "";
-                    float parsedOdo = 0f;
-                    if (!rawOdo.isEmpty()) {
-                        try { parsedOdo = Math.max(0f, Float.parseFloat(rawOdo)); } catch (NumberFormatException ignored) {}
-                    }
-                    prefs().edit()
-                            .putInt(KEY_KB_ANNUAL, annual[0])
-                            .putInt(KEY_KB_MONTH, month[0])
-                            .putInt(KEY_KB_DAY, day[0])
-                            .putFloat(KEY_KB_START_ODO, parsedOdo)
-                            .apply();
-                    showKmBudget(NagService.tripNow, NagService.live);
+    /** The box and its server go together: Done, or the screen left or turned (MainActivity.onPause). */
+    void closeTax() {
+        if (taxSheet != null) taxSheet.dismiss();
+        if (taxServer != null) taxServer.stop();
+        taxServer = null;
+        taxSheet = null;
+    }
+
+    /** A big figure with -/+ steps under it, no keyboard (typing waits for parking anyway). */
+    private View stepper(final float[] val, final float lo, final float hi, int[] steps, final Runnable shown) {
+        LinearLayout row = new LinearLayout(a);
+        for (final int step : steps) {
+            TextView b = a.text((step > 0 ? "+" : "−") + whole(Math.abs(step)), 18, MainActivity.TEXT, true);
+            b.setGravity(Gravity.CENTER);
+            b.setSingleLine(true);
+            b.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(10)));
+            b.setClickable(true);
+            b.setOnClickListener(x -> {
+                val[0] = Math.max(lo, Math.min(hi, val[0] + step));
+                shown.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(56), 1f);
+            lp.leftMargin = row.getChildCount() == 0 ? 0 : a.dp(8);
+            row.addView(b, lp);
+        }
+        return row;
+    }
+
+    private void askApril() {
+        final FbtYear.State st = fbtState();
+        Trips.Reading r = NagService.live;
+        float now = r != null && FbtYear.goodOdo(r.odo) ? r.odo : st.lastOdo;
+        final float hi = FbtYear.goodOdo(now) ? now : 2_000_000f;
+        final float[] val = {st.source == FbtYear.TYPED && st.started() ? st.odo : (FbtYear.goodOdo(now) ? Math.round(now) : 0)};
+        final TextView big = a.text("", 56, MainActivity.TEXT, false);
+        big.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
+        big.setGravity(Gravity.CENTER);
+        final Runnable shown = () -> big.setText(whole(val[0]) + " " + Words.t("unit_km"));
+        shown.run();
+        Sheet sh = new Sheet(a, Words.t("fbt_april_title")).text(Words.t("fbt_april_text")).view(big)
+                .view(stepper(val, 0, hi, new int[]{-1000, -100, -1, 1, 100, 1000}, shown));
+        sh.button(Words.t("fbt_from_today"), false, null)
+                .button(Words.t("btn_save"), true, () -> {
+                    FbtYear.State s2 = fbtState();
+                    FbtYear.typed(s2, Math.round(val[0]), System.currentTimeMillis(), TZ());
+                    saveFbt(s2);
+                    showSums();
+                }).show();
+    }
+
+    private void askTarget() {
+        int t = prefs().getInt(FbtYear.KEY_TARGET, 0);
+        final float[] val = {t > 0 ? t : 15_000};
+        final TextView big = a.text("", 56, MainActivity.TEXT, false);
+        big.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
+        big.setGravity(Gravity.CENTER);
+        final Runnable shown = () -> big.setText(whole(val[0]) + " " + Words.t("unit_km"));
+        shown.run();
+        new Sheet(a, Words.t("fbt_target_title")).text(Words.t("fbt_target_text")).view(big)
+                .view(stepper(val, 1_000, 200_000, new int[]{-1000, -100, 100, 1000}, shown))
+                .button(Words.t("fbt_no_target"), false, () -> {
+                    prefs().edit().remove(FbtYear.KEY_TARGET).apply();
+                    showSums();
                 })
-                .show();
+                .button(Words.t("btn_save"), true, () -> {
+                    prefs().edit().putInt(FbtYear.KEY_TARGET, Math.round(val[0])).apply();
+                    showSums();
+                }).show();
     }
 
     private void updateSums(Trips.Trip cur, Trips.Reading r) {
@@ -556,18 +665,32 @@ final class TripsScreen {
                 TripSums.Reset.parse(prefs().getString(KEY_RESET_CHARGE, null)),
                 TripSums.Reset.parse(prefs().getString(KEY_RESET_LIFE, null)));
         showSums();
-        showKmBudget(cur, r);
     }
 
     private void showSums() {
         if (sums == null) return;
         long now = System.currentTimeMillis();
-        for (int i = 0; i < 3; i++) {
+        boolean fbt = fbtShown();
+        if (sumTab == FBT && !fbt) sumTab = 0;
+        sumTabs[FBT].setVisibility(fbt ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < 4; i++) {
             boolean on = i == sumTab;
             sumTabs[i].setTextColor(on ? MainActivity.TEXT : MainActivity.SUB);
             sumTabs[i].setBackground(on ? MainActivity.round(MainActivity.RAISED, a.dp(14)) : null);
             sumTabs[i].setContentDescription(sumTabs[i].getText() + (on ? ", " + Words.t("selected") : ""));
         }
+        boolean fbtTab = sumTab == FBT;
+        resetBtn.setVisibility(fbtTab ? View.GONE : View.VISIBLE);
+        taxBtn.setVisibility(fbtTab ? View.VISIBLE : View.GONE);
+        for (TextView c : new TextView[]{sumTime, sumKwh, sumEff, sumSpeed}) ((View) c.getParent()).setVisibility(View.VISIBLE);
+        if (fbtTab) {
+            showFbt(now);
+            return;
+        }
+        sumKmUnit.setText(Words.t("unit_km"));
+        sumKwhUnit.setText("kWh");
+        sumEffUnit.setText(Words.t("unit_kwh_100km"));
+        sumNote.setTextColor(MainActivity.SUB);
         TripSums.Sum s = sums[sumTab];
         sumKm.setText(big(s.km, Trips.km(s.km)));
         showTime(sumTime, sumTimeUnit, s.min);
