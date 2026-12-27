@@ -42,6 +42,8 @@ final class Sunshade {
 
     /** Answers from openStep(). */
     static final int SEND = 1, ALREADY = 0, CANT_TELL = -1;
+    /** Answers from onDriverSwitch(): SWITCH_NONE = leave alone, SWITCH_CLOSE = close to 0%, 10..100 = move to target %. */
+    static final int SWITCH_NONE = -2, SWITCH_CLOSE = 0;
     /** Tri-state hardware detection (issue #22, e.g. Shark 6 without electric sunshade). */
     static final int FIT_UNKNOWN = -1, FIT_NO = 0, FIT_YES = 1;
 
@@ -74,6 +76,30 @@ final class Sunshade {
         if (mode == OPEN) return YES;
         if (Float.isNaN(outsideTemp)) return WAIT;
         return outsideTemp < clampTemp(below) ? YES : NO;
+    }
+
+    /**
+     * What to do with the sunshade when switching driver profiles in Park (issue #98).
+     * Mirrors driver-switch seat behaviour: if the previous driver's profile had sunshade opening
+     * enabled and the new driver does not want it open (Off, or When cool on a warm day), close it
+     * rather than leaving the previous driver's open shade behind.
+     *
+     * @return {@link #SWITCH_NONE} to leave alone, {@link #SWITCH_CLOSE} (0) to close, or 10..100 target percent.
+     */
+    static int onDriverSwitch(int newMode, int newPct, int newBelow,
+                              int prevMode, float outsideTemp, int nowPct) {
+        int want = shouldOpen(newMode, outsideTemp, newBelow);
+        if (want == YES) {
+            int target = clampPercent(newPct);
+            if (nowPct >= 0 && Math.abs(nowPct - target) <= 3) return SWITCH_NONE;
+            if (target < MAX_PERCENT && nowPct < 0) return SWITCH_NONE;
+            return target;
+        }
+        if (want == NO && valid(prevMode) && prevMode != OFF) {
+            if (nowPct == 0) return SWITCH_NONE;
+            return SWITCH_CLOSE;
+        }
+        return SWITCH_NONE;
     }
 
     /** Value shown on the Start-up screen's "Sunshade" row. */

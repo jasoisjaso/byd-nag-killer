@@ -678,6 +678,9 @@ public class NagService extends Service implements DmsClient.Listener {
                 Object last = Drivers.settings(this, 3 - n).get(KEY_SEAT_DRIVER);
                 boolean lastRan = last instanceof Integer && (Integer) last != Seats.OFF;
                 if (seatPick(this, true) != Seats.OFF || lastRan) applySeat(true, "driver switch");
+                Object prevShade = Drivers.settings(this, 3 - n).get(KEY_SUNSHADE);
+                int prevShadeMode = prevShade instanceof Integer ? (Integer) prevShade : Sunshade.OFF;
+                applySunshadeOnSwitch(prevShadeMode, n);
                 if (saved) now = seatToPosition(n, "driver switch");
                 pendingPhone = phoneToDriver(n, "driver switch") ? 0 : n;
                 pendingDrive = !applyDriveInPark("driver " + n);
@@ -730,6 +733,47 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (drivers != null) drivers.switched(n, moved, !moved);
             });
         });
+    }
+
+    /**
+     * Handler thread. Apply the new driver's sunshade preference on profile switch (#98), strictly
+     * gated on Park + stationary ({@link Seats#mayMove}) with read-back logging.
+     */
+    private void applySunshadeOnSwitch(int prevMode, int driverNum) {
+        if (!sunshadeFitted(this)) return;
+        int gear = adas.gear();
+        float spd = adas.speed();
+        if (!Seats.mayMove(gear, spd)) {
+            Log.w(TAG, "sunshade: driver " + driverNum + " switch skipped (not in Park: gear=" + gear + " spd=" + spd + ")");
+            return;
+        }
+        int newMode = sunshadePick(this);
+        int newPct = sunshadePercent(this);
+        int newBelow = sunshadeBelow(this);
+        float t = adas.outsideTemp();
+        if (!Float.isNaN(t)) outsideTemp = t;
+        int nowPct = adas.sunshadePercent();
+        int action = Sunshade.onDriverSwitch(newMode, newPct, newBelow, prevMode, outsideTemp, nowPct);
+        if (action == Sunshade.SWITCH_NONE) return;
+        final String label;
+        final int reply;
+        if (action == Sunshade.SWITCH_CLOSE) {
+            reply = adas.closeSunshade();
+            label = "closed (0%)";
+        } else {
+            reply = adas.openSunshade(action);
+            label = "to " + action + "%";
+        }
+        Log.w(TAG, "sunshade: driver " + driverNum + " switch -> " + label + " (was " + nowPct + "%, reply " + reply + ")");
+        if (reply != Integer.MIN_VALUE) {
+            final int want = action;
+            h.postDelayed(() -> {
+                if (adas != null && adas.isReady()) {
+                    int rb = adas.sunshadePercent();
+                    Log.w(TAG, "sunshade: driver " + driverNum + " read-back=" + rb + "% (wanted " + want + "%)");
+                }
+            }, 4000L);
+        }
     }
 
     /** #50: a phone change for driver n is waiting for Park (0 = none). */

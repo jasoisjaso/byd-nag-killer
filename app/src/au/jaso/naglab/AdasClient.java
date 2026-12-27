@@ -770,6 +770,19 @@ final class AdasClient {
         return call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", 1);
     }
 
+    /** Close the electric sunshade fully (0%), used when switching to a driver whose profile keeps it closed (#98). */
+    int closeSunshade() {
+        Codes c = Codes.get();
+        int code = c.code(c.body, "setVoiceCtlSunshadePanelS");
+        if (code > 0) {
+            int r = call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", 2);
+            if (r != Integer.MIN_VALUE) return r;
+        }
+        int pCode = c.code(c.body, "setWindowOpenPercentPanel");
+        if (pCode <= 0) return Integer.MIN_VALUE;
+        return call(body, BODY_DESC, pCode, "setWindowOpenPercentPanel", 0);
+    }
+
     // ---- Hot day start (#41): the same calls BYD's own climate app makes (BydHvac.apk).
 
     private int hvacCall(String method, Integer arg) {

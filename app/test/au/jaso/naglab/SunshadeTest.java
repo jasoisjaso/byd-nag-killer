@@ -70,6 +70,23 @@ public final class SunshadeTest {
         eq(Sunshade.nowLine(Sunshade.COOL, 24f, 20),
                 "It's 24°C outside (20°C or warmer), so the sunshade stays closed.");
 
+        // Issue #98: driver switch sunshade decisions
+        // Driver 1 had OPEN (100%), Driver 2 has OFF -> close when currently open
+        eq(Sunshade.onDriverSwitch(Sunshade.OFF, 100, 20, Sunshade.OPEN, 18f, 100), Sunshade.SWITCH_CLOSE);
+        eq(Sunshade.onDriverSwitch(Sunshade.OFF, 100, 20, Sunshade.OPEN, 18f, 0), Sunshade.SWITCH_NONE);
+        // Both drivers OFF -> never touch the sunshade
+        eq(Sunshade.onDriverSwitch(Sunshade.OFF, 100, 20, Sunshade.OFF, 18f, 50), Sunshade.SWITCH_NONE);
+        // Driver 1 had OFF, Driver 2 has OPEN (100%) -> open to 100%
+        eq(Sunshade.onDriverSwitch(Sunshade.OPEN, 100, 20, Sunshade.OFF, 25f, 0), 100);
+        // Driver 1 had OPEN (100%), Driver 2 has OPEN (50%) -> move to 50%
+        eq(Sunshade.onDriverSwitch(Sunshade.OPEN, 50, 20, Sunshade.OPEN, 25f, 100), 50);
+        // Already within ±3% of target -> no-op
+        eq(Sunshade.onDriverSwitch(Sunshade.OPEN, 50, 20, Sunshade.OPEN, 25f, 52), Sunshade.SWITCH_NONE);
+        // Driver 1 had OPEN, Driver 2 has COOL (below 20°C) on a warm 26°C day -> close
+        eq(Sunshade.onDriverSwitch(Sunshade.COOL, 100, 20, Sunshade.OPEN, 26f, 100), Sunshade.SWITCH_CLOSE);
+        // Driver 1 had OPEN, Driver 2 has COOL (below 20°C) with unknown temp -> leave alone
+        eq(Sunshade.onDriverSwitch(Sunshade.COOL, 100, 20, Sunshade.OPEN, Float.NaN, 100), Sunshade.SWITCH_NONE);
+
         if (fails > 0) {
             System.out.println("SunshadeTest: " + fails + " FAILED");
             System.exit(1);
