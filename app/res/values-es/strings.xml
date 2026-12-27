@@ -754,6 +754,16 @@
     <string name="batt_kind_note">"AC: un wallbox, un cargador portátil o un enchufe. DC: un cargador rápido público, el cable grueso."</string>
     <string name="batt_paid_label">"Lo que te costó esta carga, en euros"</string>
     <string name="batt_paid_hint">"déjalo vacío para usar tu precio habitual"</string>
+    <string name="batt_free">"Gratis"</string>
+    <string name="batt_free_cost">"gratis"</string>
+    <string name="batt_other">"Otro…"</string>
+    <string name="batt_how_paid">"¿Cómo pagaste esta carga?"</string>
+    <string name="batt_avg_kwh">"por kWh, de media"</string>
+    <string name="money_cents">"%1$d cts"</string>
+    <string name="batt_saved_about">"unos %1$s ahorrados"</string>
+    <string name="batt_free_note">"Gratis: tu propia energía solar, o un cargador que no pagaste. Sus kWh siguen contando, solo que no cuestan nada."</string>
+    <string name="batt_paid_label_free">"¿Parte de la red? Lo que te costó esa parte, en euros"</string>
+    <string name="batt_paid_hint_free">"déjalo vacío si fue todo gratis"</string>
     <string name="batt_prices_title">"Tus precios"</string>
     <string name="batt_price_ac">"Carga AC (casa, wallbox, enchufe): céntimos por kWh"</string>
     <string name="batt_price_ac_hint">"tu tarifa de luz, p. ej. 15"</string>

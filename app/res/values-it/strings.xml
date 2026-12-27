@@ -1078,6 +1078,16 @@
     <string name="batt_paid_label">"Quanto ti è costata questa ricarica, in euro"</string>
     <!-- Grey hint inside the empty box. -->
     <string name="batt_paid_hint">"lascia vuoto per usare il tuo prezzo solito"</string>
+    <string name="batt_free">"Gratis"</string>
+    <string name="batt_free_cost">"gratis"</string>
+    <string name="batt_other">"Altro…"</string>
+    <string name="batt_how_paid">"Come hai pagato questa ricarica?"</string>
+    <string name="batt_avg_kwh">"al kWh, in media"</string>
+    <string name="money_cents">"%1$d cent"</string>
+    <string name="batt_saved_about">"circa %1$s risparmiati"</string>
+    <string name="batt_free_note">"Gratis: il tuo fotovoltaico, o un caricatore che non hai pagato. I suoi kWh contano lo stesso, solo che non costano nulla."</string>
+    <string name="batt_paid_label_free">"In parte dalla rete? Quanto ti è costata quella parte, in euro"</string>
+    <string name="batt_paid_hint_free">"lascia vuoto se era tutto gratis"</string>
 
     <!-- ===== Your prices box ===== -->
     <string name="batt_prices_title">"I tuoi prezzi"</string>

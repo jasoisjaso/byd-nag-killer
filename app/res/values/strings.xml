@@ -1089,6 +1089,16 @@
     <string name="batt_paid_label">"What this charge cost you, in dollars"</string>
     <!-- Grey hint inside the empty box. -->
     <string name="batt_paid_hint">"leave empty to use your usual price"</string>
+    <string name="batt_free">"Free"</string>
+    <string name="batt_free_cost">"free"</string>
+    <string name="batt_other">"Other…"</string>
+    <string name="batt_how_paid">"How did you pay for this one?"</string>
+    <string name="batt_avg_kwh">"per kWh, average"</string>
+    <string name="money_cents">"%1$dc"</string>
+    <string name="batt_saved_about">"saved about %1$s"</string>
+    <string name="batt_free_note">"Free: your own solar, or a charger you didn't pay for. Its kWh still count, it just costs nothing."</string>
+    <string name="batt_paid_label_free">"Some of it from the grid? What that part cost you, in dollars"</string>
+    <string name="batt_paid_hint_free">"leave empty if it was all free"</string>
 
     <!-- ===== Your prices box ===== -->
     <string name="batt_prices_title">"Your prices"</string>

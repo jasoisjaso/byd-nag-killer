@@ -1132,6 +1132,16 @@
     <string name="batt_kind_note">"AC: wallbox, ładowarka przenośna lub zwykłe gniazdko. DC: publiczna szybka ładowarka z grubym przewodem."</string>
     <string name="batt_paid_label">"Koszt tego ładowania, w zł"</string>
     <string name="batt_paid_hint">"pozostaw puste, aby użyć zwykłej ceny"</string>
+    <string name="batt_free">"Za darmo"</string>
+    <string name="batt_free_cost">"za darmo"</string>
+    <string name="batt_other">"Inne…"</string>
+    <string name="batt_how_paid">"Jak zapłaciłeś za to ładowanie?"</string>
+    <string name="batt_avg_kwh">"średnio za kWh"</string>
+    <string name="money_cents">"%1$d gr"</string>
+    <string name="batt_saved_about">"ok. %1$s oszczędności"</string>
+    <string name="batt_free_note">"Za darmo: własna fotowoltaika albo ładowarka, za którą nie płaciłeś. Jej kWh nadal się liczą, tylko nic nie kosztują."</string>
+    <string name="batt_paid_label_free">"Część z sieci? Koszt tej części, w zł"</string>
+    <string name="batt_paid_hint_free">"pozostaw puste, jeśli wszystko było za darmo"</string>
 
     <!-- ===== Your prices box ===== -->
     <string name="batt_prices_title">"Twoje ceny"</string>

@@ -843,6 +843,16 @@
     <string name="batt_kind_note">"AC: Wallbox, mobiler Lader oder Steckdose. DC: öffentlicher Schnelllader, das dicke Kabel."</string>
     <string name="batt_paid_label">"Was diese Ladung gekostet hat, in Euro"</string>
     <string name="batt_paid_hint">"leer lassen für deinen normalen Preis"</string>
+    <string name="batt_free">"Gratis"</string>
+    <string name="batt_free_cost">"gratis"</string>
+    <string name="batt_other">"Andere…"</string>
+    <string name="batt_how_paid">"Wie hast du diese Ladung bezahlt?"</string>
+    <string name="batt_avg_kwh">"Ø pro kWh"</string>
+    <string name="money_cents">"%1$d ct"</string>
+    <string name="batt_saved_about">"etwa %1$s gespart"</string>
+    <string name="batt_free_note">"Gratis: eigener Solarstrom oder ein Lader, für den du nichts gezahlt hast. Die kWh zählen trotzdem, sie kosten nur nichts."</string>
+    <string name="batt_paid_label_free">"Teils aus dem Netz? Was dieser Teil gekostet hat, in Euro"</string>
+    <string name="batt_paid_hint_free">"leer lassen, wenn alles gratis war"</string>
 
     <!-- ===== Your prices box ===== -->
     <string name="batt_prices_title">"Deine Preise"</string>

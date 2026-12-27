@@ -609,6 +609,116 @@ public class ScreensTest {
         if (!shows(shown, "Parked 5:10 pm – 8:20 am")) fail("charging-parked: the charge time isn't marked as parked");
     }
 
+    /** #94: prices set, the older charge (yesterday) marked Free, the newest (this morning) not
+     *  sorted yet, so it carries the one-tap buttons. */
+    private static void freeScene(int period) throws Exception {
+        store(history());
+        testedScene();
+        List<Trips.Charge> ch = Trips.charges(history(), null);
+        if (ch.size() < 2) fail("free scene: the history has " + ch.size() + " charges, the scene needs two");
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(BatteryScreen.KEY_PRICE, 31).putInt(BatteryScreen.KEY_PRICE_DC, 65)
+                .putInt(BatteryScreen.KEY_PERIOD, period)
+                .putInt(BatteryScreen.KEY_KIND + ch.get(ch.size() - 2).from, ChargeSums.FREE).commit();
+    }
+
+    private void freeShown(String name, List<TextView> shown) {
+        must(name, shown, Words.t("batt_how_paid"), "AC 31c", Words.t("batt_other"));
+        if (!exactly(shown, Words.t("batt_free"))) fail(name + ": no Free on the free charge's row or the buttons");
+        if (!exactly(shown, Words.t("batt_free_cost"))) fail(name + ": the free charge's cost doesn't say free");
+        if (!shows(shown, "saved about")) fail(name + ": the split doesn't say what free saved");
+    }
+
+    @Test
+    public void chargingFree() throws Exception {
+        freeScene(Trips.WEEK);
+        freeShown("charging-free", check("charging-free", MainActivity.TAB_BATTERY));
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void chargingFreeUpright() throws Exception {
+        freeScene(Trips.WEEK);
+        freeShown("charging-free-upright", check("charging-free-upright", MainActivity.TAB_BATTERY));
+    }
+
+    @Test
+    public void chargingFreeYear() throws Exception {
+        freeScene(Trips.YEAR);
+        List<TextView> shown = check("charging-free-year", MainActivity.TAB_BATTERY);
+        if (!shows(shown, "Year")) fail("charging-free-year: no Year on the switch");
+    }
+
+    /** One tap on Free: saved, the buttons go, the row says Free. */
+    @Test
+    public void chargingFreeTap() throws Exception {
+        freeScene(Trips.WEEK);
+        MainActivity a = openTab(MainActivity.TAB_BATTERY);
+        View chip = null;
+        List<TextView> before = new ArrayList<>();
+        collect(a.getWindow().getDecorView(), before);
+        for (TextView t : before) {
+            if (t.getText().toString().equals("Free") && t.isClickable()) chip = t;
+        }
+        if (chip == null) fail("charging-free-tap: no Free button");
+        chip.performClick();
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+        List<TextView> shown = look(a, "charging-free-tap");
+        if (shows(shown, "How did you pay for this one?")) fail("charging-free-tap: the buttons are still there");
+        List<Trips.Charge> ch = Trips.charges(history(), null);
+        if (BatteryScreen.kind(app(), ch.get(ch.size() - 1)) != ChargeSums.FREE) fail("charging-free-tap: not saved as Free");
+    }
+
+    /** The charge's box with Free picked: the amount line asks for the grid part. */
+    @Test
+    public void chargeSheetFree() throws Exception {
+        freeScene(Trips.WEEK);
+        MainActivity a = openTab(MainActivity.TAB_BATTERY);
+        java.lang.reflect.Field f = MainActivity.class.getDeclaredField("battery");
+        f.setAccessible(true);
+        List<Trips.Charge> ch = Trips.charges(history(), null);
+        ((BatteryScreen) f.get(a)).kindDialog(ch.get(ch.size() - 2));
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> box = drawDialog("charge-sheet-free");
+        must("charge-sheet-free", box, "AC charger", "DC fast charger", "Free",
+                "Some of it from the grid? What that part cost you, in dollars", "Free: your own solar");
+    }
+
+    /** Every language, both ways up: the card with the split and the one-tap buttons fits. */
+    @Test
+    public void chargingFreeEveryLanguage() throws Exception {
+        freeEveryLanguage("charging-free");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void chargingFreeEveryLanguageUpright() throws Exception {
+        freeEveryLanguage("charging-free-upright");
+    }
+
+    private void freeEveryLanguage(String scene) throws Exception {
+        Context c = app();
+        try {
+            for (String lang : new String[]{"de", "fr", "es", "it", "pl", "ms", "th"}) {
+                Lang.pick(c, lang);
+                Lang.apply(c);
+                freeScene(Trips.MONTH);
+                List<TextView> shown = check(scene + "-" + lang, MainActivity.TAB_BATTERY);
+                must(scene + "-" + lang, shown, Words.t("batt_how_paid"), Words.t("batt_other"), Words.t("batt_avg_kwh"));
+                MainActivity a = openTab(MainActivity.TAB_BATTERY);
+                java.lang.reflect.Field f = MainActivity.class.getDeclaredField("battery");
+                f.setAccessible(true);
+                List<Trips.Charge> ch = Trips.charges(history(), null);
+                ((BatteryScreen) f.get(a)).kindDialog(ch.get(ch.size() - 2));
+                ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+                drawDialog(scene + "-sheet-" + lang);
+            }
+        } finally {
+            Lang.pick(c, null);
+            Lang.apply(c);
+        }
+    }
+
     /** Why the charge stopped, the car's word. The night's charge (parked 5:10 pm - 8:20 am) was
      *  done with the car off; at the 8:20 start the car said 5, the longest reason in every
      *  language. Any other charge row says nothing. */

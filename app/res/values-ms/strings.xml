@@ -753,6 +753,16 @@
     <string name="batt_kind_note">"AC: wallbox, pengecas mudah alih atau soket kuasa. DC: pengecas pantas awam, kabel tebal."</string>
     <string name="batt_paid_label">"Kos cas ini kepada anda, dalam ringgit"</string>
     <string name="batt_paid_hint">"biarkan kosong untuk guna harga biasa anda"</string>
+    <string name="batt_free">"Percuma"</string>
+    <string name="batt_free_cost">"percuma"</string>
+    <string name="batt_other">"Lain…"</string>
+    <string name="batt_how_paid">"Bagaimana anda bayar untuk cas ini?"</string>
+    <string name="batt_avg_kwh">"sekWh, purata"</string>
+    <string name="money_cents">"%1$d sen"</string>
+    <string name="batt_saved_about">"jimat kira-kira %1$s"</string>
+    <string name="batt_free_note">"Percuma: solar anda sendiri, atau pengecas yang anda tidak bayar. kWh tetap dikira, cuma tiada kos."</string>
+    <string name="batt_paid_label_free">"Sebahagian dari grid? Kos bahagian itu kepada anda, dalam ringgit"</string>
+    <string name="batt_paid_hint_free">"biarkan kosong jika semuanya percuma"</string>
     <string name="batt_prices_title">"Harga anda"</string>
     <string name="batt_price_ac">"Pengecasan AC (rumah, wallbox, soket): sen sekWh"</string>
     <string name="batt_price_ac_hint">"kadar bil elektrik anda, cth. 45"</string>

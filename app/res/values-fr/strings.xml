@@ -756,6 +756,16 @@
     <string name="batt_kind_note">"AC : une wallbox, un chargeur portable ou une prise. DC : une borne rapide publique, le gros câble."</string>
     <string name="batt_paid_label">"Ce que cette charge vous a coûté, en euros"</string>
     <string name="batt_paid_hint">"laisser vide pour votre prix habituel"</string>
+    <string name="batt_free">"Gratuit"</string>
+    <string name="batt_free_cost">"gratuit"</string>
+    <string name="batt_other">"Autre…"</string>
+    <string name="batt_how_paid">"Comment avez-vous payé cette charge ?"</string>
+    <string name="batt_avg_kwh">"par kWh, en moyenne"</string>
+    <string name="money_cents">"%1$d ct"</string>
+    <string name="batt_saved_about">"environ %1$s économisés"</string>
+    <string name="batt_free_note">"Gratuit : votre propre solaire, ou une borne que vous n'avez pas payée. Ses kWh comptent toujours, ils ne coûtent simplement rien."</string>
+    <string name="batt_paid_label_free">"Une partie du réseau ? Ce que cette partie vous a coûté, en euros"</string>
+    <string name="batt_paid_hint_free">"laisser vide si tout était gratuit"</string>
     <string name="batt_prices_title">"Vos prix"</string>
     <string name="batt_price_ac">"Recharge AC (maison, wallbox, prise) : centimes par kWh"</string>
     <string name="batt_price_ac_hint">"votre tarif d'électricité, par ex. 25"</string>

@@ -29,9 +29,17 @@ final class BatteryScreen {
     private BatteryViews.Bar liveBar;
     private TextView priceText, pctSub, timeSub;
     private View priceRow, timeBox, kwBox, chargingRow;
-    /** This month on the Charging tab: kWh, how many charges, what they cost. */
-    private TextView monthKwh, monthCount, monthCountSub, monthCost;
-    private View monthStats, monthCostBox;
+    /** The week, month or year on the Charging tab (#94): kWh, how many charges, what they cost,
+     *  the average per kWh, and the AC / DC / Free split. */
+    private TextView monthKwh, monthCount, monthCountSub, monthCost, monthAvg;
+    private View monthStats, monthCostBox, monthAvgBox, mixBox;
+    private BatteryViews.Mix mix;
+    private final TextView[] mixHead = new TextView[3], mixSub = new TextView[3];
+    private TextView[] periodTabs;
+    private int period = Trips.MONTH;
+    static final String KEY_PERIOD = "charging_period";
+    /** + when the charge began: AC, DC or Free as the owner said (ChargeSums). */
+    static final String KEY_KIND = "chg_kind_";
     /** Parked: km and kWh since the last charge (NaN = nothing to show). */
     private TextView sinceKm, sinceKwh;
     private View sinceRow, sinceKwhBox;
@@ -254,38 +262,94 @@ final class BatteryScreen {
     private View buildHistory() {
         FrameLayout f = new FrameLayout(a);
 
-        // This month: what went in, how many times, what it cost. Three figures, read at a glance.
+        // Week | Month | Year, as on Trips (#94), then what went in, how many times, what it cost
+        // and the average per kWh. Every figure on the card follows the switch.
         LinearLayout pr = new LinearLayout(a);
         pr.setOrientation(LinearLayout.VERTICAL);
-        pr.setPadding(a.dp(28), a.dp(14), a.dp(28), a.dp(4));
+        pr.setPadding(a.dp(28), a.dp(12), a.dp(28), a.dp(4));
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(a.eyebrow(Words.t("batt_this_month")));
-        priceText = a.text("", 16, MainActivity.SUB, false);
-        priceText.setGravity(Gravity.END);
-        LinearLayout.LayoutParams ptp = new LinearLayout.LayoutParams(0, -2, 1f);
-        ptp.leftMargin = a.dp(16);
-        ptp.rightMargin = a.dp(16);
-        top.addView(priceText, ptp);
+        String[] names = {Words.t("period_week"), Words.t("period_month"), Words.t("period_year")};
+        periodTabs = new TextView[names.length];
+        period = prefs(a).getInt(KEY_PERIOD, Trips.MONTH);   // what the card showed before: this month
+        LinearLayout seg = new LinearLayout(a);
+        for (int i = 0; i < names.length; i++) {
+            final int which = i;
+            TextView t = a.text(names[i], 17, MainActivity.SUB, true);
+            t.setGravity(Gravity.CENTER);
+            t.setMinWidth(a.dp(66));
+            t.setPadding(a.dp(12), 0, a.dp(12), 0);
+            t.setClickable(true);
+            t.setOnClickListener(v -> {
+                period = which;
+                prefs(a).edit().putInt(KEY_PERIOD, which).apply();
+                shownVersion = -1;
+                render();
+            });
+            seg.addView(t, new LinearLayout.LayoutParams(-2, a.dp(48)));
+            periodTabs[i] = t;
+        }
+        top.addView(seg, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView costs = pill(Words.t("batt_prices"), this::pricesDialog);
         costs.setTextSize(18);
         costs.setPadding(a.dp(24), 0, a.dp(24), 0);
-        top.addView(costs, new LinearLayout.LayoutParams(-2, a.dp(56)));
+        top.addView(costs, new LinearLayout.LayoutParams(-2, a.dp(52)));
         pr.addView(top);
+        priceText = a.text("", 16, MainActivity.SUB, false);
+        priceText.setSingleLine(true);
+        priceText.setPadding(0, a.dp(4), 0, 0);
+        pr.addView(priceText);
         LinearLayout ms = new LinearLayout(a);
         monthKwh = thin("–", 36, MainActivity.TEXT);
-        ms.addView(stat(monthKwh, a.text(Words.t("batt_kwh_charged"), 16, MainActivity.SUB, false)),
-                new LinearLayout.LayoutParams(0, -2, 1f));
+        ms.addView(stat(monthKwh, a.text(Words.t("batt_kwh_charged"), 15, MainActivity.SUB, false)),
+                new LinearLayout.LayoutParams(0, -2, 0.95f));
         monthCount = thin("–", 36, MainActivity.TEXT);
-        monthCountSub = a.text(Words.t("batt_charges"), 16, MainActivity.SUB, false);
-        ms.addView(stat(monthCount, monthCountSub), new LinearLayout.LayoutParams(0, -2, 1f));
+        monthCountSub = a.text(Words.t("batt_charges"), 15, MainActivity.SUB, false);
+        ms.addView(stat(monthCount, monthCountSub), new LinearLayout.LayoutParams(0, -2, 0.7f));
         monthCost = thin("", 36, MainActivity.TEXT);
-        monthCostBox = stat(monthCost, a.text(Words.t("batt_estimated_cost"), 16, MainActivity.SUB, false));
-        ms.addView(monthCostBox, new LinearLayout.LayoutParams(0, -2, 1f));
+        monthCostBox = stat(monthCost, a.text(Words.t("batt_estimated_cost"), 15, MainActivity.SUB, false));
+        ms.addView(monthCostBox, new LinearLayout.LayoutParams(0, -2, 1.2f));
+        monthAvg = thin("", 36, MainActivity.TEXT);
+        monthAvgBox = stat(monthAvg, a.text(Words.t("batt_avg_kwh"), 15, MainActivity.SUB, false));
+        ms.addView(monthAvgBox, new LinearLayout.LayoutParams(0, -2, 1.05f));
         LinearLayout.LayoutParams msp = new LinearLayout.LayoutParams(-1, -2);
-        msp.topMargin = a.dp(2);
+        msp.topMargin = a.dp(8);
         pr.addView(ms, msp);
         monthStats = ms;
+
+        // The split: one bar in three parts, and under it each kind's kWh and money.
+        LinearLayout mb = new LinearLayout(a);
+        mb.setOrientation(LinearLayout.VERTICAL);
+        mix = new BatteryViews.Mix(a);
+        LinearLayout.LayoutParams mxp = new LinearLayout.LayoutParams(-1, a.dp(10));
+        mxp.topMargin = a.dp(14);
+        mb.addView(mix, mxp);
+        LinearLayout keys = new LinearLayout(a);
+        for (int k = 0; k < 3; k++) {
+            LinearLayout key = new LinearLayout(a);
+            View sw = BatteryViews.swatch(a, k);
+            LinearLayout.LayoutParams swp = new LinearLayout.LayoutParams(a.dp(10), a.dp(10));
+            swp.topMargin = a.dp(6);
+            swp.rightMargin = a.dp(8);
+            key.addView(sw, swp);
+            LinearLayout words = new LinearLayout(a);
+            words.setOrientation(LinearLayout.VERTICAL);
+            mixHead[k] = a.text("", 15, MainActivity.TEXT, true);
+            mixHead[k].setSingleLine(true);
+            words.addView(mixHead[k]);
+            mixSub[k] = a.text("", 14, MainActivity.SUB, false);
+            mixSub[k].setSingleLine(true);
+            words.addView(mixSub[k]);
+            key.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (k > 0) kp.leftMargin = a.dp(10);
+            keys.addView(key, kp);
+        }
+        LinearLayout.LayoutParams ksp = new LinearLayout.LayoutParams(-1, -2);
+        ksp.topMargin = a.dp(8);
+        mb.addView(keys, ksp);
+        pr.addView(mb, new LinearLayout.LayoutParams(-1, -2));
+        mixBox = mb;
         priceRow = pr;
 
         months = new WeekBars(a);
@@ -731,12 +795,17 @@ final class BatteryScreen {
         LinearLayout l = new LinearLayout(a);
         l.setOrientation(LinearLayout.VERTICAL);
         String day = Trips.day(c.to, now, cal);
-        final boolean dc = isDc(a, c);
+        final int k = kind(a, c);
         LinearLayout l1 = new LinearLayout(a);
         l1.setGravity(Gravity.BOTTOM);
         l1.addView(a.text(day, 22, MainActivity.TEXT, true));
-        TextView kind = a.text(Words.t(dc ? "batt_dc" : "batt_ac"), 16, MainActivity.SUB, true);
+        TextView kind = a.text(Words.t(k == ChargeSums.FREE ? "batt_free" : k == ChargeSums.DC ? "batt_dc" : "batt_ac"),
+                16, MainActivity.SUB, true);
         kind.setPadding(a.dp(12), 0, 0, a.dp(2));
+        if (k == ChargeSums.FREE) {
+            kind.setCompoundDrawables(BatteryViews.sun(MainActivity.SUB, a.dp(17)), null, null, null);
+            kind.setCompoundDrawablePadding(a.dp(5));
+        }
         l1.addView(kind);
         l.addView(l1);
         // The real times where the app saw them; else all it knows is the time it stood parked.
@@ -782,7 +851,9 @@ final class BatteryScreen {
         float cost = cost(a, c);
         if (!Float.isNaN(cost)) {
             boolean exact = !Float.isNaN(paid(a, c));
-            TextView ct = a.text(exact ? Words.f("batt_paid", Trips.dollars(cost)) : Trips.dollars(cost), 17, exact ? MainActivity.TEXT : MainActivity.SUB, false);
+            String said = exact ? Words.f("batt_paid", Trips.dollars(cost))
+                    : k == ChargeSums.FREE ? Words.t("batt_free_cost") : Trips.dollars(cost);
+            TextView ct = a.text(said, 17, exact ? MainActivity.TEXT : MainActivity.SUB, false);
             ct.setGravity(Gravity.END);
             kc.addView(ct, new LinearLayout.LayoutParams(-1, -2));
         }
@@ -817,41 +888,55 @@ final class BatteryScreen {
         Trips.TestRun tr = NagService.testRun(a);
         drive = tr.state == Trips.TestRun.DONE ? Trips.driveAfter(done, tr.endWall) : null;
 
-        // This month, the price, and kWh per month
-        float[] m = Trips.months(charges, now, cal, 6);
-        String[] ml = Trips.monthLabels(now, cal, 6);
-        months.set(m, ml, Words.t("batt_chart_spoken"));
-        int inMonth = 0;
-        float spent = 0;
-        boolean anyCost = false;
-        cal.setTimeInMillis(now);
-        int ym = cal.get(Calendar.YEAR) * 12 + cal.get(Calendar.MONTH);
-        for (Trips.Charge c : charges) {
-            cal.setTimeInMillis(c.to);
-            if (cal.get(Calendar.YEAR) * 12 + cal.get(Calendar.MONTH) != ym) continue;
-            inMonth++;
-            float cs = cost(a, c);
-            if (!Float.isNaN(cs)) {
-                spent += cs;
-                anyCost = true;
-            }
-        }
-        monthKwh.setText(inMonth == 0 ? "0" : Trips.km(m[5]));
-        monthCount.setText(String.valueOf(inMonth));
-        monthCountSub.setText(Words.t(inMonth == 1 ? "batt_charge" : "batt_charges"));
-        monthCost.setText(Trips.dollars(spent));
-        monthCostBox.setVisibility(anyCost ? View.VISIBLE : View.INVISIBLE);
-        monthStats.setContentDescription(inMonth == 0 ? Words.t("batt_month_spoken_none")
-                : Words.f(inMonth == 1 ? (anyCost ? "batt_month_spoken_one_cost" : "batt_month_spoken_one")
-                : (anyCost ? "batt_month_spoken_n_cost" : "batt_month_spoken_n"),
-                Trips.km(m[5]), inMonth, Trips.dollars(spent)));
+        // The week, month or year: what went in, how often, what it cost, AC / DC / Free (#94)
         android.content.SharedPreferences pp = prefs(a);
         int ac = pp.getInt(KEY_PRICE, 0), dcp = pp.getInt(KEY_PRICE_DC, 0);
+        int[] kinds = new int[charges.size()];
+        float[] paid = new float[charges.size()];
+        boolean[] sorted = new boolean[charges.size()];
+        for (int i = 0; i < charges.size(); i++) {
+            kinds[i] = kind(a, charges.get(i));
+            paid[i] = paid(a, charges.get(i));
+            sorted[i] = sorted(a, charges.get(i));
+        }
+        float loss = acLoss(a);
+        ChargeSums.Period p = ChargeSums.period(charges, kinds, paid, now, cal, period, ac, dcp, loss);
+        months.set(p.paid, p.free, p.labels, Words.t("batt_kwh_charged") + ":", p.now);
+        monthKwh.setText(p.n == 0 ? "0" : Trips.km(p.kwh));
+        monthCount.setText(String.valueOf(p.n));
+        monthCountSub.setText(Words.t(p.n == 1 ? "batt_charge" : "batt_charges"));
+        monthCost.setText(Trips.dollars(p.cost));
+        monthCostBox.setVisibility(p.anyCost ? View.VISIBLE : View.INVISIBLE);
+        float avg = p.avgCents();
+        monthAvg.setText(Float.isNaN(avg) ? "" : Words.f("money_cents", Math.round(avg)));
+        monthAvgBox.setVisibility(Float.isNaN(avg) ? View.INVISIBLE : View.VISIBLE);
+        String[] pn = {Words.t("period_week"), Words.t("period_month"), Words.t("period_year")};
+        monthStats.setContentDescription(pn[period] + ": " + monthKwh.getText() + " " + Words.t("batt_kwh_charged") + ", "
+                + p.n + " " + monthCountSub.getText()
+                + (p.anyCost ? ", " + monthCost.getText() + " " + Words.t("batt_estimated_cost") : "")
+                + (Float.isNaN(avg) ? "" : ", " + monthAvg.getText() + " " + Words.t("batt_avg_kwh")));
+        for (int i = 0; i < periodTabs.length; i++) {
+            boolean on = i == period;
+            periodTabs[i].setTextColor(on ? MainActivity.TEXT : MainActivity.SUB);
+            periodTabs[i].setBackground(on ? MainActivity.round(MainActivity.RAISED, a.dp(14)) : null);
+            periodTabs[i].setContentDescription(periodTabs[i].getText() + (on ? ", " + Words.t("selected") : ""));
+        }
+        // The split shows once there is anything but plain AC: on an AC-only card it says nothing new.
+        mixBox.setVisibility(p.n > 0 && p.mixed() ? View.VISIBLE : View.GONE);
+        mix.set(p.kindKwh[ChargeSums.AC], p.kindKwh[ChargeSums.DC], p.kindKwh[ChargeSums.FREE]);
+        String[] kn = {"AC", "DC", Words.t("batt_free")};
+        for (int k = 0; k < 3; k++) {
+            mixHead[k].setText(kn[k] + "  " + (p.kindKwh[k] > 0 ? Trips.km(p.kindKwh[k]) : "0") + " kWh");
+            float money = p.kindCost[k];
+            mixSub[k].setText(k == ChargeSums.FREE ? (Float.isNaN(p.saved) || p.kindKwh[k] <= 0 ? "" : Words.f("batt_saved_about", Trips.dollars(p.saved)))
+                    : Float.isNaN(money) ? "" : Trips.dollars(money));
+        }
         priceText.setText(ac + dcp == 0 ? Words.t("batt_price_unset")
                 : ac > 0 && dcp > 0 ? Words.f("batt_price_both", ac, dcp)
                 : ac > 0 ? Words.f("batt_price_ac_only", ac) : Words.f("batt_price_dc_only", dcp));
 
-        // List, newest first
+        // List, newest first; the newest one nobody has sorted gets the one-tap buttons
+        int ask = ChargeSums.askFor(charges, sorted);
         list.removeAllViews();
         list.addView(priceRow);
         list.addView(monthBox);
@@ -863,7 +948,8 @@ final class BatteryScreen {
         }
         int n = 0;
         for (int i = charges.size() - 1; i >= 0; i--) {
-            list.addView(chargeRow(charges.get(i), now));
+            View row = chargeRow(charges.get(i), now);
+            list.addView(i == ask ? askRow(row, charges.get(i), ac, dcp) : row);
             if (++n >= 60) break;
         }
         if (list.getParent() instanceof ScrollView) ((ScrollView) list.getParent()).scrollTo(0, 0);
@@ -998,19 +1084,41 @@ final class BatteryScreen {
     /** Fast (DC) or not: what the owner said for this charge if they said, else what the car
      *  showed (more than AC can do, seen live or worked out from the time it had). */
     static boolean isDc(android.content.Context c, Trips.Charge ch) {
-        android.content.SharedPreferences p = prefs(c);
-        String k = "chg_dc_" + ch.from;   // keyed on when the charge began: that never moves
-        if (p.contains(k)) return p.getBoolean(k, false);
-        long seen = p.getLong(NagService.KEY_DC_SEEN, 0);
-        return ch.mustBeDc() || (seen >= ch.from && seen <= ch.until());
+        return kind(c, ch) == ChargeSums.DC;
     }
 
-    /** Dollars for this charge, NaN if the price for its kind isn't set. */
+    /** AC, DC or Free (#94): what the owner said for this charge (Free only ever by hand), else
+     *  what the car showed. Keyed on when the charge began: that never moves. Charges sorted
+     *  before 0.10.27 kept only DC yes/no (chg_dc_), which still counts. */
+    static int kind(android.content.Context c, Trips.Charge ch) {
+        android.content.SharedPreferences p = prefs(c);
+        String k = KEY_KIND + ch.from;
+        if (p.contains(k)) {
+            int v = p.getInt(k, ChargeSums.AC);
+            if (v >= ChargeSums.AC && v <= ChargeSums.FREE) return v;
+        }
+        String d = "chg_dc_" + ch.from;
+        if (p.contains(d)) return p.getBoolean(d, false) ? ChargeSums.DC : ChargeSums.AC;
+        long seen = p.getLong(NagService.KEY_DC_SEEN, 0);
+        return ch.mustBeDc() || (seen >= ch.from && seen <= ch.until()) ? ChargeSums.DC : ChargeSums.AC;
+    }
+
+    /** The owner has said what this charge was (its kind or what it cost). */
+    static boolean sorted(android.content.Context c, Trips.Charge ch) {
+        android.content.SharedPreferences p = prefs(c);
+        return p.contains(KEY_KIND + ch.from) || p.contains("chg_dc_" + ch.from) || p.contains("chg_paid_" + ch.from);
+    }
+
+    /** Saves the owner's answer for one charge. DC yes/no goes along too, for what read it before. */
+    static void setKind(android.content.Context c, Trips.Charge ch, int kind) {
+        prefs(c).edit().putInt(KEY_KIND + ch.from, kind).putBoolean("chg_dc_" + ch.from, kind == ChargeSums.DC).apply();
+    }
+
+    /** Dollars for this charge, NaN if the price for its kind isn't set. Free costs nothing
+     *  unless an amount was typed for the part that came from the grid. */
     static float cost(android.content.Context c, Trips.Charge ch) {
         android.content.SharedPreferences p = prefs(c);
-        float paid = p.getFloat("chg_paid_" + ch.from, Float.NaN);
-        if (!Float.isNaN(paid)) return paid;   // what it really cost beats any sum
-        return Trips.chargeCost(ch, isDc(c, ch), p.getInt(KEY_PRICE, 0), p.getInt(KEY_PRICE_DC, 0), acLoss(c));
+        return ChargeSums.cost(ch, kind(c, ch), paid(c, ch), p.getInt(KEY_PRICE, 0), p.getInt(KEY_PRICE_DC, 0), acLoss(c));
     }
 
     /** Wall kWh per battery kWh on AC, from this car's battery test if the charger's figure was
@@ -1183,47 +1291,58 @@ final class BatteryScreen {
         return t;
     }
 
-    /** The car can't always tell afterwards which kind of charger it was, and the two cost very
-     *  different money. A question, not a flip, so a stray touch changes nothing. */
-    private void kindDialog(final Trips.Charge c) {
-        final boolean[] dc = {isDc(a, c)};
+    /** The car can't always tell afterwards which kind of charger it was, and the kinds cost very
+     *  different money. A question, not a flip, so a stray touch changes nothing. Free (#94): own
+     *  solar or a charger nobody paid for; the amount box then asks for the grid part, if any. */
+    void kindDialog(final Trips.Charge c) {
+        final int[] kind = {kind(a, c)};
         final android.content.SharedPreferences p = prefs(a);
         Sheet sh = new Sheet(a, Words.t("batt_charge_title"));
         sh.text(Words.f(c.measured() ? "batt_charge_body" : "batt_charge_body_about",
                 Trips.day(c.to, System.currentTimeMillis(), cal), c.socFrom, c.socTo, Trips.km(c.kwh())));
-        // Which kind: two pills, the chosen one lit. Starts on what the car showed.
+        // Which kind: three pills, the chosen one lit. Starts on what the car showed.
         LinearLayout kinds = new LinearLayout(a);
-        final TextView acB = a.text(Words.t("batt_ac"), 19, MainActivity.TEXT, true);
-        final TextView dcB = a.text(Words.t("batt_dc"), 19, MainActivity.TEXT, true);
+        final TextView[] b = {
+                a.text(Words.t("batt_ac"), 19, MainActivity.TEXT, true),
+                a.text(Words.t("batt_dc"), 19, MainActivity.TEXT, true),
+                a.text(Words.t("batt_free"), 19, MainActivity.TEXT, true)};
+        float paid = p.getFloat("chg_paid_" + c.from, Float.NaN);
+        final TextView[] label = new TextView[1];
+        final android.widget.EditText[] field = new android.widget.EditText[1];
         final Runnable paint = () -> {
-            MainActivity.paintPick(acB, !dc[0]);
-            MainActivity.paintPick(dcB, dc[0]);
+            for (int i = 0; i < 3; i++) MainActivity.paintPick(b[i], kind[0] == i);
+            boolean free = kind[0] == ChargeSums.FREE;
+            if (label[0] != null) label[0].setText(Words.t(free ? "batt_paid_label_free" : "batt_paid_label"));
+            if (field[0] != null) field[0].setHint(Words.t(free ? "batt_paid_hint_free" : "batt_paid_hint"));
         };
-        for (final TextView b : new TextView[]{acB, dcB}) {
-            b.setGravity(Gravity.CENTER);
-            b.setClickable(true);
+        for (int i = 0; i < 3; i++) {
+            final int which = i;
+            b[i].setGravity(Gravity.CENTER);
+            b[i].setClickable(true);
+            b[i].setSingleLine(true);
+            b[i].setPadding(a.dp(8), 0, a.dp(8), 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(60), 1f);
-            if (b == dcB) lp.leftMargin = a.dp(16);
-            kinds.addView(b, lp);
+            if (i > 0) lp.leftMargin = a.dp(12);
+            kinds.addView(b[i], lp);
+            b[i].setOnClickListener(v -> {
+                kind[0] = which;
+                paint.run();
+            });
         }
-        acB.setOnClickListener(v -> {
-            dc[0] = false;
-            paint.run();
-        });
-        dcB.setOnClickListener(v -> {
-            dc[0] = true;
-            paint.run();
-        });
-        paint.run();
         LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-1, -2);
         kp.topMargin = a.dp(16);
         sh.body().addView(kinds, kp);
         sh.note(Words.t("batt_kind_note"));
-        float paid = p.getFloat("chg_paid_" + c.from, Float.NaN);
+        sh.note(Words.t("batt_free_note"));
         final android.widget.EditText eP = field(sh.body(), Words.t("batt_paid_label"),
                 Words.t("batt_paid_hint"), Float.isNaN(paid) ? "" : String.format(java.util.Locale.US, "%.2f", paid), true);
+        field[0] = eP;
+        int at = sh.body().indexOfChild(eP);
+        if (at > 0 && sh.body().getChildAt(at - 1) instanceof TextView) label[0] = (TextView) sh.body().getChildAt(at - 1);
+        paint.run();
         sh.button(Words.t("btn_cancel"), false, null).button(Words.t("btn_save"), true, () -> {
-            android.content.SharedPreferences.Editor e = p.edit().putBoolean("chg_dc_" + c.from, dc[0]);
+            setKind(a, c, kind[0]);
+            android.content.SharedPreferences.Editor e = p.edit();
             float v = toInt(eP, 100) / 100f;
             if (v > 0) e.putFloat("chg_paid_" + c.from, v);
             else e.remove("chg_paid_" + c.from);
@@ -1231,6 +1350,54 @@ final class BatteryScreen {
             shownVersion = -1;
             render();
         }).show();
+    }
+
+    /** The newest charge nobody has said anything about (#94): the row, then three buttons right
+     *  under it, so it's one tap. What the car showed (AC or DC) with its price, Free, or Other,
+     *  which opens the charge's box for the rest (the other kind, a typed amount). */
+    private View askRow(View row, final Trips.Charge c, int acCents, int dcCents) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(row);
+        TextView q = a.text(Words.t("batt_how_paid"), 16, MainActivity.SUB, false);
+        q.setPadding(a.dp(20), 0, a.dp(20), a.dp(8));
+        box.addView(q);
+        LinearLayout chips = new LinearLayout(a);
+        chips.setPadding(a.dp(20), 0, a.dp(20), a.dp(12));
+        final int shown = kind(a, c);
+        int cents = shown == ChargeSums.DC ? dcCents : acCents;
+        String first = (shown == ChargeSums.DC ? "DC" : "AC") + (cents > 0 ? " " + Words.f("money_cents", cents) : "");
+        TextView[] t = {
+                chip(first, () -> answer(c, shown)),
+                chip(Words.t("batt_free"), () -> answer(c, ChargeSums.FREE)),
+                chip(Words.t("batt_other"), () -> kindDialog(c))};
+        t[1].setCompoundDrawables(BatteryViews.sun(MainActivity.TEXT, a.dp(19)), null, null, null);
+        t[1].setCompoundDrawablePadding(a.dp(8));
+        for (int i = 0; i < t.length; i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(52), 1f);
+            if (i > 0) lp.leftMargin = a.dp(10);
+            chips.addView(t[i], lp);
+        }
+        box.addView(chips);
+        return box;
+    }
+
+    private TextView chip(String s, Runnable r) {
+        TextView t = a.text(s, 17, MainActivity.TEXT, true);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setPadding(a.dp(8), 0, a.dp(8), 0);
+        t.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(12)));
+        t.setClickable(true);
+        t.setOnClickListener(v -> r.run());
+        return t;
+    }
+
+    /** One of the one-tap buttons: saved, and the buttons go. */
+    private void answer(Trips.Charge c, int kind) {
+        setKind(a, c, kind);
+        shownVersion = -1;
+        render();
     }
 
     /** What the owner typed for this one charge, else NaN. */

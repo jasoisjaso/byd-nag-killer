@@ -753,6 +753,16 @@
     <string name="batt_kind_note">"AC: วอลล์บ็อกซ์ เครื่องชาร์จพกพา หรือปลั๊กไฟบ้าน DC: เครื่องชาร์จเร็วสาธารณะ สายเส้นใหญ่"</string>
     <string name="batt_paid_label">"ค่าชาร์จครั้งนี้ เป็นบาท"</string>
     <string name="batt_paid_hint">"เว้นว่างไว้เพื่อใช้ราคาปกติของคุณ"</string>
+    <string name="batt_free">"ฟรี"</string>
+    <string name="batt_free_cost">"ฟรี"</string>
+    <string name="batt_other">"อื่นๆ…"</string>
+    <string name="batt_how_paid">"ชาร์จครั้งนี้จ่ายแบบไหน?"</string>
+    <string name="batt_avg_kwh">"เฉลี่ยต่อ kWh"</string>
+    <string name="money_cents">"%1$d สต."</string>
+    <string name="batt_saved_about">"ประหยัดราว %1$s"</string>
+    <string name="batt_free_note">"ฟรี: โซลาร์ของคุณเอง หรือเครื่องชาร์จที่ไม่ต้องจ่าย kWh ยังนับรวม แค่ไม่มีค่าใช้จ่าย"</string>
+    <string name="batt_paid_label_free">"มีบางส่วนจากไฟบ้าน? ค่าส่วนนั้น เป็นบาท"</string>
+    <string name="batt_paid_hint_free">"เว้นว่างไว้ถ้าฟรีทั้งหมด"</string>
     <string name="batt_prices_title">"ราคาของคุณ"</string>
     <string name="batt_price_ac">"ชาร์จ AC (บ้าน วอลล์บ็อกซ์ ปลั๊กไฟ): สตางค์ต่อ kWh"</string>
     <string name="batt_price_ac_hint">"ค่าไฟของคุณ เช่น 420"</string>
