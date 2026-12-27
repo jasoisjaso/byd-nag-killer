@@ -864,12 +864,106 @@ public class TripsTest {
         chargeTimes();
         chargeStops();
         shark();
+        parkedOn();
 
         if (fails > 0) {
             System.out.println(fails + " FAILED");
             System.exit(1);
         }
         System.out.println("TripsTest OK");
+    }
+
+    /** #105 (pama84): "0 km, 0.4 kWh, 20 min" with the car on and parked is kept, as its own
+     *  thing, never as a trip. */
+    static void parkedOn() throws Exception {
+        long t0 = at(2026, 12, 28, 8, 31);
+        // watched as it went on: a look a minute, 20 min, the climate using 0.4 kWh
+        Trips.Tracker t = new Trips.Tracker();
+        for (int m = 0; m <= 20; m++) t.update(r(t0 + m * 60_000L, 0f, m, Math.round(0.4f * m / 20f * 10f) / 10f, 7000f, 65, 1));
+        check(t.idle == null, "parked: nothing kept while it goes on");
+        Trips.Trip none = t.update(r(at(2026, 12, 28, 12, 0), 0f, 0, 0f, 7000f, 64, 1));
+        check(none == null, "parked: never a trip");
+        check(t.idle != null && t.idle.min == 20 && t.idle.kwh == 0.4f && t.idle.start == t0, "parked: 20 min, 0.4 kWh, from 8:31");
+        check(t.idle != null && t.idle.socStart == 65, "parked: battery at the start kept");
+
+        // the usual way: the car stops the app at power-off, the next start loads the saved spell,
+        // shows its old counters for a few seconds (stale) and then resets them
+        Trips.Tracker l = new Trips.Tracker();
+        for (int m = 0; m <= 20; m++) l.update(r(t0 + m * 60_000L, 0f, m, Math.round(0.4f * m / 20f * 10f) / 10f, 7000f, 65, 1));
+        File dir = Files.createTempDirectory("parked").toFile();
+        File now = new File(dir, "trip-current.tsv");
+        Trips.saveCurrent(now, l.current);
+        Trips.Tracker n = new Trips.Tracker();
+        n.current = Trips.loadCurrent(now);
+        long next = at(2026, 12, 28, 17, 5);
+        List<Trips.Trip> kept = new ArrayList<>();
+        long[] looks = {next, next + 4_000, next + 8_000, next + 60_000};
+        float[] kms = {0f, 0f, 0f, 0f};
+        int[] mins = {20, 21, 0, 1};   // old counters (the trip clock running on a moment), then the reset
+        float[] kwhs = {0.4f, 0.4f, 0f, 0f};
+        Trips.Trip spell = null;
+        for (int i = 0; i < looks.length; i++) {
+            n.update(r(looks[i], kms[i], mins[i], kwhs[i], 7000f, 64, 1));
+            if (n.idle != null) kept.add(n.idle);
+            n.idle = null;   // as the service does
+        }
+        if (!kept.isEmpty()) spell = kept.get(0);
+        check(kept.size() == 1, "parked: kept once from the saved copy, got " + kept.size());
+        check(spell != null && spell.min == 20 && spell.start == t0 && spell.kwh == 0.4f, "parked: still 20 min and 0.4 kWh from 8:31");
+        n.idle = spell;
+
+        // getting in and out, or two minutes with the screen on: not worth a row
+        Trips.Tracker s = new Trips.Tracker();
+        for (int m = 0; m <= 3; m++) s.update(r(t0 + m * 60_000L, 0f, m, 0.1f, 7000f, 65, 1));
+        s.update(r(t0 + 3_600_000L, 0f, 0, 0f, 7000f, 65, 1));
+        check(s.idle == null, "parked: 3 minutes isn't kept");
+        // the screen woke on its own with nothing on: no energy, no row
+        Trips.Tracker z = new Trips.Tracker();
+        for (int m = 0; m <= 30; m++) z.update(r(t0 + m * 60_000L, 0f, m, 0f, 7000f, 65, 1));
+        z.update(r(t0 + 7_200_000L, 0f, 0, 0f, 7000f, 65, 1));
+        check(z.idle == null, "parked: 30 minutes using nothing isn't kept");
+        // a stale reading picked up seconds before a reset is never a spell of its own
+        Trips.Tracker q = new Trips.Tracker();
+        q.update(r(next, 0f, 20, 0.4f, 7000f, 64, 1));
+        q.update(r(next + 6_000, 0f, 0, 0f, 7000f, 64, 1));
+        check(q.idle == null, "parked: counters seen for a few seconds aren't a spell");
+        // a real drive after waiting is one trip, and no parked row
+        Trips.Tracker d = new Trips.Tracker();
+        for (int m = 0; m <= 10; m++) d.update(r(t0 + m * 60_000L, 0f, m, 0.2f, 7000f, 65, 1));
+        for (int m = 11; m <= 25; m++) d.update(r(t0 + m * 60_000L, (m - 10) * 0.6f, m, 0.2f + (m - 10) * 0.1f, 7000f + (m - 10) * 0.6f, 64, 4));
+        Trips.Trip drove = d.update(r(t0 + 5 * 3_600_000L, 0f, 0, 0f, 7009f, 62, 1));
+        check(drove != null && drove.km > 8f && d.idle == null, "parked: a wait before a drive is part of the drive");
+
+        // stored and read back on its own (trips.tsv's checks would throw it out)
+        File pf = new File(dir, "parked.tsv");
+        Trips.append(pf, t.idle);
+        Trips.append(pf, n.idle);
+        List<Trips.Trip> back = Trips.loadParked(pf);
+        check(back.size() == 2 && back.get(0).kwh == 0.4f && back.get(1).min == 20, "parked: read back from parked.tsv");
+        check(Trips.load(pf).isEmpty(), "parked: never in the trip list");
+
+        // ---- the page by day (TripDays): drives, car-on spells and charges in the order they
+        // happened, with the day's sums and the battery used (#104: 36% -> 11% = 25% used)
+        Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("Australia/Brisbane"));
+        Trips.Trip morning = trip(at(2026, 12, 28, 9, 43), at(2026, 12, 28, 10, 9), 13.6f, 26, 2.0f, 7000f, 7013.6f, 64, 61);
+        Trips.Trip evening = trip(at(2026, 12, 28, 17, 12), at(2026, 12, 28, 17, 40), 14.1f, 28, 2.4f, 7013.6f, 7027.7f, 80, 77);
+        Trips.Trip lastNight = trip(at(2026, 12, 27, 19, 0), at(2026, 12, 27, 20, 0), 46.5f, 60, 8.0f, 6953.5f, 7000f, 36, 11);
+        Trips.Trip wait = trip(at(2026, 12, 28, 8, 31), at(2026, 12, 28, 8, 51), 0f, 20, 0.4f, 7000f, 7000f, 65, 64);
+        List<Trips.Trip> shown = Arrays.asList(evening, morning, lastNight);   // newest first, as the page has it
+        List<Trips.Charge> ch = Trips.charges(Arrays.asList(lastNight, morning, evening), null);
+        List<TripDays.Day> days = TripDays.of(shown, Arrays.asList(wait), ch, cal, 30);
+        check(days.size() == 2, "days: two days");
+        TripDays.Day today = days.get(0), yday = days.get(1);
+        check(today.items.size() == 5 && today.items.get(0).kind == TripDays.CHARGE && today.items.get(1).kind == TripDays.PARKED
+                && today.items.get(2).trip == morning && today.items.get(3).kind == TripDays.CHARGE && today.items.get(4).trip == evening,
+                "days: the night's charge, the wait, the morning drive, the day's charge, the evening drive, in that order");
+        check(today.drives == 2 && Math.abs(today.km - 27.7f) < 0.01f && Math.abs(today.kwh - 4.4f) < 0.01f, "days: two drives, 27.7 km, 4.4 kWh");
+        check(today.used == 7 && Math.abs(today.parkedKwh - 0.4f) < 0.01f, "days: 1 + 3 + 3 = 7% used, 0.4 kWh parked kept apart");
+        check(today.lastDrive() == evening && yday.lastDrive() == lastNight, "days: each day opens on its last drive");
+        check(TripDays.used(lastNight) == 25, "days: 36% -> 11% is 25% used (#104)");
+        Trips.Trip rose = trip(0, 1, 5f, 5, 1f, 0f, 5f, 50, 53);
+        check(TripDays.used(rose) == 0 && TripDays.used(trip(0, 1, 5f, 5, 1f, 0f, 5f, -1, 40)) == -1, "days: a rise is 0 used, no battery figure is -1");
+        check(TripDays.of(shown, new ArrayList<>(), ch, cal, 1).size() == 1, "days: at most the days asked for");
     }
 
     /** When a charge really began and ended, where the app saw it (issue #39). */

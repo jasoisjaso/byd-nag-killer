@@ -106,6 +106,12 @@ public class LiveActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        if (liveMap != null) liveMap.close();
+        super.onDestroy();
+    }
+
+    @Override
     protected void onPause() {
         running = false;
         NagService.liveOpen = false;
@@ -171,7 +177,11 @@ public class LiveActivity extends Activity {
         s.soc = socRead >= 0 ? socRead : r == null ? -1 : r.soc;
         s.range = r == null ? -1 : r.range;
         s.real = r == null ? -1 : NagService.realRangeKm(this);
-        ui.post(() -> show(s));
+        final java.util.List<Routes.Point> pts = mapPoints();
+        ui.post(() -> {
+            show(s);
+            showRoute(pts);
+        });
         Handler h = bg;
         if (running && h != null) h.postDelayed(this::tick, TICK_MS);
     }
@@ -679,7 +689,7 @@ public class LiveActivity extends Activity {
     }
 
     /** The settings button: three sliders, drawn (no icon font on the car). */
-    private static final class SlidersIcon extends View {
+    static final class SlidersIcon extends View {
         private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
         SlidersIcon(android.content.Context c) {
@@ -704,6 +714,69 @@ public class LiveActivity extends Activity {
                 p.setStyle(android.graphics.Paint.Style.STROKE);
                 c.drawCircle(knobs[i], ys[i], 3.6f * d, p);
             }
+        }
+    }
+
+    // ---- #103 the map while driving: this drive so far, following the car, nothing to tap
+
+    static final String KEY_LIVE_MAP = "live_middle_map";
+    private boolean showMap;
+    private TextView segCar, segMap, mapNote;
+    private android.widget.FrameLayout mapFrame;
+    private RouteMap liveMap;
+    /** The route is read again from the files every 4 s (a point is kept every 2 s or 15 m). */
+    private static final long MAP_READ_MS = 4_000;
+    private long mapReadAt;
+
+    private void setMiddle(boolean map) {
+        showMap = map;
+        getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putBoolean(KEY_LIVE_MAP, map).apply();
+        if (segCar != null) {
+            segCar.setTextColor(map ? SUB : TEXT);
+            segMap.setTextColor(map ? TEXT : SUB);
+            segCar.setBackground(map ? null : underline());
+            segMap.setBackground(map ? underline() : null);
+        }
+        car.setVisibility(map ? View.GONE : View.VISIBLE);
+        mapFrame.setVisibility(map ? View.VISIBLE : View.GONE);
+        mapReadAt = 0;
+        if (map) NagService.liftDataBlockSoon(this, false);
+    }
+
+    /** Worker thread: this drive's points so far, or null when it isn't time to look again. */
+    private java.util.List<Routes.Point> mapPoints() {
+        long now = SystemClock.elapsedRealtime();
+        if (!showMap || now - mapReadAt < MAP_READ_MS) return null;
+        mapReadAt = now;
+        Trips.Trip t = NagService.tripNow;
+        long end = System.currentTimeMillis(), start = t != null && t.start > 0 ? t.start : end - 3 * 3_600_000L;
+        return Routes.between(NagService.routesDir(this), start, end);
+    }
+
+    /** UI thread. */
+    private void showRoute(java.util.List<Routes.Point> pts) {
+        if (pts == null || isFinishing()) return;
+        if (pts.isEmpty()) {
+            mapNote.setText(Words.t(NagService.routesOn(this) ? "live_map_wait" : "live_map_off"));
+            mapNote.setVisibility(View.VISIBLE);
+            return;
+        }
+        mapNote.setVisibility(View.GONE);
+        if (liveMap == null) {
+            RouteMap.mobileOk = NagService.mapMobile(this);
+            liveMap = new RouteMap(this, pts, yes -> { });
+            liveMap.setFollow(true);
+            liveMap.setContentDescription(Words.t("route_map_spoken"));
+            mapFrame.addView(liveMap, 0, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            TextView credit = text(RouteMap.CREDIT, 11, SUB);
+            credit.setPadding(dp(8), dp(3), dp(8), dp(3));
+            credit.setBackground(MainActivity.round(0xE6121315, dp(8)));
+            android.widget.FrameLayout.LayoutParams cp = new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+            cp.rightMargin = dp(8);
+            cp.bottomMargin = dp(8);
+            mapFrame.addView(credit, cp);
+        } else if (pts.size() != liveMap.route().size()) {
+            liveMap.setRoute(pts);
         }
     }
 
@@ -805,7 +878,32 @@ public class LiveActivity extends Activity {
         centre.setOrientation(LinearLayout.VERTICAL);
         centre.setPadding(dp(12), 0, dp(12), 0);
         car = new LiveViews.TyreCar(this);
-        centre.addView(car, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // #103: the middle shows the car, or this drive on the map (Map my trips on)
+        showMap = getSharedPreferences(NagService.PREFS, MODE_PRIVATE).getBoolean(KEY_LIVE_MAP, false);
+        if (NagService.routesOn(this)) {
+            LinearLayout seg = new LinearLayout(this);
+            seg.setGravity(Gravity.CENTER);
+            segCar = tab(Words.t("live_view_car"));
+            segCar.setOnClickListener(x -> setMiddle(false));
+            segMap = tab(Words.t("live_view_map"));
+            segMap.setOnClickListener(x -> setMiddle(true));
+            seg.addView(segCar);
+            seg.addView(segMap);
+            centre.addView(seg, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            showMap = false;
+        }
+        android.widget.FrameLayout mid = new android.widget.FrameLayout(this);
+        mid.addView(car, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        mapFrame = new android.widget.FrameLayout(this);
+        mapFrame.setBackground(MainActivity.round(MainActivity.CARD, dp(20)));
+        mapFrame.setClipToOutline(true);
+        mapNote = text(Words.t("live_map_wait"), 15, SUB);
+        mapNote.setGravity(Gravity.CENTER);
+        mapNote.setPadding(dp(16), dp(16), dp(16), dp(16));
+        mapFrame.addView(mapNote, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        mid.addView(mapFrame, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        centre.addView(mid, new LinearLayout.LayoutParams(-1, 0, 1f));
         tyreLabel = text("", 13, SUB);
         tyreLabel.setGravity(Gravity.CENTER_HORIZONTAL);
         tyreLabel.setSingleLine(true);
@@ -859,6 +957,7 @@ public class LiveActivity extends Activity {
             root.addView(centre, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
 
+        setMiddle(showMap);
         rawLine = text("", 12, SUB);
         rawLine.setPadding(dp(16), dp(6), 0, 0);
         // Up to two lines: on test builds "Test version" goes in front, and in Polish and Thai on

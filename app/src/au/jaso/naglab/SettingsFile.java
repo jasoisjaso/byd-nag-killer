@@ -32,7 +32,7 @@ final class SettingsFile {
     static final String NAME = "settings-backup.txt";
     /** Files in the app's private folder worth keeping. Not the trip in progress, logs, or the
      *  app's own adb key (a new install makes a new one; a key is not something to copy around). */
-    static final String[] FILES = {"trips.tsv", "battery-test.tsv"};
+    static final String[] FILES = {"trips.tsv", "battery-test.tsv", "parked.tsv"};
 
     /** Settings that describe this moment on this car, not a choice: never saved or put back.
      *  The anonymous car ID, the BYD software last seen and the helper hand-off state are this

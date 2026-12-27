@@ -158,6 +158,8 @@ final class Trips {
         boolean unseen;
         /** The first look after the load has been had (see unseen). Not stored. */
         boolean looked;
+        /** When this app first saw it (Trip.start); 0 = loaded from the file. Not stored. */
+        long watched;
         /** The battery kWh figure moves in 0.2 steps; more than this up while standing = charging. */
         static final float BAT_RISE = 0.4f;
 
@@ -168,11 +170,13 @@ final class Trips {
             t.batStart = batStart; t.batEnd = batEnd; t.gridStart = gridStart; t.gridEnd = gridEnd;
             t.min = min; t.socStart = socStart; t.socEnd = socEnd; t.rise = rise;
             t.merged = merged; t.live = live; t.driver = driver; t.seen = seen; t.stale = stale; t.charged = charged; t.unseen = unseen; t.looked = looked;
+            t.watched = watched;
             return t;
         }
 
         static Trip start(Reading r) {
             Trip t = new Trip();
+            t.watched = r.wall;
             t.start = r.wall - r.min * 60_000L;
             if (!Float.isNaN(r.odo)) t.odoStart = r.odo - r.km;
             t.socStart = r.soc;
@@ -219,6 +223,10 @@ final class Trips {
             if (last != 0 && r.wall - last > (r.min - min + 2) * 60_000L) stale = true;
             else if (climbed) stale = false;
             seen = r.wall;
+            // A spell that went nowhere, read again later (next car start, or the screen waking
+            // in the night with the trip clock running): nothing in it is this spell's any more.
+            // Kept as last seen, so a "Parked, car on" row says 20 min, not the night (#105).
+            if (stale && km < MIN_KM && r.km < MIN_KM) return;
             // A drive that is going on ends now. An old one ends by the car's own trip time, not
             // when we happened to look: stamping that look made the trip "end" hours later,
             // right before the next one, and the short-stop merge then glued a whole day of
@@ -304,6 +312,10 @@ final class Trips {
          *  closed at 59 and a second one begun with all 47.6 km on it). The whole hours so far
          *  are kept here and added to what the car says. */
         int hours;
+        /** A spell with the car on that went nowhere (#105, pama84: "0 km, 0.4 kWh, 20 min":
+         *  waiting with the climate on), closed by the last update. The service stores it on its
+         *  own (parked.tsv) and clears it; it is never a trip. */
+        Trip idle;
         /** The minutes fell on the hour with the km unchanged: the clock passing the hour with
          *  the car standing, or the first half of a reset. Decided when the km move, or by then. */
         long fellUntil;
@@ -351,6 +363,7 @@ final class Trips {
             fellUntil = 0;
             if (kmDrop || minDrop) {
                 Trip done = current.km >= MIN_KM ? current : null;
+                if (done == null && parkedOn(current)) idle = current;
                 if (kmDrop && minDrop) {
                     current = begin(r);
                 } else {
@@ -368,6 +381,7 @@ final class Trips {
             if (!Float.isNaN(r.odo) && !Float.isNaN(current.odoEnd)
                     && r.odo - current.odoEnd > (r.km - current.km) + 1f) {
                 Trip done = current.km >= MIN_KM ? current : null;
+                if (done == null && parkedOn(current)) idle = current;
                 current = begin(r);
                 return done;
             }
@@ -380,6 +394,7 @@ final class Trips {
             // the trip stood, not by this look: the first look of the morning can come with the
             // car already rolling (the app shut down in the night and back a minute late).
             if (current.km < MIN_KM && Math.abs(r.wall - r.min * 60_000L - current.start) > RESTAMP_MS) {
+                if (parkedOn(current)) idle = current;   // last night's wait with the climate on (#105)
                 current = Trip.start(r);
                 return null;
             }
@@ -389,6 +404,41 @@ final class Trips {
 
         /** The trip clock counts whole minutes, so the start it gives wanders by up to one. */
         static final long RESTAMP_MS = 120_000L;
+    }
+
+    /** A car-on spell this long and using this much counts as "Parked, car on" (#105). Shorter
+     *  or less is getting in and out, or the screen waking by itself. */
+    static final int PARKED_MIN = 5;
+    static final float PARKED_KWH = 0.1f;
+
+    /** The car was on, went nowhere and used energy (the climate, seats, screen), and the app
+     *  watched it happen: a trip with no km and the odometer still. Usually closed from the copy
+     *  saved while it went on (the car stops the app at power-off), and the next start reads its
+     *  counters again (stale): neither says it wasn't real. extend keeps a stale look off it. */
+    static boolean parkedOn(Trip t) {
+        return t != null && t.km < MIN_KM && t.min >= PARKED_MIN && !Float.isNaN(t.kwh) && t.kwh >= PARKED_KWH
+                && t.end > t.start
+                // seen for a while, or saved while it went on: not a stale reading picked up a
+                // few seconds before the car reset its counters
+                && (t.watched == 0 || t.end - t.watched >= 2 * 60_000L)
+                && (Float.isNaN(t.odoStart) || Float.isNaN(t.odoEnd) || t.odoEnd - t.odoStart < ODO_STILL);
+    }
+
+    /** parked.tsv: the car-on spells, in the trips' own line format, oldest first. Not through
+     *  load(): its checks throw out exactly these (no km, odometer still). */
+    static List<Trip> loadParked(File f) {
+        List<Trip> out = new ArrayList<>();
+        if (!f.exists()) return out;
+        try (BufferedReader r = new BufferedReader(new FileReader(f))) {
+            for (String l; (l = r.readLine()) != null; ) {
+                Trip t = Trip.parse(l);
+                if (t == null || t.km >= MIN_KM) continue;
+                t.end = Math.min(t.end, t.start + (t.min + 1) * 60_000L);
+                out.add(t);
+            }
+        } catch (IOException ignored) {
+        }
+        return out;
     }
 
     /** Less than this on the odometer is "didn't go anywhere" (it counts in 0.1 km). */
@@ -516,6 +566,9 @@ final class Trips {
 
     static Trip loadCurrent(File f) {
         List<Trip> l = load(f);
+        // A spell that hasn't gone anywhere yet (car on, parked: #105): load()'s checks are
+        // for finished trips and throw it out (no km, odometer still).
+        if (l.isEmpty()) l = loadParked(f);
         if (l.isEmpty()) return null;
         l.get(0).unseen = true;
         return l.get(0);

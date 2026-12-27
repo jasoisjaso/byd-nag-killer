@@ -139,6 +139,22 @@ final class HelperSetup {
         }
     }
 
+    /** #103: lifts BYD's block on the car's own mobile data for this app, where there is one
+     *  (HelperScript.dataBlock). Off the main thread; null when the helper's debugging
+     *  connection isn't there. */
+    static String liftDataBlock(Context app) {
+        AdbLocal adb = null;
+        try {
+            adb = AdbLocal.connect("127.0.0.1", 5555, loadKey(app), "naglab@sealion7", 3000, false, 10_000, null);
+            return adb.shell(HelperScript.dataBlock(android.os.Process.myUid())).trim();
+        } catch (Throwable t) {
+            Log.w(TAG, "mobile data check failed: " + t.getMessage());
+            return null;
+        } finally {
+            if (adb != null) adb.close();
+        }
+    }
+
     /** Location access (HelperScript.locationGrants) through the car's own debugging. Blocks:
      *  not on the UI thread. True when the app has it. */
     static boolean grantLocation(Context app) {

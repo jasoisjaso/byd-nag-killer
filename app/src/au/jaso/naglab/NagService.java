@@ -1120,7 +1120,7 @@ public class NagService extends Service implements DmsClient.Listener {
     // reading per normal poll (10 s for 3 min after a wake, then every 60 s), plus every 2 s
     // only while the Trips tab is on screen.
     static final String KEY_TRIPS = "trips";
-    static final String TRIPS_FILE = "trips.tsv", TRIP_NOW_FILE = "trip-current.tsv";
+    static final String TRIPS_FILE = "trips.tsv", TRIP_NOW_FILE = "trip-current.tsv", PARKED_FILE = "parked.tsv";
     private static final long LIVE_MS = 2_000, SAVE_GAP_MS = 30_000;
     /** Latest reading and the trip in progress, for the screen. */
     static volatile Trips.Reading live;
@@ -1245,6 +1245,30 @@ public class NagService extends Service implements DmsClient.Listener {
                 && SavedWifi.allowed(c);
     }
 
+    /** Maps over the car's own SIM (#103). On by default: the map has always used whatever
+     *  network the car has, and only some cars block it (HelperScript.dataBlock). */
+    static final String KEY_MAP_MOBILE = "trip_map_mobile";
+    static boolean mapMobile(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_MAP_MOBILE, true);
+    }
+
+    private static volatile long dataBlockTried;
+    /** Where the car keeps the app off its SIM, ask it not to, at most every 10 minutes (a car
+     *  can put the block back at power-on). Called when a map is opened and at the switch. */
+    static void liftDataBlockSoon(Context c, boolean now) {
+        final Context app = c.getApplicationContext();
+        RouteMap.mobileOk = mapMobile(app);
+        if (!mapMobile(app) || !routesOn(app)) return;
+        long t = SystemClock.elapsedRealtime();
+        if (!now && dataBlockTried != 0 && t - dataBlockTried < 10 * 60_000L) return;
+        dataBlockTried = t;
+        new Thread(() -> {
+            String r = HelperSetup.liftDataBlock(app);
+            Log.w(TAG, "mobile data for maps: " + r);
+            if ("lifted".equals(r) || "failed".equals(r)) event(app, "maps over mobile data: BYD's block " + r);
+        }, "naglab-mobile-data").start();
+    }
+
     static java.io.File routesDir(Context c) {
         return new java.io.File(c.getFilesDir(), Routes.DIR);
     }
@@ -1252,10 +1276,18 @@ public class NagService extends Service implements DmsClient.Listener {
     private static final long GPS_MS = 2_000, GPS_PARKED_MS = 60_000;
     private boolean gpsOn;
     private Routes.Point lastPoint;
+    /** The car's power and speed from the last energyLoop look while driving (handler thread,
+     *  like the GPS callback): stored with each route point, so a trip's map can show where the
+     *  energy went. Older than ROUTE_READ_MS = not stored. */
+    private float routeKw = Float.NaN, routeKmh = Float.NaN;
+    private long routeReadAt;
+    private static final long ROUTE_READ_MS = 3_000;
     private final android.location.LocationListener gps = new android.location.LocationListener() {
         @Override
         public void onLocationChanged(android.location.Location l) {
-            Routes.Point p = new Routes.Point(System.currentTimeMillis(), l.getLatitude(), l.getLongitude());
+            boolean fresh = routeReadAt != 0 && SystemClock.elapsedRealtime() - routeReadAt <= ROUTE_READ_MS;
+            Routes.Point p = new Routes.Point(System.currentTimeMillis(), l.getLatitude(), l.getLongitude(),
+                    fresh ? routeKmh : Float.NaN, fresh ? routeKw : Float.NaN);
             if (!Routes.keep(lastPoint, p, l.hasAccuracy() ? l.getAccuracy() : Float.MAX_VALUE)) return;
             try {
                 Routes.append(routesDir(NagService.this), p);
@@ -1365,6 +1397,8 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         Trips.Trip done = tracker.update(r);
         final boolean closed = done != null;   // even if dropped below as a ghost
+        final Trips.Trip parkedOn = tracker.idle;   // car on, went nowhere (#105)
+        tracker.idle = null;
         // Who drove: the driver when the car first moved. A switch after the notice at the start,
         // before driving off, still counts; a switch mid-trip doesn't move it.
         if (tracker.current != null && (tracker.current.driver == 0 || tracker.current.km < 0.3f)) {
@@ -1381,6 +1415,11 @@ public class NagService extends Service implements DmsClient.Listener {
                             + done.odoStart + " -> " + done.odoEnd);
                     done = null;
                 }
+            }
+            if (parkedOn != null) {
+                Trips.append(new java.io.File(getFilesDir(), PARKED_FILE), parkedOn);
+                tripsVersion++;
+                Log.w(TAG, "parked with the car on: " + parkedOn.min + " min, " + parkedOn.kwh + " kWh");
             }
             if (done != null) {
                 Trips.append(all, done);
@@ -2916,7 +2955,11 @@ public class NagService extends Service implements DmsClient.Listener {
                             energyMode = adas.driveMode();
                             energyRegen = adas.regenLevel();
                         }
-                        Live.drive.add(Live.drive(adas.powerShared()), speed, energyMode, energyRegen, now);
+                        float kw = Live.drive(adas.powerShared());
+                        Live.drive.add(kw, speed, energyMode, energyRegen, now);
+                        routeKw = kw;   // for the route point the GPS gives next (same thread)
+                        routeKmh = speed;
+                        routeReadAt = now;
                         twelveTick(now);
                         next = ENERGY_DRIVING_MS;
                     } else {

@@ -38,6 +38,7 @@ public class RoutesTest {
         cutShort();
         oldOnesGo();
         fit();
+        power();
         System.out.println(fails == 0 ? "RoutesTest: all passed" : "RoutesTest: " + fails + " FAILED");
         if (fails > 0) System.exit(1);
     }
@@ -101,6 +102,40 @@ public class RoutesTest {
         drive(d, T, 10);
         Routes.prune(d, T);
         check(d.list().length == 1 && Routes.has(d, T, T + MIN), "only the route older than 90 days goes");
+    }
+
+    /** From 0.10.27-exp4 a point carries the car's speed and power: old 3-column files still read. */
+    static void power() throws Exception {
+        File d = dir();
+        Routes.append(d, at(T, -27.5, 153.1));   // an old-style point
+        for (int i = 1; i <= 40; i++) {
+            float kw = i < 20 ? 30f : i < 30 ? 4f : -15f;   // hard, easy, then slowing
+            Routes.append(d, new Routes.Point(T + i * 2000L, -27.5 + i * 0.0003, 153.1, 50f + i, kw));
+        }
+        List<Routes.Point> r = Routes.between(d, T, T + MIN * 2);
+        check(r.size() == 41, "old and new points read together: " + r.size());
+        check(!r.get(0).hasPower() && Float.isNaN(r.get(0).kmh) && r.get(5).kw == 30f && r.get(5).kmh == 55f, "speed and power read back");
+        check(Routes.hasPower(r), "a route with power on most points is drawn by effort");
+        check(Routes.Point.parse("1\t-27.5\t153.1\t-\t-12.5").kw == -12.5f
+                && Float.isNaN(Routes.Point.parse("1\t-27.5\t153.1\t-\t-12.5").kmh), "a missing speed is a dash");
+        check(Routes.Point.parse("1\t-27.5\t153.1\t5") == null, "4 columns is a cut-off line");
+        check(Routes.effort(30) == Routes.HARD && Routes.effort(10) == Routes.STEADY && Routes.effort(3) == Routes.EASY
+                && Routes.effort(-5) == Routes.REGEN && Routes.effort(Float.NaN) == Routes.UNKNOWN, "effort bands");
+        float back = Routes.regenKwh(r);
+        // 10 steps of 2 s at 15 kW back = 20 s x 15 kW = 0.083 kWh (the step into it counts half)
+        check(back > 0.07f && back < 0.09f, "energy back from slowing: " + back);
+        check(Routes.hardest(r) >= 0 && Routes.hardest(r) < 20, "the strip starts on the hardest part");
+        double[] al = Routes.along(r);
+        check(Routes.at(al, 0) == 0 && Routes.at(al, 1) == r.size() - 1, "the strip's ends are the route's ends");
+        List<Routes.Point> old = new ArrayList<>();
+        for (int i = 0; i < 40; i++) old.add(at(T + i * 2000L, -27.5, 153.1 + i * 0.001));
+        check(!Routes.hasPower(old) && Float.isNaN(Routes.regenKwh(old)), "an old route stays one plain line");
+        // a mark every 5 minutes, none in the last 3
+        List<Routes.Point> m = new ArrayList<>();
+        for (int i = 0; i <= 26 * 30; i++) m.add(at(T + i * 2000L, -27.5 + i * 0.0001, 153.1));
+        List<Integer> marks = Routes.marks(m, 5 * MIN);
+        check(marks.size() == 4, "a 26 minute drive gets marks at 5, 10, 15 and 20 min: " + marks.size());
+        check(m.get(marks.get(0)).wall - T == 5 * MIN, "the first mark is at 5 minutes");
     }
 
     static void fit() {

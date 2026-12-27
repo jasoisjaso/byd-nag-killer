@@ -42,6 +42,30 @@ public class HelperScriptTest {
         setsid.setExecutable(true);
         String d = dir.getAbsolutePath();
 
+        // 0. #103: BYD's SIM block (policy 9) is lifted, nothing else is touched
+        File dumpsys = new File(bin, "dumpsys"), cmd = new File(bin, "cmd"), nlog = new File(dir, "cmd.log");
+        cmd.delete();
+        Files.write(cmd.toPath(), ("#!/bin/sh\necho \"$@\" >> " + nlog.getAbsolutePath() + "\n").getBytes(StandardCharsets.UTF_8));
+        cmd.setExecutable(true);
+        String[][] cases = {
+                {"Policy for UIDs:\n  UID=10123 policy=9 (DIABLE_METERED)\n  UID=10200 policy=1 (REJECT_METERED_BACKGROUND)\n", "lifted"},
+                {"Policy for UIDs:\n  UID=10200 policy=9 (DIABLE_METERED)\n  UID=101234 policy=8\n", "none"},
+                {"Policy for UIDs:\n  UID=10123 policy=4 (ALLOW_METERED_BACKGROUND)\n", "policy 4"},
+                {"Policy for UIDs:\n  UID=10123 policy=1 (REJECT_METERED_BACKGROUND)\n", "policy 1"},
+                {"", "none"}};
+        for (String[] c : cases) {
+            Files.write(dumpsys.toPath(), ("#!/bin/sh\nprintf '" + c[0].replace("\n", "\\n") + "'\n").getBytes(StandardCharsets.UTF_8));
+            dumpsys.setExecutable(true);
+            nlog.delete();
+            String out = sh(HelperScript.dataBlock(10123)).trim();
+            boolean ran = nlog.exists();
+            check(out.equals(c[1]) && ran == c[1].equals("lifted"), "SIM block: " + c[1] + " (got \"" + out + "\", whitelist ran " + ran + ")");
+            if (ran) check(new String(Files.readAllBytes(nlog.toPath()), StandardCharsets.UTF_8).trim()
+                    .equals("netpolicy add restrict-background-whitelist 10123"), "SIM block: the whitelist command for this app only");
+        }
+        dumpsys.delete();
+        cmd.delete();
+
         // 1. byte-exact upload of the real watchdog
         String real = new String(Files.readAllBytes(new File("watchdog.sh").toPath()), StandardCharsets.UTF_8);
         upload(real, d + "/up1");

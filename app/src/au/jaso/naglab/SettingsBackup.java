@@ -114,6 +114,14 @@ public class SettingsBackup extends BroadcastReceiver {
         }, "settings-backup").start();
     }
 
+    /** The backup as it is now, also kept as the copy in the files folder (#106: the Trips
+     *  page hands it to a phone). Not on the main thread. */
+    static String saveNow(Context c) throws Exception {
+        String text = SettingsFile.write(snapshot(c.getApplicationContext()));
+        writeCopy(c.getApplicationContext(), text);
+        return text;
+    }
+
     static SettingsFile.Data snapshot(Context c) throws Exception {
         SettingsFile.Data d = new SettingsFile.Data();
         d.made = System.currentTimeMillis();

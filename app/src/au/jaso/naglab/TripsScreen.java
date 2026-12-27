@@ -4,27 +4,38 @@ import android.content.Context;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
 /**
- * The Trips tab (layout A in the design brief): left = this trip / last trip in three big
- * numbers, right = this week (bars + total) and the trip list.
+ * The Trips tab, by day (layout E, owner 28 Dec 2026: "Live is now, Trips is the drives you've
+ * done"). Along the top the days with driving in them, then Totals and the trip settings.
  *
- * While the car is moving only the left card is shown (one glance, three numbers); the week and
- * the list come back in P. Everything is drawn from what NagService already read: this screen
- * never talks to the car itself.
+ * A day: on the left its drives, the time the car sat on without going anywhere (#105) and its
+ * charges, in the order they happened, with the day's km, kWh and battery used (#104) and what
+ * it cost against petrol. On the right the drive picked in that list (the last one when the day
+ * opens): its three big figures, then the whole day on one map (that drive bright and shaded by
+ * how hard the car worked, the others dashed) and the energy strip under it.
+ *
+ * Totals: Since start / Since charge / Long term and, on an Australian car, the FBT year log, on
+ * the left; the week / month / year card on the right. The switches (Record trips, Map my
+ * trips, maps over mobile data) and Back up to your phone (#106) are behind the settings button.
+ *
+ * While the car is moving the right side is this trip's figures and the range (one glance, no
+ * map: the map while driving is on the Live page, #103). Everything is drawn from what
+ * NagService already read: this screen never talks to the car itself.
  */
 final class TripsScreen {
     private final MainActivity a;
     private final View root;
     private TextView heroLabel, heroFoot, kmVal, effVal, timeVal, timeUnit, weekSum, rangeVal, rangeUnit;
-    private View rightParked, rightNote;
     private LinearLayout list;
     private WeekBars bars;
     private Toggle recToggle, mapToggle;
@@ -39,17 +50,22 @@ final class TripsScreen {
 
     TripsScreen(MainActivity a) {
         this.a = a;
-        root = a.twoPane(buildLeft(), 0.92f, buildRight(), 1.08f);
+        root = build();
     }
 
     View view() {
         return root;
     }
 
-    /** The tab was just opened: the bars grow. Leaving it closes a picked trip. */
+    /** The tab was just opened: the bars grow, and it opens on the newest day. */
     void entered(boolean me) {
-        if (me) bars.replay();
-        else unpick();
+        if (me) {
+            bars.replay();
+            NagService.liftDataBlockSoon(a, false);
+        } else {
+            dayStart = 0;
+            unpick();
+        }
     }
 
     /** Something the list shows was changed elsewhere (a price, a charge's kind). */
@@ -135,171 +151,350 @@ final class TripsScreen {
         }
     }
 
-    private View buildLeft() {
+    // ---- the page: the day bar, then a day or the totals
+
+    private LinearLayout chips;
+    private HorizontalScrollView chipScroll;
+    private TextView totalsChip;
+    private View dayView, totalsView, settingsBtn;
+    /** The day shown (Trips.dayStart); 0 = the newest. */
+    private long dayStart;
+    private boolean totals;
+    static final String KEY_TOTALS = "trips_totals_open";
+    private List<TripDays.Day> days = new ArrayList<>();
+    private TripDays.Day day;
+    private TextView dayTitle, daySum, saving;
+
+    private View build() {
+        totals = prefs().getBoolean(KEY_TOTALS, false);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(buildBar(), new LinearLayout.LayoutParams(-1, a.dp(60)));
+        FrameLayout body = new FrameLayout(a);
+        dayView = a.twoPane(buildDayLeft(), 0.92f, buildDayRight(), 1.08f);
+        totalsView = a.twoPane(buildTotalsLeft(), 1f, buildPeriodCard(), 1f);
+        body.addView(dayView, new FrameLayout.LayoutParams(-1, -1));
+        body.addView(totalsView, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        bp.topMargin = a.dp(10);
+        col.addView(body, bp);
+        showView();
+        return col;
+    }
 
-        // The trip itself sits straight on the page, no box: it is what the tab is for.
+    private View buildBar() {
+        LinearLayout bar = new LinearLayout(a);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        chipScroll = new HorizontalScrollView(a);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.setHorizontalFadingEdgeEnabled(true);
+        chipScroll.setFadingEdgeLength(a.dp(28));
+        chips = new LinearLayout(a);
+        chips.setGravity(Gravity.CENTER_VERTICAL);
+        chipScroll.addView(chips, new FrameLayout.LayoutParams(-2, -1));
+        bar.addView(chipScroll, new LinearLayout.LayoutParams(0, -1, 1f));
+        totalsChip = chip(Words.t("trips_totals"), Words.t("trips_totals_sub"));
+        totalsChip.setOnClickListener(v -> {
+            totals = true;
+            prefs().edit().putBoolean(KEY_TOTALS, true).apply();
+            showView();
+            render();
+        });
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -1);
+        tp.leftMargin = a.dp(8);
+        bar.addView(totalsChip, tp);
+        LiveActivity.SlidersIcon gear = new LiveActivity.SlidersIcon(a);
+        gear.setBackground(a.buttonBg(MainActivity.RAISED, MainActivity.LINE, MainActivity.RAISED, a.dp(14), 0));
+        gear.setClickable(true);
+        gear.setContentDescription(Words.t("trips_settings"));
+        gear.setOnClickListener(v -> settings());
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(a.dp(60), -1);
+        gp.leftMargin = a.dp(8);
+        bar.addView(gear, gp);
+        settingsBtn = gear;
+        return bar;
+    }
+
+    /** A day (or Totals) along the top: its name, and a short line under it. */
+    private TextView chip(String name, String sub) {
+        TextView t = a.text("", 16, MainActivity.TEXT, true);
+        t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        t.setPadding(a.dp(16), 0, a.dp(16), 0);
+        t.setMinWidth(a.dp(96));
+        t.setSingleLine(false);
+        t.setMaxLines(2);
+        t.setLineSpacing(0, 0.95f);
+        t.setClickable(true);
+        t.setTag(new String[]{name, sub});
+        chipLook(t, false);
+        return t;
+    }
+
+    private void chipLook(TextView t, boolean on) {
+        String[] w = (String[]) t.getTag();
+        android.text.SpannableString s = new android.text.SpannableString(w[0] + "\n" + w[1]);
+        s.setSpan(new android.text.style.RelativeSizeSpan(0.82f), w[0].length() + 1, s.length(), 0);
+        s.setSpan(new android.text.style.TypefaceSpan("sans-serif"), w[0].length() + 1, s.length(), 0);
+        if (!on) s.setSpan(new android.text.style.ForegroundColorSpan(MainActivity.SUB), w[0].length() + 1, s.length(), 0);
+        t.setText(s);
+        t.setTextColor(on ? MainActivity.BG : MainActivity.TEXT);
+        t.setBackground(MainActivity.round(on ? MainActivity.TEXT : MainActivity.CARD, a.dp(14)));
+        t.setContentDescription(w[0] + ", " + w[1] + (on ? ", " + Words.t("selected") : ""));
+    }
+
+    private void showView() {
+        dayView.setVisibility(totals ? View.GONE : View.VISIBLE);
+        totalsView.setVisibility(totals ? View.VISIBLE : View.GONE);
+        chipLook(totalsChip, totals);
+        if (chips != null) for (int i = 0; i < chips.getChildCount(); i++) {
+            chipLook((TextView) chips.getChildAt(i), !totals && day != null && chipDay(i) == day.start);
+        }
+    }
+
+    private final List<Long> chipDays = new ArrayList<>();
+
+    private long chipDay(int i) {
+        return i < chipDays.size() ? chipDays.get(i) : -1;
+    }
+
+    private void buildChips(long now) {
+        chips.removeAllViews();
+        chipDays.clear();
+        int i = 0;
+        for (TripDays.Day d : days) {
+            String sub = d.km >= Trips.MIN_KM ? Trips.km(d.km) + " " + Words.t("unit_km")
+                    + (d.used > 0 ? "  ·  " + Words.f("trips_used", d.used) : "")
+                    : d.used > 0 ? Words.f("trips_used", d.used) : Words.t("trips_day_no_km");
+            final TextView c = chip(Trips.day(d.start, now, cal), sub);
+            final long ds = d.start;
+            c.setOnClickListener(v -> {
+                totals = false;
+                prefs().edit().putBoolean(KEY_TOTALS, false).apply();
+                if (dayStart != ds) {
+                    dayStart = ds;
+                    unpick();
+                }
+                shownVersion = -1;
+                render();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -1);
+            if (i > 0) lp.leftMargin = a.dp(8);
+            chips.addView(c, lp);
+            chipDays.add(ds);
+            i++;
+        }
+    }
+
+    // ---- a day, left: what happened, in order
+
+    private View buildDayLeft() {
+        LinearLayout card = a.card();
+        card.setPadding(0, a.dp(14), 0, a.dp(10));
+        LinearLayout head = new LinearLayout(a);
+        head.setOrientation(LinearLayout.VERTICAL);
+        head.setPadding(a.dp(24), 0, a.dp(24), a.dp(6));
+        dayTitle = a.text("", 21, MainActivity.TEXT, true);
+        dayTitle.setSingleLine(true);
+        head.addView(dayTitle);
+        daySum = a.text("", 16, MainActivity.SUB, false);
+        daySum.setPadding(0, a.dp(2), 0, 0);
+        head.addView(daySum);
+        card.addView(head);
+        list = new LinearLayout(a);
+        list.setOrientation(LinearLayout.VERTICAL);
+        ScrollView sv = new ScrollView(a);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setVerticalFadingEdgeEnabled(true);   // a cut row reads as "scroll for more"
+        sv.setFadingEdgeLength(a.dp(32));
+        sv.addView(list, new FrameLayout.LayoutParams(-1, -2));
+        listScroll = sv;
+        card.addView(sv, a.portrait ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(-1, 0, 1f));
+        // The money line gets its own, brighter line: it is the one people look for.
+        saving = a.text("", 17, MainActivity.TEXT, true);
+        saving.setPadding(a.dp(24), a.dp(8), a.dp(24), a.dp(4));
+        saving.setMaxLines(2);
+        saving.setVisibility(View.GONE);
+        card.addView(saving);
+        return card;
+    }
+
+    private ScrollView listScroll;
+
+    // ---- a day, right: the picked drive, its map and its energy
+
+    private FrameLayout mapBox;
+    private LinearLayout stripBox;
+    private TextView stripRead, stripBack;
+    private TripStrip strip;
+    private View rangeBox, heroBox;
+    private RouteMap map;
+    private TextView mapNote, offline;
+    private View mapZoom, mapFull, legend;
+    /** What the map was built for: the drive's start and the list version. */
+    private long mapFor = -1;
+    private int mapVersion = -1;
+
+    private View buildDayRight() {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(0, 0, a.dp(24), a.dp(20));   // the label sits at the top left, like every page's
+        card.setPadding(a.dp(4), 0, a.dp(8), a.dp(10));
         heroLabel = a.eyebrow(Words.t("trips_this_trip"));
+        heroLabel.setSingleLine(true);
+        heroLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
         card.addView(heroLabel);
-
         Figures nums = new Figures(a);
-        nums.setPadding(0, a.dp(16), 0, 0);
+        nums.setPadding(0, a.dp(8), 0, 0);
         kmVal = nums.add(Words.t("unit_km"), "88.8")[0];
         effVal = nums.add(Words.t("unit_kwh_100km"), "88.8")[0];
         TextView[] time = nums.add(Words.t("unit_min"), "88");
         timeVal = time[0];
         timeUnit = time[1];
         card.addView(nums, new LinearLayout.LayoutParams(-1, -2));
-
-        heroFoot = a.text("", 20, MainActivity.SUB, false);
-        heroFoot.setPadding(0, a.dp(20), 0, 0);
+        heroFoot = a.text("", 17, MainActivity.SUB, false);
+        heroFoot.setPadding(0, a.dp(8), 0, 0);
+        heroFoot.setMaxLines(2);
         card.addView(heroFoot);
+        heroBox = card;
         col.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
-        // #81: Since start | Long term | Since charge, straight under the trip.
-        sumsView = buildSums();
-        col.addView(sumsView, new LinearLayout.LayoutParams(-1, -2));
-        // A trip picked in the list (Map my trips, #96): its map takes the summaries' place
-        // until it's closed. Landscape it fills the room down to the switches.
         mapBox = new FrameLayout(a);
-        mapBox.setBackground(MainActivity.round(MainActivity.CARD, a.dp(24)));
+        mapBox.setBackground(MainActivity.round(MainActivity.CARD, a.dp(22)));
         mapBox.setClipToOutline(true);
-        mapBox.setVisibility(View.GONE);
-        LinearLayout.LayoutParams mbp = a.portrait ? new LinearLayout.LayoutParams(-1, a.dp(200))
-                : new LinearLayout.LayoutParams(-1, 0, 1f);
-        mbp.bottomMargin = a.dp(4);
-        col.addView(mapBox, mbp);
-        // Landscape: Record trips and its map at the very bottom (pama84). Upright the page scrolls, so the
-        // bottom would be under the trip list: there it stays under the card.
-        if (!a.portrait) {
-            gap = new View(a);
-            col.addView(gap, new LinearLayout.LayoutParams(1, 0, 1f));
-        }
+        mapNote = a.text("", 17, MainActivity.SUB, false);
+        mapNote.setGravity(Gravity.CENTER);
+        mapNote.setPadding(a.dp(28), a.dp(20), a.dp(28), a.dp(20));
+        mapBox.addView(mapNote, new FrameLayout.LayoutParams(-1, -1));
+        col.addView(mapBox, a.portrait ? new LinearLayout.LayoutParams(-1, a.dp(260)) : new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        // Record trips on/off, small, under the summaries (pama84, #81). Shown while driving too,
-        // but it's a setting: while moving it's dimmed and a tap does nothing.
-        recToggle = new Toggle(a);
-        recWord = a.text("", 14, MainActivity.SUB, true);
-        recRow = switchRow(Words.t("trips_record"), a.text(Words.t("trips_record_sub"), 13, MainActivity.SUB, false),
-                recWord, recToggle);
-        recToggle.setOn(NagService.tripsOn(a), false);
-        recToggle.setOnChange(on -> {
-            a.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
-                    .putBoolean(NagService.KEY_TRIPS, on).apply();
-            NagService.sync(a);
-            render();
-        });
-        // FBT year log (PR #97): Australian cars only, off by default, just above Record trips.
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-1, -2);
-        flp.topMargin = a.dp(8);
-        col.addView(buildFbtRow(), flp);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
-        rlp.topMargin = a.dp(8);
-        col.addView(recRow, rlp);
+        // under the map: one moment of the drive read out, and the strip to pick it with
+        stripBox = new LinearLayout(a);
+        stripBox.setOrientation(LinearLayout.VERTICAL);
+        stripBox.setBackground(MainActivity.round(MainActivity.CARD, a.dp(18)));
+        stripBox.setPadding(a.dp(16), a.dp(8), a.dp(16), a.dp(2));
+        LinearLayout sr = new LinearLayout(a);
+        sr.setGravity(Gravity.CENTER_VERTICAL);
+        stripRead = a.text("", 16, MainActivity.TEXT, true);
+        stripRead.setSingleLine(true);
+        sr.addView(stripRead, new LinearLayout.LayoutParams(0, -2, 1f));
+        stripBack = a.text("", 15, MainActivity.SUB, false);
+        stripBack.setSingleLine(true);
+        sr.addView(stripBack);
+        stripBox.addView(sr);
+        strip = new TripStrip(a);
+        stripBox.addView(strip, new LinearLayout.LayoutParams(-1, a.dp(64)));
+        stripBox.setVisibility(View.GONE);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = a.dp(8);
+        col.addView(stripBox, sp);
 
-        // Under it, the same way: the map behind each trip, off until asked for.
-        mapToggle = new Toggle(a);
-        mapWord = a.text("", 14, MainActivity.SUB, true);
-        mapSub = a.text(Words.t("trips_map_sub"), 13, MainActivity.SUB, false);
-        mapToggle.setOn(NagService.routesOn(a), false);
-        mapToggle.setOnChange(on -> {
-            if (!on) {
-                mapOff();
-                return;
-            }
-            mapToggle.setOn(false, false);   // stays off until the yes
-            askMap();
-        });
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
-        mlp.topMargin = a.dp(8);
-        mapRow = switchRow(Words.t("trips_map"), mapSub, mapWord, mapToggle);
-        col.addView(mapRow, mlp);
-
-        ScrollView sv = new ScrollView(a);   // short screens: scroll rather than clip
-        sv.setVerticalScrollBarEnabled(false);
-        sv.setFillViewport(true);
-        sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
-        return sv;
+        // Driving: what's left in the battery, in the same big figures as the trip.
+        LinearLayout drive = new LinearLayout(a);
+        drive.setOrientation(LinearLayout.VERTICAL);
+        drive.setPadding(a.dp(4), a.dp(18), a.dp(8), 0);
+        drive.addView(a.eyebrow(Words.t("trips_range")));
+        Figures rf = new Figures(a);
+        rf.setPadding(0, a.dp(8), 0, 0);
+        TextView[] rPair = rf.add(Words.t("trips_km_left"), "888");
+        rangeVal = rPair[0];
+        rangeUnit = rPair[1];
+        drive.addView(rf, new LinearLayout.LayoutParams(-1, -2));
+        TextView rn = a.text(Words.t("trips_map_on_live"), 17, MainActivity.SUB, false);
+        rn.setPadding(0, a.dp(12), 0, 0);
+        drive.addView(rn);
+        drive.setVisibility(View.GONE);
+        rangeBox = drive;
+        col.addView(drive, new LinearLayout.LayoutParams(-1, -2));
+        return col;
     }
 
-    private View recRow, mapRow, sumsView, gap;
-    private FrameLayout mapBox;
+    /** Words over the map, on a patch of the page's background so they read on any of it. */
+    private TextView mapLabel(String s, float sp, int color) {
+        TextView t = a.text(s, sp, color, false);
+        t.setPadding(a.dp(10), a.dp(4), a.dp(10), a.dp(4));
+        t.setBackground(MainActivity.round(0xE6121315, a.dp(10)));
+        return t;
+    }
 
-    // ---- #96 a trip picked in the list: the left side becomes that trip, with its map
+    private TextView mapButton(String label, String spoken, Runnable r) {
+        TextView t = a.text(label, label.length() <= 1 ? 24 : 15, MainActivity.TEXT, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(a.dp(12), 0, a.dp(12), 0);
+        t.setBackground(MainActivity.round(0xF02E2F33, a.dp(14)));
+        t.setClickable(true);
+        t.setContentDescription(spoken);
+        t.setOnClickListener(v -> r.run());
+        return t;
+    }
 
-    private Trips.Trip picked;
-    private String pickedWhen;
-    private View pickedRow;
-    private RouteMap pickedMap;
+    /** The legend: each shade of the line in words (DESIGN.md: a state is a word, not only a colour). */
+    private View legend() {
+        LinearLayout l = new LinearLayout(a);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.setPadding(a.dp(10), a.dp(6), a.dp(12), a.dp(6));
+        l.setBackground(MainActivity.round(0xF01E1F22, a.dp(12)));
+        int[] c = {RouteMap.EASY_C, RouteMap.HARD_C, MainActivity.GREEN};
+        String[] w = {Words.t("map_easy"), Words.t("map_hard"), Words.t("map_back")};
+        for (int i = 0; i < 3; i++) {
+            View dot = new View(a);
+            dot.setBackground(MainActivity.round(c[i], a.dp(5)));
+            LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(a.dp(10), a.dp(10));
+            dp.leftMargin = i == 0 ? 0 : a.dp(12);
+            dp.rightMargin = a.dp(6);
+            l.addView(dot, dp);
+            l.addView(a.text(w[i], 14, MainActivity.TEXT, false));
+        }
+        return l;
+    }
 
-    /** A row with a saved route was tapped. Parked only (a map is to look at, not to drive by);
-     *  the same row again closes it. */
-    private void pick(Trips.Trip t, String when, View row) {
-        Trips.Reading r = NagService.live;
-        if (r != null && r.moving()) return;
-        if (picked != null && picked.start == t.start) {
-            unpick();
+    /** The map for the picked drive, with the day's other drives under it. Parked only. */
+    private void showMap(Trips.Trip t) {
+        if (map != null) map.close();
+        map = null;
+        mapBox.removeAllViews();
+        mapBox.addView(mapNote, new FrameLayout.LayoutParams(-1, -1));
+        stripBox.setVisibility(View.GONE);
+        File dir = NagService.routesDir(a);
+        List<Routes.Point> route = t == null ? new ArrayList<>() : Routes.between(dir, t.start, t.end);
+        if (route.size() < 2) {
+            mapNote.setText(Words.t(!NagService.routesOn(a) ? "trips_no_map_off" : t == null ? "trips_no_map_day" : "trips_no_map"));
+            mapNote.setVisibility(View.VISIBLE);
             return;
         }
-        unmark();
-        picked = t;
-        pickedWhen = when;
-        mark(row);
-        showMap(t);
-        render();
-    }
-
-    /** Back to the last trip and its summaries. */
-    private void unpick() {
-        if (picked == null) return;
-        picked = null;
-        unmark();
-        if (pickedMap != null) pickedMap.close();
-        pickedMap = null;
-        mapBox.removeAllViews();
-        mapBox.setVisibility(View.GONE);
-        sumsView.setVisibility(View.VISIBLE);
-        if (gap != null) gap.setVisibility(View.VISIBLE);
-        render();
-    }
-
-    private void mark(View row) {
-        pickedRow = row;
-        row.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(16)));
-    }
-
-    private void unmark() {
-        if (pickedRow != null) pickedRow.setBackground(a.ripple());
-        pickedRow = null;
-    }
-
-    private void showMap(Trips.Trip t) {
-        if (pickedMap != null) pickedMap.close();
-        mapBox.removeAllViews();
-        TextView offline = mapLabel(Words.t("route_offline"), 15, MainActivity.TEXT);
+        mapNote.setVisibility(View.GONE);
+        List<List<Routes.Point>> others = new ArrayList<>();
+        if (day != null) for (TripDays.Item i : day.items) {
+            if (i.kind != TripDays.DRIVE || i.trip == t) continue;
+            List<Routes.Point> o = Routes.between(dir, i.trip.start, i.trip.end);
+            if (o.size() >= 2) others.add(o);
+        }
+        offline = mapLabel(Words.t("route_offline"), 15, MainActivity.TEXT);
         offline.setVisibility(View.GONE);
-        pickedMap = new RouteMap(a, Routes.between(NagService.routesDir(a), t.start, t.end),
-                yes -> offline.setVisibility(yes ? View.VISIBLE : View.GONE));
-        pickedMap.setContentDescription(Words.t("route_map_spoken"));
-        mapBox.addView(pickedMap, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout.LayoutParams op = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
-        op.leftMargin = a.dp(12);
-        op.topMargin = a.dp(12);
-        mapBox.addView(offline, op);
+        final TextView off = offline;
+        RouteMap.mobileOk = NagService.mapMobile(a);
+        map = new RouteMap(a, route, yes -> off.setVisibility(yes ? View.VISIBLE : View.GONE));
+        map.setOthers(others);
+        map.setContentDescription(Words.t("route_map_spoken"));
+        mapBox.addView(map, new FrameLayout.LayoutParams(-1, -1));
 
-        DriverScreen.Icon x = new DriverScreen.Icon(a, DriverScreen.Icon.X, MainActivity.TEXT);
-        x.setBackground(MainActivity.round(0xF02E2F33, a.dp(14)));
-        x.setClickable(true);
-        x.setContentDescription(Words.t("route_close_spoken"));
-        x.setOnClickListener(v -> unpick());
-        FrameLayout.LayoutParams xp = new FrameLayout.LayoutParams(a.dp(48), a.dp(48), Gravity.TOP | Gravity.END);
-        xp.rightMargin = a.dp(10);
-        xp.topMargin = a.dp(10);
-        mapBox.addView(x, xp);
+        if (map.hasPower()) {
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+            lp.leftMargin = a.dp(10);
+            lp.topMargin = a.dp(10);
+            mapBox.addView(legend(), lp);
+        }
+        LinearLayout zoom = new LinearLayout(a);
+        zoom.setOrientation(LinearLayout.VERTICAL);
+        final RouteMap m = map;
+        zoom.addView(mapButton("+", Words.t("route_zoom_in"), () -> m.zoomBy(1)), new LinearLayout.LayoutParams(a.dp(52), a.dp(52)));
+        LinearLayout.LayoutParams zo = new LinearLayout.LayoutParams(a.dp(52), a.dp(52));
+        zo.topMargin = a.dp(8);
+        zoom.addView(mapButton("−", Words.t("route_zoom_out"), () -> m.zoomBy(-1)), zo);
+        FrameLayout.LayoutParams zp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        zp.rightMargin = a.dp(10);
+        zp.topMargin = a.dp(10);
+        mapBox.addView(zoom, zp);
 
         LinearLayout full = new LinearLayout(a);
         full.setGravity(Gravity.CENTER_VERTICAL);
@@ -313,28 +508,245 @@ final class TripsScreen {
         full.addView(ft);
         full.setClickable(true);
         full.setContentDescription(Words.t("route_full_map"));
-        full.setOnClickListener(v -> openMap(t, pickedWhen));
-        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(-2, a.dp(44), Gravity.BOTTOM | Gravity.START);
+        full.setOnClickListener(v -> openMap(t));
+        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(-2, a.dp(48), Gravity.BOTTOM | Gravity.START);
         fp.leftMargin = a.dp(10);
         fp.bottomMargin = a.dp(10);
         mapBox.addView(full, fp);
 
+        FrameLayout.LayoutParams op = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+        op.leftMargin = a.dp(10);
+        op.bottomMargin = a.dp(66);
+        mapBox.addView(offline, op);
         FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
         cp.rightMargin = a.dp(10);
         cp.bottomMargin = a.dp(10);
         mapBox.addView(mapLabel(RouteMap.CREDIT, 12, MainActivity.SUB), cp);
 
-        sumsView.setVisibility(View.GONE);
-        if (gap != null) gap.setVisibility(View.GONE);
-        mapBox.setVisibility(View.VISIBLE);
+        if (map.hasPower()) {
+            final List<Routes.Point> r = route;
+            float back = Routes.regenKwh(route);
+            stripBack.setText(Float.isNaN(back) ? "" : Words.f("trip_regen_back", Trips.one(back)));
+            strip.set(route, Trips.km(t.km) + " " + Words.t("unit_km"), i -> {
+                m.setMarker(i);
+                Routes.Point q = r.get(i);
+                String kmh = Float.isNaN(q.kmh) ? "–" : String.valueOf(Math.round(q.kmh));
+                String kw = Float.isNaN(q.kw) ? "–" : String.valueOf(Math.round(Math.abs(q.kw)));
+                stripRead.setText(Words.f(!Float.isNaN(q.kw) && q.kw < 0 ? "trip_strip_at_back" : "trip_strip_at",
+                        Trips.clock(q.wall, cal), kmh, Units.miles() ? Words.t("unit_mph") : Words.t("unit_kmh"), kw));
+            });
+            stripBox.setVisibility(View.VISIBLE);
+        }
     }
 
-    /** Words over the map, on a patch of the page's background so they read on any of it. */
-    private TextView mapLabel(String s, float sp, int color) {
-        TextView t = a.text(s, sp, color, false);
-        t.setPadding(a.dp(10), a.dp(4), a.dp(10), a.dp(4));
-        t.setBackground(MainActivity.round(0xE6121315, a.dp(10)));
-        return t;
+    /** Parked only, like the settings: a map is something to look at, not to drive by. */
+    private void openMap(Trips.Trip t) {
+        Trips.Reading r = NagService.live;
+        if (r != null && r.moving()) return;
+        RouteActivity.open(a, t.start, t.end, Trips.day(t.start, System.currentTimeMillis(), cal) + "  "
+                + Trips.clock(t.start, cal) + " → " + Trips.clock(t.end, cal), rowKm(t) + "  ·  " + Trips.duration(t.min));
+    }
+
+    // ---- Totals: what used to share the page with the trip
+
+    private View buildTotalsLeft() {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        sumsView = buildSums();
+        col.addView(sumsView, new LinearLayout.LayoutParams(-1, -2));
+        // FBT year log (PR #97): Australian cars only, off by default. Kept in plain sight here,
+        // not in the settings: it's what a novated lease needs at tax time.
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-1, -2);
+        flp.topMargin = a.dp(10);
+        View fbt = buildFbtRow();
+        fbt.setBackground(MainActivity.round(MainActivity.CARD, a.dp(18)));
+        col.addView(fbt, flp);
+        ScrollView sv = new ScrollView(a);   // short screens: scroll rather than clip
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setFillViewport(true);
+        sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
+        return sv;
+    }
+
+    private View sumsView;
+
+    // ---- the trip settings (behind the button on the bar)
+
+    private Toggle mobileToggle;
+    private TextView mobileWord, mobileSub;
+    private View mobileRow;
+
+    private void settings() {
+        recToggle = new Toggle(a);
+        recWord = a.text("", 14, MainActivity.SUB, true);
+        View recRow = switchRow(Words.t("trips_record"), a.text(Words.t("trips_record_sub"), 13, MainActivity.SUB, false),
+                recWord, recToggle);
+        recToggle.setOn(NagService.tripsOn(a), false);
+        recWord.setText(Words.t(recToggle.isOn() ? "on" : "off"));
+        recToggle.setOnChange(on -> {
+            prefs().edit().putBoolean(NagService.KEY_TRIPS, on).apply();
+            recWord.setText(Words.t(on ? "on" : "off"));
+            NagService.sync(a);
+            shownVersion = -1;
+            render();
+        });
+
+        mapToggle = new Toggle(a);
+        mapWord = a.text("", 14, MainActivity.SUB, true);
+        mapSub = a.text("", 13, MainActivity.SUB, false);
+        View mapRow = switchRow(Words.t("trips_map"), mapSub, mapWord, mapToggle);
+        mapToggle.setOn(NagService.routesOn(a), false);
+        mapToggle.setOnChange(on -> {
+            if (!on) {
+                mapOff();
+                return;
+            }
+            mapToggle.setOn(false, false);   // stays off until the yes
+            askMap();
+        });
+
+        mobileToggle = new Toggle(a);
+        mobileWord = a.text("", 14, MainActivity.SUB, true);
+        mobileSub = a.text("", 13, MainActivity.SUB, false);
+        mobileRow = switchRow(Words.t("trips_mobile"), mobileSub, mobileWord, mobileToggle);
+        mobileToggle.setOn(NagService.mapMobile(a), false);
+        mobileToggle.setOnChange(on -> {
+            prefs().edit().putBoolean(NagService.KEY_MAP_MOBILE, on).apply();
+            RouteMap.mobileOk = on;
+            if (on) NagService.liftDataBlockSoon(a, true);
+            settingsWords();
+        });
+        settingsWords();
+
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(recRow);
+        box.addView(mapRow);
+        box.addView(mobileRow);
+        LinearLayout bk = new LinearLayout(a);
+        bk.setGravity(Gravity.CENTER_VERTICAL);
+        bk.setPadding(a.dp(16), a.dp(6), 0, a.dp(6));
+        LinearLayout bt = new LinearLayout(a);
+        bt.setOrientation(LinearLayout.VERTICAL);
+        bt.addView(a.text(Words.t("trips_backup"), 15, MainActivity.TEXT, true));
+        TextView bs = a.text(Words.t("trips_backup_sub"), 13, MainActivity.SUB, false);
+        bs.setPadding(0, a.dp(1), a.dp(12), 0);
+        bt.addView(bs);
+        bk.addView(bt, new LinearLayout.LayoutParams(0, -2, 1f));
+        bk.addView(a.btn(Words.t("trips_backup_btn"), this::backup), new LinearLayout.LayoutParams(-2, a.dp(52)));
+        box.addView(bk);
+        settingsSheet = new Sheet(a, Words.t("trips_settings")).view(box);
+        settingsSheet.button(Words.t("btn_done"), true, null).onDismiss(() -> {
+            settingsSheet = null;
+            recToggle = mapToggle = mobileToggle = null;
+        }).show();
+    }
+
+    private Sheet settingsSheet;
+
+    private void settingsWords() {
+        Trips.Reading r = NagService.live;
+        boolean moving = r != null && r.moving();
+        if (mapToggle != null) {
+            boolean map = NagService.routesOn(a);
+            mapToggle.setOn(map, false);
+            mapWord.setText(Words.t(map ? "on" : "off"));
+            mapSub.setText(Words.t(!map ? "trips_map_sub" : a.getSystemService(android.location.LocationManager.class)
+                    .isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ? "trips_map_sub_on" : "trips_map_gps_off"));
+            boolean mapLocked = moving || !NagService.tripsOn(a);   // no trips, nothing to map
+            mapToggle.setEnabled(!mapLocked);
+            ((View) mapToggle.getParent()).setAlpha(mapLocked ? 0.6f : 1f);
+            ((View) mapToggle.getParent()).setEnabled(!mapLocked);
+            mobileRow.setVisibility(map ? View.VISIBLE : View.GONE);
+        }
+        if (recToggle != null) {
+            recToggle.setEnabled(!moving);
+            ((View) recToggle.getParent()).setAlpha(moving ? 0.6f : 1f);
+            ((View) recToggle.getParent()).setEnabled(!moving);
+        }
+        if (mobileToggle != null) {
+            boolean on = mobileToggle.isOn();
+            mobileWord.setText(Words.t(on ? "on" : "off"));
+            mobileSub.setText(Words.t(on ? "trips_mobile_sub" : "trips_mobile_sub_off"));
+        }
+    }
+
+    // ---- #106 Back up to your phone: the same file the remover saves, handed over the Wi-Fi
+
+    private ReportServer backupServer;
+    private Sheet backupSheet;
+    private boolean backupBusy;
+
+    private void backup() {
+        if (backupBusy) return;
+        backupBusy = true;
+        final Context app = a.getApplicationContext();
+        new Thread(() -> {
+            String err = null;
+            ReportServer srv = null;
+            List<String> ips = new ArrayList<>();
+            try {
+                byte[] text = SettingsBackup.saveNow(app).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                File csv = new File(app.getExternalFilesDir(null), "trips.csv");
+                byte[] csvBytes = csv.isFile() ? java.nio.file.Files.readAllBytes(csv.toPath()) : new byte[0];
+                ips = ReportServer.addresses();
+                if (!ips.isEmpty()) {
+                    String html = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+                            + "<title>Nag Killer backup</title><body style='font:17px/1.5 sans-serif;max-width:36em;margin:1.5em auto;padding:0 1em'>"
+                            + "<h2 style='font-weight:500'>" + esc(Words.t("backup_page_title")) + "</h2>"
+                            + "<p><a href='/" + SettingsFile.NAME + "' style='font-size:20px'>" + esc(Words.t("backup_page_file")) + "</a></p>"
+                            + "<p>" + esc(Words.t("backup_page_keep")) + "</p>"
+                            + "<p>" + esc(Words.t("backup_page_restore")) + "</p>"
+                            + (csvBytes.length > 0 ? "<p><a href='/trips.csv'>" + esc(Words.t("backup_page_csv")) + "</a></p>" : "")
+                            + "</body>";
+                    srv = new ReportServer(html, csvBytes).file("/" + SettingsFile.NAME, "text/plain; charset=utf-8", text);
+                    if (!srv.start()) srv = null;
+                }
+            } catch (Exception e) {
+                err = String.valueOf(e.getMessage());
+            }
+            final String fErr = err;
+            final ReportServer fSrv = srv;
+            final List<String> fIps = ips;
+            a.runOnUiThread(() -> showBackup(fErr, fSrv, fIps));
+        }, "naglab-backup").start();
+    }
+
+    private static String esc(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    private void showBackup(String err, ReportServer srv, List<String> ips) {
+        backupBusy = false;
+        if (a.isFinishing() || a.isDestroyed()) {
+            if (srv != null) srv.stop();
+            return;
+        }
+        closeBackup();
+        backupServer = srv;
+        Sheet sh = new Sheet(a, Words.t("backup_title"));
+        if (err != null) {
+            sh.text(Words.f("batt_report_failed", err));
+        } else if (srv != null) {
+            sh.text(Words.t("batt_report_open_wifi")).big("http://" + ips.get(0) + ":" + ReportServer.PORT);
+            sh.note(Words.t("backup_keep"));
+        } else {
+            sh.text(Words.f("backup_no_wifi", SettingsFile.NAME));
+        }
+        sh.note(Words.t("backup_restore"));
+        backupSheet = sh;
+        sh.button(Words.t("btn_done"), true, null).onDismiss(() -> {
+            if (backupServer != null) backupServer.stop();
+            backupServer = null;
+            backupSheet = null;
+        }).show();
+    }
+
+    private void closeBackup() {
+        if (backupSheet != null) backupSheet.dismiss();
+        if (backupServer != null) backupServer.stop();
+        backupServer = null;
+        backupSheet = null;
     }
 
     /** A setting's name with a line under it, On or Off, and its switch. */
@@ -384,7 +796,9 @@ final class TripsScreen {
             a.runOnUiThread(() -> {
                 mapGranting = false;
                 if (a.isFinishing() || a.isDestroyed()) return;
-                mapToggle.setOn(ok, true);
+                if (mapToggle != null) mapToggle.setOn(ok, true);
+                if (ok) NagService.liftDataBlockSoon(a, true);
+                if (settingsSheet != null) settingsWords();
                 shownVersion = -1;
                 render();
                 if (!ok) new Sheet(a, Words.t("trips_map")).text(Words.t("trips_map_denied"))
@@ -787,6 +1201,7 @@ final class TripsScreen {
 
     /** The box and its server go together: Done, or the screen left or turned (MainActivity.onPause). */
     void closeTax() {
+        closeBackup();   // the backup box and its server too
         if (taxSheet != null) taxSheet.dismiss();
         if (taxServer != null) taxServer.stop();
         taxServer = null;
@@ -936,18 +1351,16 @@ final class TripsScreen {
                 })
                 .show();
     }
+
     static final String KEY_PERIOD = "trips_period";
     private int period = Trips.WEEK;
     private TextView[] periodTabs;
-    private TextView periodStats, saving;
-    private Trips.Trip lastShown;
+    private TextView periodStats, periodSaving;
 
-    private View buildRight() {
-        FrameLayout f = new FrameLayout(a);
-
-        LinearLayout parked = new LinearLayout(a);
-        parked.setOrientation(LinearLayout.VERTICAL);
-
+    /** Week | Month | Year: the bars, the totals and the petrol line (Totals, right). */
+    private View buildPeriodCard() {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
         LinearLayout week = a.card();
         week.setPadding(a.dp(20), a.dp(8), a.dp(28), a.dp(8));
         LinearLayout wh = new LinearLayout(a);
@@ -987,69 +1400,77 @@ final class TripsScreen {
         periodStats.setMaxLines(2);
         week.addView(periodStats);
         // The money line gets its own, brighter line: it is the one people look for.
-        saving = a.text("", 19, MainActivity.TEXT, true);
-        saving.setPadding(a.dp(8), a.dp(6), 0, a.dp(4));
-        saving.setMaxLines(2);
-        saving.setVisibility(View.GONE);
-        week.addView(saving);
-        parked.addView(week, new LinearLayout.LayoutParams(-1, -2));
+        periodSaving = a.text("", 19, MainActivity.TEXT, true);
+        periodSaving.setPadding(a.dp(8), a.dp(6), 0, a.dp(4));
+        periodSaving.setMaxLines(2);
+        periodSaving.setVisibility(View.GONE);
+        week.addView(periodSaving);
 
-        LinearLayout listCard = a.card();
-        list = new LinearLayout(a);
-        list.setOrientation(LinearLayout.VERTICAL);
-        ScrollView sv = new ScrollView(a);
-        sv.setVerticalScrollBarEnabled(false);
-        sv.setVerticalFadingEdgeEnabled(true);   // a cut row reads as "scroll for more"
-        sv.setFadingEdgeLength(a.dp(32));
-        sv.addView(list, new FrameLayout.LayoutParams(-1, -2));
-        listCard.addView(sv, new LinearLayout.LayoutParams(-1, -1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1f);
-        lp.topMargin = a.dp(12);
-        parked.addView(listCard, lp);
-        f.addView(parked, new FrameLayout.LayoutParams(-1, -1));
-        rightParked = parked;
-
-        // Driving: what's left in the battery, in the same big figures as the trip, at the same
-        // height. One glance covers both halves.
-        LinearLayout drive = new LinearLayout(a);
-        drive.setOrientation(LinearLayout.VERTICAL);
-        drive.setPadding(a.dp(a.portrait ? 0 : 40), 0, a.dp(24), a.dp(20));   // level with THIS TRIP
-        TextView rl = a.eyebrow(Words.t("trips_range"));
-        drive.addView(rl);
-        Figures rf = new Figures(a);
-        rf.setPadding(0, a.dp(16), 0, 0);
-        TextView[] rPair = rf.add(Words.t("trips_km_left"), "888");
-        rangeVal = rPair[0];
-        rangeUnit = rPair[1];
-        drive.addView(rf, new LinearLayout.LayoutParams(-1, -2));
-        TextView rn = a.text(Words.t("trips_history_parked"), 20, MainActivity.SUB, false);
-        rn.setPadding(0, a.dp(20), 0, 0);
-        drive.addView(rn);
-        f.addView(drive, new FrameLayout.LayoutParams(-1, -1));
-        rightNote = drive;
-        return f;
+        col.addView(week, new LinearLayout.LayoutParams(-1, -2));
+        return col;
     }
 
-    private View tripRow(Trips.Trip t, boolean current, long now) {
+    // ---- the day's list
+
+    /** The drive shown on the right; null = the day's last (or the one in progress). */
+    private Trips.Trip picked;
+    private View pickedRow;
+
+    /** A drive in the list was tapped. Parked only (a map is to look at, not to drive by); the
+     *  same row again goes back to the day's last drive. */
+    private void pick(Trips.Trip t, View row) {
+        Trips.Reading r = NagService.live;
+        if (r != null && r.moving()) return;
+        if (picked != null && picked.start == t.start) {
+            unpick();
+            render();
+            return;
+        }
+        unmark();
+        picked = t;
+        mark(row);
+        render();
+    }
+
+    private void unpick() {
+        picked = null;
+        unmark();
+    }
+
+    private void mark(View row) {
+        pickedRow = row;
+        row.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(16)));
+    }
+
+    private void unmark() {
+        if (pickedRow != null) pickedRow.setBackground(a.ripple());
+        pickedRow = null;
+    }
+
+    /** The drive the right side is about: the one tapped, else the day's last (or this one). */
+    private Trips.Trip shownTrip() {
+        if (picked != null && day != null && day.has(picked)) return picked;
+        return day == null ? null : day.lastDrive();
+    }
+
+    /** A drive in the day's list: when (the day is the list's heading), how long and the
+     *  battery (#104: \"36% → 11%, 25% used\"), the km and the energy. */
+    private View tripRow(Trips.Trip t, boolean current) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(a.dp(28), a.dp(6), a.dp(28), a.dp(6));
+        r.setPadding(a.dp(24), a.dp(6), a.dp(12), a.dp(6));
         r.setMinimumHeight(a.dp(72));
 
         LinearLayout l = new LinearLayout(a);
         l.setOrientation(LinearLayout.VERTICAL);
-        // Put day on line 1 and time range on line 2 so 12-hour "9:57 pm → 10:57 pm" never wraps mid-time.
-        String day = Trips.day(t.start, now, cal);
         String startClock = Trips.clock(t.start, cal).replace(' ', '\u00A0');
         String endClock = (!current && t.end > t.start) ? Trips.clock(t.end, cal).replace(' ', '\u00A0') : "";
         boolean hasRange = !endClock.isEmpty() && !endClock.equals(startClock);
-        String range = hasRange ? startClock + " → " + endClock : startClock;
-        String when = current ? day + "\n" + range + "  ·  " + Words.t("trips_now")   // two lines, as the finished ones
-                : (hasRange ? day + "\n" + range : day + "  " + range);
-        TextView whenView = a.text(when, 20, MainActivity.TEXT, true);
+        String when = (hasRange ? startClock + " → " + endClock : startClock) + (current ? "  ·  " + Words.t("trips_now") : "");
+        TextView whenView = a.text(when, 19, MainActivity.TEXT, true);
+        whenView.setSingleLine(true);
         if (t.driver > 0 && Drivers.two(a)) {
-            // Who drove: a small badge in their colour before the time so long 12-hour timestamps
-            // wrapping to two lines can never push the badge off the right edge (#71).
+            // Who drove: a small badge in their colour before the time (#71).
             LinearLayout top = new LinearLayout(a);
             top.setGravity(Gravity.CENTER_VERTICAL);
             TextView tag = a.text(Drivers.initials(a, t.driver), 13, 0xFFFFFFFF, true);
@@ -1070,47 +1491,62 @@ final class TripsScreen {
         } else {
             l.addView(whenView);
         }
-        TextView s = a.text(rowSub(t), 18, MainActivity.SUB, false);
-        s.setPadding(0, a.dp(4), 0, 0);
+        TextView s = a.text(rowSub(t), 16, MainActivity.SUB, false);
+        s.setPadding(0, a.dp(3), 0, 0);
         l.addView(s);
         r.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
 
         LinearLayout rr = new LinearLayout(a);
         rr.setOrientation(LinearLayout.VERTICAL);
         rr.setGravity(Gravity.END);
-        rr.setPadding(a.dp(16), 0, 0, 0);   // long drives: keep clear of the battery % beside it
-        TextView kmT = a.text(rowKm(t), 28, MainActivity.TEXT, true);
+        rr.setPadding(a.dp(12), 0, 0, 0);
+        TextView kmT = a.text(rowKm(t), 24, MainActivity.TEXT, true);
         kmT.setGravity(Gravity.END);
+        kmT.setSingleLine(true);
         rr.addView(kmT, new LinearLayout.LayoutParams(-1, -2));
-        float e = t.efficiency();
-        TextView es = a.text(rowRight(t), 18, MainActivity.SUB, false);
+        TextView es = a.text(rowRight(t), 16, MainActivity.SUB, false);
         es.setGravity(Gravity.END);
         rr.addView(es);
         r.addView(rr);
-        r.setContentDescription(Words.f("trips_row_spoken", when, Trips.km(t.km), Trips.duration(t.min))
-                + (Float.isNaN(e) ? "" : ", " + Words.f("trips_eff_spoken", Trips.one(e))));
-        if (Routes.has(NagService.routesDir(a), t.start, t.end)) {
-            // The arrow sits in the row's own margin: the figures stay in their column, and
-            // the times keep the room they need for one line.
-            r.setPadding(a.dp(28), a.dp(6), a.dp(8), a.dp(6));
-            TextView chev = a.text("\u203A", 22, MainActivity.SUB, false);
-            chev.setGravity(Gravity.END);
-            chev.setPadding(0, 0, 0, a.dp(3));
-            chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            r.addView(chev, new LinearLayout.LayoutParams(a.dp(20), -2));
-            r.setBackground(a.ripple());
-            r.setOnClickListener(v -> pick(t, when, r));
-            if (picked != null && picked.start == t.start) mark(r);   // the list was rebuilt
-        }
+        float e = t.efficiency();
+        String spoken = Words.f("trips_row_spoken", Trips.day(t.start, System.currentTimeMillis(), cal) + " " + when,
+                Trips.km(t.km), Trips.duration(t.min)) + (Float.isNaN(e) ? "" : ", " + Words.f("trips_eff_spoken", Trips.one(e)));
+        int used = TripDays.used(t);
+        if (used >= 0) spoken += ", " + Words.f("trips_used", used);
+        r.setContentDescription(spoken);
+        // The arrow sits in the row's own margin: there's a map behind this one.
+        TextView chev = a.text(Routes.has(NagService.routesDir(a), t.start, t.end) ? "\u203A" : "", 22, MainActivity.SUB, false);
+        chev.setGravity(Gravity.END);
+        chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        r.addView(chev, new LinearLayout.LayoutParams(a.dp(18), -2));
+        r.setBackground(a.ripple());
+        r.setOnClickListener(v -> pick(t, r));
+        Trips.Trip shown = shownTrip();
+        if (shown != null && shown.start == t.start) mark(r);   // the list was rebuilt
         if (current) liveRow = new LiveRow(r, when, s, kmT, es);
         return r;
     }
 
-    /** Parked only, like the settings: a map is something to look at, not to drive by. */
-    private void openMap(Trips.Trip t, String when) {
-        Trips.Reading r = NagService.live;
-        if (r != null && r.moving()) return;
-        RouteActivity.open(a, t.start, t.end, when.replace("\n", "  "), rowKm(t) + "  ·  " + Trips.duration(t.min));
+    /** Car on, parked, going nowhere (#105): quieter than a drive, never a trip. */
+    private View parkedRow(Trips.Trip t) {
+        LinearLayout r = new LinearLayout(a);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(a.dp(24), a.dp(6), a.dp(30), a.dp(6));
+        r.setMinimumHeight(a.dp(64));
+        LinearLayout l = new LinearLayout(a);
+        l.setOrientation(LinearLayout.VERTICAL);
+        String when = Trips.clock(t.start, cal).replace(' ', '\u00A0') + " → " + Trips.clock(t.end, cal).replace(' ', '\u00A0');
+        l.addView(a.text(when + "  ·  " + Words.t("trips_parked_on"), 17, MainActivity.SUB, true));
+        int used = TripDays.used(t);
+        String sub = Trips.duration(t.min) + (used >= 0 ? "  ·  " + Words.f("trips_used", used) : "");
+        TextView s = a.text(sub, 16, MainActivity.SUB, false);
+        s.setPadding(0, a.dp(2), 0, 0);
+        l.addView(s);
+        r.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView k = a.text(Trips.one(t.kwh) + " kWh", 18, MainActivity.SUB, false);
+        r.addView(k);
+        r.setContentDescription(Words.f("trips_parked_spoken", Trips.duration(t.min), Trips.one(t.kwh)));
+        return r;
     }
 
     /** The drive in progress's row in the list: rewritten as the drive goes on (#81, pama84:
@@ -1135,15 +1571,16 @@ final class TripsScreen {
         liveRow.sub.setText(rowSub(t));
         liveRow.km.setText(rowKm(t));
         liveRow.right.setText(rowRight(t));
-        float e = t.efficiency();
-        liveRow.row.setContentDescription(Words.f("trips_row_spoken", liveRow.when, Trips.km(t.km), Trips.duration(t.min))
-                + (Float.isNaN(e) ? "" : ", " + Words.f("trips_eff_spoken", Trips.one(e))));
     }
 
     private static String rowSub(Trips.Trip t) {
         String sub = Trips.duration(t.min);
-        // An hour and up is too long to share the line: battery under it, no dot left hanging.
-        if (t.socStart >= 0 && t.socEnd >= 0) sub += (t.min >= 60 ? "\n" : "  ·  ") + t.socStart + "%\u00A0→\u00A0" + t.socEnd + "%";
+        if (t.socStart >= 0 && t.socEnd >= 0) {
+            // An hour and up is too long to share the line: battery under it, no dot left hanging.
+            sub += (t.min >= 60 ? "\n" : "  ·  ") + t.socStart + "%\u00A0→\u00A0" + t.socEnd + "%";
+            int used = TripDays.used(t);
+            if (used > 0) sub += ",\u00A0" + Words.f("trips_used", used).replace(' ', '\u00A0');
+        }
         return sub;
     }
 
@@ -1154,7 +1591,7 @@ final class TripsScreen {
     private static String rowRight(Trips.Trip t) {
         float e = t.efficiency();
         boolean hasKwh = !Float.isNaN(t.kwh) && t.kwh > 0;
-        if (hasKwh && !Float.isNaN(e)) return Trips.one(t.kwh) + " kWh  ·  " + Trips.one(e) + " " + Words.t("unit_kwh_100km");
+        if (hasKwh && !Float.isNaN(e)) return Trips.one(t.kwh) + " kWh  ·  " + Trips.one(e);
         if (hasKwh) return Trips.one(t.kwh) + " kWh";
         if (!Float.isNaN(e)) return Trips.one(e) + " " + Words.t("unit_kwh_100km");
         return " ";
@@ -1163,11 +1600,11 @@ final class TripsScreen {
     private View chargeRow(Trips.Charge c) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(a.dp(28), a.dp(8), a.dp(28), a.dp(8));
-        r.setMinimumHeight(a.dp(56));
+        r.setPadding(a.dp(24), a.dp(8), a.dp(30), a.dp(8));
+        r.setMinimumHeight(a.dp(52));
         String what = Words.f("trips_charged", c.socFrom, c.socTo);
-        r.addView(a.text(what, 19, MainActivity.SUB, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        r.addView(a.text(c.measured() ? Trips.km(c.kwh()) + " kWh" : Words.f("trips_about_kwh", Trips.km(c.kwh())), 18, MainActivity.SUB, false));
+        r.addView(a.text(what, 17, MainActivity.SUB, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        r.addView(a.text(c.measured() ? Trips.km(c.kwh()) + " kWh" : Words.f("trips_about_kwh", Trips.km(c.kwh())), 16, MainActivity.SUB, false));
         r.setContentDescription(Words.f("trips_charged_spoken", c.socFrom, c.socTo, Trips.km(c.kwh())));
         return r;
     }
@@ -1177,26 +1614,36 @@ final class TripsScreen {
         Trips.Trip cur = NagService.tripNow;
         if (cur != null) cur.live = true;
         List<Trips.Trip> all = Trips.newestFirst(done, cur);
-        List<Trips.Charge> charges = Trips.charges(done, cur);
-        lastShown = Trips.lastShown(done);
+        List<Trips.Trip> parked = Trips.loadParked(new File(a.getFilesDir(), NagService.PARKED_FILE));
+        days = TripDays.of(all, parked, Trips.charges(done, cur), cal, 45);
+        day = dayStart == 0 ? (days.isEmpty() ? null : days.get(0)) : TripDays.find(days, dayStart);
+        if (day == null && !days.isEmpty()) {
+            day = days.get(0);
+            dayStart = 0;
+            unpick();
+        }
+        buildChips(now);
+        showView();
         list.removeAllViews();
         liveRow = null;
-        if (all.isEmpty()) {
-            TextView e = a.text(NagService.tripsOn(a)
-                    ? Words.t("trips_none_yet")
-                    : Words.t("trips_recording_off"), 22, MainActivity.SUB, false);
-            e.setPadding(a.dp(28), a.dp(28), a.dp(28), a.dp(28));
+        pickedRow = null;
+        if (day == null) {
+            dayTitle.setText(Words.t("main_tab_trips"));
+            daySum.setText("");
+            TextView e = a.text(NagService.tripsOn(a) ? Words.t("trips_none_yet") : Words.t("trips_recording_off"), 20, MainActivity.SUB, false);
+            e.setPadding(a.dp(24), a.dp(20), a.dp(24), a.dp(20));
             list.addView(e);
-        }
-        int n = 0;
-        for (Trips.Trip t : all) {
-            list.addView(tripRow(t, t == NagService.tripNow || t.live, now));
-            for (Trips.Charge c : charges) {   // the charge before this trip sits under it
-                if (c.to == t.start) {
-                    list.addView(chargeRow(c));
-                }
+            saving.setVisibility(View.GONE);
+        } else {
+            dayTitle.setText(Trips.day(day.start, now, cal));
+            showDaySum();
+            for (TripDays.Item i : day.items) {
+                if (i.kind == TripDays.DRIVE) list.addView(tripRow(i.trip, i.trip == cur || i.trip.live));
+                else if (i.kind == TripDays.PARKED) list.addView(parkedRow(i.trip));
+                else list.addView(chargeRow(i.charge));
             }
-            if (++n >= 60) break;   // a couple of months is plenty on a car screen
+            // the newest at the bottom of the day: start there
+            listScroll.post(() -> listScroll.fullScroll(View.FOCUS_DOWN));
         }
         Trips.Period p = Trips.period(all, now, cal, period);
         String[] spoken = {Words.t("trips_chart_week_spoken"), Words.t("trips_chart_month_spoken"), Words.t("trips_chart_year_spoken")};
@@ -1210,6 +1657,48 @@ final class TripsScreen {
         }
         shownVersion = NagService.tripsVersion;
         listBuiltWall = now;
+        mapVersion = -1;   // the day's other drives may have changed
+    }
+
+    /** The day's sums under its name, and what its driving cost against petrol. */
+    private void showDaySum() {
+        if (day == null) return;
+        StringBuilder b = new StringBuilder();
+        if (day.drives > 0) {
+            b.append(day.drives == 1 ? Words.t("trips_one_trip") : Words.f("trips_n_trips", day.drives))
+                    .append("  ·  ").append(Trips.km(day.km)).append(' ').append(Words.t("unit_km"));
+            if (day.kwh > 0) b.append("  ·  ").append(Trips.one(day.kwh)).append(" kWh");
+        }
+        if (day.used > 0) {
+            if (b.length() > 0) b.append("  ·  ");
+            b.append(Words.f("trips_used", day.used));
+        }
+        if (day.parkedKwh > 0) {
+            if (b.length() > 0) b.append('\n');
+            b.append(Words.f("trips_day_parked", Trips.one(day.parkedKwh)));
+        }
+        daySum.setText(b);
+        CharSequence cost = petrolLine(day.km, day.kwh);
+        saving.setText(cost == null ? "" : cost);
+        saving.setVisibility(cost == null ? View.GONE : View.VISIBLE);
+    }
+
+    /** "About $6.80 less than petrol ($8.00 of petrol, $1.20 of electricity)", or null. */
+    private CharSequence petrolLine(float km, float kwh) {
+        // Against petrol: the same km in the car the owner picked, against what this driving's
+        // electricity cost at what they pay at home (energy used, not energy bought).
+        android.content.SharedPreferences pp = BatteryScreen.prefs(a);
+        float petrol = Trips.petrolCost(Units.toKm(km), pp.getInt(BatteryScreen.KEY_L100, 0), pp.getInt(BatteryScreen.KEY_PETROL, 0));
+        int home = pp.getInt(BatteryScreen.KEY_PRICE, 0);
+        if (Float.isNaN(petrol) || home <= 0 || kwh <= 0 || km < 1) return null;
+        // kwh came out of the battery; the bill is for what went in at the wall (losses).
+        float elec = kwh * BatteryScreen.acLoss(a) * home / 100f, diff = petrol - elec;
+        String head = Words.f(diff >= 0 ? "trips_less_than_petrol" : "trips_more_than_petrol", Trips.dollars(Math.abs(diff)));
+        android.text.SpannableString sp = new android.text.SpannableString(head + "  "
+                + Words.f("trips_petrol_vs_elec", Trips.dollars(petrol), Trips.dollars(elec)));
+        sp.setSpan(new android.text.style.ForegroundColorSpan(MainActivity.SUB), head.length(), sp.length(), 0);
+        sp.setSpan(new android.text.style.TypefaceSpan("sans-serif"), head.length(), sp.length(), 0);
+        return sp;
     }
 
     /** The week (month, year) line, its stats and the petrol line. Cheap: rewritten as the drive
@@ -1225,26 +1714,9 @@ final class TripsScreen {
             if (p.kwh > 0) st.append("  ·  ").append(Words.f("trips_kwh_used", Trips.km(p.kwh)));
         }
         // (what was charged and what it cost lives on the Charging tab)
-        // Against petrol: the same km in the car the owner picked, against what this driving's
-        // electricity cost at what they pay at home (the honest comparison: energy used, not
-        // energy bought, so a full or empty battery at either end doesn't skew it).
-        android.content.SharedPreferences pp = BatteryScreen.prefs(a);
-        float petrol = Trips.petrolCost(Units.toKm(p.km), pp.getInt(BatteryScreen.KEY_L100, 0), pp.getInt(BatteryScreen.KEY_PETROL, 0));
-        int home = pp.getInt(BatteryScreen.KEY_PRICE, 0);
-        if (!Float.isNaN(petrol) && home > 0 && p.kwh > 0 && p.km >= 1) {
-            // p.kwh came out of the battery; the bill is for what went in at the wall (losses).
-            float elec = p.kwh * BatteryScreen.acLoss(a) * home / 100f, diff = petrol - elec;
-            // The answer first, bright; how it was worked out after it, dimmer.
-            String head = Words.f(diff >= 0 ? "trips_less_than_petrol" : "trips_more_than_petrol", Trips.dollars(Math.abs(diff)));
-            android.text.SpannableString sp = new android.text.SpannableString(head + "  "
-                    + Words.f("trips_petrol_vs_elec", Trips.dollars(petrol), Trips.dollars(elec)));
-            sp.setSpan(new android.text.style.ForegroundColorSpan(MainActivity.SUB), head.length(), sp.length(), 0);
-            sp.setSpan(new android.text.style.TypefaceSpan("sans-serif"), head.length(), sp.length(), 0);
-            saving.setText(sp);
-            saving.setVisibility(View.VISIBLE);
-        } else {
-            saving.setVisibility(View.GONE);
-        }
+        CharSequence cost = petrolLine(p.km, p.kwh);
+        periodSaving.setText(cost == null ? "" : cost);
+        periodSaving.setVisibility(cost == null ? View.GONE : View.VISIBLE);
         periodStats.setText(st);
     }
 
@@ -1254,83 +1726,11 @@ final class TripsScreen {
         Trips.Reading r = NagService.live;
         boolean moving = r != null && r.moving();
         Trips.Trip cur = NagService.tripNow;
-        if (picked != null && moving) unpick();   // parked only, like opening it
-
-        // Hero: the trip in progress if it has gone anywhere, else the last finished one.
-        Trips.Trip hero = cur;
-        boolean last = false;
-        // Just after a car start the drive in hand can still be the last one (#81): say so.
-        if (hero != null && hero.km >= Trips.MIN_KM && (hero.unseen || hero.stale) && !moving) {
-            last = true;
-        } else if ((hero == null || hero.km < Trips.MIN_KM) && !moving) {
-            if (done == null) {
-                done = Trips.load(new File(a.getFilesDir(), NagService.TRIPS_FILE));
-                lastShown = Trips.lastShown(done);
-            }
-            if (lastShown != null) {   // the same (short stops merged) trip the list shows
-                hero = lastShown;
-                last = true;
-            }
+        if (moving && (picked != null || dayStart != 0)) {   // driving: today, this trip
+            unpick();
+            dayStart = 0;
+            shownVersion = -1;
         }
-        if (picked != null) {   // a trip picked in the list is shown instead (#96)
-            hero = picked;
-            last = true;
-        }
-        heroLabel.setText(picked != null ? Words.f("trips_picked_trip", Trips.day(hero.start, now, cal),
-                Trips.clock(hero.start, cal), Trips.clock(hero.end, cal))
-                : last ? Words.f("trips_last_trip", Trips.day(hero.start, now, cal), Trips.clock(hero.start, cal))
-                : Words.t("trips_this_trip"));
-        int realKm = NagService.realRangeKm(a);   // from the owner's own recent driving, -1 not known
-        if (hero == null) {
-            kmVal.setText("–");
-            effVal.setText("–");
-            timeVal.setText("–");
-            timeUnit.setText(Words.t("unit_min"));
-            heroFoot.setText(NagService.running ? Words.t("trips_waiting") : "");
-            heroFoot.setVisibility(View.VISIBLE);
-        } else {
-            kmVal.setText(Trips.km(hero.km));
-            effVal.setText(Trips.one(hero.efficiency()));
-            showTime(timeVal, timeUnit, hero.min);
-            StringBuilder foot = new StringBuilder();
-            if (!Float.isNaN(hero.kwh)) foot.append(Words.f("trips_kwh_used", Trips.one(hero.kwh)));
-            if (hero.socStart >= 0 && hero.socEnd >= 0) {
-                if (foot.length() > 0) foot.append("  ·  ");
-                foot.append(hero.socStart).append("% → ").append(hero.socEnd).append("%");
-            }
-            if (!last && r != null && r.range >= 0) {
-                if (foot.length() > 0) foot.append("  ·  ");
-                // kept in one piece: a line break mustn't part the number from its km
-                foot.append(Words.f("trips_left", Trips.rangeText(r.range, realKm)).replace(' ', '\u00A0'));
-            }
-            heroFoot.setText(last ? "" : foot);   // a finished trip's battery figures are in the list
-            heroFoot.setVisibility(last ? View.GONE : View.VISIBLE);
-        }
-
-        // Week and list show while driving too (#53, owner 21 Dec); the settings row only parked.
-        // Always shown, so nothing under it jumps (#81, pama84); locked while moving. While
-        // moving the list is rebuilt only when a trip is added.
-        if (recToggle.isEnabled() == moving) {
-            recToggle.setEnabled(!moving);
-            recRow.setEnabled(!moving);
-            recRow.setAlpha(moving ? 0.6f : 1f);
-        }
-        boolean mapLocked = moving || !NagService.tripsOn(a);   // no trips, nothing to map
-        if (mapToggle.isEnabled() == mapLocked) {
-            mapToggle.setEnabled(!mapLocked);
-            mapRow.setEnabled(!mapLocked);
-            mapRow.setAlpha(mapLocked ? 0.6f : 1f);
-        }
-        rightParked.setVisibility(View.VISIBLE);
-        rightNote.setVisibility(View.GONE);
-        rangeVal.setText(r != null && r.range >= 0 ? String.valueOf(r.range) : "–");
-        // Same words as the Charging page (the narrow column there has no room for more).
-        rangeUnit.setText(realKm >= 0 ? Words.f("trips_km_left_real", realKm) : Words.t("trips_km_left"));
-        recWord.setText(Words.t(recToggle.isOn() ? "on" : "off"));
-        boolean map = NagService.routesOn(a);
-        mapWord.setText(Words.t(map ? "on" : "off"));
-        mapSub.setText(Words.t(!map ? "trips_map_sub" : a.getSystemService(android.location.LocationManager.class)
-                .isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ? "trips_map_sub_on" : "trips_map_gps_off"));
         float curKm = cur == null ? -1 : cur.km;
         if (shownVersion != NagService.tripsVersion
                 || (!moving && curKm != shownCurKm && now - listBuiltWall > 30_000)) {
@@ -1343,6 +1743,74 @@ final class TripsScreen {
             showPeriod(Trips.period(Trips.newestFirst(done, cur), now, cal, period));
             updateLiveRow(cur);
         }
-        updateSums(cur, r);
+        if (settingsSheet != null) settingsWords();
+        if (totals) {
+            updateSums(cur, r);
+            return;
+        }
+
+        // The right side: this trip while it goes on (or just after a car start, the last one,
+        // said so: #81), else the drive picked in the list, else the day's last.
+        Trips.Trip hero = null;
+        boolean live = false;
+        boolean today = day != null && day.start == Trips.dayStart(now, cal);
+        if (cur != null && (moving || (picked == null && (today || day == null) && cur.km >= Trips.MIN_KM && !cur.unseen && !cur.stale))) {
+            hero = cur;
+            live = true;
+        }
+        if (hero == null) hero = shownTrip();
+        if (live) {
+            heroLabel.setText(Words.t("trips_this_trip"));
+        } else if (hero != null) {
+            heroLabel.setText(Words.f("trips_picked_trip", Trips.day(hero.start, now, cal),
+                    Trips.clock(hero.start, cal), Trips.clock(hero.end, cal)));
+        } else {
+            heroLabel.setText(Words.t("trips_this_trip"));
+        }
+        int realKm = NagService.realRangeKm(a);   // from the owner's own recent driving, -1 not known
+        if (hero == null) {
+            kmVal.setText("–");
+            effVal.setText("–");
+            timeVal.setText("–");
+            timeUnit.setText(Words.t("unit_min"));
+            heroFoot.setText(NagService.running ? Words.t("trips_waiting") : "");
+        } else {
+            kmVal.setText(Trips.km(hero.km));
+            effVal.setText(Trips.one(hero.efficiency()));
+            showTime(timeVal, timeUnit, hero.min);
+            StringBuilder foot = new StringBuilder();
+            if (!Float.isNaN(hero.kwh)) foot.append(Words.f("trips_kwh_used", Trips.one(hero.kwh)));
+            if (hero.socStart >= 0 && hero.socEnd >= 0) {
+                if (foot.length() > 0) foot.append("  ·  ");
+                foot.append(hero.socStart).append("% → ").append(hero.socEnd).append("%");
+                int used = TripDays.used(hero);
+                if (used > 0) foot.append(",\u00A0").append(Words.f("trips_used", used).replace(' ', '\u00A0'));
+            }
+            if (live && r != null && r.range >= 0) {
+                if (foot.length() > 0) foot.append("  ·  ");
+                // kept in one piece: a line break mustn't part the number from its km
+                foot.append(Words.f("trips_left", Trips.rangeText(r.range, realKm)).replace(' ', '\u00A0'));
+            }
+            heroFoot.setText(foot);
+        }
+
+        // Moving: no map here (it's on the Live page, #103), the range instead.
+        mapBox.setVisibility(moving ? View.GONE : View.VISIBLE);
+        rangeBox.setVisibility(moving ? View.VISIBLE : View.GONE);
+        if (moving) {
+            stripBox.setVisibility(View.GONE);
+            if (map != null) map.close();
+            map = null;
+            mapFor = -1;
+            rangeVal.setText(r.range >= 0 ? String.valueOf(r.range) : "–");
+            rangeUnit.setText(realKm >= 0 ? Words.f("trips_km_left_real", realKm) : Words.t("trips_km_left"));
+        } else {
+            long want = hero == null ? 0 : hero.start;
+            if (want != mapFor || mapVersion != shownVersion || (map == null && mapNote.getVisibility() != View.VISIBLE)) {
+                mapFor = want;
+                mapVersion = shownVersion;
+                showMap(hero);
+            }
+        }
     }
 }

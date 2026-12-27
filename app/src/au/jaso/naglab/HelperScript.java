@@ -44,6 +44,22 @@ final class HelperScript {
     /** Android 11 gates saved-network names and selection behind location permission.
      * Only run when the owner opens the saved-network picker (#74, Mitch's patch granted it at
      * every helper setup; most owners never use it) or says yes to Map my trips (GPS, Routes). */
+    /**
+     * #103 (pama84, Austria: the map said "no internet" away from Wi-Fi): on some DiLink 5 cars
+     * BYD keeps sideloaded apps off the car's own SIM with a network-policy bit of its own (8,
+     * on top of Android's 1: `dumpsys netpolicy` shows the app as "policy=9"). Seen on European
+     * cars by another BYD app's testers; the owner's Australian car has no such row. Android's
+     * own `cmd netpolicy add restrict-background-whitelist UID` replaces the app's policy with 4
+     * (allowed on metered networks), which lifts it. Only where BYD's bit is there; prints
+     * "lifted", "policy N" (nothing to do) or "none" (no row: not blocked).
+     */
+    static String dataBlock(int uid) {
+        String u = String.valueOf(uid);
+        return "p=$(dumpsys netpolicy 2>/dev/null | grep -o 'UID=" + u + " policy=[0-9]*' | head -n 1); p=${p##*=}; "
+                + "if [ -n \"$p\" ] && [ $((p & 8)) -ne 0 ]; then cmd netpolicy add restrict-background-whitelist " + u
+                + " >/dev/null 2>&1 && echo lifted || echo failed; elif [ -n \"$p\" ]; then echo policy $p; else echo none; fi";
+    }
+
     static String locationGrants(String pkg) {
         return "pm grant " + quote(pkg) + " android.permission.ACCESS_FINE_LOCATION >/dev/null 2>&1; "
                 + "pm grant " + quote(pkg) + " android.permission.ACCESS_BACKGROUND_LOCATION >/dev/null 2>&1";

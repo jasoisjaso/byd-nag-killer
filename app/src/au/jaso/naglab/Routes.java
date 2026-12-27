@@ -35,27 +35,143 @@ final class Routes {
     static final class Point {
         final long wall;
         final double lat, lon;
+        /** The car's speed (km/h) and power (kW, regen below 0) when the fix came in; NaN when
+         *  the car didn't give them (and on every point from before 0.10.27-exp4). */
+        final float kmh, kw;
 
         Point(long wall, double lat, double lon) {
+            this(wall, lat, lon, Float.NaN, Float.NaN);
+        }
+
+        Point(long wall, double lat, double lon, float kmh, float kw) {
             this.wall = wall;
             this.lat = lat;
             this.lon = lon;
+            this.kmh = kmh;
+            this.kw = kw;
+        }
+
+        boolean hasPower() {
+            return !Float.isNaN(kw);
         }
 
         String line() {
-            return String.format(Locale.US, "%d\t%.5f\t%.5f\n", wall, lat, lon);
+            if (Float.isNaN(kmh) && Float.isNaN(kw)) return String.format(Locale.US, "%d\t%.5f\t%.5f\n", wall, lat, lon);
+            return String.format(Locale.US, "%d\t%.5f\t%.5f\t%s\t%s\n", wall, lat, lon, num(kmh), num(kw));
         }
 
-        /** null = a line cut short by the power going off. */
+        private static String num(float v) {
+            return Float.isNaN(v) ? "-" : String.format(Locale.US, "%.1f", v);
+        }
+
+        private static float num(String s) {
+            return "-".equals(s) ? Float.NaN : Float.parseFloat(s);
+        }
+
+        /** null = a line cut short by the power going off. Three columns (before 0.10.27-exp4)
+         *  or five (with speed and power). */
         static Point parse(String line) {
             String[] f = line.split("\t");
-            if (f.length != 3) return null;
+            if (f.length != 3 && f.length != 5) return null;
             try {
-                return new Point(Long.parseLong(f[0]), Double.parseDouble(f[1]), Double.parseDouble(f[2]));
+                double lat = Double.parseDouble(f[1]), lon = Double.parseDouble(f[2]);
+                if (f.length == 3) return new Point(Long.parseLong(f[0]), lat, lon);
+                return new Point(Long.parseLong(f[0]), lat, lon, num(f[3]), num(f[4]));
             } catch (NumberFormatException e) {
                 return null;
             }
         }
+    }
+
+    /** Enough points carry the car's power to draw the route by effort and the energy strip. */
+    static boolean hasPower(List<Point> route) {
+        int n = 0;
+        for (Point p : route) if (p.hasPower()) n++;
+        return n >= 10 && n * 2 >= route.size();
+    }
+
+    /** How hard the car worked over a stretch, for the line's shade: REGEN (energy back),
+     *  EASY, STEADY, HARD. Power evened over about 16 s (the car gives a reading a second, a
+     *  point is kept every 2 s or 15 m), so one stab at the pedal doesn't paint a block white. */
+    static final int REGEN = 0, EASY = 1, STEADY = 2, HARD = 3, UNKNOWN = -1;
+    static final float REGEN_KW = -2f, STEADY_KW = 6f, HARD_KW = 20f;
+
+    static int effort(float kw) {
+        if (Float.isNaN(kw)) return UNKNOWN;
+        return kw < REGEN_KW ? REGEN : kw < STEADY_KW ? EASY : kw < HARD_KW ? STEADY : HARD;
+    }
+
+    /** Power evened over the points around each one (4 either side), NaN kept where none had it. */
+    static float[] smoothed(List<Point> route) {
+        int n = route.size();
+        float[] out = new float[n];
+        for (int i = 0; i < n; i++) {
+            float sum = 0;
+            int c = 0;
+            for (int j = Math.max(0, i - 4); j <= Math.min(n - 1, i + 4); j++) {
+                if (route.get(j).hasPower()) {
+                    sum += route.get(j).kw;
+                    c++;
+                }
+            }
+            out[i] = c == 0 ? Float.NaN : sum / c;
+        }
+        return out;
+    }
+
+    /** Metres along the route at each point, from the start. */
+    static double[] along(List<Point> route) {
+        double[] d = new double[route.size()];
+        for (int i = 1; i < d.length; i++) d[i] = d[i - 1] + metres(route.get(i - 1), route.get(i));
+        return d;
+    }
+
+    /** The point nearest a share (0..1) of the way along. -1 for an empty route. */
+    static int at(double[] along, double share) {
+        if (along.length == 0) return -1;
+        double want = Math.max(0, Math.min(1, share)) * along[along.length - 1];
+        int best = 0;
+        for (int i = 1; i < along.length; i++) if (Math.abs(along[i] - want) < Math.abs(along[best] - want)) best = i;
+        return best;
+    }
+
+    /** The point that had the most power (the strip's handle starts there), or -1. */
+    static int hardest(List<Point> route) {
+        float[] k = smoothed(route);
+        int best = -1;
+        for (int i = 0; i < k.length; i++) if (!Float.isNaN(k[i]) && (best < 0 || k[i] > k[best])) best = i;
+        return best;
+    }
+
+    /** Energy back from slowing, kWh, worked out from the points' power (trapezoids between
+     *  points, gaps of over 30 s skipped). NaN without power on the route. */
+    static float regenKwh(List<Point> route) {
+        if (!hasPower(route)) return Float.NaN;
+        double kwh = 0;
+        for (int i = 1; i < route.size(); i++) {
+            Point a = route.get(i - 1), b = route.get(i);
+            long dt = b.wall - a.wall;
+            if (!a.hasPower() || !b.hasPower() || dt <= 0 || dt > 30_000) continue;
+            double back = (Math.max(0, -a.kw) + Math.max(0, -b.kw)) / 2;
+            kwh += back * dt / 3_600_000.0;
+        }
+        return (float) kwh;
+    }
+
+    /** Indices of the points closest after every 5 minutes of the drive (the time marks), not
+     *  the first or within 3 minutes of the end. */
+    static List<Integer> marks(List<Point> route, long every) {
+        List<Integer> out = new ArrayList<>();
+        if (route.size() < 2) return out;
+        long t0 = route.get(0).wall, end = route.get(route.size() - 1).wall, next = t0 + every;
+        for (int i = 1; i < route.size(); i++) {
+            long w = route.get(i).wall;
+            if (w >= next) {
+                if (end - w >= 3 * 60_000L) out.add(i);
+                while (next <= w) next += every;
+            }
+        }
+        return out;
     }
 
     /** Worth storing: a good fix, and the car has moved on from the last one stored. */
