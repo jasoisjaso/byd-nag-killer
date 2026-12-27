@@ -109,8 +109,10 @@ final class TripsScreen {
             v.setSingleLine(true);
             TextView u = a.text(unit, 20, MainActivity.SUB, false);
             u.setSingleLine(true);
-            s.addView(v);
-            s.addView(u);
+            // wrap_content, not the column's default match_parent: a TextView with a fixed width
+            // only redraws inside it when its text grows, so "8" -> "1:04" was cut at 126 px
+            s.addView(v, new LayoutParams(-2, -2));
+            s.addView(u, new LayoutParams(-2, -2));
             if (!vals.isEmpty()) addView(new View(a), new LayoutParams(0, 1, 1f));   // the space between
             addView(s, new LayoutParams(-2, -2));
             vals.add(v);
@@ -514,9 +516,11 @@ final class TripsScreen {
         fp.bottomMargin = a.dp(10);
         mapBox.addView(full, fp);
 
-        FrameLayout.LayoutParams op = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
+        // top left, under the legend: at the bottom it sat over the start of the route
+        FrameLayout.LayoutParams op = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
         op.leftMargin = a.dp(10);
-        op.bottomMargin = a.dp(66);
+        op.topMargin = a.dp(map.hasPower() ? 54 : 10);
+        op.rightMargin = a.dp(72);   // clear of + and −
         mapBox.addView(offline, op);
         FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
         cp.rightMargin = a.dp(10);
@@ -1388,9 +1392,10 @@ final class TripsScreen {
         wh.addView(seg);
         weekSum = a.text("", 19, MainActivity.TEXT, true);
         weekSum.setSingleLine(true);
-        weekSum.setGravity(Gravity.END);
-        wh.addView(weekSum, new LinearLayout.LayoutParams(0, -2, 1f));
         week.addView(wh);
+        // its own line under Week | Month | Year: Totals is half the page, too narrow for both
+        weekSum.setPadding(a.dp(8), a.dp(8), 0, 0);
+        week.addView(weekSum);
         bars = new WeekBars(a);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, a.dp(a.portrait ? 124 : 88));
         bl.topMargin = a.dp(8);

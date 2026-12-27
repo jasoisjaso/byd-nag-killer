@@ -228,7 +228,9 @@ public class ScreensTest {
     public void tripsDrivingLong() throws Exception {
         store(history());
         driving(412f, 618, 101.2f, 100, 4, 12);
-        List<TextView> shown = check("trips-driving-412km", MainActivity.TAB_TRIPS);
+        check("trips-driving-412km", MainActivity.TAB_TRIPS);
+        totals(true);
+        List<TextView> shown = check("trips-driving-412km-totals", MainActivity.TAB_TRIPS);
         // the five figures on the summary card keep clear of each other
         TextView kwh = null;
         for (TextView t : shown) if (t.getText().toString().equals("101.2")) kwh = t;
@@ -255,8 +257,10 @@ public class ScreensTest {
         NagService.live.gear = Trips.GEAR_P;
         NagService.live.speed = 0;
         List<TextView> shown = check("trips-old-counters", MainActivity.TAB_TRIPS);
-        if (exactly(shown, "This trip")) fail("trips-old-counters: the last drive is shown as this trip");
-        if (!exactly(shown, "10.8") || !exactly(shown, "0.0")) fail("trips-old-counters: last trip 10.8 km and Since start 0.0 expected");
+        if (exactly(shown, "THIS TRIP")) fail("trips-old-counters: the last drive is shown as this trip");
+        if (!exactly(shown, "10.8")) fail("trips-old-counters: last trip 10.8 km expected");
+        totals(true);
+        if (!exactly(check("trips-old-counters-totals", MainActivity.TAB_TRIPS), "0.0")) fail("trips-old-counters: Since start 0.0 expected");
     }
 
     /** A 61 minute drive that an earlier build stored as two trips (cut at the hour, the second
@@ -310,7 +314,8 @@ public class ScreensTest {
         FbtYear.look(st, now, 12163f, java.util.TimeZone.getDefault());
         FbtYear.typed(st, 4500f, now, java.util.TimeZone.getDefault());
         android.content.SharedPreferences.Editor e = app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
-                .putBoolean(FbtYear.KEY_ON, true).putString(FbtYear.KEY_STATE, st.save()).putInt(TripsScreen.KEY_SUM_TAB, TripsScreen.FBT);
+                .putBoolean(FbtYear.KEY_ON, true).putString(FbtYear.KEY_STATE, st.save()).putInt(TripsScreen.KEY_SUM_TAB, TripsScreen.FBT)
+                .putBoolean(TripsScreen.KEY_TOTALS, true);
         if (target > 0) e.putInt(FbtYear.KEY_TARGET, target);
         e.commit();
     }
@@ -327,6 +332,7 @@ public class ScreensTest {
     @Test
     public void tripsFbtEuropeanCar() throws Exception {
         tripsParkedAfter46kmScene();
+        totals(true);
         List<TextView> shown = check("trips-fbt-eu", MainActivity.TAB_TRIPS);
         if (shows(shown, "FBT year log") || shows(shown, "FBT year")) fail("trips-fbt-eu: the FBT year shows on a European car");
     }
@@ -336,10 +342,11 @@ public class ScreensTest {
     public void tripsFbtOff() throws Exception {
         tripsParkedAfter46kmScene();
         TripsScreen.auCar = true;
+        totals(true);
         List<TextView> shown = check("trips-fbt-off", MainActivity.TAB_TRIPS);
-        must("trips-fbt-off", shown, "FBT year log", "Km since 1 April, for tax time.", "Record trips");
+        must("trips-fbt-off", shown, "FBT year log", "Km since 1 April, for tax time.", "Since start");
         if (exactly(shown, "FBT year") || shows(shown, "Tax time")) fail("trips-fbt-off: the tab shows before it's switched on");
-        if (at(shown, "Record trips")[1] <= at(shown, "FBT year log")[1]) fail("trips-fbt-off: Record trips isn't under the FBT switch");
+        if (at(shown, "FBT year log")[1] <= at(shown, "Since start")[1]) fail("trips-fbt-off: the FBT switch isn't under the summaries");
     }
 
     @Test
@@ -377,7 +384,8 @@ public class ScreensTest {
         FbtYear.State st = new FbtYear.State();
         FbtYear.look(st, System.currentTimeMillis(), 12163f, java.util.TimeZone.getDefault());
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(FbtYear.KEY_ON, true)
-                .putString(FbtYear.KEY_STATE, st.save()).putInt(TripsScreen.KEY_SUM_TAB, TripsScreen.FBT).commit();
+                .putString(FbtYear.KEY_STATE, st.save()).putInt(TripsScreen.KEY_SUM_TAB, TripsScreen.FBT)
+                .putBoolean(TripsScreen.KEY_TOTALS, true).commit();
         List<TextView> shown = check("trips-fbt-today", MainActivity.TAB_TRIPS);
         if (st.source == FbtYear.INSTALL) must("trips-fbt-today", shown, "when you switched it on", "Add your 1 April reading in Tax time");
     }
@@ -435,7 +443,22 @@ public class ScreensTest {
     // ---- #81 Since start | Since charge | Long term
 
     private static void sumTab(int tab) {
-        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(TripsScreen.KEY_SUM_TAB, tab).commit();
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(TripsScreen.KEY_SUM_TAB, tab)
+                .putBoolean(TripsScreen.KEY_TOTALS, true).commit();
+    }
+
+    /** Trips opens on Totals (layout E) or on the newest day. */
+    private static void totals(boolean on) {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(TripsScreen.KEY_TOTALS, on).commit();
+    }
+
+    /** Opens the trip settings (the sliders button on the day bar) and draws them. */
+    private List<TextView> tripSettings(MainActivity a, String name) throws Exception {
+        View b = described(a.getWindow().getDecorView(), "Trip settings");
+        if (b == null) fail(name + ": no Trip settings button");
+        b.performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        return drawDialog(name);
     }
 
     /** Since charge after the 46.5 km trip: since the overnight 52% -> 57%, off the odometer like
@@ -466,8 +489,6 @@ public class ScreensTest {
         // pama84's order: Since start, Long term, Since charge
         int s = at(shown, "Since start")[0], l = at(shown, "Long term")[0], c = at(shown, "Since charge")[0];
         if (!(s < l && l < c)) fail(name + ": tabs not in the order Since start, Long term, Since charge");
-        // Record trips sits under the card (pama84: smaller, at the bottom)
-        if (at(shown, "Record trips")[1] <= at(shown, "4:54")[1]) fail(name + ": Record trips isn't under the summaries");
     }
 
     /** The Reset icon on the Trips card: found by its words (what a screen reader says), shown,
@@ -487,7 +508,7 @@ public class ScreensTest {
     private void resetWhileDriving(String name) throws Exception {
         store(history());
         driving(10.8f, 9, 2.4f, 45, 42, 230);
-        sumTab(TripSums.LIFE);
+        sumTab(TripSums.LIFE);   // and opens on Totals
         MainActivity a = openTab(MainActivity.TAB_TRIPS);
         look(a, name);
         View reset = resetButton(a);
@@ -538,6 +559,8 @@ public class ScreensTest {
         NagService.tripNow = t;
         List<TextView> shown = check(name, MainActivity.TAB_TRIPS);
         if (!exactly(shown, "46.5")) fail(name + ": the big figures should still show the last trip");
+        totals(true);
+        shown = check(name + "-totals", MainActivity.TAB_TRIPS);
         if (!exactly(shown, "0.0") || !exactly(shown, "0")) fail(name + ": Since start isn't 0 km 0 min at the car start");
     }
 
@@ -561,12 +584,12 @@ public class ScreensTest {
         NagService.live.gear = Trips.GEAR_P;
         NagService.live.speed = 0;
         List<TextView> stopped = check(name + "-stopped", MainActivity.TAB_TRIPS);
-        int[] sumStopped = at(stopped, "Since start"), weekStopped = at(stopped, "Week");
+        int[] heroStopped = at(stopped, "THIS TRIP"), rowStopped = at(stopped, "10.8 km");
         driving(10.8f, 9, 2.4f, 45, 42, 230);
         List<TextView> moving = check(name + "-moving", MainActivity.TAB_TRIPS);
-        int[] sumMoving = at(moving, "Since start"), weekMoving = at(moving, "Week");
-        if (sumStopped[1] != sumMoving[1]) fail(name + ": the summaries move " + (sumStopped[1] - sumMoving[1]) + " px when the car moves off");
-        if (weekStopped[1] != weekMoving[1]) fail(name + ": the week card moves " + (weekStopped[1] - weekMoving[1]) + " px when the car moves off");
+        int[] heroMoving = at(moving, "THIS TRIP"), rowMoving = at(moving, "10.8 km");
+        if (heroStopped[1] != heroMoving[1]) fail(name + ": the big figures move " + (heroStopped[1] - heroMoving[1]) + " px when the car moves off");
+        if (rowStopped[1] != rowMoving[1]) fail(name + ": the drive's row moves " + (rowStopped[1] - rowMoving[1]) + " px when the car moves off");
     }
 
     /** pama84 (#81, IMG_4574, 22 Dec 22:05): Since start counted on while driving and the week
@@ -576,13 +599,13 @@ public class ScreensTest {
     private void weekLineKeepsUp(String name) throws Exception {
         store(history());
         driving(10.8f, 9, 2.4f, 45, 42, 230);
+        totals(true);
         MainActivity a = openTab(MainActivity.TAB_TRIPS);
         if (!exactly(look(a, name + "-10.8km"), "103 km  ·  19.1 kWh/100km")) fail(name + ": week line at 10.8 km isn't 103 km at 19.1");
         driving(20.8f, 18, 4.4f, 45, 40, 220);
         ShadowLooper.idleMainLooper(2500, TimeUnit.MILLISECONDS);   // two refreshes
         List<TextView> shown = look(a, name + "-20.8km");
         if (!exactly(shown, "113 km  ·  19.2 kWh/100km")) fail(name + ": the week line didn't follow the drive to 113 km at 19.2");
-        if (!exactly(shown, "20.8")) fail(name + ": the big figures didn't follow the drive to 20.8 km");
     }
 
     /** pama84 (#81, IMG_4576): Record trips small, at the very bottom with its map under it, shown while driving too.
@@ -591,26 +614,13 @@ public class ScreensTest {
         store(history());
         driving(10.8f, 9, 2.4f, 45, 42, 230);
         MainActivity a = openTab(MainActivity.TAB_TRIPS);
-        List<TextView> shown = look(a, name);
-        if (!exactly(shown, "Record trips") || !exactly(shown, "On")) fail(name + ": Record trips (On) isn't shown while driving");
-        TextView rec = null, map = null;
-        for (TextView t : shown) {
-            if (t.getText().toString().equals("Record trips")) rec = t;
-            if (t.getText().toString().equals("Map my trips")) map = t;
-        }
-        View row = (View) rec.getParent().getParent();
+        look(a, name + "-page");
+        List<TextView> shown = tripSettings(a, name);
+        if (!exactly(shown, "Record trips") || !exactly(shown, "On")) fail(name + ": Record trips (On) isn't in the settings while driving");
         if (at(shown, "Map my trips")[1] <= at(shown, "Record trips")[1]) fail(name + ": Map my trips isn't under Record trips");
-        if (atBottom) {
-            View last = (View) map.getParent().getParent();
-            int[] xy = new int[2];
-            last.getLocationInWindow(xy);
-            int bottom = xy[1] + last.getHeight(), screen = a.getWindow().getDecorView().getHeight();
-            int room = Math.round(32 * app().getResources().getDisplayMetrics().density);
-            if (screen - bottom > room) fail(name + ": Map my trips ends " + (screen - bottom) + " px above the bottom of the screen");
-        }
-        row.performClick();
-        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-        if (!exactly(look(a, name + "-tapped"), "On") || !NagService.tripsOn(app())) fail(name + ": a tap while driving turned Record trips off");
+        if (!exactly(shown, "Back up")) fail(name + ": no Back up in the trip settings (#106)");
+        tapRow(shown, "Record trips");
+        if (!NagService.tripsOn(app())) fail(name + ": a tap while driving turned Record trips off");
     }
 
     /** Map my trips: off until asked for, and switching it on asks first. Not now leaves it off. */
@@ -618,12 +628,17 @@ public class ScreensTest {
         store(history());
         NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
         MainActivity a = openTab(MainActivity.TAB_TRIPS);
-        List<TextView> shown = look(a, name);
+        List<TextView> page = look(a, name);
+        if (shows(page, "\u203A")) fail(name + ": a trip without a route has an arrow");
+        if (!shows(page, "Map my trips")) fail(name + ": the map space doesn't say how to switch maps on");
+        List<TextView> shown = tripSettings(a, name + "-settings");
         if (!exactly(shown, "Off")) fail(name + ": Map my trips isn't off to begin with");
-        if (shows(shown, "\u203A")) fail(name + ": a trip without a route has an arrow");
+        if (exactly(shown, "Maps over the car's mobile data")) fail(name + ": the mobile data switch shows with maps off");
         tapRow(shown, "Map my trips");
         List<TextView> ask = drawDialog(name + "-ask");
-        if (!exactly(look(a, name + "-asked"), "Off")) fail(name + ": Map my trips went on before the yes");
+        if (app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getBoolean(NagService.KEY_ROUTES, false)) {
+            fail(name + ": Map my trips went on before the yes");
+        }
         for (TextView t : ask) if (t.getText().toString().equals("Not now")) t.performClick();
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
         if (app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getBoolean(NagService.KEY_ROUTES, false)) {
@@ -660,27 +675,42 @@ public class ScreensTest {
         for (int i = 0; i <= 8; i++) {
             Routes.append(dir, new Routes.Point(last.start + i * 60_000L, -27.47 + i * 0.004, 153.02 + i * 0.002));
         }
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(NagService.KEY_ROUTES, true).commit();
+        org.robolectric.Shadows.shadowOf((android.app.Application) app()).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION);
         String host = System.getProperty("https.proxyHost"), port = System.getProperty("https.proxyPort");
         System.setProperty("https.proxyHost", "127.0.0.1");
         System.setProperty("https.proxyPort", "9");
         try {
             driving(10.8f, 9, 2.4f, 45, 42, 230);
             MainActivity a = openTab(MainActivity.TAB_TRIPS);
-            tapArrow(a, name + "-moving");
+            List<TextView> moving = look(a, name + "-moving");
+            if (shows(moving, RouteMap.CREDIT)) fail(name + ": a map on the Trips page while driving (it's on Live)");
+            if (!shows(moving, "Live page")) fail(name + ": while driving it doesn't say where the map is");
+            tapArrow(a, name + "-moving-tap");
             ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-            if (shows(look(a, name + "-moving-tapped"), RouteMap.CREDIT)) fail(name + ": a trip's map came up while driving");
-            if (opened() != null) fail(name + ": the map page opened while driving");
+            if (opened() != null) fail(name + ": a map page opened while driving");
 
             NagService.tripNow = null;
             NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
             a = openTab(MainActivity.TAB_TRIPS);
-            tapArrow(a, name + "-list");
-            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
             List<TextView> shown = look(a, name + "-picked");
-            if (!exactly(shown, RouteMap.CREDIT)) fail(name + ": the picked trip has no map (or OpenStreetMap isn't credited)");
-            if (!shows(shown, "TRIP  ·  ")) fail(name + ": the big figures don't say they're the picked trip");
-            if (exactly(shown, "Since start")) fail(name + ": the summaries are still there under the map");
-            if (opened() != null) fail(name + ": tapping a trip opened a page instead of showing it here");
+            if (!exactly(shown, RouteMap.CREDIT)) fail(name + ": the day's last drive has no map (or OpenStreetMap isn't credited)");
+            if (!shows(shown, "TRIP  ·  ")) fail(name + ": the big figures don't say which drive they are");
+            if (exactly(shown, "Since start")) fail(name + ": the summaries are on the day (they're on Totals)");
+
+            // another drive of the day, one with no route: the page says so, and back again
+            TextView other = null;
+            for (TextView t : shown) if (t.getText().toString().startsWith("8:20")) other = t;
+            if (other == null) fail(name + ": the 8:20 drive isn't in the day's list");
+            View row = (View) other.getParent();
+            while (!row.isClickable()) row = (View) row.getParent();
+            row.performClick();
+            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+            List<TextView> none = look(a, name + "-no-route");
+            if (!shows(none, "No map for this drive") || shows(none, RouteMap.CREDIT)) fail(name + ": a drive without a route doesn't say so");
+            row.performClick();
+            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+            if (!exactly(look(a, name + "-back"), RouteMap.CREDIT)) fail(name + ": the same row again doesn't go back to the last drive");
 
             View root = a.getWindow().getDecorView();
             View full = described(root, "Full map");
@@ -699,15 +729,6 @@ public class ScreensTest {
             if (!exactly(page, RouteMap.CREDIT)) fail(name + ": OpenStreetMap isn't credited on the page");
             if (!offline(decor)) fail(name + ": the page doesn't say there's no internet");
             ra.finish();
-
-            View x = described(root, "Back to the last trip");
-            if (x == null) fail(name + ": no way back to the last trip");
-            x.performClick();
-            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-            List<TextView> back = look(a, name + "-closed");
-            if (shows(back, RouteMap.CREDIT)) fail(name + ": the map stayed after X");
-            if (!exactly(back, "Since start")) fail(name + ": the summaries didn't come back after X");
-            if (!shows(back, "LAST TRIP")) fail(name + ": the big figures aren't the last trip again");
         } finally {
             property("https.proxyHost", host);
             property("https.proxyPort", port);
@@ -729,11 +750,11 @@ public class ScreensTest {
                 for (int i = 0; i <= 8; i++) {
                     Routes.append(dir, new Routes.Point(last.start + i * 60_000L, -27.47 + i * 0.004, 153.02 + i * 0.002));
                 }
+                app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(NagService.KEY_ROUTES, true).commit();
+        org.robolectric.Shadows.shadowOf((android.app.Application) app()).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION);
                 NagService.tripNow = null;
                 NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
                 MainActivity a = openTab(MainActivity.TAB_TRIPS);
-                tapArrow(a, scene + "-list-" + lang);
-                ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
                 List<TextView> shown = look(a, scene + "-" + lang);
                 must(scene + "-" + lang, shown, Words.t("route_full_map"), RouteMap.CREDIT);
             }
@@ -6359,11 +6380,19 @@ public class ScreensTest {
             }
             Rect seen = new Rect();
             t.getGlobalVisibleRect(seen);
-            if (seen.width() < t.getWidth()) {
+            if (seen.width() < t.getWidth() && !inSideScroll(t)) {
                 problems.add(what + "is cut at the side by what's around it (" + seen.width()
                         + " of " + t.getWidth() + " px showing)");
             }
         }
+    }
+
+    /** Inside a row that scrolls sideways (the Trips day bar, with a fading edge). */
+    private static boolean inSideScroll(View v) {
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) {
+            if (p instanceof android.widget.HorizontalScrollView) return true;
+        }
+        return false;
     }
 
     /** The tops of the letters are on screen: a row lining text up by baseline pushed the
