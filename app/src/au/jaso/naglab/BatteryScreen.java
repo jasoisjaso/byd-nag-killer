@@ -795,14 +795,14 @@ final class BatteryScreen {
         LinearLayout l = new LinearLayout(a);
         l.setOrientation(LinearLayout.VERTICAL);
         String day = Trips.day(c.to, now, cal);
-        final int k = kind(a, c);
+        final int kd = kind(a, c);
         LinearLayout l1 = new LinearLayout(a);
         l1.setGravity(Gravity.BOTTOM);
         l1.addView(a.text(day, 22, MainActivity.TEXT, true));
-        TextView kind = a.text(Words.t(k == ChargeSums.FREE ? "batt_free" : k == ChargeSums.DC ? "batt_dc" : "batt_ac"),
+        TextView kind = a.text(Words.t(kd == ChargeSums.FREE ? "batt_free" : kd == ChargeSums.DC ? "batt_dc" : "batt_ac"),
                 16, MainActivity.SUB, true);
         kind.setPadding(a.dp(12), 0, 0, a.dp(2));
-        if (k == ChargeSums.FREE) {
+        if (kd == ChargeSums.FREE) {
             kind.setCompoundDrawables(BatteryViews.sun(MainActivity.SUB, a.dp(17)), null, null, null);
             kind.setCompoundDrawablePadding(a.dp(5));
         }
@@ -852,7 +852,7 @@ final class BatteryScreen {
         if (!Float.isNaN(cost)) {
             boolean exact = !Float.isNaN(paid(a, c));
             String said = exact ? Words.f("batt_paid", Trips.dollars(cost))
-                    : k == ChargeSums.FREE ? Words.t("batt_free_cost") : Trips.dollars(cost);
+                    : kd == ChargeSums.FREE ? Words.t("batt_free_cost") : Trips.dollars(cost);
             TextView ct = a.text(said, 17, exact ? MainActivity.TEXT : MainActivity.SUB, false);
             ct.setGravity(Gravity.END);
             kc.addView(ct, new LinearLayout.LayoutParams(-1, -2));
