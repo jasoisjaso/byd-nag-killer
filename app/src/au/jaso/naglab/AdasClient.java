@@ -332,12 +332,12 @@ final class AdasClient {
                 + brightness + " (reply " + wb + ", reads " + now[1] + ")");
     }
 
-    /** HUD on/off (issue #100) via ISettingService getHudState: 1 off, 2 on; outside = no reading. */
+    /** HUD on/off (issue #100) via ISettingService getHudState: 1 on, 2 off (BYD's HUD page); outside = no reading. */
     int hudPower() {
         return settingCall("getHudState", null);
     }
 
-    /** Turn the HUD on (2) or off (1) via ISettingService setHudState, always reading back. */
+    /** Turn the HUD on (1) or off (2) via ISettingService setHudState, always reading back. */
     void setHudPower(int raw) {
         int w = settingCall("setHudState", raw);
         int now = hudPower();
