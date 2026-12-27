@@ -392,6 +392,13 @@ of when charging started, so a charge row shows when the car was parked ("Parked
 8:12 am"). If the app was running while it charged, it shows the real times. AC costs include
 charging losses, 8% unless your battery test measured yours. When the car gives a reason a charge
 stopped, the row says it in the car's words (for example "Car says: finished").
+The card on top has a Week / Month / Year switch, like Trips: kWh charged, how many charges, what
+they cost and the average per kWh. A charge can be AC, DC or **Free** (your own solar, or a
+charger you didn't pay for, #94): its kWh still count, it just costs nothing, and if part of it
+came from the grid you can type what that part cost. When there's DC or Free in the period, a bar
+shows the split with what each cost (Free: roughly what it saved at your AC price), and in the
+chart free energy is striped. The newest charge you haven't sorted has three buttons under it
+(your AC price, Free, Other) so it's one tap. (Experimental in 0.10.27-exp1.)
 Parked, it also says when the battery last got to 100% and how far you've driven since: the
 Blade battery wants a full charge now and then to keep its percentage right.
 
