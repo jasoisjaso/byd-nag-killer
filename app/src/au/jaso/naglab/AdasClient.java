@@ -337,11 +337,12 @@ final class AdasClient {
         return settingCall("getHudState", null);
     }
 
-    /** Turn the HUD on (1) or off (2) via ISettingService setHudState, always reading back. */
+    /** Turn the HUD on (1) or off (2) via ISettingService setHudState. The caller reads it back. */
     void setHudPower(int raw) {
+        // no read here: right after the write the car still reads the old state (owner's car,
+        // 27 Dec: sent 1, read 2 five ms later). Callers read it back after a wait.
         int w = settingCall("setHudState", raw);
-        int now = hudPower();
-        Log.w(TAG, "hud: power " + raw + " (reply " + w + ", reads " + now + ")");
+        Log.w(TAG, "hud: power " + raw + " sent (reply " + w + ")");
     }
 
     /** Front ambient light brightness, getIalBrightnessFront (read 6 on the AU car, BYD's slider

@@ -403,6 +403,10 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** The car's reading needs a moment to catch up with a write (brake feel: 1.5 s). */
     private static final long PAGE_READ_BACK_MS = 900L;
+    /** A HUD switched on or off at a driver switch is read back after this (it reads the old state at once). */
+    private static final long HUD_POWER_READ_MS = 1500L;
+    /** The blind takes ~12 s end to end (owner's car, 27 Dec: 0 -> 34% in 4 s), so a switch reads it after this. */
+    static final long SUNSHADE_READ_MS = 15_000L;
 
     private static void answer(final Answer cb, final int r) {
         new Handler(Looper.getMainLooper()).post(() -> cb.got(r));
@@ -822,13 +826,17 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         Log.w(TAG, "sunshade: driver " + driverNum + " switch -> " + label + " (was " + nowPct + "%, reply " + reply + ")");
         if (reply != Integer.MIN_VALUE) {
+            busyUntil = Math.max(busyUntil, SystemClock.elapsedRealtime() + SUNSHADE_READ_MS + 2_000);   // the read-back runs
             final int want = action;
             h.postDelayed(() -> {
                 if (adas != null && adas.isReady()) {
                     int rb = adas.sunshadePercent();
                     Log.w(TAG, "sunshade: driver " + driverNum + " read-back=" + rb + "% (wanted " + want + "%)");
+                    event(NagService.this, "sunshade for driver " + driverNum + " (driver switch): "
+                            + (want == Sunshade.SWITCH_CLOSE ? "closed" : "opened to " + want + "%")
+                            + (rb < 0 ? ", the car didn't say where it is" : Math.abs(rb - want) <= 3 ? ", reads " + rb + "%" : ", still reads " + rb + "%"));
                 }
-            }, 4000L);
+            }, SUNSHADE_READ_MS);
         }
     }
 
@@ -3963,11 +3971,17 @@ public class NagService extends Service implements DmsClient.Listener {
         if (want == null && wantPower == 0) return true;   // never kept: the HUD stays as it is
         if (!adas.isReady() || DriverPage.hudNow(adas.speed()) != DriverPage.NOW) return false;
         Log.w(TAG, "hud: driver " + cur + "'s (" + why + ")");
-        if (wantPower == DriverKeys.HUD_POWER_OFF) {
-            adas.setHudPower(DriverKeys.HUD_POWER_OFF);
-            return true;
+        if (wantPower != 0) {
+            adas.setHudPower(wantPower);
+            final int sent = wantPower;
+            final int who = cur;
+            h.postDelayed(() -> {
+                if (adas == null || !adas.isReady()) return;
+                int read = adas.hudPower();
+                Log.w(TAG, "hud: driver " + who + "'s power " + sent + ", reads " + read + " after " + HUD_POWER_READ_MS + " ms");
+            }, HUD_POWER_READ_MS);
+            if (wantPower == DriverKeys.HUD_POWER_OFF) return true;
         }
-        if (wantPower == DriverKeys.HUD_POWER_ON) adas.setHudPower(DriverKeys.HUD_POWER_ON);
         if (want != null) adas.setHud(want[0], want[1]);
         return true;
     }
