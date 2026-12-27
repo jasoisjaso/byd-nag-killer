@@ -419,12 +419,18 @@ public class NagService extends Service implements DmsClient.Listener {
      *  so they wait here instead of in a driver's copy. Handler thread. */
     private int sharedTemp;
     private int[] sharedHud;
+    private int sharedHudPower;
 
     private void sharedTick() {
         if (sharedTemp > 0 && DriverPage.tempNow(adas.acStateRaw(), coolAt != 0) == DriverPage.NOW) {
             Log.w(TAG, "temp: shared " + sharedTemp + " C (A/C on now)");
             adas.setTempDriver(sharedTemp);
             sharedTemp = 0;
+        }
+        if (sharedHudPower > 0 && DriverPage.hudNow(adas.speed()) == DriverPage.NOW) {
+            Log.w(TAG, "hud: shared power " + sharedHudPower + " (standing still now)");
+            adas.setHudPower(sharedHudPower);
+            sharedHudPower = 0;
         }
         if (sharedHud != null && DriverPage.hudNow(adas.speed()) == DriverPage.NOW) {
             Log.w(TAG, "hud: shared " + sharedHud[0] + "/" + sharedHud[1] + " (standing still now)");
@@ -589,10 +595,53 @@ public class NagService extends Service implements DmsClient.Listener {
         });
     }
 
+    /** Driver n's HUD power (DriverKeys.HUD_POWER_OFF / HUD_POWER_ON) from their page (#100).
+     *  Changes only while standing still, like height and brightness. */
+    static void driverHudPower(Context c, final int n, final int power, final Answer cb) {
+        final Context app = c.getApplicationContext();
+        if (!DriverKeys.hudPowerOk(power)) return;
+        final boolean follow = Drivers.two(app) && Drivers.hudSync(app);
+        if (DriverPage.route(follow, n, Drivers.current(app)) == DriverPage.KEEP) {
+            Drivers.saveHudPower(app, n, power);
+            answer(cb, DriverPage.KEPT);
+            return;
+        }
+        final NagService s = self;
+        if (s == null || s.h == null) {
+            answer(cb, DriverPage.NO_CAR);
+            return;
+        }
+        s.h.post(() -> {
+            if (s.adas == null || !s.adas.isReady()) {
+                answer(cb, DriverPage.NO_CAR);
+                return;
+            }
+            int when = DriverPage.hudNow(s.adas.speed());
+            if (when != DriverPage.NOW) {
+                if (follow) {
+                    Drivers.saveHudPower(app, n, power);
+                    s.pendingHud = true;
+                } else {
+                    s.sharedHudPower = power;
+                }
+                answer(cb, when);
+                return;
+            }
+            s.adas.setHudPower(power);
+            s.h.postDelayed(() -> {
+                int read = s.adas.hudPower();
+                int r = DriverPage.hudPowerVerdict(power, read);
+                if (r == DriverPage.TOOK && follow) Drivers.saveHudPower(app, n, power);
+                pageEvent(app, "hud_power", n, String.valueOf(power), String.valueOf(read), r);
+                answer(cb, r);
+            }, PAGE_READ_BACK_MS);
+        });
+    }
+
     /** What the car has now, for the driver page. Each field as the car gave it: the page
      *  decides what counts as a reading (DriverPage). */
     static final class CarNow {
-        int colour, bright, temp;
+        int colour, bright, temp, hudPower;
         int[] hud;
     }
 
@@ -619,6 +668,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 now.bright = s.adas.ambientBrightness();
                 now.temp = s.adas.setTempMain();
                 now.hud = s.adas.hud();
+                now.hudPower = s.adas.hudPower();
                 int n = Drivers.current(app);
                 if (Drivers.two(app)) {
                     if (Drivers.ambientSync(app)) {
@@ -626,7 +676,10 @@ public class NagService extends Service implements DmsClient.Listener {
                         Drivers.saveAmbientBright(app, n, now.bright);
                     }
                     if (Drivers.tempSync(app) && s.coolAt == 0 && !s.pendingTemp) Drivers.saveTemp(app, n, now.temp);
-                    if (Drivers.hudSync(app) && !s.pendingHud) Drivers.saveHud(app, n, now.hud);
+                    if (Drivers.hudSync(app) && !s.pendingHud) {
+                        Drivers.saveHud(app, n, now.hud);
+                        Drivers.saveHudPower(app, n, now.hudPower);
+                    }
                 }
             }
             final CarNow got = now;
@@ -678,6 +731,9 @@ public class NagService extends Service implements DmsClient.Listener {
                 Object last = Drivers.settings(this, 3 - n).get(KEY_SEAT_DRIVER);
                 boolean lastRan = last instanceof Integer && (Integer) last != Seats.OFF;
                 if (seatPick(this, true) != Seats.OFF || lastRan) applySeat(true, "driver switch");
+                Object prevShade = Drivers.settings(this, 3 - n).get(KEY_SUNSHADE);
+                int prevShadeMode = prevShade instanceof Integer ? (Integer) prevShade : Sunshade.OFF;
+                applySunshadeOnSwitch(prevShadeMode, n);
                 if (saved) now = seatToPosition(n, "driver switch");
                 pendingPhone = phoneToDriver(n, "driver switch") ? 0 : n;
                 pendingDrive = !applyDriveInPark("driver " + n);
@@ -714,7 +770,10 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (Drivers.hudSync(this)) {
                     // The HUD as it is now is the last driver's, unless their own never got
                     // there (still waiting): then it's someone else's and isn't kept for them.
-                    if (!pendingHud) Drivers.saveHud(this, 3 - n, adas.hud());
+                    if (!pendingHud) {
+                        Drivers.saveHud(this, 3 - n, adas.hud());
+                        Drivers.saveHudPower(this, 3 - n, adas.hudPower());
+                    }
                     pendingHud = !applyHud("driver " + n);
                 }
             } else {
@@ -730,6 +789,47 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (drivers != null) drivers.switched(n, moved, !moved);
             });
         });
+    }
+
+    /**
+     * Handler thread. Apply the new driver's sunshade preference on profile switch (#98), strictly
+     * gated on Park + stationary ({@link Seats#mayMove}) with read-back logging.
+     */
+    private void applySunshadeOnSwitch(int prevMode, int driverNum) {
+        if (!sunshadeFitted(this)) return;
+        int gear = adas.gear();
+        float spd = adas.speed();
+        if (!Seats.mayMove(gear, spd)) {
+            Log.w(TAG, "sunshade: driver " + driverNum + " switch skipped (not in Park: gear=" + gear + " spd=" + spd + ")");
+            return;
+        }
+        int newMode = sunshadePick(this);
+        int newPct = sunshadePercent(this);
+        int newBelow = sunshadeBelow(this);
+        float t = adas.outsideTemp();
+        if (!Float.isNaN(t)) outsideTemp = t;
+        int nowPct = adas.sunshadePercent();
+        int action = Sunshade.onDriverSwitch(newMode, newPct, newBelow, prevMode, outsideTemp, nowPct);
+        if (action == Sunshade.SWITCH_NONE) return;
+        final String label;
+        final int reply;
+        if (action == Sunshade.SWITCH_CLOSE) {
+            reply = adas.closeSunshade();
+            label = "closed (0%)";
+        } else {
+            reply = adas.openSunshade(action);
+            label = "to " + action + "%";
+        }
+        Log.w(TAG, "sunshade: driver " + driverNum + " switch -> " + label + " (was " + nowPct + "%, reply " + reply + ")");
+        if (reply != Integer.MIN_VALUE) {
+            final int want = action;
+            h.postDelayed(() -> {
+                if (adas != null && adas.isReady()) {
+                    int rb = adas.sunshadePercent();
+                    Log.w(TAG, "sunshade: driver " + driverNum + " read-back=" + rb + "% (wanted " + want + "%)");
+                }
+            }, 4000L);
+        }
     }
 
     /** #50: a phone change for driver n is waiting for Park (0 = none). */
@@ -3853,15 +3953,22 @@ public class NagService extends Service implements DmsClient.Listener {
      *  start doesn't set the HUD by itself. Handler thread. */
     private boolean pendingHud;
 
-    /** The current driver's HUD height and brightness, only while standing still (the picture
+    /** The current driver's HUD on/off, height and brightness, only while standing still (the picture
      *  in front of the driver doesn't jump while driving). False = not now. */
     private boolean applyHud(String why) {
         if (!Drivers.hudSync(this) || !Drivers.two(this)) return true;
-        int[] want = Drivers.hud(this, Drivers.current(this));
-        if (want == null) return true;   // never kept: the HUD stays as it is
+        int cur = Drivers.current(this);
+        int wantPower = Drivers.hudPower(this, cur);
+        int[] want = Drivers.hud(this, cur);
+        if (want == null && wantPower == 0) return true;   // never kept: the HUD stays as it is
         if (!adas.isReady() || DriverPage.hudNow(adas.speed()) != DriverPage.NOW) return false;
-        Log.w(TAG, "hud: driver " + Drivers.current(this) + "'s (" + why + ")");
-        adas.setHud(want[0], want[1]);
+        Log.w(TAG, "hud: driver " + cur + "'s (" + why + ")");
+        if (wantPower == DriverKeys.HUD_POWER_OFF) {
+            adas.setHudPower(DriverKeys.HUD_POWER_OFF);
+            return true;
+        }
+        if (wantPower == DriverKeys.HUD_POWER_ON) adas.setHudPower(DriverKeys.HUD_POWER_ON);
+        if (want != null) adas.setHud(want[0], want[1]);
         return true;
     }
 
@@ -3906,8 +4013,10 @@ public class NagService extends Service implements DmsClient.Listener {
         s.h.post(() -> {
             if (s.adas == null || !s.adas.isReady()) return;
             int[] now = s.adas.hud();
+            int pwr = s.adas.hudPower();
             Drivers.saveHud(app, Drivers.current(app), now);
-            Log.w(TAG, "hud: following the driver, driver " + Drivers.current(app) + " keeps " + now[0] + "/" + now[1]);
+            Drivers.saveHudPower(app, Drivers.current(app), pwr);
+            Log.w(TAG, "hud: following the driver, driver " + Drivers.current(app) + " keeps " + now[0] + "/" + now[1] + " power=" + pwr);
         });
     }
 

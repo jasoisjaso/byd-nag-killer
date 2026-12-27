@@ -332,6 +332,18 @@ final class AdasClient {
                 + brightness + " (reply " + wb + ", reads " + now[1] + ")");
     }
 
+    /** HUD on/off (issue #100) via ISettingService getHudState: 1 off, 2 on; outside = no reading. */
+    int hudPower() {
+        return settingCall("getHudState", null);
+    }
+
+    /** Turn the HUD on (2) or off (1) via ISettingService setHudState, always reading back. */
+    void setHudPower(int raw) {
+        int w = settingCall("setHudState", raw);
+        int now = hudPower();
+        Log.w(TAG, "hud: power " + raw + " (reply " + w + ", reads " + now + ")");
+    }
+
     /** Front ambient light brightness, getIalBrightnessFront (read 6 on the AU car, BYD's slider
      *  goes 1-6). Outside 1-6 = no reading. */
     int ambientBrightness() {
@@ -768,6 +780,19 @@ final class AdasClient {
         int code = c.code(c.body, "setVoiceCtlSunshadePanelS");
         if (code <= 0) return Integer.MIN_VALUE;
         return call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", 1);
+    }
+
+    /** Close the electric sunshade fully (0%), used when switching to a driver whose profile keeps it closed (#98). */
+    int closeSunshade() {
+        Codes c = Codes.get();
+        int code = c.code(c.body, "setVoiceCtlSunshadePanelS");
+        if (code > 0) {
+            int r = call(body, BODY_DESC, code, "setVoiceCtlSunshadePanelS", 2);
+            if (r != Integer.MIN_VALUE) return r;
+        }
+        int pCode = c.code(c.body, "setWindowOpenPercentPanel");
+        if (pCode <= 0) return Integer.MIN_VALUE;
+        return call(body, BODY_DESC, pCode, "setWindowOpenPercentPanel", 0);
     }
 
     // ---- Hot day start (#41): the same calls BYD's own climate app makes (BydHvac.apk).

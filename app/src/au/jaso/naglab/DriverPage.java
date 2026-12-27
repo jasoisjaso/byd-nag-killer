@@ -73,6 +73,18 @@ final class DriverPage {
         return fromCar ? NO : NONE;
     }
 
+    /** HUD power (issue #100): DriverKeys.HUD_POWER_OFF (1) or HUD_POWER_ON (2). */
+    static Shown hudPower(boolean fromCar, int carRead, int kept) {
+        if (fromCar) return DriverKeys.hudPowerOk(carRead) ? known(carRead, 0) : NO;
+        return DriverKeys.hudPowerOk(kept) ? known(kept, 0) : NONE;
+    }
+
+    /** Target power value when tapping On/Off, or 0 = write nothing (no reading). */
+    static int hudPowerPick(Shown s, boolean wantOn) {
+        if (s.state == NO_READING) return 0;
+        return wantOn ? DriverKeys.HUD_POWER_ON : DriverKeys.HUD_POWER_OFF;
+    }
+
     /** Where a temperature never kept for a driver starts from. */
     static final int TEMP_START = 22;
     /** A HUD never kept: BYD's middle height (shows 0) and a middle brightness. */
@@ -176,6 +188,10 @@ final class DriverPage {
     static int hudVerdict(int[] sent, int[] read) {
         if (read == null || read.length != 2 || !DriverKeys.hudOk(read[0], read[1])) return NOT_READ;
         return read[0] == sent[0] && read[1] == sent[1] ? TOOK : DIDNT_TAKE;
+    }
+
+    static int hudPowerVerdict(int sent, int read) {
+        return verdict(sent, read, DriverKeys.hudPowerOk(read));
     }
 
     /** A/C 1 on, 2 off (HotStart); anything else is no reading. */

@@ -151,12 +151,19 @@ final class DriverKeys {
     static final String[] BRAKE_WORDS = {"Don't set", "Comfort", "Sport"};
     static final int[] BRAKE_WRITE = {0, 2, 1};
 
-    /** HUD (issue #42): BYD's sliders, raw. Height 1-21 (shown as -10 to +10), brightness 1-11. */
+    /** HUD (issue #42 / #100): BYD's sliders, raw. Height 1-21 (shown as -10 to +10), brightness 1-11.
+     *  Power state (ISettingService getHudState / setHudState): 1 = off, 2 = on. */
     static final int HUD_HEIGHT_MAX = 21, HUD_BRIGHT_MAX = 11;
+    static final int HUD_POWER_OFF = 1, HUD_POWER_ON = 2;
 
     /** A HUD reading the car really gave (0 = no reading, BYD's own screen then shows its default). */
     static boolean hudOk(int height, int brightness) {
         return height >= 1 && height <= HUD_HEIGHT_MAX && brightness >= 1 && brightness <= HUD_BRIGHT_MAX;
+    }
+
+    /** A HUD power reading the car really gave (1 off, 2 on; anything else = no reading). */
+    static boolean hudPowerOk(int raw) {
+        return raw == HUD_POWER_OFF || raw == HUD_POWER_ON;
     }
 
     /** Ambient light brightness: BYD's My Car slider, 1-6 (it refuses anything else). */

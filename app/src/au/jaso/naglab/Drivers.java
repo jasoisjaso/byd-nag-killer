@@ -25,7 +25,8 @@ final class Drivers {
             KEY_BUTTON = "driver_button", KEY_SEAT_SAVED = "driver_seat_saved_",
             KEY_AMBIENT_SYNC = "driver_ambient_sync", KEY_AMBIENT_BEFORE = "driver_ambient_before",
             KEY_HUD_SYNC = "driver_hud_sync", KEY_HUD_HEIGHT = "driver_hud_height_",
-            KEY_HUD_BRIGHT = "driver_hud_bright_", KEY_TEMP_SYNC = "driver_temp_sync",
+            KEY_HUD_BRIGHT = "driver_hud_bright_", KEY_HUD_POWER = "driver_hud_power_",
+            KEY_TEMP_SYNC = "driver_temp_sync",
             KEY_TEMP = "driver_temp_", KEY_AMBIENT_BRIGHT = "driver_ambient_bright_",
             KEY_AMBIENT_COLOUR = "driver_ambient_colour_";
     static final String STORE = "naglab_driver_";
@@ -142,6 +143,18 @@ final class Drivers {
     static void saveHud(Context c, int n, int[] v) {
         if (v == null || !DriverKeys.hudOk(v[0], v[1])) return;
         prefs(c).edit().putInt(KEY_HUD_HEIGHT + n, v[0]).putInt(KEY_HUD_BRIGHT + n, v[1]).apply();
+    }
+
+    /** Driver n's HUD power (DriverKeys.HUD_POWER_OFF / HUD_POWER_ON), or 0 when never kept (#100). */
+    static int hudPower(Context c, int n) {
+        int v = prefs(c).getInt(KEY_HUD_POWER + n, 0);
+        return DriverKeys.hudPowerOk(v) ? v : 0;
+    }
+
+    /** Keep driver n's HUD power; a reading the car didn't really give is ignored. */
+    static void saveHudPower(Context c, int n, int v) {
+        if (!DriverKeys.hudPowerOk(v)) return;
+        prefs(c).edit().putInt(KEY_HUD_POWER + n, v).apply();
     }
 
     static final String KEY_PHONE_SYNC = "driver_phone_sync", KEY_PHONE_MAC = "driver_phone_mac_",
