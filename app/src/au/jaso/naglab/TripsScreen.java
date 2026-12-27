@@ -46,9 +46,10 @@ final class TripsScreen {
         return root;
     }
 
-    /** The tab was just opened: the bars grow. */
+    /** The tab was just opened: the bars grow. Leaving it closes a picked trip. */
     void entered(boolean me) {
         if (me) bars.replay();
+        else unpick();
     }
 
     /** Something the list shows was changed elsewhere (a price, a charge's kind). */
@@ -160,10 +161,24 @@ final class TripsScreen {
         col.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
         // #81: Since start | Long term | Since charge, straight under the trip.
-        col.addView(buildSums(), new LinearLayout.LayoutParams(-1, -2));
+        sumsView = buildSums();
+        col.addView(sumsView, new LinearLayout.LayoutParams(-1, -2));
+        // A trip picked in the list (Map my trips, #96): its map takes the summaries' place
+        // until it's closed. Landscape it fills the room down to the switches.
+        mapBox = new FrameLayout(a);
+        mapBox.setBackground(MainActivity.round(MainActivity.CARD, a.dp(24)));
+        mapBox.setClipToOutline(true);
+        mapBox.setVisibility(View.GONE);
+        LinearLayout.LayoutParams mbp = a.portrait ? new LinearLayout.LayoutParams(-1, a.dp(200))
+                : new LinearLayout.LayoutParams(-1, 0, 1f);
+        mbp.bottomMargin = a.dp(4);
+        col.addView(mapBox, mbp);
         // Landscape: Record trips and its map at the very bottom (pama84). Upright the page scrolls, so the
         // bottom would be under the trip list: there it stays under the card.
-        if (!a.portrait) col.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
+        if (!a.portrait) {
+            gap = new View(a);
+            col.addView(gap, new LinearLayout.LayoutParams(1, 0, 1f));
+        }
 
         // Record trips on/off, small, under the summaries (pama84, #81). Shown while driving too,
         // but it's a setting: while moving it's dimmed and a tap does nothing.
@@ -211,7 +226,116 @@ final class TripsScreen {
         return sv;
     }
 
-    private View recRow, mapRow;
+    private View recRow, mapRow, sumsView, gap;
+    private FrameLayout mapBox;
+
+    // ---- #96 a trip picked in the list: the left side becomes that trip, with its map
+
+    private Trips.Trip picked;
+    private String pickedWhen;
+    private View pickedRow;
+    private RouteMap pickedMap;
+
+    /** A row with a saved route was tapped. Parked only (a map is to look at, not to drive by);
+     *  the same row again closes it. */
+    private void pick(Trips.Trip t, String when, View row) {
+        Trips.Reading r = NagService.live;
+        if (r != null && r.moving()) return;
+        if (picked != null && picked.start == t.start) {
+            unpick();
+            return;
+        }
+        unmark();
+        picked = t;
+        pickedWhen = when;
+        mark(row);
+        showMap(t);
+        render();
+    }
+
+    /** Back to the last trip and its summaries. */
+    private void unpick() {
+        if (picked == null) return;
+        picked = null;
+        unmark();
+        if (pickedMap != null) pickedMap.close();
+        pickedMap = null;
+        mapBox.removeAllViews();
+        mapBox.setVisibility(View.GONE);
+        sumsView.setVisibility(View.VISIBLE);
+        if (gap != null) gap.setVisibility(View.VISIBLE);
+        render();
+    }
+
+    private void mark(View row) {
+        pickedRow = row;
+        row.setBackground(MainActivity.round(MainActivity.RAISED, a.dp(16)));
+    }
+
+    private void unmark() {
+        if (pickedRow != null) pickedRow.setBackground(a.ripple());
+        pickedRow = null;
+    }
+
+    private void showMap(Trips.Trip t) {
+        if (pickedMap != null) pickedMap.close();
+        mapBox.removeAllViews();
+        TextView offline = mapLabel(Words.t("route_offline"), 15, MainActivity.TEXT);
+        offline.setVisibility(View.GONE);
+        pickedMap = new RouteMap(a, Routes.between(NagService.routesDir(a), t.start, t.end),
+                yes -> offline.setVisibility(yes ? View.VISIBLE : View.GONE));
+        pickedMap.setContentDescription(Words.t("route_map_spoken"));
+        mapBox.addView(pickedMap, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams op = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+        op.leftMargin = a.dp(12);
+        op.topMargin = a.dp(12);
+        mapBox.addView(offline, op);
+
+        DriverScreen.Icon x = new DriverScreen.Icon(a, DriverScreen.Icon.X, MainActivity.TEXT);
+        x.setBackground(MainActivity.round(0xF02E2F33, a.dp(14)));
+        x.setClickable(true);
+        x.setContentDescription(Words.t("route_close_spoken"));
+        x.setOnClickListener(v -> unpick());
+        FrameLayout.LayoutParams xp = new FrameLayout.LayoutParams(a.dp(48), a.dp(48), Gravity.TOP | Gravity.END);
+        xp.rightMargin = a.dp(10);
+        xp.topMargin = a.dp(10);
+        mapBox.addView(x, xp);
+
+        LinearLayout full = new LinearLayout(a);
+        full.setGravity(Gravity.CENTER_VERTICAL);
+        full.setPadding(a.dp(12), 0, a.dp(14), 0);
+        full.setBackground(MainActivity.round(0xF02E2F33, a.dp(14)));
+        Glyph g = new Glyph(a, Glyph.EXPAND);
+        g.setColor(MainActivity.TEXT);
+        full.addView(g, new LinearLayout.LayoutParams(a.dp(20), a.dp(20)));
+        TextView ft = a.text(Words.t("route_full_map"), 15, MainActivity.TEXT, true);
+        ft.setPadding(a.dp(8), 0, 0, 0);
+        full.addView(ft);
+        full.setClickable(true);
+        full.setContentDescription(Words.t("route_full_map"));
+        full.setOnClickListener(v -> openMap(t, pickedWhen));
+        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(-2, a.dp(44), Gravity.BOTTOM | Gravity.START);
+        fp.leftMargin = a.dp(10);
+        fp.bottomMargin = a.dp(10);
+        mapBox.addView(full, fp);
+
+        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+        cp.rightMargin = a.dp(10);
+        cp.bottomMargin = a.dp(10);
+        mapBox.addView(mapLabel(RouteMap.CREDIT, 12, MainActivity.SUB), cp);
+
+        sumsView.setVisibility(View.GONE);
+        if (gap != null) gap.setVisibility(View.GONE);
+        mapBox.setVisibility(View.VISIBLE);
+    }
+
+    /** Words over the map, on a patch of the page's background so they read on any of it. */
+    private TextView mapLabel(String s, float sp, int color) {
+        TextView t = a.text(s, sp, color, false);
+        t.setPadding(a.dp(10), a.dp(4), a.dp(10), a.dp(4));
+        t.setBackground(MainActivity.round(0xE6121315, a.dp(10)));
+        return t;
+    }
 
     /** A setting's name with a line under it, On or Off, and its switch. */
     private View switchRow(String name, TextView sub, TextView word, Toggle toggle) {
@@ -975,7 +1099,8 @@ final class TripsScreen {
             chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             r.addView(chev, new LinearLayout.LayoutParams(a.dp(20), -2));
             r.setBackground(a.ripple());
-            r.setOnClickListener(v -> openMap(t, when));
+            r.setOnClickListener(v -> pick(t, when, r));
+            if (picked != null && picked.start == t.start) mark(r);   // the list was rebuilt
         }
         if (current) liveRow = new LiveRow(r, when, s, kmT, es);
         return r;
@@ -1129,6 +1254,7 @@ final class TripsScreen {
         Trips.Reading r = NagService.live;
         boolean moving = r != null && r.moving();
         Trips.Trip cur = NagService.tripNow;
+        if (picked != null && moving) unpick();   // parked only, like opening it
 
         // Hero: the trip in progress if it has gone anywhere, else the last finished one.
         Trips.Trip hero = cur;
@@ -1146,7 +1272,13 @@ final class TripsScreen {
                 last = true;
             }
         }
-        heroLabel.setText(last ? Words.f("trips_last_trip", Trips.day(hero.start, now, cal), Trips.clock(hero.start, cal))
+        if (picked != null) {   // a trip picked in the list is shown instead (#96)
+            hero = picked;
+            last = true;
+        }
+        heroLabel.setText(picked != null ? Words.f("trips_picked_trip", Trips.day(hero.start, now, cal),
+                Trips.clock(hero.start, cal), Trips.clock(hero.end, cal))
+                : last ? Words.f("trips_last_trip", Trips.day(hero.start, now, cal), Trips.clock(hero.start, cal))
                 : Words.t("trips_this_trip"));
         int realKm = NagService.realRangeKm(a);   // from the owner's own recent driving, -1 not known
         if (hero == null) {

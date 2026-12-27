@@ -46,6 +46,9 @@
     <string name="duration_h_min">"%1$d h %2$02d min"</string>
     <string name="trips_this_trip">"ESTE TRAYECTO"</string>
     <string name="trips_last_trip">"ÚLTIMO TRAYECTO  ·  %1$s %2$s"</string>
+    <string name="trips_picked_trip">"TRAYECTO  ·  %1$s %2$s → %3$s"</string>
+    <string name="route_full_map">"Mapa completo"</string>
+    <string name="route_close_spoken">"Volver al último trayecto"</string>
     <string name="unit_km">"km"</string>
     <string name="unit_kwh_100km">"kWh/100km"</string>
     <string name="trips_record">"Registrar trayectos"</string>

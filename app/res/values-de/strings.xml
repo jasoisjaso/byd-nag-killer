@@ -61,6 +61,9 @@
     <!-- ===== Trips page ===== -->
     <string name="trips_this_trip">"DIESE FAHRT"</string>
     <string name="trips_last_trip">"LETZTE FAHRT  ·  %1$s %2$s"</string>
+    <string name="trips_picked_trip">"FAHRT  ·  %1$s %2$s → %3$s"</string>
+    <string name="route_full_map">"Große Karte"</string>
+    <string name="route_close_spoken">"Zurück zur letzten Fahrt"</string>
     <string name="unit_km">"km"</string>
     <string name="unit_kwh_100km">"kWh/100km"</string>
     <string name="trips_record">"Fahrten aufzeichnen"</string>

@@ -46,6 +46,9 @@
     <string name="duration_h_min">"%1$d ชม. %2$02d นาที"</string>
     <string name="trips_this_trip">"การเดินทางนี้"</string>
     <string name="trips_last_trip">"การเดินทางล่าสุด  ·  %1$s %2$s"</string>
+    <string name="trips_picked_trip">"การเดินทาง  ·  %1$s %2$s → %3$s"</string>
+    <string name="route_full_map">"แผนที่เต็มจอ"</string>
+    <string name="route_close_spoken">"กลับไปที่การเดินทางล่าสุด"</string>
     <string name="unit_km">"km"</string>
     <string name="unit_kwh_100km">"kWh/100km"</string>
     <string name="trips_record">"บันทึกการเดินทาง"</string>

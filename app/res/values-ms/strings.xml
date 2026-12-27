@@ -46,6 +46,9 @@
     <string name="duration_h_min">"%1$d j %2$02d min"</string>
     <string name="trips_this_trip">"PERJALANAN INI"</string>
     <string name="trips_last_trip">"PERJALANAN TERAKHIR  ·  %1$s %2$s"</string>
+    <string name="trips_picked_trip">"PERJALANAN  ·  %1$s %2$s → %3$s"</string>
+    <string name="route_full_map">"Peta penuh"</string>
+    <string name="route_close_spoken">"Kembali ke perjalanan terakhir"</string>
     <string name="unit_km">"km"</string>
     <string name="unit_kwh_100km">"kWh/100km"</string>
     <string name="trips_record">"Rekod perjalanan"</string>

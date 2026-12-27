@@ -38,7 +38,6 @@ final class RouteMap extends View {
 
     static final String CREDIT = "© OpenStreetMap contributors";
     static final String TILES = "tiles";
-    private static final int RED = 0xFFFF3B30;   // as on the Live dial
     // OpenStreetMap asks apps to say who they are and to keep tiles for a week.
     private static final String AGENT = "NagKiller (github.com/jasoisjaso/byd-nag-killer)";
     private static final long FRESH_MS = 7L * 86_400_000L;
@@ -67,7 +66,10 @@ final class RouteMap extends View {
         // OpenStreetMap's own street-map colours, dimmed a little for a dark cabin. Turned dark
         // instead, the buildings look like a satellite picture.
         ColorMatrix m = new ColorMatrix();
-        m.setScale(0.82f, 0.82f, 0.82f, 1);
+        m.setSaturation(0.55f);
+        ColorMatrix dim = new ColorMatrix();
+        dim.setScale(0.72f, 0.72f, 0.72f, 1);
+        m.postConcat(dim);
         tile.setColorFilter(new ColorMatrixColorFilter(m));
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
@@ -134,6 +136,8 @@ final class RouteMap extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        // inside the Trips page's scrolling column: a drag moves the map, not the page
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN && getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
         pinch.onTouchEvent(e);
         if (!pinch.isInProgress()) drag.onTouchEvent(e);
         return true;
@@ -164,11 +168,15 @@ final class RouteMap extends View {
             else path.lineTo(x, y);
         }
         p.setStyle(Paint.Style.STROKE);
+        // White with a dark edge, a ring where it began and a dot where it ended: orange means
+        // "needs a look" in the app and red isn't one of its colours (DESIGN.md).
         line(c, MainActivity.BG, 9);
-        line(c, MainActivity.ACCENT, 5);
+        line(c, MainActivity.TEXT, 5);
         p.setStyle(Paint.Style.FILL);
-        dot(c, x0, y0, MainActivity.GREEN);
-        dot(c, x, y, RED);
+        dot(c, x0, y0, MainActivity.TEXT);
+        p.setColor(MainActivity.BG);
+        c.drawCircle(x0, y0, 4 * density, p);
+        dot(c, x, y, MainActivity.TEXT);
     }
 
     private void line(Canvas c, int color, float dp) {

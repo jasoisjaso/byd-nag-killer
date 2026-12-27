@@ -87,6 +87,9 @@
     <string name="trips_this_trip">"THIS TRIP"</string>
     <!-- %1$s = day, %2$s = time -->
     <string name="trips_last_trip">"LAST TRIP  ·  %1$s %2$s"</string>
+    <string name="trips_picked_trip">"TRIP  ·  %1$s %2$s → %3$s"</string>
+    <string name="route_full_map">"Full map"</string>
+    <string name="route_close_spoken">"Back to the last trip"</string>
     <string name="unit_km">"km"</string>
     <string name="unit_kwh_100km">"kWh/100km"</string>
     <string name="trips_record">"Record trips"</string>

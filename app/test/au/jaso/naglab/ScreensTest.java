@@ -647,8 +647,10 @@ public class ScreensTest {
         mapAsksFirst("trips-upright-map");
     }
 
-    /** A trip with a route has an arrow and opens its map, but not while driving. No internet
-     *  here (the proxy leads nowhere): the route alone, and the page says so. */
+    /** A trip with a route has an arrow. Tapping it (parked) makes the left side that trip: its
+     *  figures, its map where the summaries sit, the row marked (#96, option C, owner 27 Dec).
+     *  Full map opens the trip's own page; X goes back to the last trip. Not while driving. No
+     *  internet here (the proxy leads nowhere): the route alone, and the page says so. */
     private void tripOpensItsMap(String name) throws Exception {
         List<Trips.Trip> l = history();
         store(l);
@@ -658,33 +660,98 @@ public class ScreensTest {
         for (int i = 0; i <= 8; i++) {
             Routes.append(dir, new Routes.Point(last.start + i * 60_000L, -27.47 + i * 0.004, 153.02 + i * 0.002));
         }
-        driving(10.8f, 9, 2.4f, 45, 42, 230);
-        tapArrow(openTab(MainActivity.TAB_TRIPS), name + "-moving");
-        if (opened() != null) fail(name + ": the map opened while driving");
-        NagService.tripNow = null;
-        NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
-        tapArrow(openTab(MainActivity.TAB_TRIPS), name + "-list");
-        android.content.Intent map = opened();
-        if (map == null) fail(name + ": the trip didn't open its map");
         String host = System.getProperty("https.proxyHost"), port = System.getProperty("https.proxyPort");
         System.setProperty("https.proxyHost", "127.0.0.1");
         System.setProperty("https.proxyPort", "9");
         try {
-            RouteActivity a = Robolectric.buildActivity(RouteActivity.class, map).setup().get();
-            View decor = a.getWindow().getDecorView();
+            driving(10.8f, 9, 2.4f, 45, 42, 230);
+            MainActivity a = openTab(MainActivity.TAB_TRIPS);
+            tapArrow(a, name + "-moving");
+            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+            if (shows(look(a, name + "-moving-tapped"), RouteMap.CREDIT)) fail(name + ": a trip's map came up while driving");
+            if (opened() != null) fail(name + ": the map page opened while driving");
+
+            NagService.tripNow = null;
+            NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
+            a = openTab(MainActivity.TAB_TRIPS);
+            tapArrow(a, name + "-list");
+            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+            List<TextView> shown = look(a, name + "-picked");
+            if (!exactly(shown, RouteMap.CREDIT)) fail(name + ": the picked trip has no map (or OpenStreetMap isn't credited)");
+            if (!shows(shown, "TRIP  ·  ")) fail(name + ": the big figures don't say they're the picked trip");
+            if (exactly(shown, "Since start")) fail(name + ": the summaries are still there under the map");
+            if (opened() != null) fail(name + ": tapping a trip opened a page instead of showing it here");
+
+            View root = a.getWindow().getDecorView();
+            View full = described(root, "Full map");
+            if (full == null) fail(name + ": no Full map button");
+            full.performClick();
+            android.content.Intent map = opened();
+            if (map == null) fail(name + ": Full map didn't open the trip's page");
+            RouteActivity ra = Robolectric.buildActivity(RouteActivity.class, map).setup().get();
+            View decor = ra.getWindow().getDecorView();
             for (int i = 0; i < 50 && !offline(decor); i++) {
                 decor.draw(new Canvas(Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888)));
                 Thread.sleep(100);
                 ShadowLooper.idleMainLooper();
             }
-            List<TextView> shown = look(a, name + "-page");
-            if (!exactly(shown, RouteMap.CREDIT)) fail(name + ": OpenStreetMap isn't credited");
+            List<TextView> page = look(ra, name + "-page");
+            if (!exactly(page, RouteMap.CREDIT)) fail(name + ": OpenStreetMap isn't credited on the page");
             if (!offline(decor)) fail(name + ": the page doesn't say there's no internet");
-            a.finish();
+            ra.finish();
+
+            View x = described(root, "Back to the last trip");
+            if (x == null) fail(name + ": no way back to the last trip");
+            x.performClick();
+            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+            List<TextView> back = look(a, name + "-closed");
+            if (shows(back, RouteMap.CREDIT)) fail(name + ": the map stayed after X");
+            if (!exactly(back, "Since start")) fail(name + ": the summaries didn't come back after X");
+            if (!shows(back, "LAST TRIP")) fail(name + ": the big figures aren't the last trip again");
         } finally {
             property("https.proxyHost", host);
             property("https.proxyPort", port);
         }
+    }
+
+    /** The picked trip in every language: the label over the figures, Full map and the credit fit. */
+    private void pickedEveryLanguage(String scene) throws Exception {
+        Context c = app();
+        try {
+            for (String lang : new String[]{"de", "fr", "es", "it", "pl", "ms", "th"}) {
+                Lang.pick(c, lang);
+                Lang.apply(c);
+                List<Trips.Trip> l = history();
+                store(l);
+                Trips.Trip last = l.get(l.size() - 1);
+                File dir = NagService.routesDir(app());
+                dir.mkdirs();
+                for (int i = 0; i <= 8; i++) {
+                    Routes.append(dir, new Routes.Point(last.start + i * 60_000L, -27.47 + i * 0.004, 153.02 + i * 0.002));
+                }
+                NagService.tripNow = null;
+                NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
+                MainActivity a = openTab(MainActivity.TAB_TRIPS);
+                tapArrow(a, scene + "-list-" + lang);
+                ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+                List<TextView> shown = look(a, scene + "-" + lang);
+                must(scene + "-" + lang, shown, Words.t("route_full_map"), RouteMap.CREDIT);
+            }
+        } finally {
+            Lang.pick(c, null);
+            Lang.apply(c);
+        }
+    }
+
+    @Test
+    public void tripsPickedEveryLanguage() throws Exception {
+        pickedEveryLanguage("trips-picked");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsPickedEveryLanguageUpright() throws Exception {
+        pickedEveryLanguage("trips-picked-upright");
     }
 
     private static void property(String key, String was) {
@@ -712,6 +779,14 @@ public class ScreensTest {
     @Test
     public void tripsTripOpensItsMap() throws Exception {
         tripOpensItsMap("trips-route");
+    }
+
+    /** An Australian car has the FBT year row too: the picked trip's map still fits above three
+     *  switch rows. */
+    @Test
+    public void tripsAuTripOpensItsMap() throws Exception {
+        TripsScreen.auCar = true;
+        tripOpensItsMap("trips-au-route");
     }
 
     @Test

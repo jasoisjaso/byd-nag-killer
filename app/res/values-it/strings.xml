@@ -81,6 +81,9 @@
     <string name="trips_this_trip">"QUESTO VIAGGIO"</string>
     <!-- %1$s = day, %2$s = time -->
     <string name="trips_last_trip">"ULTIMO VIAGGIO  ·  %1$s %2$s"</string>
+    <string name="trips_picked_trip">"VIAGGIO  ·  %1$s %2$s → %3$s"</string>
+    <string name="route_full_map">"Mappa intera"</string>
+    <string name="route_close_spoken">"Torna all\'ultimo viaggio"</string>
     <string name="unit_km">"km"</string>
     <string name="unit_kwh_100km">"kWh/100km"</string>
     <string name="trips_record">"Registra i viaggi"</string>

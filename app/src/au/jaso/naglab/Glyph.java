@@ -11,7 +11,7 @@ import android.view.View;
  *  Canvas: no picture files, and the colour follows the menu entry (white when it is the open
  *  tab, grey otherwise). */
 final class Glyph extends View {
-    static final int NAGS = 0, START = 1, TRIPS = 2, CHARGING = 3, HEALTH = 4, RESET = 5;
+    static final int NAGS = 0, START = 1, TRIPS = 2, CHARGING = 3, HEALTH = 4, RESET = 5, EXPAND = 6;
 
     private final int kind;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -152,6 +152,12 @@ final class Glyph extends View {
                 path.lineTo(12.9f, 1.4f);
                 r.set(9.7f, 8.4f, 14.3f, 15.6f);
                 path.addOval(r, Path.Direction.CW);
+                break;
+            case EXPAND:   // four corners: open bigger (Full map, #96)
+                path.moveTo(4, 9); path.lineTo(4, 4); path.lineTo(9, 4);
+                path.moveTo(15, 4); path.lineTo(20, 4); path.lineTo(20, 9);
+                path.moveTo(4, 15); path.lineTo(4, 20); path.lineTo(9, 20);
+                path.moveTo(15, 20); path.lineTo(20, 20); path.lineTo(20, 15);
                 break;
             default:   // a battery with a pulse in it
                 r.set(3, 7, 19, 17);
