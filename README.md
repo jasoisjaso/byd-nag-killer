@@ -388,8 +388,10 @@ while driving too and asks first. A second range figure, "~", is worked out from
 the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
 
 **Map my trips** (off by default, on the Trips page under Record trips). Says what it does and asks
-first. While you drive, the app then saves the car's GPS position, and a trip with a › opens on a
-street map with your route, a green dot at the start and a red one at the end. GPS is only used
+first. While you drive, the app then saves the car's GPS position. Parked, tap a trip with a › and
+the left side becomes that trip: its figures, and a street map of the route (a ring where it began,
+a dot where it ended). Tap another trip and the map follows; X goes back to the last trip; Full map
+opens it big, with zoom. GPS is only used
 while driving and for a minute after. The map is [OpenStreetMap](https://www.openstreetmap.org/copyright),
 no account or key needed; without internet you still see the route. When you switch it off you can
 delete the saved routes.
