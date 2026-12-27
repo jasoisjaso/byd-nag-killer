@@ -58,6 +58,7 @@ public class ScreensTest {
         batteryTest(null);
         NagService.live = null;
         NagService.tripNow = null;
+        TripsScreen.auCar = false;   // an EU car unless a scene says otherwise: no region thread
         NagService.plugged = false;
         NagService.chargeKw = Float.NaN;
         NagService.chargeRestMin = -1;
@@ -79,6 +80,7 @@ public class ScreensTest {
                 .remove(Share.KEY_DUE_FOR).remove(Share.KEY_FORGET).remove(BatteryScreen.KEY_PACK)
                 .remove(Drivers.KEY_COUNT).remove(Drivers.KEY_CURRENT).remove(Drivers.KEY_BUTTON).remove(DmsMode.KEY)
                 .remove(LaneMode.KEY).remove(LaneMode.ALERT_KEY)
+                .remove(FbtYear.KEY_ON).remove(FbtYear.KEY_STATE).remove(FbtYear.KEY_TARGET)
                 .remove(TripsScreen.KEY_SUM_TAB).remove(TripsScreen.KEY_RESET_START).remove(TripsScreen.KEY_RESET_CHARGE).remove(TripsScreen.KEY_RESET_LIFE)
                 .remove(Drivers.KEY_NAME + 1).remove(Drivers.KEY_NAME + 2)
                 .remove(Drivers.KEY_COLOUR + 1).remove(Drivers.KEY_COLOUR + 2)
@@ -294,6 +296,139 @@ public class ScreensTest {
         store(history());
         driving(88.4f, 95, 15.9f, 96, 76, 318);
         check("trips-upright-1h35", MainActivity.TAB_TRIPS);
+    }
+
+    // ---- FBT year log (PR #97 rework): Australian cars only, off by default
+
+    /** On, with the 1 April odometer typed in (4,500): 12,163 now = 7,663 km this FBT year. */
+    private static void fbtScene(int target) {
+        tripsParkedAfter46kmScene0();
+        TripsScreen.auCar = true;
+        FbtYear.State st = new FbtYear.State();
+        long now = System.currentTimeMillis();
+        FbtYear.look(st, now, 12163f, java.util.TimeZone.getDefault());
+        FbtYear.typed(st, 4500f, now, java.util.TimeZone.getDefault());
+        android.content.SharedPreferences.Editor e = app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(FbtYear.KEY_ON, true).putString(FbtYear.KEY_STATE, st.save()).putInt(TripsScreen.KEY_SUM_TAB, TripsScreen.FBT);
+        if (target > 0) e.putInt(FbtYear.KEY_TARGET, target);
+        e.commit();
+    }
+
+    private static void tripsParkedAfter46kmScene0() {
+        try {
+            tripsParkedAfter46kmScene();
+        } catch (Exception ex) {
+            throw new RuntimeException(ex);
+        }
+    }
+
+    /** A European car: no switch, the card keeps its three tabs. */
+    @Test
+    public void tripsFbtEuropeanCar() throws Exception {
+        tripsParkedAfter46kmScene();
+        List<TextView> shown = check("trips-fbt-eu", MainActivity.TAB_TRIPS);
+        if (shows(shown, "FBT year log") || shows(shown, "FBT year")) fail("trips-fbt-eu: the FBT year shows on a European car");
+    }
+
+    /** An Australian car, not switched on: the switch is there and off, the card has its three tabs. */
+    @Test
+    public void tripsFbtOff() throws Exception {
+        tripsParkedAfter46kmScene();
+        TripsScreen.auCar = true;
+        List<TextView> shown = check("trips-fbt-off", MainActivity.TAB_TRIPS);
+        must("trips-fbt-off", shown, "FBT year log", "Km since 1 April, for tax time.", "Record trips");
+        if (exactly(shown, "FBT year") || shows(shown, "Tax time")) fail("trips-fbt-off: the tab shows before it's switched on");
+        if (at(shown, "Record trips")[1] <= at(shown, "FBT year log")[1]) fail("trips-fbt-off: Record trips isn't under the FBT switch");
+    }
+
+    @Test
+    public void tripsFbtLog() throws Exception {
+        fbtScene(0);
+        MainActivity a = openTab(MainActivity.TAB_TRIPS);
+        List<TextView> shown = look(a, "trips-fbt-log");
+        must("trips-fbt-log", shown, "FBT year", "Tax time", "7,663", "12,163", "odometer", "days left", "Since 1 Apr · odometer 4,500");
+        int s = at(shown, "Since start")[0], c = at(shown, "Since charge")[0], f = at(shown, "FBT year")[0];
+        if (!(s < c && c < f)) fail("trips-fbt-log: FBT year isn't the fourth tab");
+        if (resetButton(a) != null) fail("trips-fbt-log: nothing on the FBT year resets");
+        if (shows(shown, "km left")) fail("trips-fbt-log: no estimate set, so no km left");
+    }
+
+    @Test
+    public void tripsFbtEstimate() throws Exception {
+        fbtScene(15_000);
+        List<TextView> shown = check("trips-fbt-estimate", MainActivity.TAB_TRIPS);
+        must("trips-fbt-estimate", shown, "7,663", "km left", "km a month", "days left", "Tax time");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsFbtUpright() throws Exception {
+        fbtScene(15_000);
+        List<TextView> shown = check("trips-fbt-upright", MainActivity.TAB_TRIPS);
+        must("trips-fbt-upright", shown, "FBT year", "7,663", "km left", "km a month", "Tax time", "FBT year log");
+    }
+
+    /** Switched on today, after 1 April: counts from today and asks for the 1 April reading. */
+    @Test
+    public void tripsFbtSwitchedOnToday() throws Exception {
+        tripsParkedAfter46kmScene();
+        TripsScreen.auCar = true;
+        FbtYear.State st = new FbtYear.State();
+        FbtYear.look(st, System.currentTimeMillis(), 12163f, java.util.TimeZone.getDefault());
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(FbtYear.KEY_ON, true)
+                .putString(FbtYear.KEY_STATE, st.save()).putInt(TripsScreen.KEY_SUM_TAB, TripsScreen.FBT).commit();
+        List<TextView> shown = check("trips-fbt-today", MainActivity.TAB_TRIPS);
+        if (st.source == FbtYear.INSTALL) must("trips-fbt-today", shown, "when you switched it on", "Add your 1 April reading in Tax time");
+    }
+
+    private TripsScreen tripsOf(MainActivity a) throws Exception {
+        java.lang.reflect.Field f = MainActivity.class.getDeclaredField("trips");
+        f.setAccessible(true);
+        return (TripsScreen) f.get(a);
+    }
+
+    @Test
+    public void tripsFbtTaxSheet() throws Exception {
+        fbtScene(15_000);
+        MainActivity a = openTab(MainActivity.TAB_TRIPS);
+        FbtYear.State st = FbtYear.State.load(app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE)
+                .getString(FbtYear.KEY_STATE, null));
+        FbtYear.Closed last = new FbtYear.Closed();
+        last.year = FbtYear.yearStart(System.currentTimeMillis(), java.util.TimeZone.getDefault()) - 300 * FbtYear.DAY;
+        last.year = FbtYear.yearStart(last.year, java.util.TimeZone.getDefault());
+        last.fromAt = last.year;
+        last.fromOdo = 100f;
+        last.toOdo = 4490f;
+        last.toAt = st.year - 3_600_000L;
+        st.closed.add(last);
+        FbtYear.View v = FbtYear.view(st, System.currentTimeMillis(), 12163f, 15_000, java.util.TimeZone.getDefault());
+        java.util.List<String> ips = new java.util.ArrayList<>();
+        ips.add("192.168.50.235");
+        tripsOf(a).showTax(st, v, "fbt-2026-27", null, null, ips);
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> box = drawDialog("trips-fbt-tax");
+        must("trips-fbt-tax", box, "Odometer on 1 Apr: 4,500 km (you entered it)", "Odometer now: 12,163 km", "Driven: 7,663 km",
+                "4,390 km", "not an official record", "1 April reading", "Yearly km", "Done");
+    }
+
+    @Test
+    public void tripsFbtAprilSheet() throws Exception {
+        fbtScene(0);
+        MainActivity a = openTab(MainActivity.TAB_TRIPS);
+        tripsOf(a).askApril();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> box = drawDialog("trips-fbt-april");
+        must("trips-fbt-april", box, "Your odometer on 1 April", "4,500 km", "+100", "−1,000", "Count from today", "Save");
+    }
+
+    @Test
+    public void tripsFbtTargetSheet() throws Exception {
+        fbtScene(0);
+        MainActivity a = openTab(MainActivity.TAB_TRIPS);
+        tripsOf(a).askTarget();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        List<TextView> box = drawDialog("trips-fbt-target");
+        must("trips-fbt-target", box, "Yearly km estimate", "15,000 km", "No estimate", "Save");
     }
 
     // ---- #81 Since start | Since charge | Long term

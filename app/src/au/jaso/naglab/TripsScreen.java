@@ -550,7 +550,7 @@ final class TripsScreen {
         }, "naglab-fbt").start();
     }
 
-    private void showTax(FbtYear.State st, FbtYear.View v, String base, String err, ReportServer srv, List<String> ips) {
+    void showTax(FbtYear.State st, FbtYear.View v, String base, String err, ReportServer srv, List<String> ips) {
         taxBusy = false;
         if (a.isFinishing() || a.isDestroyed()) {
             if (srv != null) srv.stop();
@@ -617,7 +617,7 @@ final class TripsScreen {
         return row;
     }
 
-    private void askApril() {
+    void askApril() {
         final FbtYear.State st = fbtState();
         Trips.Reading r = NagService.live;
         float now = r != null && FbtYear.goodOdo(r.odo) ? r.odo : st.lastOdo;
@@ -639,7 +639,7 @@ final class TripsScreen {
                 }).show();
     }
 
-    private void askTarget() {
+    void askTarget() {
         int t = prefs().getInt(FbtYear.KEY_TARGET, 0);
         final float[] val = {t > 0 ? t : 15_000};
         final TextView big = a.text("", 56, MainActivity.TEXT, false);
