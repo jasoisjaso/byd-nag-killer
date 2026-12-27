@@ -609,12 +609,20 @@ public class ScreensTest {
         if (!shows(shown, "Parked 5:10 pm – 8:20 am")) fail("charging-parked: the charge time isn't marked as parked");
     }
 
+    /** history(), but yesterday's 12:20 drive ends at 23%, so the afternoon parked 12:32 - 4:15
+     *  pm is a second charge (23% -> 54%): one to mark Free, the morning's left to sort. */
+    private static List<Trips.Trip> freeHistory() {
+        List<Trips.Trip> l = history();
+        l.set(6, trip(1, 12, 20, 12, 6.8f, 1.0f, 24, 23, 12054.2f));
+        return l;
+    }
+
     /** #94: prices set, the older charge (yesterday) marked Free, the newest (this morning) not
      *  sorted yet, so it carries the one-tap buttons. */
     private static void freeScene(int period) throws Exception {
-        store(history());
+        store(freeHistory());
         testedScene();
-        List<Trips.Charge> ch = Trips.charges(history(), null);
+        List<Trips.Charge> ch = Trips.charges(freeHistory(), null);
         if (ch.size() < 2) fail("free scene: the history has " + ch.size() + " charges, the scene needs two");
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
                 .putInt(BatteryScreen.KEY_PRICE, 31).putInt(BatteryScreen.KEY_PRICE_DC, 65)
@@ -665,7 +673,7 @@ public class ScreensTest {
         ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
         List<TextView> shown = look(a, "charging-free-tap");
         if (shows(shown, "How did you pay for this one?")) fail("charging-free-tap: the buttons are still there");
-        List<Trips.Charge> ch = Trips.charges(history(), null);
+        List<Trips.Charge> ch = Trips.charges(freeHistory(), null);
         if (BatteryScreen.kind(app(), ch.get(ch.size() - 1)) != ChargeSums.FREE) fail("charging-free-tap: not saved as Free");
     }
 
@@ -676,7 +684,7 @@ public class ScreensTest {
         MainActivity a = openTab(MainActivity.TAB_BATTERY);
         java.lang.reflect.Field f = MainActivity.class.getDeclaredField("battery");
         f.setAccessible(true);
-        List<Trips.Charge> ch = Trips.charges(history(), null);
+        List<Trips.Charge> ch = Trips.charges(freeHistory(), null);
         ((BatteryScreen) f.get(a)).kindDialog(ch.get(ch.size() - 2));
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
         List<TextView> box = drawDialog("charge-sheet-free");
@@ -708,7 +716,7 @@ public class ScreensTest {
                 MainActivity a = openTab(MainActivity.TAB_BATTERY);
                 java.lang.reflect.Field f = MainActivity.class.getDeclaredField("battery");
                 f.setAccessible(true);
-                List<Trips.Charge> ch = Trips.charges(history(), null);
+                List<Trips.Charge> ch = Trips.charges(freeHistory(), null);
                 ((BatteryScreen) f.get(a)).kindDialog(ch.get(ch.size() - 2));
                 ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
                 drawDialog(scene + "-sheet-" + lang);
