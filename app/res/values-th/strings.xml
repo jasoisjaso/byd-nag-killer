@@ -746,7 +746,7 @@
     <string name="batt_price_unset">"ใส่ราคาที่คุณจ่ายเพื่อดูค่าใช้จ่าย"</string>
     <string name="batt_price_ac_only">"AC %1$d สตางค์ต่อ kWh"</string>
     <string name="batt_price_dc_only">"DC เร็ว %1$d สตางค์ต่อ kWh"</string>
-    <string name="batt_price_both">"AC %1$d สต.  ·  DC เร็ว %2$d สต. ต่อ kWh"</string>
+    <string name="batt_price_both">"AC %1$d สต. ต่อ kWh  ·  DC เร็ว %2$d สต. ต่อ kWh"</string>
     <string name="batt_chart_spoken">"กิโลวัตต์ชั่วโมงที่ชาร์จต่อเดือน:"</string>
     <string name="batt_month_spoken_none">"เดือนนี้: ยังไม่มีการชาร์จ"</string>
     <string name="batt_month_spoken_one">"เดือนนี้: ชาร์จ %1$s กิโลวัตต์ชั่วโมงใน %2$d ครั้ง"</string>

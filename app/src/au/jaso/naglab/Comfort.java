@@ -3,8 +3,8 @@ package au.jaso.naglab;
 /**
  * Comfort buttons on the home screen (#86, sbormann, 23 Dec: "the same behaviour as the mini
  * window only on homescreen"): one small card with seat heat and seat fans for both front
- * seats, and the steering wheel heat on a car that has it. A tap steps the level up and wraps
- * to off, the way the car's own buttons do. Every write is read back; the card shows the car's
+ * seats, and the steering wheel heat on a car that has it. A tap steps the level the way the
+ * car's own buttons do: off, highest, then down to off. Every write is read back; the card shows the car's
  * reading, or what was just asked for until the car answers. No Android here.
  *
  * Unknown is not off: a reading the car didn't give shows as no reading, and a tap on it sends
@@ -38,10 +38,12 @@ final class Comfort {
         return kind == WHEEL ? 3 : 2;
     }
 
-    /** The level a tap asks for. UNKNOWN when the button has no reading: nothing is sent. */
+    /** The level a tap asks for. UNKNOWN when the button has no reading: nothing is sent.
+     *  The car's own buttons go off, highest, down one at a time, off (#86 sbormann, #102
+     *  pama84: \"Level 2 → Level 1, same order as in the car\"), so this does too. */
     static int next(int kind, int level) {
         if (level < 0 || level > top(kind)) return UNKNOWN;
-        return level == top(kind) ? 0 : level + 1;
+        return level == 0 ? top(kind) : level - 1;
     }
 
     /** A seat heater or fan as the car reads it (1 off, 2 low, 3 high; the setters take it the

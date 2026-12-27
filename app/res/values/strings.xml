@@ -1109,7 +1109,7 @@
     <!-- The owner's electricity prices: %1$d / %2$d = cents per kWh. Short. -->
     <string name="batt_price_ac_only">"AC %1$dc per kWh"</string>
     <string name="batt_price_dc_only">"DC fast %1$dc per kWh"</string>
-    <string name="batt_price_both">"AC %1$dc  ·  DC fast %2$dc per kWh"</string>
+    <string name="batt_price_both">"AC %1$dc per kWh  ·  DC fast %2$dc per kWh"</string>
     <!-- Spoken by the screen reader, before the bars of the chart. -->
     <string name="batt_chart_spoken">"Kilowatt hours charged per month:"</string>
     <!-- Spoken by the screen reader. %1$s = kWh, %2$d = number of charges, %3$s = money, e.g. "$42.10".

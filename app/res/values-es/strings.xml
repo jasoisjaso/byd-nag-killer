@@ -747,7 +747,7 @@
     <string name="batt_price_unset">"Indica lo que pagas para ver los costes"</string>
     <string name="batt_price_ac_only">"AC %1$d cts por kWh"</string>
     <string name="batt_price_dc_only">"DC rápido %1$d cts por kWh"</string>
-    <string name="batt_price_both">"AC %1$d cts  ·  DC rápido %2$d cts por kWh"</string>
+    <string name="batt_price_both">"AC %1$d cts por kWh  ·  DC rápido %2$d cts por kWh"</string>
     <string name="batt_chart_spoken">"Kilovatios hora cargados por mes:"</string>
     <string name="batt_month_spoken_none">"Este mes: aún sin cargas"</string>
     <string name="batt_month_spoken_one">"Este mes: %1$s kilovatios hora cargados en %2$d carga"</string>

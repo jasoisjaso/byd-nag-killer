@@ -189,7 +189,7 @@ has the version, updates and the car report.
   in **Driver set-up**, behind the sliders button on the page.
 * **Comfort buttons:** Start-up > **Comfort buttons** (next to Seats). A small card on the car's
   home screen with seat heat and seat fans for both front seats, and wheel heat on cars that
-  have it. Tap to step up (off, low, high, off), hold and drag to move it. **Background** sets how solid the card is (50% at the least, so the icons stay readable).
+  have it. Each tap goes the way the car's own buttons do (off, high, low, off), hold and drag to move it. **Background** sets how solid the card is (50% at the least, so the icons stay readable).
 * **Hot day start:** on Start-up. Pick the temperature it kicks in at (28°C to start with).
 * **Live:** the round dial at the top of the menu. Speed, power and regen, this drive's use, top
   speed and peaks, and the range you'll actually get. Shows all-wheel or rear-wheel drive when

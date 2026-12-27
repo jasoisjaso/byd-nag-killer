@@ -834,7 +834,7 @@
     <string name="batt_price_unset">"Preise eingeben, um Kosten zu sehen"</string>
     <string name="batt_price_ac_only">"AC %1$d ct/kWh"</string>
     <string name="batt_price_dc_only">"DC %1$d ct/kWh"</string>
-    <string name="batt_price_both">"AC %1$d ct  ·  DC %2$d ct/kWh"</string>
+    <string name="batt_price_both">"AC %1$d ct/kWh  ·  DC %2$d ct/kWh"</string>
     <string name="batt_chart_spoken">"Geladene Kilowattstunden pro Monat:"</string>
     <string name="batt_month_spoken_none">"Dieser Monat: noch keine Ladung"</string>
     <string name="batt_month_spoken_one">"Dieser Monat: %1$s Kilowattstunden in %2$d Ladung geladen"</string>

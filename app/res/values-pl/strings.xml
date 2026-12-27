@@ -1113,7 +1113,7 @@
     <!-- first go: needs checking -->
     <string name="batt_price_dc_only">"DC %1$d gr/kWh"</string>
     <!-- first go: needs checking -->
-    <string name="batt_price_both">"AC %1$d gr  ·  DC %2$d gr/kWh"</string>
+    <string name="batt_price_both">"AC %1$d gr/kWh  ·  DC %2$d gr/kWh"</string>
     <string name="batt_chart_spoken">"Liczba kilowatogodzin naładowanych w miesiącu:"</string>
     <!-- first go: needs checking -->
     <string name="batt_month_spoken_none">"W tym miesiącu: brak ładowań"</string>

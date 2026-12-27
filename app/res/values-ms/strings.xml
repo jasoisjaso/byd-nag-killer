@@ -746,7 +746,7 @@
     <string name="batt_price_unset">"Tetapkan apa yang anda bayar untuk melihat kos"</string>
     <string name="batt_price_ac_only">"AC %1$d sen sekWh"</string>
     <string name="batt_price_dc_only">"DC pantas %1$d sen sekWh"</string>
-    <string name="batt_price_both">"AC %1$d sen  ·  DC pantas %2$d sen sekWh"</string>
+    <string name="batt_price_both">"AC %1$d sen sekWh  ·  DC pantas %2$d sen sekWh"</string>
     <string name="batt_chart_spoken">"Kilowatt jam dicas sebulan:"</string>
     <string name="batt_month_spoken_none">"Bulan ini: belum ada cas"</string>
     <string name="batt_month_spoken_one">"Bulan ini: %1$s kilowatt jam dicas dalam %2$d cas"</string>

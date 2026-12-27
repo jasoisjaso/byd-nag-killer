@@ -16,7 +16,7 @@ import android.view.WindowManager;
 /**
  * The comfort buttons (#86): one small card on the home screen with seat heat and seat fans for
  * both front seats and, on a car that has it, the wheel heat. Same feel as the mini window: dark
- * glass, hold and move to place it. A tap on a button steps it up (wrapping to off). The driver's
+ * glass, hold and move to place it. A tap on a button goes the car's way: off, highest, then down to off. The driver's
  * pair sits at the driver's end. Lit = white (the app's "on"), off = grey, no reading = a dash.
  * Owned by NagService (main thread). Seen and tapped only; the car is read by NagService.
  */

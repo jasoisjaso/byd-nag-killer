@@ -6,13 +6,14 @@ public final class ComfortTest {
     private static int fails;
 
     public static void main(String[] a) {
-        // ---- a tap steps up and wraps to off: seats off/low/high, the wheel off/low/med/high
-        eq(Comfort.next(Comfort.D_HEAT, 0), 1);
-        eq(Comfort.next(Comfort.D_HEAT, 1), 2);
-        eq(Comfort.next(Comfort.D_HEAT, 2), 0);
-        eq(Comfort.next(Comfort.P_FAN, 2), 0);
-        eq(Comfort.next(Comfort.WHEEL, 2), 3);
-        eq(Comfort.next(Comfort.WHEEL, 3), 0);
+        // ---- a tap goes the car's way (#86, #102): off, highest, down one at a time, off
+        eq(Comfort.next(Comfort.D_HEAT, 0), 2);
+        eq(Comfort.next(Comfort.D_HEAT, 2), 1);
+        eq(Comfort.next(Comfort.D_HEAT, 1), 0);
+        eq(Comfort.next(Comfort.P_FAN, 1), 0);
+        eq(Comfort.next(Comfort.WHEEL, 0), 3);
+        eq(Comfort.next(Comfort.WHEEL, 3), 2);
+        eq(Comfort.next(Comfort.WHEEL, 1), 0);
         // Unknown is not off: a button with no reading sends nothing (it reads the car again)
         eq(Comfort.next(Comfort.D_HEAT, -1), Comfort.UNKNOWN);
         eq(Comfort.next(Comfort.D_HEAT, 7), Comfort.UNKNOWN);
@@ -46,11 +47,11 @@ public final class ComfortTest {
         // ---- what a button shows: a tap shows at once, the car's reading once it has answered
         Comfort.Pending p = new Comfort.Pending();
         eq(p.shown(Comfort.D_HEAT, 0), 0);
-        p.sent(Comfort.D_HEAT, 1);
-        eq(p.shown(Comfort.D_HEAT, 0), 1);         // the car hasn't caught up: shows what was asked
-        eq(p.shown(Comfort.D_FAN, 2), 2);          // the other buttons are untouched
-        eq(p.next(Comfort.D_HEAT, 0), 2);          // a quick second tap steps from what was asked
         p.sent(Comfort.D_HEAT, 2);
+        eq(p.shown(Comfort.D_HEAT, 0), 2);         // the car hasn't caught up: shows what was asked
+        eq(p.shown(Comfort.D_FAN, 2), 2);          // the other buttons are untouched
+        eq(p.next(Comfort.D_HEAT, 0), 1);          // a quick second tap steps from what was asked
+        p.sent(Comfort.D_HEAT, 1);
         eq(p.answered(Comfort.D_HEAT), false);     // one answer in, one still out
         eq(p.answered(Comfort.D_HEAT), true);      // all in: read the car
         eq(p.shown(Comfort.D_HEAT, 0), 0);         // and its reading shows again
