@@ -338,7 +338,7 @@ final class BatteryScreen {
             mixHead[k].setSingleLine(true);
             words.addView(mixHead[k]);
             mixSub[k] = a.text("", 14, MainActivity.SUB, false);
-            mixSub[k].setSingleLine(true);
+            mixSub[k].setMaxLines(2);   // "environ 8,54 € économisés" needs two in a third of the card
             words.addView(mixSub[k]);
             key.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
             LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -1321,7 +1321,8 @@ final class BatteryScreen {
             final int which = i;
             b[i].setGravity(Gravity.CENTER);
             b[i].setClickable(true);
-            b[i].setSingleLine(true);
+            b[i].setMaxLines(2);   // "Szybka ładowarka DC" takes two lines in a third of the upright box
+            b[i].setTextSize(18);
             b[i].setPadding(a.dp(8), 0, a.dp(8), 0);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(60), 1f);
             if (i > 0) lp.leftMargin = a.dp(12);
