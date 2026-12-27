@@ -926,7 +926,9 @@ final class BatteryScreen {
         mix.set(p.kindKwh[ChargeSums.AC], p.kindKwh[ChargeSums.DC], p.kindKwh[ChargeSums.FREE]);
         String[] kn = {"AC", "DC", Words.t("batt_free")};
         for (int k = 0; k < 3; k++) {
-            mixHead[k].setText(kn[k] + "  " + (p.kindKwh[k] > 0 ? Trips.km(p.kindKwh[k]) : "0") + " kWh");
+            mixHead[k].setText(kn[k] + "  " + Trips.km(p.kindKwh[k]) + " kWh");
+            // a kind not used in the period leaves its place empty, so the three keep their columns
+            ((View) mixHead[k].getParent().getParent()).setVisibility(p.kindKwh[k] > 0 ? View.VISIBLE : View.INVISIBLE);
             float money = p.kindCost[k];
             mixSub[k].setText(k == ChargeSums.FREE ? (Float.isNaN(p.saved) || p.kindKwh[k] <= 0 ? "" : Words.f("batt_saved_about", Trips.dollars(p.saved)))
                     : Float.isNaN(money) ? "" : Trips.dollars(money));
@@ -1371,8 +1373,12 @@ final class BatteryScreen {
                 chip(first, () -> answer(c, shown)),
                 chip(Words.t("batt_free"), () -> answer(c, ChargeSums.FREE)),
                 chip(Words.t("batt_other"), () -> kindDialog(c))};
-        t[1].setCompoundDrawables(BatteryViews.sun(MainActivity.TEXT, a.dp(19)), null, null, null);
-        t[1].setCompoundDrawablePadding(a.dp(8));
+        // the sun sits right before the word (a drawable on the side would go to the button's edge)
+        android.text.SpannableString sp = new android.text.SpannableString("*  " + Words.t("batt_free"));
+        sp.setSpan(new android.text.style.ImageSpan(BatteryViews.sun(MainActivity.TEXT, a.dp(19)),
+                android.text.style.DynamicDrawableSpan.ALIGN_BOTTOM), 0, 1, 0);
+        t[1].setText(sp);
+        t[1].setContentDescription(Words.t("batt_free"));
         for (int i = 0; i < t.length; i++) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(52), 1f);
             if (i > 0) lp.leftMargin = a.dp(10);

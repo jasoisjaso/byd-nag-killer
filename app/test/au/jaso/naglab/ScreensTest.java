@@ -666,7 +666,7 @@ public class ScreensTest {
         List<TextView> before = new ArrayList<>();
         collect(a.getWindow().getDecorView(), before);
         for (TextView t : before) {
-            if (t.getText().toString().equals("Free") && t.isClickable()) chip = t;
+            if (t.getText().toString().endsWith(" Free") && t.isClickable()) chip = t;
         }
         if (chip == null) fail("charging-free-tap: no Free button");
         chip.performClick();
