@@ -138,6 +138,14 @@ When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. T
 
 **Updating:** in the app, About > Check for update (debugging on). Settings are kept.
 
+**Does it survive a BYD update (OTA)?** So far, yes: the app and all its settings stay on the car.
+My Australian Sealion 7 went to V3.2.0 with the app installed, and the Android side of the head unit
+came through unchanged, file for file, with debugging still on. On the
+[German Sealion 7 forum](https://www.byd-sealion7-forum.de/forum/thread/627-apps-die-getestet-sind-und-funktionieren/?pageNo=3)
+an owner kept everything going from 3.2.3 to 3.3.0. A BYD update can switch debugging off, though.
+The nags are still kept off without it, but updates, Open at start and the background helper need
+it, so turn it on again if it's gone (Keep debugging on, below, does that by itself from 0.10.25).
+
 **Keep debugging on (new in 0.10.25):** the car sometimes switches debugging off by itself
 (after a BYD update, and on some cars after a restart). Updates, Open at start, Keep Wi-Fi on and
 the background helper all need it, so Nag Killer now switches it straight back on. It needs one
