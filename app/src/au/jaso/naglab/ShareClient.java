@@ -359,11 +359,38 @@ final class ShareClient {
         }, "naglab-daily").start();
     }
 
-    /** The collector's answer as text, or null if it couldn't be reached. */
-    private static String post(String path, String body) {
+    /** Where the collector is: Share.URL, or a test's own server. */
+    static volatile String base = Share.URL;
+
+    /** The collector's answer to a GET as text (also for 4xx), or null if it couldn't be
+     *  reached. Blocking. */
+    static String get(String path, int max) {
         HttpURLConnection h = null;
         try {
-            h = (HttpURLConnection) new URL(Share.URL + path).openConnection();
+            h = (HttpURLConnection) new URL(base + path).openConnection();
+            h.setConnectTimeout(10_000);
+            h.setReadTimeout(20_000);
+            int code = h.getResponseCode();
+            InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
+            if (in == null) return "";
+            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            int n;
+            while ((n = in.read(b)) > 0 && buf.size() < max) buf.write(b, 0, n);
+            in.close();
+            return new String(buf.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+
+    /** The collector's answer as text, or null if it couldn't be reached. */
+    static String post(String path, String body) {
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL(base + path).openConnection();
             h.setConnectTimeout(10_000);
             h.setReadTimeout(15_000);
             h.setRequestMethod("POST");

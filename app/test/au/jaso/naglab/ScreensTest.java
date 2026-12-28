@@ -2485,14 +2485,37 @@ public class ScreensTest {
             for (String lang : Lang.CODES) {
                 Lang.pick(c, lang);
                 Lang.apply(c);
+                c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                        .putString(BackupOnline.KEY_CODE, "K7Q2M9XTRV3HCPAW")
+                        .putLong(BackupOnline.KEY_UNTIL, System.currentTimeMillis() + 9 * 86_400_000L).commit();
                 BackupBox b = new BackupBox(Robolectric.buildActivity(MainActivity.class).setup().get());
                 b.show("http://192.168.100.235:8765", null);
                 ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-                must(scene, drawDialog(scene + "-" + lang), "http://192.168.100.235:8765", Words.t("backup_open"), Words.t("btn_done"));
+                must(scene, drawDialog(scene + "-" + lang), "http://192.168.100.235:8765", Words.t("backup_open"), Words.t("btn_done"),
+                        Words.t("backup_online_save_btn"), Words.t("backup_online_restore_btn"), "K7Q2-M9XT-RV3H-CPAW");
                 b.close();
+                c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                        .remove(BackupOnline.KEY_CODE).remove(BackupOnline.KEY_UNTIL).commit();
                 b.show(null, null);
                 ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-                must(scene, drawDialog(scene + "-no-wifi-" + lang), Words.t("backup_no_wifi"));
+                must(scene, drawDialog(scene + "-no-wifi-" + lang), Words.t("backup_no_wifi"), Words.t("backup_online_save_btn"));
+                b.close();
+                // #106 by code: the code once saved, typing one in, and the longest refusal
+                BackupOnline.Result r = BackupOnline.Result.of(BackupOnline.Result.Kind.OK, null);
+                r.code = "K7Q2M9XTRV3HCPAW";
+                r.until = System.currentTimeMillis() + 14 * 86_400_000L;
+                b.saved(r);
+                ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+                must(scene, drawDialog(scene + "-online-saved-" + lang), "K7Q2-M9XT-RV3H-CPAW", Words.t("backup_online_private"));
+                b.close();
+                b.askCode();
+                ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+                must(scene, drawDialog(scene + "-online-code-" + lang), Words.t("backup_online_restore_body"),
+                        Words.t("backup_online_restore_go"), Words.t("btn_cancel"));
+                b.close();
+                b.saved(BackupOnline.Result.of(BackupOnline.Result.Kind.NOT_FOUND, null));
+                ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+                must(scene, drawDialog(scene + "-online-none-" + lang), Words.t("backup_online_not_found"));
                 b.close();
             }
         } finally {
@@ -2510,6 +2533,77 @@ public class ScreensTest {
     @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
     public void backupBoxUpright() throws Exception {
         backupEveryLanguage("upright-backup");
+    }
+
+    /** #106 by code, the whole way round against a stand-in collector: saved, settings changed,
+     *  put back from the code = as saved; another code gets nothing and changes nothing. */
+    @Test
+    public void backupByCodeRoundTrip() throws Exception {
+        final java.util.Map<String, String> kept = new java.util.HashMap<>();
+        com.sun.net.httpserver.HttpServer srv = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        srv.createContext("/v1/backup", ex -> {
+            String path = ex.getRequestURI().getPath(), out;
+            int status = 200;
+            if ("POST".equals(ex.getRequestMethod())) {
+                String body = new String(readAll(ex.getRequestBody()), java.nio.charset.StandardCharsets.UTF_8);
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\{\"id\":\"([0-9a-f]{32})\",\"data\":\"([A-Za-z0-9+/=]+)\"\\}").matcher(body);
+                if (m.matches()) {
+                    kept.put(m.group(1), m.group(2));
+                    out = "{\"ok\":true,\"days\":14}";
+                } else {
+                    status = 400;
+                    out = "{\"ok\":false,\"error\":\"data\"}";
+                }
+            } else {
+                String d = kept.get(path.substring("/v1/backup/".length()));
+                if (d == null) {
+                    status = 404;
+                    out = "{\"ok\":false,\"error\":\"no such backup\"}";
+                } else {
+                    out = "{\"ok\":true,\"data\":\"" + d + "\",\"created\":\"2026-12-29T00:00:00.000Z\"}";
+                }
+            }
+            byte[] b = out.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(status, b.length);
+            ex.getResponseBody().write(b);
+            ex.close();
+        });
+        srv.start();
+        String was = ShareClient.base;
+        ShareClient.base = "http://127.0.0.1:" + srv.getAddress().getPort();
+        try {
+            Context c = app();
+            android.content.SharedPreferences p = c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE);
+            p.edit().putString("driver_name_1", "Saved name").putInt("price_cents", 31).commit();
+            BackupOnline.Result s = BackupOnline.save(c);
+            if (s.kind != BackupOnline.Result.Kind.OK) fail("backup by code: not saved: " + s.kind + " " + s.why);
+            if (kept.size() != 1) fail("backup by code: the collector got " + kept.size());
+            String sent = new String(java.util.Base64.getDecoder().decode(kept.values().iterator().next()), java.nio.charset.StandardCharsets.ISO_8859_1);
+            if (sent.contains("Saved name") || sent.contains("nag-killer-settings")) fail("backup by code: readable on the collector");
+            if (!s.code.equals(BackupOnline.lastCode(c))) fail("backup by code: the car doesn't show its last code");
+
+            p.edit().putString("driver_name_1", "Changed").putInt("price_cents", 99).commit();
+            BackupOnline.Result bad = BackupOnline.restore(c, BackupCode.newCode());
+            if (bad.kind != BackupOnline.Result.Kind.NOT_FOUND) fail("backup by code: another code got " + bad.kind);
+            if (!"Changed".equals(p.getString("driver_name_1", null))) fail("backup by code: a failed try changed settings");
+
+            BackupOnline.Result r = BackupOnline.restore(c, s.code);
+            if (r.kind != BackupOnline.Result.Kind.OK) fail("backup by code: not put back: " + r.kind + " " + r.why);
+            if (!"Saved name".equals(p.getString("driver_name_1", null)) || p.getInt("price_cents", 0) != 31) {
+                fail("backup by code: settings not as saved: " + p.getString("driver_name_1", null) + " " + p.getInt("price_cents", 0));
+            }
+            if (!s.code.equals(BackupOnline.lastCode(c))) fail("backup by code: putting back lost this car's last code");
+        } finally {
+            ShareClient.base = was;
+            srv.stop(0);
+        }
+    }
+
+    private static byte[] readAll(java.io.InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        byte[] b = new byte[8192];
+        for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+        return o.toByteArray();
     }
 
     /** What the phone gets is the same file the remover saves, and the page stops with the box. */
