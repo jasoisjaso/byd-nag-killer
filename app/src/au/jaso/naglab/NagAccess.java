@@ -16,10 +16,29 @@ import android.view.accessibility.AccessibilityEvent;
  * Asks for no events, reads no screen content, does nothing else. The watchdog puts it in
  * Android's list (marker naglab_a11y.want, written by the helper setup on the Sealion 5 only) and
  * back again after BYD's force-stop at car off, which takes it out.
+ *
+ * Second use, only with "Keep over phone maps" on: Android lets an accessibility service add a
+ * window above the phone's map on the dash (LiveDash). Still no events and no screen content.
  */
 public class NagAccess extends AccessibilityService {
+    /** The service while Android has it connected, for LiveDash's window; null otherwise. */
+    static volatile NagAccess self;
+
+    @Override
+    public boolean onUnbind(Intent i) {
+        if (self == this) self = null;
+        return super.onUnbind(i);
+    }
+
+    @Override
+    public void onDestroy() {
+        if (self == this) self = null;
+        super.onDestroy();
+    }
+
     @Override
     protected void onServiceConnected() {
+        self = this;
         Log.w(DmsClient.TAG, "accessibility hook connected (system revive)");
         AccessibilityServiceInfo info = getServiceInfo();
         if (info != null) {
