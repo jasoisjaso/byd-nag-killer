@@ -135,6 +135,24 @@ public class D50fCarTest {
         assertTrue(r, r.contains("Other.SAFETY_PASSENGER_STATUS = 13"));
     }
 
+    /** The light section (D63): values and names, cabin lights first, and no setter ever called. */
+    @Test
+    public void lightReportReadsAndNeverWrites() {
+        android.hardware.bydauto.light.BYDAutoLightDevice d =
+                android.hardware.bydauto.light.BYDAutoLightDevice.getInstance(D50fCar.wrap(c));
+        String r = D50fLights.report(c);
+        assertTrue(r, r.contains("getInteriorLightMode() = 2"));
+        assertTrue(r, r.contains("getLightStatus(int) 0..9 = 30 31 32 33 34 35 36 37 38 39"));
+        assertTrue(r, r.contains("setInteriorLight(int,int)\n"));
+        assertTrue(r, r.contains("Light.LIGHT_INTERIOR_FRONT (700000001) = 1"));
+        assertTrue(r, r.contains("Light.LIGHT_INTERIOR_FRONT_SET (700000002)\n"));
+        assertTrue(r, r.indexOf("LIGHT_INTERIOR_FRONT") < r.indexOf("LIGHT_HIGH_BEAM"));
+        assertTrue(r, r.length() <= 11 * 1024);
+        assertEquals(0, d.setterCalls);
+        assertTrue(d.writes.isEmpty());
+        assertTrue(BYDAutoSettingDevice.getInstance(D50fCar.wrap(c)).writes.isEmpty());
+    }
+
     /** It sits near the top of a report that is cut at 98,304: under 30 KB whatever the car lists,
      *  and what goes is the long lists, never a reading. */
     @Test

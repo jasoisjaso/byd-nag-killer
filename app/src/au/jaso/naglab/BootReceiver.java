@@ -15,6 +15,7 @@ public class BootReceiver extends BroadcastReceiver {
         if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
             NagService.event(c.getApplicationContext(), "boot broadcast came, up "
                     + android.os.SystemClock.elapsedRealtime() / 60_000 + " min since screen boot");
+            D50fKeep.carStarted();
         }
         if (NagService.shouldRun(c)) {
             c.startForegroundService(new Intent(c, NagService.class).putExtra("why", "boot receiver: " + i.getAction()));

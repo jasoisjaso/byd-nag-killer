@@ -135,6 +135,11 @@ final class CarReport {
             } catch (Throwable t) {
                 top.append("\nSeats on this car (D50F) failed: ").append(t).append('\n');
             }
+            try {
+                top.append('\n').append(D50fLights.report(c));
+            } catch (Throwable t) {
+                top.append("\nLights on this car (D50F) failed: ").append(t).append('\n');
+            }
         }
 
         Codes codes = Codes.get();

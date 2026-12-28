@@ -432,6 +432,12 @@ public final class BYDAutoFeatureIds {
         public static int ZZ_FLOODING_LOCATION_ID_WITH_A_VERY_LONG_NAME_LIKE_SOME_REAL_ONES_399 = 900000399;
     }
 
+    public static final class Light {
+        public static int LIGHT_INTERIOR_FRONT = 700000001;
+        public static int LIGHT_INTERIOR_FRONT_SET = 700000002;
+        public static int LIGHT_HIGH_BEAM = 700000003;
+    }
+
     public static final class Safety {
         public static int SAFETY_BELT_ALARM_SWITCH = 842006541;
     }

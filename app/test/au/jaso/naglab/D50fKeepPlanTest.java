@@ -149,6 +149,13 @@ public class D50fKeepPlanTest {
         check(D50fKeepPlan.action(dms, 0, "parked", D50fKeepPlan.MAX_FAILS) == D50fKeepPlan.GAVE_UP, "3 writes that didn't take: stop for this run");
         check(D50fKeepPlan.action(null, 0, "parked", 0) == D50fKeepPlan.UNKNOWN, "no proof: never write");
 
+        // a new start with the app still running (VGR2KE, RXM6HD): these come back on only then
+        check(D50fKeepPlan.startSign(dms, 2, 0) && D50fKeepPlan.startSign(f, 2, 1), "driver monitoring or fatigue back on: the car started");
+        check(!D50fKeepPlan.startSign(elka, 0, 1), "lane keeping back on is not a start: it does that all night");
+        check(!D50fKeepPlan.startSign(dms, 0, 0) && !D50fKeepPlan.startSign(dms, 2, 2), "unchanged is not a start");
+        check(!D50fKeepPlan.startSign(dms, null, 0), "the first look is not a start by itself");
+        check(!D50fKeepPlan.startSign(dms, 2, 65535) && !D50fKeepPlan.startSign(null, 2, 0), "no value, or not proven: not a start");
+
         // pace: quick after a start or a wake, then once a minute
         check(D50fKeepPlan.delay(0) == D50fKeepPlan.QUICK_MS && D50fKeepPlan.delay(D50fKeepPlan.QUICK_FOR_MS - 1) == D50fKeepPlan.QUICK_MS,
                 "every 5 s for the first 3 minutes");
