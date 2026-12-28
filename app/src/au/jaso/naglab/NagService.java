@@ -4703,7 +4703,7 @@ public class NagService extends Service implements DmsClient.Listener {
             public void done(boolean ok, String text) {
                 if (ok) p.edit().putLong(KEY_HELPER_VC, now).apply();
                 else p.edit().putLong(KEY_HELPER_TRY_VC, now).putInt(KEY_HELPER_TRIES, tries + 1).apply();
-                event(c, "helper handed version " + now + ": " + (ok ? "ok" : "failed") + ", " + text);
+                event(c, "helper handed version " + now + ": " + (ok ? "ok" : "failed") + ", " + text + HelperSetup.why());
             }
         }), 20_000);
     }
@@ -5110,6 +5110,8 @@ public class NagService extends Service implements DmsClient.Listener {
 
     private static final long HELPER_RETRY_MS = 10 * 60_000L;
     private long lastHelperTry;
+    private volatile int helperTries;
+    private volatile String lastHelperNote;
 
     /** No heartbeat from the shell watchdog (e.g. after a screen reboot): try to start it via
      *  Wireless ADB on 127.0.0.1. Quietly fails if ADB is off; the app screen shows the state. */
@@ -5122,7 +5124,8 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (lastHelperTry != 0 && now - lastHelperTry < HELPER_RETRY_MS) return;
                 lastHelperTry = now;
                 Log.w(TAG, "no helper heartbeat -> trying to start it via local ADB");
-                HelperSetup.start(NagService.this, false, new HelperSetup.Progress() {
+                final long upMin = now / 60_000;
+                boolean began = HelperSetup.start(NagService.this, false, new HelperSetup.Progress() {
                     @Override
                     public void step(String text) {
                     }
@@ -5130,8 +5133,23 @@ public class NagService extends Service implements DmsClient.Listener {
                     @Override
                     public void done(boolean ok, String text) {
                         Log.w(TAG, "helper auto-start: " + text);
+                        helperTries++;
+                        // D63 (X4C8WS): after a full screen reboot the helper didn't come back and
+                        // the report couldn't say why. One line per try, a repeat of the same
+                        // failure only once, so a night of tries doesn't fill the log.
+                        String line = (ok ? "ok" : "failed") + ", " + text + HelperSetup.why();
+                        if (ok || !line.equals(lastHelperNote)) {
+                            event(getApplicationContext(), "helper start (no heartbeat, try " + helperTries + ", up " + upMin
+                                    + " min since screen boot): " + line);
+                        }
+                        lastHelperNote = ok ? null : line;
                     }
                 });
+                if (!began && !"busy".equals(lastHelperNote)) {
+                    lastHelperNote = "busy";
+                    event(getApplicationContext(), "helper start (no heartbeat, up " + upMin
+                            + " min since screen boot): another helper setup was already running");
+                }
             }
         }, delayMs);
     }

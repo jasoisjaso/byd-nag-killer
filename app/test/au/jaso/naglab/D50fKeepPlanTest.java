@@ -162,6 +162,16 @@ public class D50fKeepPlanTest {
         check(D50fKeepPlan.delay(D50fKeepPlan.QUICK_FOR_MS) == D50fKeepPlan.SLOW_MS, "then every minute");
         check(D50fKeepPlan.QUICK_MS == 5_000 && D50fKeepPlan.SLOW_MS == 60_000 && D50fKeepPlan.QUICK_FOR_MS == 180_000, "the numbers");
 
+        // gave up in the middle of a start (X4C8WS, 28 Dec 10:35): another go later in the same start
+        long min = 60_000L;
+        check(D50fKeepPlan.retryAfter(0) == 10 * min, "first go again 10 minutes after it stopped");
+        check(D50fKeepPlan.retryAfter(1) == 20 * min && D50fKeepPlan.retryAfter(2) == 40 * min, "then 20, then 40");
+        check(D50fKeepPlan.retryAfter(3) == 60 * min && D50fKeepPlan.retryAfter(30) == 60 * min, "never more than an hour apart");
+        check(!D50fKeepPlan.retryDue(1_000L, 1_000L + 10 * min - 1, 0), "9 min 59 s: not yet");
+        check(D50fKeepPlan.retryDue(1_000L, 1_000L + 10 * min, 0), "10 min: go again");
+        check(!D50fKeepPlan.retryDue(1_000L, 1_000L + 10 * min, 1), "second time it waits 20");
+        check(!D50fKeepPlan.retryDue(null, Long.MAX_VALUE, 0), "never stopped: nothing to retry");
+
         lane();
 
         System.out.println(fails == 0 ? "OK D50fKeepPlanTest" : "FAILED D50fKeepPlanTest " + fails);

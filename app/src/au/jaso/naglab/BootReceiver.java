@@ -32,7 +32,7 @@ public class BootReceiver extends BroadcastReceiver {
 
                     @Override
                     public void done(boolean ok, String text) {
-                        NagService.event(c.getApplicationContext(), "helper after update: " + (ok ? "ok" : "failed") + ", " + text);
+                        NagService.event(c.getApplicationContext(), "helper after update: " + (ok ? "ok" : "failed") + ", " + text + HelperSetup.why());
                     }
                 });
             }

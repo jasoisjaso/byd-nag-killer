@@ -83,11 +83,55 @@ final class D50fKeep {
         kick();
     }
 
+    /** Switch key -> when it stopped trying in this start, and how many times it went again since
+     *  (D50fKeepPlan.retryDue). Only the keep thread touches these. */
+    private static final Map<String, Long> GAVE_UP_AT = new HashMap<>();
+    private static final Map<String, Integer> ROUNDS = new HashMap<>();
+
+    /** Tests: a fresh app run. */
+    static void forgetRetries() {
+        GAVE_UP_AT.clear();
+        ROUNDS.clear();
+    }
+
     /** A new start: forget the tries that didn't take on the parked car (D63, VGR2KE, RXM6HD). */
     private static void freshStart(Context c, Map<String, Integer> fails, Set<String> said, String why) {
         if (!fails.isEmpty()) D50fTest.log(c, "keep: new start (" + why + "): trying again, had not taken: " + fails);
         fails.clear();
         said.clear();
+        forgetRetries();
+    }
+
+    /** The writes that didn't take for key in this start. Once it has stopped, another go after
+     *  D50fKeepPlan.retryAfter (X4C8WS: stopped at 10:34 and left on for the rest of the drive). */
+    private static int failures(Context c, String key, Map<String, Integer> fails, Set<String> said, String saidKey) {
+        int f = fails.containsKey(key) ? fails.get(key) : 0;
+        if (f < D50fKeepPlan.MAX_FAILS) return f;
+        long now = SystemClock.elapsedRealtime();
+        Long at = GAVE_UP_AT.get(key);
+        if (at == null) {
+            GAVE_UP_AT.put(key, now);
+            return f;
+        }
+        int r = ROUNDS.containsKey(key) ? ROUNDS.get(key) : 0;
+        if (!D50fKeepPlan.retryDue(at, now, r)) return f;
+        D50fTest.log(c, "keep: " + key + ": " + (now - at) / 60_000 + " min since it stopped: trying again in the same start");
+        fails.remove(key);
+        GAVE_UP_AT.remove(key);
+        ROUNDS.put(key, r + 1);
+        said.remove(saidKey);
+        return 0;
+    }
+
+    /** ": another go in 10 min or at the next start" */
+    private static String nextGo(String key) {
+        int r = ROUNDS.containsKey(key) ? ROUNDS.get(key) : 0;
+        return ": another go in " + D50fKeepPlan.retryAfter(r) / 60_000 + " min or at the next start";
+    }
+
+    private static void failed(String key, Map<String, Integer> fails, int f) {
+        fails.put(key, f + 1);
+        if (f + 1 >= D50fKeepPlan.MAX_FAILS) GAVE_UP_AT.put(key, SystemClock.elapsedRealtime());
     }
 
     static synchronized void start(Context base) {
@@ -152,7 +196,7 @@ final class D50fKeep {
                 if (before != null && before == p.off && now == p.on) {
                     D50fTest.log(c, "keep: " + s.key + ": the car put it back on (reads " + now + "), app up " + t + " s, " + motion);
                 }
-                int f = fails.containsKey(s.key) ? fails.get(s.key) : 0;
+                int f = failures(c, s.key, fails, said, "gave up " + s.key);
                 int a = D50fKeepPlan.action(p, now, motion, f);
                 st.append(s.key).append('=').append(D50fPlan.show(now)).append(' ');
                 if (a == D50fKeepPlan.WAIT) {
@@ -166,7 +210,7 @@ final class D50fKeep {
                     }
                 } else if (a == D50fKeepPlan.GAVE_UP) {
                     if (said.add("gave up " + s.key)) {
-                        D50fTest.log(c, "keep: " + s.key + ": " + D50fKeepPlan.MAX_FAILS + " writes didn't take, stopped until the next start");
+                        D50fTest.log(c, "keep: " + s.key + ": " + D50fKeepPlan.MAX_FAILS + " writes didn't take, stopped" + nextGo(s.key));
                     }
                 } else if (a == D50fKeepPlan.WRITE) {
                     String w = car.write(s.group, s.set, p.write);
@@ -179,7 +223,7 @@ final class D50fKeep {
                     }
                     if (after == p.on || after == p.off) last.put(s.key, after);
                     boolean ok = after == p.off;
-                    if (!ok) fails.put(s.key, f + 1);
+                    if (!ok) failed(s.key, fails, f);
                     D50fTest.log(c, "keep: " + s.key + ": reads " + now + ", app up " + t + " s, parked, wrote " + s.set + " = " + p.write
                             + " (" + w + "), reads " + D50fPlan.show(after) + (ok ? ": kept OFF" : ": didn't take"));
                     Thread.sleep(300);   // BYD's own page spaces writes to one group
@@ -201,7 +245,7 @@ final class D50fKeep {
             D50fTest.log(c, "keep: lane: the car put it back (reads " + now + "), app up " + t + " s");
         }
         Integer write = laneProofs(c).get(target);
-        int f = fails.containsKey("lane") ? fails.get("lane") : 0;
+        int f = failures(c, "lane", fails, said, "lane gave up");
         boolean parked = D50fKeepPlan.laneParked(car.gear(), car.speed());
         int a = D50fKeepPlan.laneAction(target, write, now, parked, f);
         if (a == D50fKeepPlan.UNKNOWN) {
@@ -212,7 +256,7 @@ final class D50fKeep {
             if (said.add("lane wait")) D50fTest.log(c, "keep: lane: reads " + now + ", waiting until parked in P");
         } else if (a == D50fKeepPlan.GAVE_UP) {
             if (said.add("lane gave up")) {
-                D50fTest.log(c, "keep: lane: " + D50fKeepPlan.MAX_FAILS + " writes didn't take, stopped until the next start");
+                D50fTest.log(c, "keep: lane: " + D50fKeepPlan.MAX_FAILS + " writes didn't take, stopped" + nextGo("lane"));
             }
         } else if (a == D50fKeepPlan.WRITE) {
             String w = car.write("Adas", D50fTest.LANE_SET, write);
@@ -225,7 +269,7 @@ final class D50fKeep {
             }
             last.put("lane", after);
             boolean ok = after == target;
-            if (!ok) fails.put("lane", f + 1);
+            if (!ok) failed("lane", fails, f);
             D50fTest.log(c, "keep: lane: reads " + now + ", app up " + t + " s, parked, wrote " + D50fTest.LANE_SET + " = "
                     + write + " (" + w + "), reads " + D50fPlan.show(after) + (ok ? ": kept " + choiceName(target) : ": didn't take"));
         }

@@ -41,6 +41,7 @@ public class D50fKeepCarTest {
         c = RuntimeEnvironment.getApplication();
         BYDAutoSettingDevice.forget();
         BYDAutoADASDevice.forget();
+        D50fKeep.forgetRetries();
         BYDAutoGearboxDevice.gear = 1;
         BYDAutoSpeedDevice.speed = 0;
         for (String f : new String[]{D50fTest.LOG, D50fTest.WATCH_APP, D50fTest.WATCH_SHELL}) D50fTest.file(c, f).delete();
@@ -188,7 +189,7 @@ public class D50fKeepCarTest {
         adas().values.put(Adas.ADAS_LKS_MODE, 3);
         fails.put("elka", D50fKeepPlan.MAX_FAILS);
         for (int i = 0; i < 5; i++) look();
-        assertTrue(log(), log().contains("keep: lane: 3 writes didn't take, stopped until the next start"));
+        assertTrue(log(), log().contains("keep: lane: 3 writes didn't take, stopped: another go in 10 min or at the next start"));
         adas().writes.clear();
         BYDAutoADASDevice.lksTakes.putAll(lksTook);   // awake again: it takes writes as before
         // still the same night: lane assist flips on, nothing else does, and it stays given up
@@ -241,6 +242,63 @@ public class D50fKeepCarTest {
         BYDAutoSpeedDevice.speed = 0;
         look();
         assertEquals(Integer.valueOf(0), adas().values.get(Adas.ADAS_LKS_MODE));
+    }
+
+    // ------------------------------- gave up in the middle of a start (X4C8WS, 28 Dec 10:34)
+
+    private static void minutes(long m) {
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMinutes(m));
+    }
+
+    private int laneWrites() {
+        int n = 0;
+        for (String w : adas().writes) if (w.startsWith(Adas.ADAS_LKS_MODE_SET + "=")) n++;
+        return n;
+    }
+
+    /** Same start, the car took writes again: 10 minutes after it stopped, it has another go. */
+    @Test
+    public void aGiveUpGetsAnotherGoTenMinutesLaterInTheSameStart() throws Exception {
+        gaveUpOvernight();
+        minutes(9);
+        look();
+        assertEquals("9 min: still stopped", 0, laneWrites());
+        minutes(1);
+        look();
+        assertEquals(Integer.valueOf(0), adas().values.get(Adas.ADAS_LKS_MODE));
+        assertTrue(log(), log().contains("keep: lane: 10 min since it stopped: trying again in the same start"));
+    }
+
+    /** It still refuses: three more, then 20 minutes, never sooner. */
+    @Test
+    public void aSecondGiveUpWaitsLonger() throws Exception {
+        gaveUpOvernight();
+        BYDAutoADASDevice.lksTakes.clear();   // and still refusing
+        minutes(10);
+        for (int i = 0; i < 5; i++) look();
+        assertEquals(3, laneWrites());
+        adas().writes.clear();
+        minutes(19);
+        look();
+        assertEquals("19 min after the second stop: nothing", 0, laneWrites());
+        minutes(1);
+        look();
+        assertEquals(1, laneWrites());
+    }
+
+    /** A new start begins at 10 minutes again. */
+    @Test
+    public void aNewStartForgetsTheLongerWait() throws Exception {
+        gaveUpOvernight();
+        BYDAutoADASDevice.lksTakes.clear();
+        minutes(10);
+        for (int i = 0; i < 5; i++) look();
+        D50fKeep.carStarted();
+        for (int i = 0; i < 5; i++) look();   // fresh go: three more that don't take
+        adas().writes.clear();
+        minutes(10);
+        look();
+        assertEquals(1, laneWrites());
     }
 
     @Test

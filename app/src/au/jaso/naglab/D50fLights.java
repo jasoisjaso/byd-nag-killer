@@ -26,7 +26,7 @@ final class D50fLights {
     private static final Pattern NAMES = Pattern.compile("(?i)LIGHT|LAMP|AMBIENT|ATMOSPHERE|DOME");
     private static final Pattern CABIN = Pattern.compile(
             "(?i)INTERIOR|INSIDE|INNER|INDOOR|INCAR|ROOM|CABIN|DOME|READ|AMBIENT|ATMOSPHERE|FOOT|CEILING|ROOF");
-    private static final int MAX_NAMES = 110, MAX_METHODS = 60, MAX_CHARS = 11 * 1024;
+    private static final int MAX_NAMES = 55, MAX_METHODS = 60, MAX_CHARS = 11 * 1024;   // 55: room for the phone section (D50fPhones)
 
     static String report(Context c) {
         D50fCar.exempt();
@@ -34,16 +34,16 @@ final class D50fLights {
         methods(c, sb, "light.BYDAutoLightDevice");
         methods(c, sb, "setting.BYDAutoSettingDevice");
         methods(c, sb, "bodywork.BYDAutoBodyworkDevice");
-        ids(c, sb);
+        ids(c, sb, NAMES, CABIN, "light/lamp/ambient/atmosphere/dome", MAX_NAMES);
         if (sb.length() <= MAX_CHARS) return sb.toString();
         String cut = "    (cut here to keep the report small)\n";
         return sb.substring(0, sb.lastIndexOf("\n", MAX_CHARS - cut.length()) + 1) + cut;
     }
 
     /** Cabin lights first: the cap must not cost the names this is about. */
-    private static void sort(List<String> names) {
+    private static void sort(List<String> names, Pattern first) {
         Collections.sort(names, (a, b) -> {
-            boolean x = CABIN.matcher(a).find(), y = CABIN.matcher(b).find();
+            boolean x = first.matcher(a).find(), y = first.matcher(b).find();
             return x != y ? (x ? -1 : 1) : a.compareTo(b);
         });
     }
@@ -62,7 +62,7 @@ final class D50fLights {
             all.put(s.append(')').toString(), m);
         }
         List<String> names = new ArrayList<>(all.keySet());
-        sort(names);
+        sort(names, CABIN);
         for (int i = 0; i < names.size() && i < MAX_METHODS; i++) {
             Method m = all.get(names.get(i));
             sb.append("    ").append(names.get(i));
@@ -89,25 +89,27 @@ final class D50fLights {
         }
     }
 
-    private static void ids(Context c, StringBuilder sb) {
+    /** BYD's settings whose names match, with the value each reads now (a _SET only by name: it is
+     *  for writing). Also the phone section's (D50fPhones). */
+    static void ids(Context c, StringBuilder sb, Pattern match, Pattern first, String label, int max) {
         TreeMap<String, Integer> all = new TreeMap<>();
         try {
             Class<?> root = Class.forName(D50fCar.PKG + "BYDAutoFeatureIds", false, D50fLights.class.getClassLoader());
             for (Class<?> g : root.getDeclaredClasses()) {
                 for (Field f : g.getFields()) {
                     if (f.getType() != int.class || !Modifier.isStatic(f.getModifiers())) continue;
-                    if (NAMES.matcher(f.getName()).find()) all.put(g.getSimpleName() + "." + f.getName(), f.getInt(null));
+                    if (match.matcher(f.getName()).find()) all.put(g.getSimpleName() + "." + f.getName(), f.getInt(null));
                 }
             }
         } catch (Throwable t) {
             sb.append("  settings: ").append(D50fCar.cause(t).getClass().getSimpleName()).append('\n');
         }
         List<String> names = new ArrayList<>(all.keySet());
-        sort(names);
-        sb.append("  settings named light/lamp/ambient/atmosphere/dome: ").append(names.size()).append('\n');
+        sort(names, first);
+        sb.append("  settings named ").append(label).append(": ").append(names.size()).append('\n');
         D50fCar car = new D50fCar(c, "app");
         Map<String, Object> devs = new HashMap<>();
-        for (int i = 0; i < names.size() && i < MAX_NAMES; i++) {
+        for (int i = 0; i < names.size() && i < max; i++) {
             String n = names.get(i), group = n.substring(0, n.indexOf('.'));
             sb.append("    ").append(n).append(" (").append(all.get(n)).append(')');
             if (!n.endsWith("_SET")) {   // a _SET is for writing: its name is enough
@@ -119,6 +121,6 @@ final class D50fLights {
             }
             sb.append('\n');
         }
-        if (names.size() > MAX_NAMES) sb.append("    (").append(names.size() - MAX_NAMES).append(" more not listed)\n");
+        if (names.size() > max) sb.append("    (").append(names.size() - max).append(" more not listed)\n");
     }
 }

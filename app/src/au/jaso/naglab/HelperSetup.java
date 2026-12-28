@@ -48,6 +48,26 @@ final class HelperSetup {
         throw new Exception(why.toString());
     }
 
+    /** Why the last run failed, in plain English for the event log and car report (never
+     *  translated: the words on screen are). null = it worked, or none has finished yet. */
+    static volatile String lastWhy;
+
+    /** " (why: ...)" for an event line, or "" when the last run worked. */
+    static String why() {
+        String w = lastWhy;
+        return w == null ? "" : " (why: " + w + ")";
+    }
+
+    /** ", debugging setting 1": Settings.Global adb_enabled as the car has it now. */
+    private static String adbSetting(Context c) {
+        try {
+            String v = android.provider.Settings.Global.getString(c.getContentResolver(), "adb_enabled");
+            return ", debugging setting " + (v == null ? "not set" : v);
+        } catch (Throwable t) {
+            return ", debugging setting unreadable";
+        }
+    }
+
     static boolean isBusy() {
         return busy;
     }
@@ -73,6 +93,7 @@ final class HelperSetup {
 
     private static void run0(Context ctx, boolean interactive, final Progress p) {
         AdbLocal adb = null;
+        lastWhy = null;
         try {
             p.step(Words.t("svc_connecting"));
             AdbLocal.Key key = loadKey(ctx);
@@ -118,6 +139,8 @@ final class HelperSetup {
 
             String out = adb.shell(HelperScript.ensure(dir, interactive)).trim();
             Log.w(TAG, "helper setup: " + out);
+            lastWhy = out.contains("NAGLAB_ALREADY_RUNNING") || out.contains("NAGLAB_STARTED") ? null
+                    : "the shell answered: " + (out.length() > 200 ? out.substring(out.length() - 200) : out);
             if (out.contains("NAGLAB_ALREADY_RUNNING")) {
                 p.done(true, Words.t("svc_helper_already"));
             } else if (out.contains("NAGLAB_STARTED")) {
@@ -128,11 +151,15 @@ final class HelperSetup {
                 p.done(false, Words.t("svc_helper_not_started"));
             }
         } catch (java.net.ConnectException e) {
+            lastWhy = "no debugging connection on 127.0.0.1:5555 (" + e.getMessage() + ")" + adbSetting(ctx);
             p.done(false, Words.t("svc_helper_debug_off"));
         } catch (AdbLocal.KeyNotTrustedException e) {
+            lastWhy = "the car didn't accept the app's debugging key" + adbSetting(ctx);
             p.done(false, Words.t("svc_helper_not_allowed"));
         } catch (Throwable t) {
             Log.w(TAG, "helper setup failed", t);
+            String m = String.valueOf(t);
+            lastWhy = (m.length() > 200 ? m.substring(0, 200) : m) + adbSetting(ctx);
             p.done(false, Words.t("svc_helper_failed"));
         } finally {
             if (adb != null) adb.close();

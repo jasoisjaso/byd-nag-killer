@@ -164,6 +164,23 @@ final class D50fKeepPlan {
         return parked ? WRITE : WAIT;
     }
 
+    /**
+     * After MAX_FAILS writes didn't take, when to have another go in the same start. kosmos5457's
+     * car refused three in a row at 10:34 on 28 Dec (X4C8WS) and the app then left lane keeping and
+     * lane assist on for the rest of that drive, until the next start. 10 minutes, then 20, 40,
+     * and at most an hour apart, so a car that refuses all night only gets a few tries an hour.
+     */
+    static final long RETRY_FIRST_MS = 10 * 60_000L, RETRY_MAX_MS = 60 * 60_000L;
+
+    /** rounds = how many times it already went again in this start. */
+    static long retryAfter(int rounds) {
+        return Math.min(RETRY_FIRST_MS << Math.min(Math.max(rounds, 0), 3), RETRY_MAX_MS);
+    }
+
+    static boolean retryDue(Long gaveUpAtMs, long nowMs, int rounds) {
+        return gaveUpAtMs != null && nowMs - gaveUpAtMs >= retryAfter(rounds);
+    }
+
     /** Look every QUICK_MS for QUICK_FOR_MS after a start or a wake (the car may put them back
      *  a little after it comes on), then every SLOW_MS. */
     static final long QUICK_MS = 5_000L, QUICK_FOR_MS = 3 * 60_000L, SLOW_MS = 60_000L;
