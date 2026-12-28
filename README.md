@@ -17,13 +17,13 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
-**New in 0.10.26:** the cabin light colours on the driver page now match the cabin, and Off stays
-off; Phone follows the driver now really moves CarPlay to the driver's phone (experimental, off by
-default); and while charging, what this charge has added is green. On my car before release
-(25 Dec): the light colours, off, and CarPlay moving both ways between two iPhones at a driver
-switch. Not on a car yet: the phone swap at a start, Android Auto, the green charging bar, and
-the last small changes made after my try. Everything is checked by the app's tests and screen
-checks in all 8 languages.
+**New in 0.10.27:** your drives on a map, with times along the way and the drive's power under it
+(off until you switch it on); a clearer Nags page; Check for update shows what changed before you
+install; charging by week, month or year with free (solar) charges; the sunshade and head-up
+display follow the driver; and Back up to your phone. On my car before release: an earlier version
+of the drive map, and the sunshade and head-up display at a driver switch. Not on a car yet: the new
+Nags page and About, What's new, the backup, the map's new look, and the Charging changes.
+Everything is checked by the app's tests and screen checks in all 8 languages.
 [What's new](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
 
 **Live on the dash.** Your own live stats on the driver's display, where BYD's
@@ -170,11 +170,13 @@ plain Android 11 and a pretend car so far, not yet on a real one, so post an iss
 
 The menu on the driver's side (left on a left-hand drive car, right on a right-hand drive car)
 has **Nags, Start-up, Trips, Charging and Health**. About, at the bottom,
-has the version, updates and the car report.
+has the version, updates (Check for update shows what's new before you install), the car report and
+Back up to your phone.
 
-* **Nags:** flip **Keep off** on a row. It goes off now and at every start. Flip it back and the
-  car goes back to how it was.
-* **Quick button:** top right of Nags. Show it, pick what one tap switches off. Hold and drag to
+* **Nags:** flip the switch beside a nag. It goes off now and at every start, and the row says
+  **Kept off**. Flip it back and the car goes back to how it was. The sliders beside Driver
+  monitoring and Lane assist choose how much of each goes off.
+* **Quick button:** on Nags, under the safety systems. Show it, pick what one tap switches off. Hold and drag to
   move it.
 * **Start-up:** seats, sunshade, Open at start and Keep Wi-Fi on. Open at start and Keep Wi-Fi
   on need debugging left on in the car.
@@ -392,8 +394,8 @@ first. While you drive, the app then saves the car's GPS position, speed and pow
 trip with a › and the left side becomes that trip: its figures, and its route on a dark street map,
 with the time it began and ended and round clock times along the way. Green is where slowing put
 energy back into the battery. Under the map is the drive's power from start to end: touch it to read
-the time, speed and kW at that point. (Drives recorded before 0.10.27-exp4 have the route and times
-only.) Pinch or double tap to zoom; Full map opens it big; X goes back to the last trip. While
+the time, speed and kW at that point. (Drives recorded on test builds before 0.10.27-exp4 have
+the route and times only.) Pinch or double tap to zoom; Full map opens it big; X goes back to the last trip. While
 driving, the **Live** page can show the drive so far (Car | Map in the middle), with nothing to tap.
 GPS is only used while driving and for a minute after. The map is
 [OpenStreetMap](https://www.openstreetmap.org/copyright), no account or key needed; without internet
@@ -420,7 +422,7 @@ charger you didn't pay for, #94): its kWh still count, it just costs nothing, an
 came from the grid you can type what that part cost. When there's DC or Free in the period, a bar
 shows the split with what each cost (Free: roughly what it saved at your AC price), and in the
 chart free energy is striped. The newest charge you haven't sorted has three buttons under it
-(your AC price, Free, Other) so it's one tap. (Experimental in 0.10.27-exp1.)
+(your AC price, Free, Other) so it's one tap.
 Parked, it also says when the battery last got to 100% and how far you've driven since: the
 Blade battery wants a full charge now and then to keep its percentage right.
 
@@ -639,7 +641,12 @@ screen only), [@dizzie131](https://github.com/dizzie131) (more cabin light colou
 waits) and [@kosmos5457](https://github.com/kosmos5457) (asked for debugging to stay on). For 0.10.26:
 [@m1ckyb](https://github.com/m1ckyb) (the driver page no longer flashing the old value, the green
 charging bar and Off on the cabin light) and [@chrisfriday](https://github.com/chrisfriday) (how to
-ask the car for CarPlay on a phone).
+ask the car for CarPlay on a phone). For 0.10.27: [@RichRadd](https://github.com/RichRadd) (the map of
+each drive), [@m1ckyb](https://github.com/m1ckyb) (the sunshade and head-up display per driver, and
+the km budget the FBT year log grew from), [@pama84-spec](https://github.com/pama84-spec) (free
+charges, charging by week and year, and what the Trips page should look like),
+[@bonswar](https://github.com/bonswar) and [@goldi-cmd](https://github.com/goldi-cmd) (asked for the
+sunshade and head-up display to follow the driver).
 
 Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
 

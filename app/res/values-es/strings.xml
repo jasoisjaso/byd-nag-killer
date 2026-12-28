@@ -399,9 +399,6 @@
     <string name="main_nags_eyebrow">"AVISOS"</string>
     <string name="main_quick_button">"Botón rápido"</string>
     <string name="main_quick_spoken">"Ajustes del botón rápido"</string>
-    <string name="main_col_car_now">"COCHE AHORA"</string>
-    <string name="main_col_keep_off">"APAGAR"</string>
-    <string name="main_col_safety">"SISTEMAS DE SEGURIDAD  ·  PREGUNTA ANTES DE APAGAR UNO"</string>
     <string name="main_keep_off_spoken">"%1$s, Apagar"</string>
     <string name="main_no_reading">"Sin lectura"</string>
     <string name="main_back_on">"Reactivado"</string>
@@ -409,8 +406,7 @@
     <string name="main_lane_warning">"Aviso"</string>
     <string name="main_lane_prevent">"Corrección"</string>
     <string name="main_lane_both">"Ambos"</string>
-    <string name="main_dms_sub">"%1$s Apagado: %2$s ›"</string>
-    <string name="main_dms_all">"todo"</string>
+    <string name="main_dms_sub">"%1$s Apagado: %2$s"</string>
     <string name="main_dms_distraction">"solo distracción"</string>
     <string name="main_dms_body">"Lo que apaga «Apagar». Solo distracción deja encendido el aviso de cansancio, y el cuadro no muestra el testigo de monitorización apagada."</string>
     <string name="main_dms_all_btn">"Todo"</string>
@@ -578,9 +574,6 @@
     <string name="tip_hide">"¿Ya me invitaste? Ocultar"</string>
     <string name="tip_unhide">"Volver a mostrarlo en el menú"</string>
     <string name="tip_thanks">"Gracias por el café"</string>
-    <string name="main_update_available">"Actualización disponible"</string>
-    <string name="main_update_is_out">"Ha salido %1$s. Tienes %2$s."</string>
-    <string name="main_update_note">"La depuración tiene que estar activada en el coche, igual que cuando instalaste. La app se cierra y vuelve sola. Se conservan tus ajustes y tu registro de trayectos."</string>
     <string name="main_install">"Instalar"</string>
     <string name="main_auto_check">"Comprobar en cada arranque"</string>
     <string name="main_auto_check_sub">"Una vez por trayecto, con una notificación cuando haya una versión nueva."</string>
@@ -1017,4 +1010,13 @@
     <string name="backup_page_keep">"Guárdelo en un sitio seguro (Archivos, iCloud Drive, Google Drive). Lleva sus ajustes, conductores, viajes y la prueba de batería. No las rutas: se quedan en el coche."</string>
     <string name="backup_page_restore">"Para recuperarlo tras un reinicio, ponga el archivo en una carpeta llamada nag-killer-backup junto al instalador de Nag Killer en un ordenador y ejecútelo: pregunta si quiere volver a poner los ajustes."</string>
     <string name="backup_page_csv">"Lista de viajes en hoja de cálculo (CSV)"</string>
+    <string name="nags_everyday">"Avisos de cada día"</string>
+    <string name="nags_safety">"Sistemas de seguridad, pregunta antes"</string>
+    <string name="nags_kept_off">"Apagado"</string>
+    <string name="nags_options_spoken">"%1$s, opciones"</string>
+    <string name="update_out">"Ha salido %1$s"</string>
+    <string name="update_have">"Tienes %1$s"</string>
+    <string name="update_hint">"La depuración tiene que estar activada. Se conservan tus ajustes y trayectos."</string>
+    <string name="update_new">"Novedades"</string>
+    <string name="update_english">"novedades en inglés"</string>
 </resources>

@@ -399,9 +399,6 @@
     <string name="main_nags_eyebrow">"AMARAN"</string>
     <string name="main_quick_button">"Butang pantas"</string>
     <string name="main_quick_spoken">"Tetapan butang pantas"</string>
-    <string name="main_col_car_now">"KERETA KINI"</string>
-    <string name="main_col_keep_off">"MATIKAN"</string>
-    <string name="main_col_safety">"SISTEM KESELAMATAN  ·  BERTANYA DAHULU SEBELUM MEMATIKAN"</string>
     <string name="main_keep_off_spoken">"%1$s, Matikan"</string>
     <string name="main_no_reading">"Tiada bacaan"</string>
     <string name="main_back_on">"Hidup semula"</string>
@@ -409,8 +406,7 @@
     <string name="main_lane_warning">"Amaran"</string>
     <string name="main_lane_prevent">"Cegah"</string>
     <string name="main_lane_both">"Kedua-duanya"</string>
-    <string name="main_dms_sub">"%1$s Mati: %2$s ›"</string>
-    <string name="main_dms_all">"semua"</string>
+    <string name="main_dms_sub">"%1$s Mati: %2$s"</string>
     <string name="main_dms_distraction">"gangguan sahaja"</string>
     <string name="main_dms_body">"Apa yang dimatikan oleh Matikan. Gangguan sahaja membiarkan amaran keletihan hidup, dan papan pemuka tidak menunjukkan lampu pemantauan mati."</string>
     <string name="main_dms_all_btn">"Semua"</string>
@@ -577,9 +573,6 @@
     <string name="tip_hide">"Sudah belanja? Sembunyikan"</string>
     <string name="tip_unhide">"Tunjukkan semula dalam menu"</string>
     <string name="tip_thanks">"Terima kasih untuk kopi"</string>
-    <string name="main_update_available">"Kemas kini tersedia"</string>
-    <string name="main_update_is_out">"%1$s sudah keluar. Anda ada %2$s."</string>
-    <string name="main_update_note">"Penyahpepijatan perlu dihidupkan dalam kereta, sama seperti semasa memasang. Aplikasi ditutup dan kembali sendiri. Tetapan dan log perjalanan anda disimpan."</string>
     <string name="main_install">"Pasang"</string>
     <string name="main_auto_check">"Semak pada setiap permulaan"</string>
     <string name="main_auto_check_sub">"Sekali setiap pemanduan, dan pemberitahuan apabila ada versi baharu."</string>
@@ -1016,4 +1009,13 @@
     <string name="backup_page_keep">"Simpan di tempat selamat (Fail, iCloud Drive, Google Drive). Ia mengandungi tetapan, pemandu, perjalanan dan ujian bateri. Bukan laluan anda: itu kekal dalam kereta."</string>
     <string name="backup_page_restore">"Untuk memulihkannya selepas kereta ditetapkan semula, letak fail dalam folder bernama nag-killer-backup di sebelah pemasang Nag Killer pada komputer dan jalankan pemasang: ia bertanya untuk memulihkan tetapan."</string>
     <string name="backup_page_csv">"Senarai perjalanan sebagai hamparan (CSV)"</string>
+    <string name="nags_everyday">"Amaran harian"</string>
+    <string name="nags_safety">"Sistem keselamatan, bertanya dahulu"</string>
+    <string name="nags_kept_off">"Kekal mati"</string>
+    <string name="nags_options_spoken">"%1$s, pilihan"</string>
+    <string name="update_out">"%1$s sudah keluar"</string>
+    <string name="update_have">"Anda ada %1$s"</string>
+    <string name="update_hint">"Penyahpepijatan perlu dihidupkan. Tetapan dan perjalanan anda disimpan."</string>
+    <string name="update_new">"Apa yang baharu"</string>
+    <string name="update_english">"nota dalam bahasa Inggeris"</string>
 </resources>

@@ -444,9 +444,6 @@
     <string name="main_nags_eyebrow">"WARNUNGEN"</string>
     <string name="main_quick_button">"Schnelltaste"</string>
     <string name="main_quick_spoken">"Einstellungen der Schnelltaste"</string>
-    <string name="main_col_car_now">"STATUS"</string>
-    <string name="main_col_keep_off">"IMMER AUS"</string>
-    <string name="main_col_safety">"SICHERHEITSSYSTEME  ·  FRAGT VOR DEM AUSSCHALTEN"</string>
     <string name="main_keep_off_spoken">"%1$s, Immer aus"</string>
     <string name="main_no_reading">"Kein Wert"</string>
     <string name="main_back_on">"Wieder an"</string>
@@ -455,8 +452,7 @@
     <string name="main_lane_prevent">"Eingriff"</string>
     <string name="main_lane_both">"Beides"</string>
     <!-- #55: what Keep off switches off for driver monitoring. -->
-    <string name="main_dms_sub">"%1$s Aus: %2$s ›"</string>
-    <string name="main_dms_all">"alles"</string>
+    <string name="main_dms_sub">"%1$s Aus: %2$s"</string>
     <string name="main_dms_distraction">"nur Ablenkung"</string>
     <string name="main_dms_body">"Was „Immer aus“ ausschaltet. Nur Ablenkung lässt die Müdigkeitswarnung an, und im Kombiinstrument leuchtet keine Überwachung-aus-Leuchte."</string>
     <string name="main_dms_all_btn">"Alles"</string>
@@ -637,9 +633,6 @@
     <string name="tip_thanks">"Danke für den Kaffee"</string>
 
     <!-- ===== Updates ===== -->
-    <string name="main_update_available">"Update verfügbar"</string>
-    <string name="main_update_is_out">"%1$s ist da. Du hast %2$s."</string>
-    <string name="main_update_note">"Debugging muss im Auto an sein, wie bei der Installation. Die App schließt sich und kommt von selbst zurück. Einstellungen und Fahrtenbuch bleiben erhalten."</string>
     <string name="main_install">"Installieren"</string>
     <string name="main_auto_check">"Bei jedem Start prüfen"</string>
     <string name="main_auto_check_sub">"Einmal pro Fahrt, mit Mitteilung bei neuer Version."</string>
@@ -1145,4 +1138,13 @@
     <string name="backup_page_keep">"Sicher aufbewahren (Dateien, iCloud Drive, Google Drive). Enthalten: Einstellungen, Fahrer, Fahrten und Batterietest. Nicht die Routen: die bleiben im Auto."</string>
     <string name="backup_page_restore">"Zum Zurückspielen nach einem Zurücksetzen die Datei auf einem Computer in einen Ordner namens nag-killer-backup neben dem Nag-Killer-Installer legen und den Installer starten: Er fragt, ob er die Einstellungen zurückspielen soll."</string>
     <string name="backup_page_csv">"Fahrtenliste als Tabelle (CSV)"</string>
+    <string name="nags_everyday">"Alltägliche Warnungen"</string>
+    <string name="nags_safety">"Sicherheitssysteme, fragt vorher"</string>
+    <string name="nags_kept_off">"Bleibt aus"</string>
+    <string name="nags_options_spoken">"%1$s, Optionen"</string>
+    <string name="update_out">"%1$s ist da"</string>
+    <string name="update_have">"Du hast %1$s"</string>
+    <string name="update_hint">"Debugging muss an sein. Einstellungen und Fahrten bleiben erhalten."</string>
+    <string name="update_new">"Was ist neu"</string>
+    <string name="update_english">"Neuigkeiten auf Englisch"</string>
 </resources>

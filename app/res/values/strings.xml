@@ -624,9 +624,6 @@
     <!-- Spoken by the screen reader. -->
     <string name="main_quick_spoken">"Quick button settings"</string>
     <!-- Small capitals column labels over the rows. Must stay short. -->
-    <string name="main_col_car_now">"CAR NOW"</string>
-    <string name="main_col_keep_off">"KEEP OFF"</string>
-    <string name="main_col_safety">"SAFETY SYSTEMS  ·  ASKS BEFORE KEEPING ONE OFF"</string>
     <!-- Spoken by the screen reader: a nag's switch. %1$s = the nag's name. -->
     <string name="main_keep_off_spoken">"%1$s, Keep off"</string>
     <!-- What the car says now, in a nag's row. Must stay short. -->
@@ -639,8 +636,7 @@
     <string name="main_lane_prevent">"Prevent"</string>
     <string name="main_lane_both">"Both"</string>
     <!-- #55: what Keep off switches off for driver monitoring. -->
-    <string name="main_dms_sub">"%1$s Off: %2$s ›"</string>
-    <string name="main_dms_all">"all"</string>
+    <string name="main_dms_sub">"%1$s Off: %2$s"</string>
     <string name="main_dms_distraction">"distraction only"</string>
     <string name="main_dms_body">"What Keep off switches off. Distraction only leaves the tiredness warning on, and the dash shows no monitoring-off light."</string>
     <string name="main_dms_all_btn">"Everything"</string>
@@ -837,10 +833,7 @@
     <string name="tip_thanks">"Thanks for the coffee"</string>
 
     <!-- ===== Updates ===== -->
-    <string name="main_update_available">"Update available"</string>
     <!-- %1$s = the new version's name, %2$s = the version installed now -->
-    <string name="main_update_is_out">"%1$s is out. You have %2$s."</string>
-    <string name="main_update_note">"Debugging has to be on in the car, the same way as when you installed. The app closes and comes back by itself. Your settings and trip log are kept."</string>
     <string name="main_install">"Install"</string>
     <string name="main_auto_check">"Check at every start"</string>
     <string name="main_auto_check_sub">"Once per drive, and a notification when there's a new version."</string>
@@ -1507,4 +1500,13 @@
     <string name="backup_page_keep">"Keep it somewhere safe (Files, iCloud Drive, Google Drive). It has your settings, drivers, trips and battery test. Not your routes: those stay on the car."</string>
     <string name="backup_page_restore">"To put it back after the car is reset, put the file in a folder called nag-killer-backup next to the Nag Killer installer on a computer and run the installer: it asks to put the settings back."</string>
     <string name="backup_page_csv">"Trip list as a spreadsheet (CSV)"</string>
+    <string name="nags_everyday">"Everyday nags"</string>
+    <string name="nags_safety">"Safety systems, asks first"</string>
+    <string name="nags_kept_off">"Kept off"</string>
+    <string name="nags_options_spoken">"%1$s, options"</string>
+    <string name="update_out">"%1$s is out"</string>
+    <string name="update_have">"You have %1$s"</string>
+    <string name="update_hint">"Debugging has to be on. Your settings and trips are kept."</string>
+    <string name="update_new">"What\'s new"</string>
+    <string name="update_english">"in English"</string>
 </resources>

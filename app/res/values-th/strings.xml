@@ -399,9 +399,6 @@
     <string name="main_nags_eyebrow">"การแจ้งเตือน"</string>
     <string name="main_quick_button">"ปุ่มด่วน"</string>
     <string name="main_quick_spoken">"ตั้งค่าปุ่มด่วน"</string>
-    <string name="main_col_car_now">"รถตอนนี้"</string>
-    <string name="main_col_keep_off">"ปิดไว้"</string>
-    <string name="main_col_safety">"ระบบความปลอดภัย  ·  ถามก่อนปิด"</string>
     <string name="main_keep_off_spoken">"%1$s, ปิดไว้"</string>
     <string name="main_no_reading">"อ่านค่าไม่ได้"</string>
     <string name="main_back_on">"เปิดกลับมา"</string>
@@ -409,8 +406,7 @@
     <string name="main_lane_warning">"เตือน"</string>
     <string name="main_lane_prevent">"ป้องกัน"</string>
     <string name="main_lane_both">"ทั้งสอง"</string>
-    <string name="main_dms_sub">"%1$s ปิด: %2$s ›"</string>
-    <string name="main_dms_all">"ทั้งหมด"</string>
+    <string name="main_dms_sub">"%1$s ปิด: %2$s"</string>
     <string name="main_dms_distraction">"เฉพาะการเสียสมาธิ"</string>
     <string name="main_dms_body">"สิ่งที่ ปิดไว้ จะปิด เฉพาะการเสียสมาธิ จะยังเปิดคำเตือนความง่วงไว้ และหน้าปัดจะไม่แสดงไฟเตือนว่าปิดระบบตรวจจับ"</string>
     <string name="main_dms_all_btn">"ทั้งหมด"</string>
@@ -577,9 +573,6 @@
     <string name="tip_hide">"เลี้ยงแล้ว? ซ่อนนี้"</string>
     <string name="tip_unhide">"แสดงในเมนูอีกครั้ง"</string>
     <string name="tip_thanks">"ขอบคุณสำหรับกาแฟ"</string>
-    <string name="main_update_available">"มีอัปเดต"</string>
-    <string name="main_update_is_out">"%1$s ออกแล้ว คุณใช้ %2$s"</string>
-    <string name="main_update_note">"ต้องเปิดการแก้ไขข้อบกพร่องในรถ แบบเดียวกับตอนติดตั้ง แอปจะปิดแล้วกลับมาเอง การตั้งค่าและบันทึกการเดินทางยังอยู่"</string>
     <string name="main_install">"ติดตั้ง"</string>
     <string name="main_auto_check">"ตรวจทุกครั้งที่สตาร์ท"</string>
     <string name="main_auto_check_sub">"วันละครั้งต่อการขับ และแจ้งเตือนเมื่อมีเวอร์ชันใหม่"</string>
@@ -1016,4 +1009,13 @@
     <string name="backup_page_keep">"เก็บไว้ที่ปลอดภัย (ไฟล์ iCloud Drive Google Drive) มีการตั้งค่า ผู้ขับ การเดินทาง และผลทดสอบแบตเตอรี่ ไม่รวมเส้นทาง ซึ่งอยู่ในรถเท่านั้น"</string>
     <string name="backup_page_restore">"หากต้องการกู้คืนหลังรีเซ็ตรถ ให้ใส่ไฟล์ในโฟลเดอร์ชื่อ nag-killer-backup ข้างตัวติดตั้ง Nag Killer บนคอมพิวเตอร์ แล้วเรียกตัวติดตั้ง ระบบจะถามว่าจะกู้คืนการตั้งค่าหรือไม่"</string>
     <string name="backup_page_csv">"รายการเดินทางเป็นสเปรดชีต (CSV)"</string>
+    <string name="nags_everyday">"การแจ้งเตือนประจำวัน"</string>
+    <string name="nags_safety">"ระบบความปลอดภัย ถามก่อน"</string>
+    <string name="nags_kept_off">"ปิดไว้"</string>
+    <string name="nags_options_spoken">"%1$s ตัวเลือก"</string>
+    <string name="update_out">"%1$s ออกแล้ว"</string>
+    <string name="update_have">"คุณใช้ %1$s"</string>
+    <string name="update_hint">"ต้องเปิดการแก้ไขข้อบกพร่อง การตั้งค่าและการเดินทางยังอยู่"</string>
+    <string name="update_new">"มีอะไรใหม่"</string>
+    <string name="update_english">"รายละเอียดเป็นภาษาอังกฤษ"</string>
 </resources>

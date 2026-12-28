@@ -1013,18 +1013,17 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---- Nags page: the headline, the quick button's row, and one row per nag.
+    // ---- Nags page: the headline, then two blocks of nags, each switch right beside its name.
 
-    static final int STATE_W = 150, STATE_PAD = 27, SWITCH_W = 69, SWITCH_H = 37, ROW_H = 58;
+    static final int SWITCH_W = 69, SWITCH_H = 37;
     /** Screen order: the everyday nags, then the safety systems under their own label. */
     private static final String[] EVERYDAY = Nag.rows(false), SAFETY = Nag.rows(true);
 
     private static String nagSub(String nag) {
-        if (NagService.NAG_DMS.equals(nag)) {
-            return Words.f("main_dms_sub", Nag.get(nag).sub(), NagService.dmsMode == DmsMode.DISTRACTION
-                    ? Words.t("main_dms_distraction") : Words.t("main_dms_all"));
-        }
-        return Nag.get(nag).sub();
+        String base = Nag.get(nag).sub();
+        // everything off is what anyone expects; only the other choice needs saying
+        return NagService.NAG_DMS.equals(nag) && NagService.dmsMode == DmsMode.DISTRACTION
+                ? Words.f("main_dms_sub", base, Words.t("main_dms_distraction")) : base;
     }
 
     /** #55: switch off all of driver monitoring, or only its distraction alerts. */
@@ -1051,10 +1050,9 @@ public class MainActivity extends Activity {
         String mode = ln == 1 ? Words.t("main_lane_warning") : ln == 2 ? Words.t("main_lane_prevent")
                 : ln == 3 ? Words.t("main_lane_both") : null;
         String base = Nag.get(Nag.LANE).sub();
-        // Steering only: say so (the car's mode then reads Warning anyway). Completely: the line
-        // as before plus the arrow, so the longer languages still fit the upright screen.
+        // Steering only: say so (the car's mode then reads Warning anyway).
         if (NagService.laneMode == LaneMode.WARNING) return Words.f("main_dms_sub", base, Words.t("main_lane_keep_steering"));
-        return (mode != null ? Words.f("main_sub_mode", base, mode) : base) + " ›";
+        return mode != null ? Words.f("main_sub_mode", base, mode) : base;
     }
 
     /** #83: switch lane assist off completely, or only its steering (Assist Mode Warning). */
@@ -1095,19 +1093,18 @@ public class MainActivity extends Activity {
         sh.show();
     }
 
+    /** Layout 1 (owner, 28 Dec): the everyday nags in one block, the safety systems in the other
+     *  with the quick button under them; upright, one under the other. All seven always on the
+     *  page (the owner's rule: nothing folded away). */
     private View buildNags() {
-        LinearLayout pg = new LinearLayout(this);
-        pg.setOrientation(LinearLayout.VERTICAL);
-
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
-        words.addView(ownerEyebrow(Words.t("main_nags_eyebrow")));
+        if (Drivers.two(this)) words.addView(ownerEyebrow(Words.t("main_nags_eyebrow")));   // whose settings these are
         // The one headline: thin and large, like the figures on the other pages.
         headline = text("", 45, TEXT, false);
         headline.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-        headline.setIncludeFontPadding(false);
+        headline.setIncludeFontPadding(tallMarks());
         headline.setSingleLine(true);
-        headline.setPadding(0, dp(4), 0, 0);
         words.addView(headline);
         subline = text("", 17, SUB, false);
         subline.setPadding(0, dp(4), 0, 0);
@@ -1132,90 +1129,97 @@ public class MainActivity extends Activity {
             ui.post(refresh);   // faster refresh until the report lands
         });
 
-        // The quick button: what it is and what it switches off live in its own box.
-        LinearLayout quick = new LinearLayout(this);
-        quick.setGravity(Gravity.CENTER_VERTICAL);
-        quick.setBackground(buttonBg(CARD, RAISED, CARD, dp(11), 0));
-        quick.setPadding(dp(19), 0, dp(14), 0);
-        LinearLayout qt = new LinearLayout(this);
-        qt.setOrientation(LinearLayout.VERTICAL);
-        qt.addView(text(Words.t("main_quick_button"), 17, TEXT, true));
-        quickSub = text("", 15, SUB, false);
-        quickSub.setSingleLine(true);
-        quickSub.setPadding(0, dp(1), 0, 0);
-        qt.addView(quickSub);
-        quick.addView(qt, portrait ? new LinearLayout.LayoutParams(0, -2, 1f) : new LinearLayout.LayoutParams(-2, -2));
-        TextView chev = text("\u203A", 24, SUB, false);
-        chev.setPadding(dp(16), 0, 0, dp(3));
-        chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        quick.addView(chev);
-        quick.setClickable(true);
-        quick.setContentDescription(Words.t("main_quick_spoken"));
-        quick.setOnClickListener(v -> quickDialog());
-
         LinearLayout head = new LinearLayout(this);
-        if (portrait) {
-            head.setOrientation(LinearLayout.VERTICAL);
-            head.addView(words);
-            LinearLayout acts = new LinearLayout(this);
-            LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-2, dp(64));
-            kp.rightMargin = dp(12);
-            acts.addView(killBtn, kp);
-            acts.addView(quick, new LinearLayout.LayoutParams(0, dp(64), 1f));
-            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
-            ap.topMargin = dp(14);
-            head.addView(acts, ap);
-        } else {
-            head.setGravity(Gravity.BOTTOM);
-            head.setMinimumHeight(dp(92));
-            LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1f);
-            wp.rightMargin = dp(20);
-            head.addView(words, wp);
-            LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-2, dp(64));
-            kp.rightMargin = dp(12);
-            head.addView(killBtn, kp);
-            head.addView(quick, new LinearLayout.LayoutParams(-2, dp(64)));
-        }
-        pg.addView(head);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setMinimumHeight(dp(80));   // the same with two lines under the headline: nothing jumps
+        head.addView(words, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-2, dp(64));
+        kp.leftMargin = dp(16);
+        head.addView(killBtn, kp);
 
-        // Column labels over the word (what the car says) and the switch (what you asked for).
-        LinearLayout hd = new LinearLayout(this);
-        hd.setGravity(Gravity.BOTTOM);
-        hd.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView c1 = columnLabel(Words.t("main_col_car_now"));
-        c1.setPadding(0, 0, dp(STATE_PAD - 15), 0);
-        hd.addView(c1, new LinearLayout.LayoutParams(dp(STATE_W - 15), -2));
-        hd.addView(columnLabel(Words.t("main_col_keep_off")), new LinearLayout.LayoutParams(dp(SWITCH_W + 15), -2));
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(30));
-        hp.topMargin = dp(portrait ? 12 : 4);
-        pg.addView(hd, hp);
-
-        LinearLayout rows = new LinearLayout(this);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        for (String n : EVERYDAY) rows.addView(nagRow(n));
-        View line = new View(this);
-        line.setBackgroundColor(LINE);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(1));
-        lp.topMargin = dp(4);
-        rows.addView(line, lp);
-        TextView safety = columnLabel(Words.t("main_col_safety"));
-        safety.setGravity(Gravity.START | Gravity.BOTTOM);
-        rows.addView(safety, new LinearLayout.LayoutParams(-1, dp(26)));
-        for (String n : SAFETY) rows.addView(nagRow(n));
+        LinearLayout everyday = nagBlock(EVERYDAY), safety = nagBlock(SAFETY);
+        LinearLayout quick = quickRow();
+        LinearLayout pg = new LinearLayout(this);
+        pg.setOrientation(LinearLayout.VERTICAL);
         if (portrait) {
+            LinearLayout rows = new LinearLayout(this);
+            rows.setOrientation(LinearLayout.VERTICAL);
+            rows.addView(blockLabel(Words.t("nags_everyday")));
+            rows.addView(everyday);
+            rows.addView(blockLabel(Words.t("nags_safety")));
+            rows.addView(safety);
+            LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(-1, -2);
+            qp.topMargin = dp(12);
+            rows.addView(quick, qp);
             helperLine = helperLine();
             rows.addView(helperLine, new LinearLayout.LayoutParams(-1, -2));
+            pg.addView(head);
+            pg.addView(page(rows), new LinearLayout.LayoutParams(-1, 0, 1f));
+            return pg;
         }
-        pg.addView(page(rows), new LinearLayout.LayoutParams(-1, 0, 1f));
+        LinearLayout left = new LinearLayout(this), right = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        right.setOrientation(LinearLayout.VERTICAL);
+        left.addView(blockLabel(Words.t("nags_everyday")));
+        left.addView(everyday, new LinearLayout.LayoutParams(-1, 0, 1f));
+        right.addView(blockLabel(Words.t("nags_safety")));
+        right.addView(safety, new LinearLayout.LayoutParams(-1, 0, 3f));
+        LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        qp.topMargin = dp(12);
+        right.addView(quick, qp);
+        LinearLayout cols = new LinearLayout(this);
+        cols.setBaselineAligned(false);
+        cols.addView(left, new LinearLayout.LayoutParams(0, -1, 1f));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -1, 1f);
+        rp.leftMargin = dp(14);
+        cols.addView(right, rp);
+        pg.addView(head);
+        pg.addView(page(cols), new LinearLayout.LayoutParams(-1, 0, 1f));
         return pg;
     }
 
-    private TextView columnLabel(String s) {
-        TextView t = text(s, 13, SUB, true);
-        t.setLetterSpacing(0.1f);
-        t.setSingleLine(true);
-        t.setGravity(Gravity.END);
+    private TextView blockLabel(String s) {
+        TextView t = text(s, 15, SUB, true);
+        t.setPadding(dp(18), dp(10), dp(18), dp(8));
         return t;
+    }
+
+    /** Nags in one rounded block, a hairline between them, sharing its height. */
+    private LinearLayout nagBlock(String[] nags) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(round(CARD, dp(16)));
+        c.setClipToOutline(true);
+        for (int i = 0; i < nags.length; i++) {
+            if (i > 0) {
+                View line = new View(this);
+                line.setBackgroundColor(LINE);
+                c.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
+            }
+            c.addView(nagRow(nags[i]), portrait ? new LinearLayout.LayoutParams(-1, dp(84)) : new LinearLayout.LayoutParams(-1, 0, 1f));
+        }
+        return c;
+    }
+
+    /** The quick button: what it is and what it switches off live in its own box. */
+    private LinearLayout quickRow() {
+        LinearLayout quick = new LinearLayout(this);
+        quick.setGravity(Gravity.CENTER_VERTICAL);
+        quick.setBackground(buttonBg(CARD, RAISED, CARD, dp(16), 0));
+        quick.setPadding(dp(18), dp(8), dp(18), dp(8));
+        quick.setMinimumHeight(dp(76));
+        LinearLayout qt = new LinearLayout(this);
+        qt.setOrientation(LinearLayout.VERTICAL);
+        qt.addView(text(Words.t("main_quick_button"), 20, TEXT, true));
+        quickSub = text("", 15, SUB, false);
+        quickSub.setPadding(0, dp(1), 0, 0);
+        qt.addView(quickSub);
+        quick.addView(qt, new LinearLayout.LayoutParams(0, -2, 1f));
+        quick.addView(new DriverScreen.Icon(this, DriverScreen.Icon.CHEV, SUB), new LinearLayout.LayoutParams(dp(20), dp(20)));
+        quick.setClickable(true);
+        quick.setContentDescription(Words.t("main_quick_spoken"));
+        quick.setOnClickListener(v -> quickDialog());
+        return quick;
     }
 
     /** Words in a script whose marks stack above the letters (Thai: a vowel with a tone mark on
@@ -1224,31 +1228,44 @@ public class MainActivity extends Activity {
         return "th".equals(Words.t("lang_code"));
     }
 
-    /** One nag: its name and what it does, what the car says now, and the Keep off switch. The
-     *  whole row flips the switch. */
+    /** One nag: its name and what it does, then what the car says now and the Keep off switch
+     *  side by side. The whole row flips the switch; the two with a choice of what to switch
+     *  off have the sliders beside it. */
     private View nagRow(final String nag) {
         final Toggle t = new Toggle(this);
         t.setLabel(Words.f("main_keep_off_spoken", NagService.label(nag)));
         LinearLayout r = new LinearLayout(this);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(dp(ROW_H));
+        r.setMinimumHeight(dp(76));
+        r.setPadding(dp(18), dp(4), dp(18), dp(4));
         LinearLayout txt = new LinearLayout(this);
         txt.setOrientation(LinearLayout.VERTICAL);
         TextView tt = text(NagService.label(nag), 20, TEXT, true);
-        tt.setIncludeFontPadding(tallMarks());
-        tt.setSingleLine(true);
+        tt.setMaxLines(2);
         txt.addView(tt);
         TextView s = text(nagSub(nag), 15, SUB, false);
-        s.setIncludeFontPadding(tallMarks());
-        s.setSingleLine(true);
-        s.setPadding(0, dp(4), 0, 0);
+        s.setMaxLines(3);
+        s.setPadding(0, dp(1), 0, 0);
         txt.addView(s);
         r.addView(txt, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView st = text("", 17, SUB, false);
+        // #55 driver monitoring: all of it or distraction only. #83 lane assist: completely or
+        // steering only, plus the Alert Mode.
+        Runnable options = NagService.NAG_DMS.equals(nag) ? this::dmsModeSheet : NagService.NAG_LANE.equals(nag) ? this::laneModeSheet : null;
+        if (options != null) {
+            View o = new DriverScreen.Icon(this, DriverScreen.Icon.GEAR, SUB);
+            o.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, round(0xFFFFFFFF, dp(10))));
+            o.setClickable(true);
+            o.setContentDescription(Words.f("nags_options_spoken", NagService.label(nag)));
+            o.setOnClickListener(v -> options.run());
+            r.addView(o, new LinearLayout.LayoutParams(dp(48), dp(56)));
+        }
+        TextView st = text("", 16, SUB, false);
         st.setSingleLine(true);
         st.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        st.setPadding(0, 0, dp(STATE_PAD), 0);
-        r.addView(st, new LinearLayout.LayoutParams(dp(STATE_W), -2));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+        sp.leftMargin = dp(6);
+        sp.rightMargin = dp(12);
+        r.addView(st, sp);
         r.addView(t, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
         r.setBackground(ripple());
         r.setOnClickListener(v -> t.flip());
@@ -1257,18 +1274,6 @@ public class MainActivity extends Activity {
         toggles.put(nag, t);
         states.put(nag, st);
         subs.put(nag, s);
-        if (NagService.NAG_DMS.equals(nag)) {
-            // #55: the line under the name says what Keep off switches off; tap it to change
-            s.setPadding(0, dp(10), dp(24), dp(10));
-            s.setBackground(ripple());
-            s.setOnClickListener(v -> dmsModeSheet());
-        }
-        if (NagService.NAG_LANE.equals(nag)) {
-            // #83: off completely, or steering only (warnings stay); plus the Alert Mode
-            s.setPadding(0, dp(10), dp(24), dp(10));
-            s.setBackground(ripple());
-            s.setOnClickListener(v -> laneModeSheet());
-        }
         if (NagService.isSafety(nag)) {
             t.setOnChange(on -> {
                 if (on) {
@@ -1858,12 +1863,40 @@ public class MainActivity extends Activity {
 
     private void showUpdatePrompt(final String tag, final String url, String name, String have) {
         Updater.clearNotification(this);
-        Sheet sh = new Sheet(this, Words.t("main_update_available"))
-                .text(Words.f("main_update_is_out", name, have))
-                .note(Words.t("main_update_note"));
+        List<ReleaseNotes.Line> notes = ReleaseNotes.since(Updater.lastFeed, have, tag);
+        Sheet sh = new Sheet(this, Words.f("update_out", name)).note(Words.f("update_have", have) + inEnglish(notes));
+        addNotes(sh, notes);
         addAutoCheckSwitch(sh);
+        sh.hint(Words.t("update_hint"));
         sh.button(Words.t("btn_not_now"), false, () -> Updater.dismissedTag = tag)
                 .button(Words.t("main_install"), true, () -> runUpdate(url)).show();
+    }
+
+    /** The notes are written once, in English: said up front to anyone using another language. */
+    private static String inEnglish(List<ReleaseNotes.Line> notes) {
+        return notes.isEmpty() || "en".equals(Words.t("lang_code")) ? "" : "  ·  " + Words.t("update_english");
+    }
+
+    /** A release's notes in a box, which scrolls if they're long. */
+    private void addNotes(Sheet sh, List<ReleaseNotes.Line> notes) {
+        for (ReleaseNotes.Line l : notes) {
+            boolean head = l.kind == ReleaseNotes.VERSION || l.kind == ReleaseNotes.HEADING;
+            TextView t = text("", l.kind == ReleaseNotes.VERSION ? 24 : head ? 19 : 17, head ? TEXT : 0xFFC9CCD1, head);
+            android.text.SpannableString s = new android.text.SpannableString(l.text);
+            if (l.kind == ReleaseNotes.BULLET) s.setSpan(new android.text.style.BulletSpan(dp(12), SUB), 0, s.length(), 0);
+            t.setText(s);
+            t.setLineSpacing(dp(4), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(l.kind == ReleaseNotes.VERSION ? 24 : head ? 18 : 6);
+            sh.body().addView(t, lp);
+        }
+    }
+
+    /** What the version on the car changed (from Check for update, when there's nothing newer). */
+    private void whatsNew(List<ReleaseNotes.Line> notes) {
+        Sheet sh = new Sheet(this, Words.t("update_new")).note("Nag Killer " + version() + inEnglish(notes));
+        addNotes(sh, notes);
+        sh.button(Words.t("btn_close"), true, null).show();
     }
 
     /** The once-per-start check (PR #16, @m1ckyb), off unless switched on. It lives in the boxes
@@ -1921,6 +1954,8 @@ public class MainActivity extends Activity {
     private void upToDate() {
         Sheet up = new Sheet(this, Words.t("main_up_to_date")).text(Words.f("main_newest_version", version()));
         addAutoCheckSwitch(up);
+        List<ReleaseNotes.Line> notes = ReleaseNotes.of(Updater.lastFeed, version());
+        if (!notes.isEmpty()) up.button(Words.t("update_new"), false, () -> whatsNew(notes));
         up.button(Words.t("btn_close"), true, null).show();
     }
 
@@ -2398,8 +2433,8 @@ public class MainActivity extends Activity {
         TextView s = states.get(nag);
         boolean back = kept && st == 1;
         s.setText(st < 0 ? (settled() ? Words.t("main_no_reading") : "...") : back ? Words.t("main_back_on")
-                : st == 0 ? Words.t("off") : Words.t("on"));
-        s.setTextColor(back ? ACCENT_TEXT : SUB);
+                : st == 0 ? Words.t(kept ? "nags_kept_off" : "off") : Words.t("on"));
+        s.setTextColor(back ? ACCENT_TEXT : kept && st == 0 ? TEXT : SUB);
         s.setTypeface(Typeface.create(back ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
     }
 

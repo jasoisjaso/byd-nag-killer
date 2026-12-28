@@ -223,6 +223,20 @@ final class Sheet {
         }
     }
 
+    /** A quiet line at the left of the buttons, always in sight while the middle scrolls. */
+    Sheet hint(String s) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        ViewGroup.LayoutParams was = buttons.getLayoutParams();
+        panel.removeView(buttons);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1f);
+        hp.rightMargin = a.dp(18);
+        row.addView(a.text(s, 15, MainActivity.SUB, false), hp);
+        row.addView(buttons, new LinearLayout.LayoutParams(-2, -2));
+        panel.addView(row, was);
+        return this;
+    }
+
     Sheet onDismiss(Runnable r) {
         onDismiss = r;
         return this;

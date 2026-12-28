@@ -2409,14 +2409,131 @@ public class ScreensTest {
         if (!shows(shown, "Check at every start") || !shows(shown, "Keep debugging on")) {
             fail("update-uptodate: a switch isn't on the screen without scrolling");
         }
+        // no notes in the feed (or none yet): the two switches are what's in the box
         shown = sheet("update-prompt", MainActivity.TAB_NAGS, "updatePromptPreview");
-        if (!shows(shown, "Keep debugging on") || !shows(shown, "Install")) {
-            fail("update-prompt: Keep debugging on or Install isn't on the screen without scrolling");
+        if (!shows(shown, "Keep debugging on") || !shows(shown, "Install") || !shows(shown, "Debugging has to be on")) {
+            fail("update-prompt: Keep debugging on, Install or what it needs isn't on the screen without scrolling");
         }
-        if (!shows(shown, "Needs one connection: open the app with debugging on, or run the installer.")
-                && !shows(shown, "Switches debugging back on whenever it's switched off. Updates need it.")) {
-            fail("update-prompt: the Keep debugging on line is cut");
+    }
+
+    private static final String FEED_990 = entry("v9.9.9", "<p><strong>Your drives on a map</strong></p><ul><li>Tap a trip to see where it went, "
+            + "with the time along the way &amp; green where slowing put energy back.</li><li>Slide along the strip under it to read any moment.</li></ul>"
+            + "<p><strong>Charging by week, month or year</strong></p><p>Mark a charge as free, and it shows what you saved.</p>"
+            + "<p><strong>Not tried on a car yet</strong></p><p>The phone backup. If something looks off, send a car report.</p>"
+            + "<p><strong>Smaller things</strong></p><p>The Nags page has every switch beside its name.</p>");
+
+    private static String entry(String tag, String html) {
+        return "<entry><link rel=\"alternate\" href=\"https://github.com/x/y/releases/tag/" + tag + "\"/><content type=\"html\">"
+                + html.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</content></entry>";
+    }
+
+    /** What's new, before the update (owner, 28 Dec): the notes from the feed in the box, the
+     *  buttons and what it needs always in sight, the switches still under the notes. */
+    private void updateNotes(String scene) throws Exception {
+        Context c = app();
+        Updater.lastFeed = FEED_990;
+        try {
+            for (String lang : Lang.CODES) {
+                Lang.pick(c, lang);
+                Lang.apply(c);
+                List<TextView> shown = sheet(scene + "-" + lang, MainActivity.TAB_NAGS, "updatePromptPreview");
+                must(scene + "-" + lang, shown, "Your drives on a map", "with the time along the way & green", Words.t("update_hint"),
+                        Words.t("main_install"), Words.t("btn_not_now"));
+                if (!lang.equals("en")) must(scene + "-" + lang, shown, Words.t("update_english"));
+                List<TextView> all = new ArrayList<>();
+                collectAll(org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView(), all);
+                must(scene + "-" + lang + " (scrolled)", all, Words.t("main_adb_keep"), Words.t("main_auto_check"));
+            }
+        } finally {
+            Updater.lastFeed = null;
+            Lang.pick(c, null);
+            Lang.apply(c);
         }
+    }
+
+    /** Every text in a box, scrolled out of sight or not. */
+    private static void collectAll(View v, List<TextView> out) {
+        if (v instanceof TextView) out.add((TextView) v);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) collectAll(((ViewGroup) v).getChildAt(i), out);
+    }
+
+    @Test
+    public void updateNotesEveryLanguage() throws Exception {
+        updateNotes("update-notes");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void updateNotesEveryLanguageUpright() throws Exception {
+        updateNotes("update-notes-upright");
+    }
+
+    /** Nothing newer: What's new shows this version's own notes; without any there's no button. */
+    @Test
+    public void whatsNewInThisVersion() throws Exception {
+        if (shows(sheet("update-uptodate-plain", MainActivity.TAB_NAGS, "upToDate"), "What's new")) fail("What's new offered with no notes");
+        String have = app().getPackageManager().getPackageInfo(app().getPackageName(), 0).versionName;
+        Updater.lastFeed = FEED_990.replace("v9.9.9", "v" + have);
+        try {
+            TextView b = null;
+            for (TextView t : sheet("update-uptodate-notes", MainActivity.TAB_NAGS, "upToDate")) if ("What's new".contentEquals(t.getText())) b = t;
+            if (b == null) fail("up to date: no What's new button");
+            b.performClick();
+            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+            must("whats-new", drawDialog("whats-new"), "What's new", "Nag Killer " + have, "Your drives on a map", "Close");
+        } finally {
+            Updater.lastFeed = null;
+        }
+    }
+
+    /** Nags, layout 1: every nag and the quick button on the page without scrolling, each word and
+     *  switch in its own block, in every language, with one back on and both choices made. */
+    private void nagsEveryLanguage(String scene) throws Exception {
+        Context c = app();
+        try {
+            for (String lang : Lang.CODES) {
+                Lang.pick(c, lang);
+                Lang.apply(c);
+                NagService.dmsMode = DmsMode.DISTRACTION;
+                app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(DmsMode.KEY, DmsMode.DISTRACTION).commit();
+                keep(NagService.NAG_DMS, NagService.NAG_CHIME, NagService.NAG_ELKA);
+                carSays(0, 3, 1, 1, 1, 1, 1);
+                NagService.live = car(false, 0f, 0, 0f, 76, 312, 5642.3f, 1012f);
+                List<TextView> shown = check(scene + "-" + lang, MainActivity.TAB_NAGS);
+                for (Nag n : Nag.ALL) must(scene + "-" + lang, shown, n.label());
+                must(scene + "-" + lang, shown, Words.t("nags_everyday"), Words.t("nags_safety"), Words.t("main_quick_button"), Words.t("main_back_on"));
+            }
+        } finally {
+            NagService.dmsMode = DmsMode.ALL;
+            Lang.pick(c, null);
+            Lang.apply(c);
+        }
+    }
+
+    @Test
+    public void nagsBlocksEveryLanguage() throws Exception {
+        nagsEveryLanguage("nags-blocks");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void nagsBlocksEveryLanguageUpright() throws Exception {
+        nagsEveryLanguage("nags-blocks-upright");
+    }
+
+    /** The sliders beside driver monitoring and lane assist open their choice and leave the switch alone. */
+    @Test
+    public void nagsOptions() throws Exception {
+        keep(NagService.NAG_DMS);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        MainActivity a = openTab(MainActivity.TAB_NAGS);
+        View o = described(a.getWindow().getDecorView(), "Lane assist, options");
+        if (o == null) fail("nags-options: no options beside Lane assist");
+        o.performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        must("nags-options", drawDialog("nags-options"), "Completely", "Steering only");
+        if (NagService.killed(a, NagService.NAG_LANE)) fail("nags-options: the switch went with it");
+        if (described(a.getWindow().getDecorView(), "Speed limit chime, options") != null) fail("nags-options: options on a nag that has none");
     }
 
     /** Check for update with the car offline (or GitHub not answering): the box that says so

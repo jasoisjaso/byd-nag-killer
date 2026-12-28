@@ -46,6 +46,10 @@ final class Updater {
     private static final String REPO = "https://github.com/jasoisjaso/byd-nag-killer";
     private static final String FEED = REPO + "/releases.atom";
 
+    /** The release feed as last downloaded by a check: the notes in the update box come out of it
+     *  (ReleaseNotes). null = no check yet in this process. */
+    static volatile String lastFeed;
+
     /** Latest update found by a startup/background check in this process. */
     static volatile String pendingTag, pendingUrl, pendingName, dismissedTag;
     private static volatile boolean checkedThisRun, checkingAuto;
@@ -321,6 +325,7 @@ final class Updater {
      *  of the feed (Version.hasFullRelease). */
     private static String feed() throws Exception {
         String f = new String(get(FEED, 1 << 20), StandardCharsets.UTF_8);
+        lastFeed = f;
         if (Version.hasFullRelease(f)) return f;
         try {
             return Version.withRelease(f, Version.tagOf(finalUrl(REPO + "/releases/latest")));

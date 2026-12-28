@@ -399,9 +399,6 @@
     <string name="main_nags_eyebrow">"ALERTES"</string>
     <string name="main_quick_button">"Bouton rapide"</string>
     <string name="main_quick_spoken">"Réglages du bouton rapide"</string>
-    <string name="main_col_car_now">"VOITURE"</string>
-    <string name="main_col_keep_off">"ÉTEINDRE"</string>
-    <string name="main_col_safety">"SYSTÈMES DE SÉCURITÉ  ·  DEMANDE AVANT D'EN DÉSACTIVER UN"</string>
     <string name="main_keep_off_spoken">"%1$s, Éteindre"</string>
     <string name="main_no_reading">"Pas de lecture"</string>
     <string name="main_back_on">"Réactivé"</string>
@@ -409,8 +406,7 @@
     <string name="main_lane_warning">"Alerte"</string>
     <string name="main_lane_prevent">"Correction"</string>
     <string name="main_lane_both">"Les deux"</string>
-    <string name="main_dms_sub">"%1$s Désactivé : %2$s ›"</string>
-    <string name="main_dms_all">"tout"</string>
+    <string name="main_dms_sub">"%1$s Désactivé : %2$s"</string>
     <string name="main_dms_distraction">"distraction seulement"</string>
     <string name="main_dms_body">"Ce que « Éteindre » désactive. Distraction seulement laisse l'alerte de fatigue active, et le tableau de bord n'affiche pas de voyant surveillance désactivée."</string>
     <string name="main_dms_all_btn">"Tout"</string>
@@ -580,9 +576,6 @@
     <string name="tip_hide">"Déjà offert ? Masquer"</string>
     <string name="tip_unhide">"Le réafficher dans le menu"</string>
     <string name="tip_thanks">"Merci pour le café"</string>
-    <string name="main_update_available">"Mise à jour disponible"</string>
-    <string name="main_update_is_out">"%1$s est sortie. Vous avez %2$s."</string>
-    <string name="main_update_note">"Le débogage doit être activé dans la voiture, comme lors de l'installation. L'app se ferme et revient toute seule. Vos réglages et votre journal de trajets sont conservés."</string>
     <string name="main_install">"Installer"</string>
     <string name="main_auto_check">"Vérifier à chaque démarrage"</string>
     <string name="main_auto_check_sub">"Une fois par trajet, avec une notification quand une nouvelle version sort."</string>
@@ -1019,4 +1012,13 @@
     <string name="backup_page_keep">"Gardez-le en lieu sûr (Fichiers, iCloud Drive, Google Drive). Il contient vos réglages, conducteurs, trajets et test de batterie. Pas vos itinéraires : ils restent dans la voiture."</string>
     <string name="backup_page_restore">"Pour le remettre après une remise à zéro, placez le fichier dans un dossier nommé nag-killer-backup à côté de l\'installateur Nag Killer sur un ordinateur et lancez-le : il propose de remettre les réglages."</string>
     <string name="backup_page_csv">"Liste des trajets en tableur (CSV)"</string>
+    <string name="nags_everyday">"Alertes du quotidien"</string>
+    <string name="nags_safety">"Systèmes de sécurité, demande d\'abord"</string>
+    <string name="nags_kept_off">"Désactivé"</string>
+    <string name="nags_options_spoken">"%1$s, options"</string>
+    <string name="update_out">"%1$s est sortie"</string>
+    <string name="update_have">"Vous avez %1$s"</string>
+    <string name="update_hint">"Le débogage doit être activé. Vos réglages et trajets sont conservés."</string>
+    <string name="update_new">"Nouveautés"</string>
+    <string name="update_english">"nouveautés en anglais"</string>
 </resources>

@@ -576,9 +576,6 @@
     <!-- Spoken by the screen reader. -->
     <string name="main_quick_spoken">"Impostazioni del pulsante rapido"</string>
     <!-- Small capitals column labels over the rows. Must stay short. -->
-    <string name="main_col_car_now">"AUTO ORA"</string>
-    <string name="main_col_keep_off">"SPEGNI"</string>
-    <string name="main_col_safety">"SISTEMI DI SICUREZZA  ·  CHIEDE PRIMA DI SPEGNERNE UNO"</string>
     <!-- Spoken by the screen reader: a nag's switch. %1$s = the nag's name. -->
     <string name="main_keep_off_spoken">"%1$s, Spegni"</string>
     <!-- What the car says now, in a nag's row. Must stay short. -->
@@ -591,8 +588,7 @@
     <string name="main_lane_prevent">"Prevenzione"</string>
     <string name="main_lane_both">"Entrambi"</string>
     <!-- #55: what Keep off switches off for driver monitoring. -->
-    <string name="main_dms_sub">"%1$s Spento: %2$s ›"</string>
-    <string name="main_dms_all">"tutto"</string>
+    <string name="main_dms_sub">"%1$s Spento: %2$s"</string>
     <string name="main_dms_distraction">"solo distrazione"</string>
     <string name="main_dms_body">"Cosa spegne l\'interruttore Spegni. Solo distrazione lascia acceso l\'avviso di stanchezza, e sul cruscotto non compare la spia del monitoraggio spento."</string>
     <string name="main_dms_all_btn">"Tutto"</string>
@@ -788,10 +784,7 @@
     <string name="tip_thanks">"Grazie per il caffè"</string>
 
     <!-- ===== Updates ===== -->
-    <string name="main_update_available">"Aggiornamento disponibile"</string>
     <!-- %1$s = the new version's name, %2$s = the version installed now -->
-    <string name="main_update_is_out">"È uscita la %1$s. Tu hai la %2$s."</string>
-    <string name="main_update_note">"Il debug deve essere attivo nell\'auto, come quando hai installato. L\'app si chiude e torna da sola. Impostazioni e diario dei viaggi restano."</string>
     <string name="main_install">"Installa"</string>
     <string name="main_auto_check">"Controlla a ogni avvio"</string>
     <string name="main_auto_check_sub">"Una volta per viaggio, con una notifica quando c\'è una nuova versione."</string>
@@ -1458,4 +1451,13 @@
     <string name="backup_page_keep">"Tienilo al sicuro (File, iCloud Drive, Google Drive). Contiene impostazioni, conducenti, viaggi e test della batteria. Non i percorsi: restano nell\'auto."</string>
     <string name="backup_page_restore">"Per rimetterlo dopo un reset, metti il file in una cartella chiamata nag-killer-backup accanto all\'installer di Nag Killer su un computer e avvialo: chiede se rimettere le impostazioni."</string>
     <string name="backup_page_csv">"Elenco viaggi come foglio di calcolo (CSV)"</string>
+    <string name="nags_everyday">"Avvisi di tutti i giorni"</string>
+    <string name="nags_safety">"Sistemi di sicurezza, chiede prima"</string>
+    <string name="nags_kept_off">"Spento"</string>
+    <string name="nags_options_spoken">"%1$s, opzioni"</string>
+    <string name="update_out">"È uscita la %1$s"</string>
+    <string name="update_have">"Tu hai la %1$s"</string>
+    <string name="update_hint">"Il debug deve essere attivo. Impostazioni e viaggi restano."</string>
+    <string name="update_new">"Novità"</string>
+    <string name="update_english">"novità in inglese"</string>
 </resources>
