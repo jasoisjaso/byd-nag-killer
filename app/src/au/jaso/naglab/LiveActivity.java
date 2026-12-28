@@ -738,6 +738,7 @@ public class LiveActivity extends Activity {
             segMap.setBackground(map ? underline() : null);
         }
         car.setVisibility(map ? View.GONE : View.VISIBLE);
+        if (tyreLabel != null) tyreLabel.setVisibility(map ? View.GONE : View.VISIBLE);   // the car's caption
         mapFrame.setVisibility(map ? View.VISIBLE : View.GONE);
         mapReadAt = 0;
         if (map) NagService.liftDataBlockSoon(this, false);

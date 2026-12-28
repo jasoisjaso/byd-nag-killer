@@ -5532,6 +5532,48 @@ public class ScreensTest {
         livePage(scene, false);
     }
 
+    /** #103: the map while driving, on the Live page (Car | Map in the middle), following the car. */
+    private void liveMap(String scene) throws Exception {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(NagService.KEY_TRIPS, true)
+                .putBoolean(NagService.KEY_ROUTES, true).putBoolean(LiveActivity.KEY_LIVE_MAP, true).commit();
+        org.robolectric.Shadows.shadowOf((android.app.Application) app()).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION);
+        store(history());
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        File dir = NagService.routesDir(app());
+        dir.mkdirs();
+        long t0 = NagService.tripNow.start;
+        for (int i = 0; i <= 120; i++) {
+            float kw = i % 40 < 25 ? 18f + (i % 7) * 4 : -12f;
+            Routes.append(dir, new Routes.Point(t0 + i * 4000L, -27.47 + i * 0.0004, 153.02 + Math.sin(i / 15.0) * 0.003, 50f, kw));
+        }
+        String host = System.getProperty("https.proxyHost"), port = System.getProperty("https.proxyPort");
+        System.setProperty("https.proxyHost", "127.0.0.1");
+        System.setProperty("https.proxyPort", "9");
+        try {
+            LiveActivity a = Robolectric.buildActivity(LiveActivity.class).setup().get();
+            java.lang.reflect.Method m = LiveActivity.class.getDeclaredMethod("showRoute", java.util.List.class);
+            m.setAccessible(true);
+            m.invoke(a, Routes.between(dir, t0, System.currentTimeMillis() + 60_000L));
+            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+            List<TextView> shown = look(a, scene);
+            must(scene, shown, Words.t("live_view_car"), Words.t("live_view_map"), RouteMap.CREDIT);
+        } finally {
+            property("https.proxyHost", host);
+            property("https.proxyPort", port);
+        }
+    }
+
+    @Test
+    public void liveMapDriving() throws Exception {
+        liveMap("live-map");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w720dp-h1164dp-port-hdpi")
+    public void liveMapUprightDe() throws Exception {
+        liveMap("live-map-de-upright");
+    }
+
     private void livePage(String scene, boolean left) throws Exception {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean(NagService.KEY_LIVE_MINI, true).putBoolean(NagService.KEY_MINI_HOME, true)
