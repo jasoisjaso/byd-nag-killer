@@ -546,6 +546,14 @@ final class Live {
         return out.toString();
     }
 
+    /** Is ours in that list, in either spelling? */
+    static boolean accessListed(String list, String pkg, String cls) {
+        for (String s : (list == null ? "" : list).split(":")) {
+            if (s.equals(pkg + "/" + pkg + "." + cls) || s.equals(pkg + "/." + cls)) return true;
+        }
+        return false;
+    }
+
     /** How long after a car start the picture is put up afresh, ms: the first look, and the later
      *  one for a presentation window. */
     static final long[] DASH_AFRESH_MS = {5_000, 30_000};

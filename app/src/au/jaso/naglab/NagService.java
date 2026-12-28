@@ -2404,12 +2404,7 @@ public class NagService extends Service implements DmsClient.Listener {
     /** Live on the dash stays up over the phone's map while CarPlay or Android Auto navigates.
      *  Off by default: the turn-by-turn on the dash is what most drivers want there. */
     static final String KEY_DASH_OVER = "live_dash_over_phone";
-    static final long HOOK_MS = 10_000;
-    /** Tries to get the service since it was last there: after HOOK_TRIES the app lets it be
-     *  until the next start or the next tap on the switch. */
-    static final int HOOK_TRIES = 6;
-    private volatile int hookTries;
-    private volatile long hookAt = -HOOK_MS;
+    private final HookTries hookTries = new HookTries();
 
     static boolean dashOverOn(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_DASH_OVER, false);
@@ -2419,10 +2414,7 @@ public class NagService extends Service implements DmsClient.Listener {
         c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_DASH_OVER, on).apply();
         Log.w(TAG, "dash: keep over phone maps " + on);
         NagService s = self;
-        if (s != null) {
-            s.hookTries = 0;
-            s.hookAt = SystemClock.elapsedRealtime() - HOOK_MS;
-        }
+        if (s != null) s.hookTries.reset();
         if (!on) dropHook(c);
     }
 
@@ -2430,6 +2422,12 @@ public class NagService extends Service implements DmsClient.Listener {
      *  the boot hook (HelperScript.a11yWant). */
     private static void dropHook(Context c) {
         if (!D50fTest.here() && adbPermitted(c)) hookList(c, false);
+    }
+
+    /** Is our accessibility service in Android's list? */
+    static boolean hookListed(Context c) {
+        String was = android.provider.Settings.Secure.getString(c.getContentResolver(), "enabled_accessibility_services");
+        return Live.accessListed(was, c.getPackageName(), "NagAccess");
     }
 
     /** Our accessibility service in or out of Android's list; the others stay. Does nothing when
@@ -2452,28 +2450,28 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** Handler thread, from dashLoop with "keep over phone maps" on: get the service connected.
      *  BYD's force-stop at every power-off takes it out of the list, so this runs at each start.
-     *  Every other try takes it out first: in the list but not connected needs that. */
+     *  From the second ask it's taken out first if it's in there: in the list but not connected
+     *  needs that. How often: HookTries. NagAccess logs each connect and drop. */
     private void wantHook(long now) {
-        if (NagAccess.self != null) {
-            hookTries = 0;
+        NagAccess there = NagAccess.self;
+        if (there != null) {
+            hookTries.connected(now - there.since);
             return;
         }
-        if (hookTries >= HOOK_TRIES || now - hookAt < HOOK_MS) return;
-        hookAt = now;
-        int n = hookTries++;
+        int n = hookTries.ask(now);
+        if (n == 0) return;
         if (!adbPermitted(this)) {
-            if (n == 0) {
+            if (n == 1) {
                 event(this, "live dash over phone maps: no permission yet (WRITE_SECURE_SETTINGS), asking through debugging");
                 seedAdbGrant();
             }
             return;
         }
-        if (n % 2 == 1) hookList(this, false);
+        if (n > 1) hookList(this, false);
         boolean ok = hookList(this, true);
-        if (n == 0 || n == HOOK_TRIES - 1) {
-            event(this, "live dash over phone maps: " + (ok ? "service asked for" : "couldn't ask for the service")
-                    + ", try " + (n + 1));
-        }
+        event(this, "live dash over phone maps: " + (ok ? "service asked for" : "couldn't ask for the service")
+                + ", try " + n + (n == HookTries.MOST ? ", the last until the next start"
+                : ", next in " + HookTries.wait(n) / 1000 + " s if it isn't there"));
     }
 
     static boolean navWakeOn(Context c) {
@@ -2795,7 +2793,7 @@ public class NagService extends Service implements DmsClient.Listener {
             d.back = Live.drive.backPct();
             d.preheat = preheatShown;
             final boolean over = dashOverOn(NagService.this);
-            if (over) wantHook(now);
+            if (over && dashCarOk) wantHook(now);   // car asleep: nothing to show, so nothing to ask for
             final NagAccess access = over ? NagAccess.self : null;
             final boolean phoneMap = dashFocus > 1;
             final boolean up = Live.dashUp(dashCarOk, dashFocus, access != null);
@@ -3983,7 +3981,7 @@ public class NagService extends Service implements DmsClient.Listener {
         wifiGaveUpLogged = false;
         driveDone = false;
         dashDone = false;
-        hookTries = 0;
+        hookTries.reset();
         startNo++;                 // this start's BYD navigation tries stop here (navWake)
         navPending = false;
         pendingDrive = false;      // the next start sets it anyway

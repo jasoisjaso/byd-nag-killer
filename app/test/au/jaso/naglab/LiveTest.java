@@ -158,6 +158,9 @@ public final class LiveTest {
                 && Live.accessList("a/.B:au.x/.NagAccess:c/.D", "au.x", "NagAccess", false).equals("a/.B:c/.D")
                 && Live.accessList("a/.B:" + full, "au.x", "NagAccess", true).equals("a/.B:" + full),
                 "accessibility list: everyone else's stay, ours is in once whichever way it was spelt");
+        check(Live.accessListed("a/.B:" + full, "au.x", "NagAccess") && Live.accessListed("au.x/.NagAccess", "au.x", "NagAccess")
+                && !Live.accessListed(null, "au.x", "NagAccess") && !Live.accessListed("a/.B:au.x/.NagAccess2", "au.x", "NagAccess"),
+                "accessibility list: ours found in either spelling, not in somebody else's name");
         // The app is a fresh process at every start (BYD stops it at power-off), so its picture can
         // be on the dash display before BYD's own map is: put up afresh a few seconds in, and a
         // presentation window, which a later map covers, once more after that.
