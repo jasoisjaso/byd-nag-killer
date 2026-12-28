@@ -459,13 +459,10 @@
     <string name="main_set_up">"Sediakan"</string>
     <string name="main_keep_it_off">"Matikan"</string>
     <string name="main_about_title">"Nag Killer %1$s"</string>
-    <string name="main_about_what">"Mengekalkan amaran pilihan anda mati pada setiap permulaan BYD Sealion 7."</string>
-    <string name="main_about_tested">"Diuji pada Sealion 7 Australia 2025. Pemilik di Eropah telah mengesahkannya pada kereta mereka. Model lain belum dicuba."</string>
-    <string name="main_about_safety">"Pemantauan pemandu, pengesanan kanak-kanak, brek kecemasan, brek lalu lintas melintang dan penjagaan lorong kecemasan ialah ciri keselamatan. Anda tetap pemandunya."</string>
     <string name="main_share_results">"Kongsi keputusan ujian bateri"</string>
-    <string name="main_share_results_sub">"Tanpa nama atau VIN anda, supaya pemilik boleh membandingkan bateri. Lihat Kesihatan."</string>
+    <string name="main_share_results_sub">"Tanpa nama atau VIN anda"</string>
     <string name="main_prereleases">"Sertakan versi pra-keluaran"</string>
-    <string name="main_prereleases_sub">"Semak kemas kini juga menawarkan versi ujian."</string>
+    <string name="main_prereleases_sub">"Menawarkan versi ujian juga"</string>
     <string name="main_car_report">"Laporan kereta"</string>
     <string name="main_check_update">"Semak kemas kini"</string>
     <string name="live_open">"Live ›"</string>
@@ -573,16 +570,13 @@
     <string name="tip_scan">"Tiada akaun atau log masuk diperlukan"</string>
     <string name="tip_card">"Kad, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
-    <string name="tip_row_sub">"Sedikit wang membantu mengekalkan Nag Killer"</string>
     <!-- Christmas coffee, 1 Dec to 6 Jan (TipSeason) -->
     <string name="tip_button_xmas">"Belanja saya kopi Krismas"</string>
     <string name="tip_body_xmas">"Selamat Hari Krismas! Nag Killer percuma selamanya. Jika ia menjimatkan kerisauan anda tahun ini, kopi Krismas membantu. Imbas kod."</string>
-    <string name="tip_row_sub_xmas">"Selamat Krismas daripada Nag Killer"</string>
     <string name="tip_menu_xmas">"Kopi Krismas"</string>
     <string name="tip_hide">"Sudah belanja? Sembunyikan"</string>
     <string name="tip_unhide">"Tunjukkan semula dalam menu"</string>
     <string name="tip_thanks">"Terima kasih untuk kopi"</string>
-    <string name="tip_thanks_sub">"Anda masih boleh belanja satu lagi di sini"</string>
     <string name="main_update_available">"Kemas kini tersedia"</string>
     <string name="main_update_is_out">"%1$s sudah keluar. Anda ada %2$s."</string>
     <string name="main_update_note">"Penyahpepijatan perlu dihidupkan dalam kereta, sama seperti semasa memasang. Aplikasi ditutup dan kembali sendiri. Tetapan dan log perjalanan anda disimpan."</string>
@@ -1009,4 +1003,17 @@
     <string name="live_view_map">"Peta"</string>
     <string name="live_map_off">"Hidupkan Peta perjalanan di halaman Perjalanan untuk melihat perjalanan ini di sini."</string>
     <string name="live_map_wait">"Menunggu kedudukan kereta"</string>
+    <string name="about_line">"Sebahagian amaran ialah ciri keselamatan. Anda tetap pemandunya."</string>
+    <string name="about_report_sub">"Apabila ada yang tidak kena"</string>
+    <string name="about_backup_sub">"Tetapan, perjalanan, ujian bateri"</string>
+    <string name="about_licence">"Lesen"</string>
+    <string name="backup_open">"Muat turun fail di situ dan simpan dengan selamat. Halaman berhenti apabila anda menutup ini."</string>
+    <string name="backup_no_wifi">"Kereta tidak bersambung ke Wi-Fi, jadi telefon tidak boleh mencapainya. Sambung ke Wi-Fi atau hotspot telefon anda dan cuba lagi."</string>
+    <string name="backup_failed">"Sandaran gagal: %1$s"</string>
+    <string name="backup_title">"Sandaran ke telefon anda"</string>
+    <string name="backup_page_title">"Sandaran Nag Killer"</string>
+    <string name="backup_page_file">"Muat turun settings-backup.txt"</string>
+    <string name="backup_page_keep">"Simpan di tempat selamat (Fail, iCloud Drive, Google Drive). Ia mengandungi tetapan, pemandu, perjalanan dan ujian bateri. Bukan laluan anda: itu kekal dalam kereta."</string>
+    <string name="backup_page_restore">"Untuk memulihkannya selepas kereta ditetapkan semula, letak fail dalam folder bernama nag-killer-backup di sebelah pemasang Nag Killer pada komputer dan jalankan pemasang: ia bertanya untuk memulihkan tetapan."</string>
+    <string name="backup_page_csv">"Senarai perjalanan sebagai hamparan (CSV)"</string>
 </resources>

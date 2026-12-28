@@ -402,6 +402,13 @@ to 3 MB an hour of looking at it). Some cars, seen in Europe, keep sideloaded ap
 the app then asks the car, through the background helper, to let it through. When you switch it off
 you can delete the saved routes.
 
+**Back up to your phone** (About): your settings, drivers, trips and battery test as one file
+(`settings-backup.txt`, the same one the remover saves). With the car on Wi-Fi or your phone's
+hotspot, a phone on the same network opens the address shown and downloads it; keep it in Files,
+iCloud Drive or Google Drive. To put it back after the car is reset, put the file in a
+`nag-killer-backup` folder next to the installer and run the installer. Nothing goes to a cloud
+from the car.
+
 **Charging.** Each charge with kWh and cost (enter your AC and DC prices). The car keeps no record
 of when charging started, so a charge row shows when the car was parked ("Parked 6:09 pm –
 8:12 am"). If the app was running while it charged, it shows the real times. AC costs include
@@ -462,7 +469,8 @@ Everything stays on the car, with these exceptions:
 Two things that never leave your hands but are worth knowing about. The remover copies your
 settings and trips to your own computer (the `nag-killer-backup` folder), and the app keeps the
 same copy in its own folder on the car (`settings-backup.txt`, next to `trips.csv`, refreshed
-when you leave its screen). And the mini window's Home screen only uses Android's own record of
+when you leave its screen). Back up to your phone hands that same file to a phone on the car's
+Wi-Fi while its box is open, and nothing else. And the mini window's Home screen only uses Android's own record of
 which app is in front. It's read on the car and goes nowhere.
 
 <details>

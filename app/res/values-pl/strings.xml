@@ -695,19 +695,16 @@
     <!-- first go: needs checking -->
     <string name="main_about_title">"Nag Killer %1$s"</string>
     <!-- first go: needs checking -->
-    <string name="main_about_what">"Przy każdym starcie BYD Sealion 7 wyłącza wybrane ostrzeżenia."</string>
     <!-- first go: needs checking -->
-    <string name="main_about_tested">"Testowane na australijskim Sealion 7 z 2025 roku. Właściciele z Europy potwierdzili działanie na swoich. Innych modeli nie sprawdzano."</string>
     <!-- first go: needs checking -->
-    <string name="main_about_safety">"Monitorowanie kierowcy, wykrywanie obecności dziecka, hamowanie awaryjne, hamowanie przy ruchu poprzecznym i awaryjne utrzymywanie pasa ruchu to funkcje bezpieczeństwa. Nadal to Ty prowadzisz."</string>
     <!-- first go: needs checking -->
     <string name="main_share_results">"Udostępniaj wyniki testu akumulatora"</string>
     <!-- first go: needs checking -->
-    <string name="main_share_results_sub">"Bez imienia i numeru VIN, aby właściciele mogli porównać akumulatory. Zobacz zakładkę Kondycja."</string>
+    <string name="main_share_results_sub">"Bez imienia i numeru VIN"</string>
     <!-- first go: needs checking -->
     <string name="main_prereleases">"Uwzględniaj wersje testowe"</string>
     <!-- first go: needs checking -->
-    <string name="main_prereleases_sub">"„Sprawdź wersję” pokaże też wersje testowe."</string>
+    <string name="main_prereleases_sub">"Pokazuje też wersje testowe"</string>
     <!-- first go: needs checking (shortened to fit the screen; was "Raport samochodu") -->
     <string name="main_car_report">"Raport auta"</string>
     <!-- first go: needs checking (shortened to fit the screen; was "Sprawdź aktualizacje") -->
@@ -824,16 +821,13 @@
     <!-- first go: needs checking -->
     <string name="tip_paypal">"PayPal"</string>
     <!-- first go: needs checking -->
-    <string name="tip_row_sub">"Drobna kwota pomoże utrzymać Nag Killera przy życiu"</string>
     <!-- Christmas coffee, 1 Dec to 6 Jan (TipSeason) -->
     <string name="tip_button_xmas">"Postaw mi świąteczną kawę"</string>
     <string name="tip_body_xmas">"Wesołych Świąt! Nag Killer jest darmowy i taki zostanie. Jeśli w tym roku oszczędził Ci nerwów, świąteczna kawa pomoże. Zeskanuj kod."</string>
-    <string name="tip_row_sub_xmas">"Wesołych Świąt od Nag Killera"</string>
     <string name="tip_menu_xmas">"Świąteczna kawa"</string>
     <string name="tip_hide">"Już postawione? Ukryj"</string>
     <string name="tip_unhide">"Pokaż znowu w menu"</string>
     <string name="tip_thanks">"Dzięki za kawę"</string>
-    <string name="tip_thanks_sub">"Tutaj możesz postawić kolejną"</string>
 
     <!-- ===== Updates ===== -->
     <!-- first go: needs checking -->
@@ -1536,4 +1530,17 @@
     <string name="live_view_map">"Mapa"</string>
     <string name="live_map_off">"Włącz Trasy na mapie na stronie Trasy, aby zobaczyć tu tę jazdę."</string>
     <string name="live_map_wait">"Czekam na pozycję auta"</string>
+    <string name="about_line">"Część ostrzeżeń to funkcje bezpieczeństwa. Nadal to Ty prowadzisz."</string>
+    <string name="about_report_sub">"Gdy coś nie działa"</string>
+    <string name="about_backup_sub">"Ustawienia, trasy, test akumulatora"</string>
+    <string name="about_licence">"Licencja"</string>
+    <string name="backup_open">"Pobierz tam plik i dobrze go przechowaj. Strona zniknie po zamknięciu tego okna."</string>
+    <string name="backup_no_wifi">"Auto nie jest w sieci Wi-Fi, więc telefon go nie widzi. Połącz je ze swoim Wi-Fi albo hotspotem telefonu i spróbuj znowu."</string>
+    <string name="backup_failed">"Nie udało się zrobić kopii: %1$s"</string>
+    <string name="backup_title">"Kopia zapasowa na telefon"</string>
+    <string name="backup_page_title">"Kopia Nag Killer"</string>
+    <string name="backup_page_file">"Pobierz settings-backup.txt"</string>
+    <string name="backup_page_keep">"Zachowaj w bezpiecznym miejscu (Pliki, iCloud Drive, Dysk Google). Zawiera ustawienia, kierowców, jazdy i test baterii. Bez tras: te zostają w aucie."</string>
+    <string name="backup_page_restore">"Aby przywrócić po resecie auta, włóż plik do folderu nag-killer-backup obok instalatora Nag Killer na komputerze i uruchom instalator: zapyta o przywrócenie ustawień."</string>
+    <string name="backup_page_csv">"Lista jazd jako arkusz (CSV)"</string>
 </resources>

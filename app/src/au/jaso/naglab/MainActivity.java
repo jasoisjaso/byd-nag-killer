@@ -1558,43 +1558,117 @@ public class MainActivity extends Activity {
         }).show();
     }
 
-    /** Version, what it is, where it lives, and the sharing switch. Tap the name. */
+    /** What the version can do for you, as six tiles, with nothing to read first but the one line
+     *  that matters. The licence and credits are a tap away. Tap the name (or the version). */
     private void about() {
-        String v = version();
-        Sheet sh = new Sheet(this, Words.f("main_about_title", v))
-                .text(Words.t("main_about_what"))
-                .text(Words.t("main_about_tested"))
-                .note(Words.t("main_about_safety"));
-        // The app's two switches, side by side so both are on the screen without scrolling (one
-        // under the other pushed the second below the fold on the car): the one thing the app
-        // sends anywhere, and whether Check for update offers test versions (#15, @m1ckyb).
-        LinearLayout pair = new LinearLayout(this);
-        pair.setGravity(Gravity.TOP);
-        pair.addView(aboutSwitch(Words.t("main_share_results"),
-                Words.t("main_share_results_sub"),
+        Sheet sh = new Sheet(this, Words.f("main_about_title", version())).note(Words.t("about_line"));
+        List<View> tiles = new ArrayList<>();
+        tiles.add(tile(sh, Words.t("main_check_update"),
+                Words.t("main_auto_check") + ": " + Words.t(Updater.autoCheck(this) ? "on" : "off"), this::checkUpdate));
+        tiles.add(switchTile(Words.t("main_prereleases"), Words.t("main_prereleases_sub"),
+                Updater.prereleases(this), on -> Updater.setPrereleases(this, on)));
+        tiles.add(tile(sh, Words.t("main_car_report"), Words.t("about_report_sub"), this::runReport));
+        // the one thing the app sends by itself: its switch stays here (docs/adr/0001)
+        tiles.add(switchTile(Words.t("main_share_results"), Words.t("main_share_results_sub"),
                 ShareClient.on(this), on -> {
                     ShareClient.setOn(this, on);
                     NagService.testVersion++;   // the Health page redraws
-                }), new LinearLayout.LayoutParams(0, -2, 1f));
-        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, -2, 1f);
-        second.leftMargin = dp(28);
-        pair.addView(aboutSwitch(Words.t("main_prereleases"),
-                Words.t("main_prereleases_sub"),
-                Updater.prereleases(this), on -> Updater.setPrereleases(this, on)), second);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-        rp.topMargin = dp(10);
-        sh.body().addView(pair, rp);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
-        tl.topMargin = dp(4);
-        boolean thanked = tipHidden(this);
-        sh.body().addView(linkRow(Words.t(thanked ? "tip_thanks" : TipSeason.key("tip_button")),
-                text(Words.t(thanked ? "tip_thanks_sub" : TipSeason.key("tip_row_sub")), 15, SUB, false), this::tip), tl);
-
-        sh.note("Free and open source (GPL 3.0): " + REPO + "\nLogs: adb logcat -s NagLab:W" + CREDITS);
+                }));
+        tiles.add(tile(sh, Words.t("backup_title"), Words.t("about_backup_sub"), backup::open));
+        tiles.add(tile(sh, Words.t("lang_button"), Words.t("lang_name") + "  ·  " + Units.word(), this::languages));
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, -2);
+        gp.topMargin = dp(14);
+        sh.body().addView(grid(tiles, wide() ? 2 : 1), gp);
         if (D50fTest.here()) sh.button("Sealion 5 test", false, this::d50fSheet);
-        sh.button(Words.t("main_car_report"), false, this::runReport).button(Words.t("main_check_update"), false, this::checkUpdate)
-                .button(Words.t("lang_button"), false, this::languages)
+        sh.button(Words.t(tipHidden(this) ? "tip_thanks" : TipSeason.now() ? "tip_menu_xmas" : "tip_button"), false, this::tip)
+                .button(Words.t("about_licence"), false, this::licence)
                 .button(Words.t("btn_close"), true, null).show();
+    }
+
+    private void licence() {
+        new Sheet(this, Words.t("about_licence"))
+                .text("Free and open source (GPL 3.0)\n" + REPO)
+                .note(CREDITS)
+                .note("Logs: adb logcat -s NagLab:W")
+                .button(Words.t("btn_close"), true, null).show();
+    }
+
+    /** About > Back up to your phone. */
+    private final BackupBox backup = new BackupBox(this);
+
+    /** The car's usual way round (landscape). */
+    private boolean wide() {
+        return getResources().getConfiguration().screenWidthDp > getResources().getConfiguration().screenHeightDp;
+    }
+
+    /** Tiles in one rounded block, a hairline between them (About, Language). */
+    private View grid(List<View> tiles, int cols) {
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setBackground(round(CARD, dp(14)));
+        list.setClipToOutline(true);   // row press ripple stays inside the rounded corners
+        for (int i = 0; i < tiles.size(); i += cols) {
+            if (i > 0) {
+                View line = new View(this);
+                line.setBackgroundColor(LINE);
+                list.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
+            }
+            LinearLayout band = new LinearLayout(this);
+            for (int k = 0; k < cols; k++) {
+                if (k > 0) {
+                    View line = new View(this);
+                    line.setBackgroundColor(LINE);
+                    band.addView(line, new LinearLayout.LayoutParams(dp(1), -1));
+                }
+                View cell = i + k < tiles.size() ? tiles.get(i + k) : new View(this);
+                band.addView(cell, new LinearLayout.LayoutParams(0, -1, 1f));
+            }
+            list.addView(band, new LinearLayout.LayoutParams(-1, -2));
+        }
+        return list;
+    }
+
+    /** A tile's name and the line under it, with room at its end for what the tile does. */
+    private LinearLayout tileWords(String name, String sub) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(66));
+        row.setPadding(dp(20), dp(8), dp(16), dp(8));
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.addView(text(name, 19, TEXT, true));
+        words.addView(text(sub, 15, SUB, false));
+        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1f);
+        wp.rightMargin = dp(10);
+        row.addView(words, wp);
+        return row;
+    }
+
+    /** A tile that opens something: closes this box first, as its buttons do. */
+    private View tile(Sheet sh, String name, String sub, Runnable open) {
+        LinearLayout row = tileWords(name, sub);
+        row.addView(new DriverScreen.Icon(this, DriverScreen.Icon.CHEV, SUB), new LinearLayout.LayoutParams(dp(20), dp(20)));
+        row.setContentDescription(name + ", " + sub);
+        row.setBackground(ripple());
+        row.setClickable(true);
+        row.setOnClickListener(v -> {
+            sh.dismiss();
+            open.run();
+        });
+        return row;
+    }
+
+    /** A tile that is a switch. */
+    private View switchTile(String name, String sub, boolean on, Toggle.OnChange changed) {
+        LinearLayout row = tileWords(name, sub);
+        final Toggle t = new Toggle(this);
+        t.setLabel(name);
+        t.setOn(on, false);
+        t.setOnChange(changed);
+        row.addView(t, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
+        row.setBackground(ripple());
+        row.setOnClickListener(x -> t.flip());
+        return row;
     }
 
     /** About > Car report > Anonymous ID: the ID every car report carries (CarId), what it is, and a
@@ -1676,8 +1750,7 @@ public class MainActivity extends Activity {
 
         // Landscape (the car's usual way round) has room for three columns, and needs them:
         // eight rows in one column, or four in two, pushed the miles switch below the fold.
-        final int cols = getResources().getConfiguration().screenWidthDp
-                > getResources().getConfiguration().screenHeightDp ? 3 : 1;
+        final int cols = wide() ? 3 : 1;
         List<View> rows = new ArrayList<>();
         Locale car = Resources.getSystem().getConfiguration().getLocales().get(0);
         rows.add(languageRow(Words.t("lang_car"), ownName(car, car), now.isEmpty(), () -> {
@@ -1695,29 +1768,7 @@ public class MainActivity extends Activity {
                 pickLanguage(c);
             }));
         }
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setBackground(round(CARD, dp(14)));
-        list.setClipToOutline(true);   // row press ripple stays inside the rounded corners
-        for (int i = 0; i < rows.size(); i += cols) {
-            if (i > 0) {
-                View line = new View(this);
-                line.setBackgroundColor(LINE);
-                list.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
-            }
-            LinearLayout band = new LinearLayout(this);
-            for (int k = 0; k < cols; k++) {
-                if (k > 0) {
-                    View line = new View(this);
-                    line.setBackgroundColor(LINE);
-                    band.addView(line, new LinearLayout.LayoutParams(dp(1), -1));
-                }
-                View cell = i + k < rows.size() ? rows.get(i + k) : new View(this);
-                band.addView(cell, new LinearLayout.LayoutParams(0, -1, 1f));
-            }
-            list.addView(band, new LinearLayout.LayoutParams(-1, -2));
-        }
-        sh.view(list);
+        sh.view(grid(rows, cols));
 
         // km or miles (issue #36): the car's numbers are already in its own unit, so this only
         // changes the word. Takes effect at once; the screen redraws when the box closes.
@@ -1774,8 +1825,7 @@ public class MainActivity extends Activity {
         recreate();
     }
 
-    /** One of About's switches: its name, a line under it, the switch on the right. */
-
+    /** A switch in a box: its name, a line under it, the switch on the right. */
     private View aboutSwitch(String title, String sub, boolean on, Toggle.OnChange changed) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1817,11 +1867,11 @@ public class MainActivity extends Activity {
     }
 
     /** The once-per-start check (PR #16, @m1ckyb), off unless switched on. It lives in the boxes
-     *  Check for update opens: About has no room left above the fold on the car. */
+     *  Check for update opens; its tile in About says whether it is on. */
     private void addAutoCheckSwitch(Sheet sh) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(10);
-        // Side by side, like About's pair: updates need debugging on, so "Keep debugging on"
+        // Side by side: updates need debugging on, so "Keep debugging on"
         // (AdbKeep) lives here too.
         LinearLayout pair = new LinearLayout(this);
         pair.setGravity(Gravity.TOP);
@@ -2091,7 +2141,7 @@ public class MainActivity extends Activity {
     }
 
     /** Credit lines the licences of bundled pictures ask for (empty when none is bundled). */
-    static final String CREDITS = "\nCar picture: adapted from a photo by M 93, Wikimedia Commons, CC BY-SA 3.0 DE.";
+    static final String CREDITS = "Car picture: adapted from a photo by M 93, Wikimedia Commons, CC BY-SA 3.0 DE.";
 
     private boolean reportBusy;
 
@@ -2117,7 +2167,7 @@ public class MainActivity extends Activity {
                 final String full = r.length > 2 ? r[2] : r[0];
                 Sheet sh = new Sheet(this, Words.t("main_car_report"));
                 sh.body().addView(dailySwitch(), new LinearLayout.LayoutParams(-1, -2));
-                // the anonymous car ID the report carries, and a new one (About had no room left)
+                // the anonymous car ID the report carries, and a new one
                 sh.view(t).button(Words.t("main_car_id_reset"), false, this::carIdSheet)
                         .button(Words.t("btn_close"), false, null)
                         .button(Words.t("main_report_send"), true, () -> confirmSendReport(full)).show();
@@ -2291,6 +2341,7 @@ public class MainActivity extends Activity {
         resumed = false;
         NagService.tripsVisible = false;
         if (battery != null) battery.closeReport();
+        backup.close();   // and the backup's
         if (trips != null) trips.closeTax();   // same for the FBT year's Tax time box   // the report is only served while its box is up
         NagService.sync(this);   // stops the service again if nothing else needs it
         SettingsBackup.saveSoon(this);   // a fresh copy for the remover (service visits)

@@ -460,13 +460,10 @@
     <string name="main_set_up">"Configurar"</string>
     <string name="main_keep_it_off">"Apagar"</string>
     <string name="main_about_title">"Nag Killer %1$s"</string>
-    <string name="main_about_what">"Mantiene apagados los avisos que elijas en cada arranque del BYD Sealion 7."</string>
-    <string name="main_about_tested">"Probado en un Sealion 7 australiano de 2025. Propietarios europeos lo han confirmado en los suyos. Otros modelos no se han probado."</string>
-    <string name="main_about_safety">"La monitorización del conductor, la detección de niños, la frenada de emergencia, el freno por tráfico cruzado y el mantenimiento de carril de emergencia son sistemas de seguridad. El conductor sigues siendo tú."</string>
     <string name="main_share_results">"Compartir resultados de la prueba de batería"</string>
-    <string name="main_share_results_sub">"Sin tu nombre ni VIN, para que los propietarios comparen baterías. Ver Salud."</string>
+    <string name="main_share_results_sub">"Sin tu nombre ni VIN"</string>
     <string name="main_prereleases">"Incluir versiones previas"</string>
-    <string name="main_prereleases_sub">"Buscar actualización también ofrece versiones de prueba."</string>
+    <string name="main_prereleases_sub">"Ofrece también versiones de prueba"</string>
     <string name="main_car_report">"Informe del coche"</string>
     <string name="main_check_update">"Buscar actualización"</string>
     <string name="live_open">"Live ›"</string>
@@ -574,16 +571,13 @@
     <string name="tip_scan">"Sin cuenta ni registro"</string>
     <string name="tip_card">"Tarjeta, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
-    <string name="tip_row_sub">"Un par de euros ayudan a mantener Nag Killer"</string>
     <!-- Christmas coffee, 1 Dec to 6 Jan (TipSeason) -->
     <string name="tip_button_xmas">"Invítame a un café de Navidad"</string>
     <string name="tip_body_xmas">"¡Feliz Navidad! Nag Killer es gratis y siempre lo será. Si este año te ahorró disgustos, un café de Navidad lo mantiene. Escanea un código."</string>
-    <string name="tip_row_sub_xmas">"Feliz Navidad de parte de Nag Killer"</string>
     <string name="tip_menu_xmas">"Café de Navidad"</string>
     <string name="tip_hide">"¿Ya me invitaste? Ocultar"</string>
     <string name="tip_unhide">"Volver a mostrarlo en el menú"</string>
     <string name="tip_thanks">"Gracias por el café"</string>
-    <string name="tip_thanks_sub">"Aquí puedes invitarme a otro"</string>
     <string name="main_update_available">"Actualización disponible"</string>
     <string name="main_update_is_out">"Ha salido %1$s. Tienes %2$s."</string>
     <string name="main_update_note">"La depuración tiene que estar activada en el coche, igual que cuando instalaste. La app se cierra y vuelve sola. Se conservan tus ajustes y tu registro de trayectos."</string>
@@ -1010,4 +1004,17 @@
     <string name="live_view_map">"Mapa"</string>
     <string name="live_map_off">"Active Trayectos en el mapa en la página Trayectos para ver este trayecto aquí."</string>
     <string name="live_map_wait">"Esperando la posición del coche"</string>
+    <string name="about_line">"Algunos de los avisos son sistemas de seguridad. El conductor sigues siendo tú."</string>
+    <string name="about_report_sub">"Para cuando algo no va bien"</string>
+    <string name="about_backup_sub">"Ajustes, trayectos, prueba de batería"</string>
+    <string name="about_licence">"Licencia"</string>
+    <string name="backup_open">"Descarga allí el archivo y guárdalo bien. La página se cierra al cerrar esto."</string>
+    <string name="backup_no_wifi">"El coche no está en ninguna Wi-Fi, así que un móvil no lo alcanza. Conéctalo a tu Wi-Fi o al punto de acceso del móvil e inténtalo otra vez."</string>
+    <string name="backup_failed">"No se pudo hacer la copia: %1$s"</string>
+    <string name="backup_title">"Copia de seguridad al móvil"</string>
+    <string name="backup_page_title">"Copia de Nag Killer"</string>
+    <string name="backup_page_file">"Descargar settings-backup.txt"</string>
+    <string name="backup_page_keep">"Guárdelo en un sitio seguro (Archivos, iCloud Drive, Google Drive). Lleva sus ajustes, conductores, viajes y la prueba de batería. No las rutas: se quedan en el coche."</string>
+    <string name="backup_page_restore">"Para recuperarlo tras un reinicio, ponga el archivo en una carpeta llamada nag-killer-backup junto al instalador de Nag Killer en un ordenador y ejecútelo: pregunta si quiere volver a poner los ajustes."</string>
+    <string name="backup_page_csv">"Lista de viajes en hoja de cálculo (CSV)"</string>
 </resources>

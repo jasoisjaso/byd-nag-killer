@@ -516,13 +516,10 @@
 
     <!-- ===== About ===== -->
     <string name="main_about_title">"Nag Killer %1$s"</string>
-    <string name="main_about_what">"Schaltet die gewählten Warnungen bei jedem Start des BYD Sealion 7 aus."</string>
-    <string name="main_about_tested">"Getestet an einem australischen Sealion 7 von 2025. Besitzer in Europa haben es an ihren bestätigt. Andere Modelle sind nicht getestet."</string>
-    <string name="main_about_safety">"Fahrerüberwachung, Kindererkennung, Notbremsassistent, Querverkehrsbremse und Notfall-Spurhaltung sind Sicherheitsfunktionen. Du bist weiterhin der Fahrer."</string>
     <string name="main_share_results">"Akkutest-Ergebnisse teilen"</string>
-    <string name="main_share_results_sub">"Ohne Name und FIN, damit Besitzer Akkus vergleichen können. Siehe Zustand."</string>
+    <string name="main_share_results_sub">"Ohne Name und FIN"</string>
     <string name="main_prereleases">"Testversionen einbeziehen"</string>
-    <string name="main_prereleases_sub">"Update suchen bietet auch Testversionen an."</string>
+    <string name="main_prereleases_sub">"Bietet auch Testversionen an"</string>
     <string name="main_car_report">"Fahrzeugbericht"</string>
     <string name="main_check_update">"Update suchen"</string>
     <!-- #53: the Live page (test build). -->
@@ -631,16 +628,13 @@
     <string name="tip_scan">"Kein Konto, keine Anmeldung nötig"</string>
     <string name="tip_card">"Karte, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
-    <string name="tip_row_sub">"Ein kleiner Betrag hilft, Nag Killer am Laufen zu halten"</string>
     <!-- Christmas coffee, 1 Dec to 6 Jan (TipSeason) -->
     <string name="tip_button_xmas">"Spendier mir einen Weihnachtskaffee"</string>
     <string name="tip_body_xmas">"Frohe Weihnachten! Nag Killer ist und bleibt kostenlos. Hat es dir dieses Jahr Ärger erspart, hält ein Weihnachtskaffee es am Laufen. Code scannen."</string>
-    <string name="tip_row_sub_xmas">"Frohe Weihnachten von Nag Killer"</string>
     <string name="tip_menu_xmas">"Weihnachtskaffee"</string>
     <string name="tip_hide">"Schon spendiert? Ausblenden"</string>
     <string name="tip_unhide">"Wieder im Menü zeigen"</string>
     <string name="tip_thanks">"Danke für den Kaffee"</string>
-    <string name="tip_thanks_sub">"Hier kannst du noch einen spendieren"</string>
 
     <!-- ===== Updates ===== -->
     <string name="main_update_available">"Update verfügbar"</string>
@@ -1138,4 +1132,17 @@
     <string name="live_view_map">"Karte"</string>
     <string name="live_map_off">"Schalten Sie „Fahrten auf der Karte“ auf der Seite Fahrten ein, um diese Fahrt hier zu sehen."</string>
     <string name="live_map_wait">"Warte auf die Position des Autos"</string>
+    <string name="about_line">"Einige der Warnungen sind Sicherheitsfunktionen. Du bist weiterhin der Fahrer."</string>
+    <string name="about_report_sub">"Wenn etwas nicht stimmt"</string>
+    <string name="about_backup_sub">"Einstellungen, Fahrten, Akkutest"</string>
+    <string name="about_licence">"Lizenz"</string>
+    <string name="backup_open">"Lade die Datei dort herunter und bewahre sie gut auf. Die Seite endet, wenn du dies schließt."</string>
+    <string name="backup_no_wifi">"Das Auto ist in keinem WLAN, daher erreicht es kein Handy. Verbinde es mit deinem WLAN oder Handy-Hotspot und versuche es erneut."</string>
+    <string name="backup_failed">"Sicherung fehlgeschlagen: %1$s"</string>
+    <string name="backup_title">"Sicherung aufs Handy"</string>
+    <string name="backup_page_title">"Nag-Killer-Sicherung"</string>
+    <string name="backup_page_file">"settings-backup.txt herunterladen"</string>
+    <string name="backup_page_keep">"Sicher aufbewahren (Dateien, iCloud Drive, Google Drive). Enthalten: Einstellungen, Fahrer, Fahrten und Batterietest. Nicht die Routen: die bleiben im Auto."</string>
+    <string name="backup_page_restore">"Zum Zurückspielen nach einem Zurücksetzen die Datei auf einem Computer in einen Ordner namens nag-killer-backup neben dem Nag-Killer-Installer legen und den Installer starten: Er fragt, ob er die Einstellungen zurückspielen soll."</string>
+    <string name="backup_page_csv">"Fahrtenliste als Tabelle (CSV)"</string>
 </resources>

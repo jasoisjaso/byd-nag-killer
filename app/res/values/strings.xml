@@ -715,13 +715,10 @@
     <!-- ===== About ===== -->
     <!-- %1$s = the app's version. "Nag Killer" is the app's name: keep it. -->
     <string name="main_about_title">"Nag Killer %1$s"</string>
-    <string name="main_about_what">"Keeps the nags you pick switched off at every start of the BYD Sealion 7."</string>
-    <string name="main_about_tested">"Tested on a 2025 Australian Sealion 7. European owners have confirmed it on theirs. Other models haven't been tried."</string>
-    <string name="main_about_safety">"Driver monitoring, child detection, emergency braking, cross traffic brake and emergency lane keeping are safety features. You're still the driver."</string>
     <string name="main_share_results">"Share battery test results"</string>
-    <string name="main_share_results_sub">"Without your name or VIN, so owners can compare batteries. See Health."</string>
+    <string name="main_share_results_sub">"Without your name or VIN"</string>
     <string name="main_prereleases">"Include pre-releases"</string>
-    <string name="main_prereleases_sub">"Check for update offers test versions too."</string>
+    <string name="main_prereleases_sub">"Offers test versions too"</string>
     <string name="main_car_report">"Car report"</string>
     <string name="main_check_update">"Check for update"</string>
     <!-- #53: the Live page (test build). -->
@@ -831,16 +828,13 @@
     <string name="tip_scan">"No account or login needed"</string>
     <string name="tip_card">"Card, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
-    <string name="tip_row_sub">"A couple of dollars helps keep Nag Killer going"</string>
     <!-- Christmas coffee, 1 Dec to 6 Jan (TipSeason) -->
     <string name="tip_button_xmas">"Shout me a Christmas coffee"</string>
     <string name="tip_body_xmas">"Merry Christmas! Nag Killer is free and always will be. If it saved you some grief this year, a Christmas coffee keeps it going. Scan a code."</string>
-    <string name="tip_row_sub_xmas">"Merry Christmas from Nag Killer"</string>
     <string name="tip_menu_xmas">"Christmas coffee"</string>
     <string name="tip_hide">"Already shouted? Hide this"</string>
     <string name="tip_unhide">"Show it in the menu again"</string>
     <string name="tip_thanks">"Thanks for the coffee"</string>
-    <string name="tip_thanks_sub">"You can still shout another one here"</string>
 
     <!-- ===== Updates ===== -->
     <string name="main_update_available">"Update available"</string>
@@ -1500,4 +1494,17 @@
     <string name="live_view_map">"Map"</string>
     <string name="live_map_off">"Switch on Map my trips on the Trips page to see this drive here."</string>
     <string name="live_map_wait">"Waiting for the car\'s position"</string>
+    <string name="about_line">"Some of the nags are safety features. You\'re still the driver."</string>
+    <string name="about_report_sub">"For when something isn\'t right"</string>
+    <string name="about_backup_sub">"Settings, trips, battery test"</string>
+    <string name="about_licence">"Licence"</string>
+    <string name="backup_open">"Download the file there and keep it safe. The page stops when you close this."</string>
+    <string name="backup_no_wifi">"The car isn\'t on Wi-Fi, so a phone can\'t reach it. Join your Wi-Fi or your phone\'s hotspot and try again."</string>
+    <string name="backup_failed">"Couldn\'t make the backup: %1$s"</string>
+    <string name="backup_title">"Back up to your phone"</string>
+    <string name="backup_page_title">"Nag Killer backup"</string>
+    <string name="backup_page_file">"Download settings-backup.txt"</string>
+    <string name="backup_page_keep">"Keep it somewhere safe (Files, iCloud Drive, Google Drive). It has your settings, drivers, trips and battery test. Not your routes: those stay on the car."</string>
+    <string name="backup_page_restore">"To put it back after the car is reset, put the file in a folder called nag-killer-backup next to the Nag Killer installer on a computer and run the installer: it asks to put the settings back."</string>
+    <string name="backup_page_csv">"Trip list as a spreadsheet (CSV)"</string>
 </resources>

@@ -23,7 +23,7 @@ public final class TipSeasonTest {
         // which words: the Christmas one in season, the usual one out of it
         eq(TipSeason.key("tip_button", 12, 25), "tip_button_xmas");
         eq(TipSeason.key("tip_body", 12, 25), "tip_body_xmas");
-        eq(TipSeason.key("tip_row_sub", 1, 2), "tip_row_sub_xmas");
+        eq(TipSeason.key("tip_body", 1, 2), "tip_body_xmas");
         eq(TipSeason.key("tip_button", 3, 3), "tip_button");
         // words with no Christmas version are left alone
         eq(TipSeason.key("tip_card", 12, 25), "tip_card");
@@ -33,7 +33,7 @@ public final class TipSeasonTest {
         String[] langs = {"", "-de", "-fr", "-es", "-pl", "-ms", "-th"};
         for (String l : langs) {
             java.util.Map<String, String> w = Words.read(new java.io.File("res/values" + l + "/strings.xml"));
-            for (String k : new String[]{"tip_button_xmas", "tip_body_xmas", "tip_row_sub_xmas", "tip_menu_xmas"}) {
+            for (String k : new String[]{"tip_button_xmas", "tip_body_xmas", "tip_menu_xmas"}) {
                 String v = w.get(k);
                 if (v == null || v.trim().isEmpty()) fail("values" + l + ": " + k + " missing");
             }

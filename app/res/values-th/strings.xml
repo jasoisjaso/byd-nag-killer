@@ -459,13 +459,10 @@
     <string name="main_set_up">"ตั้งค่า"</string>
     <string name="main_keep_it_off">"ปิดไว้"</string>
     <string name="main_about_title">"Nag Killer %1$s"</string>
-    <string name="main_about_what">"ปิดการแจ้งเตือนที่คุณเลือกไว้ทุกครั้งที่สตาร์ท BYD Sealion 7"</string>
-    <string name="main_about_tested">"ทดสอบกับ Sealion 7 ปี 2025 ของออสเตรเลีย เจ้าของในยุโรปยืนยันว่าใช้ได้กับรถของเขา ยังไม่ได้ลองกับรุ่นอื่น"</string>
-    <string name="main_about_safety">"ระบบตรวจจับผู้ขับ ระบบตรวจจับเด็ก เบรกฉุกเฉินอัตโนมัติ เบรกเมื่อมีรถตัดผ่าน และระบบรักษาช่องจราจรฉุกเฉิน เป็นระบบความปลอดภัย คุณยังเป็นผู้ขับ"</string>
     <string name="main_share_results">"แชร์ผลทดสอบแบตเตอรี่"</string>
-    <string name="main_share_results_sub">"ไม่มีชื่อหรือ VIN ของคุณ เพื่อให้เจ้าของเปรียบเทียบแบตเตอรี่ได้ ดูที่ สุขภาพ"</string>
+    <string name="main_share_results_sub">"ไม่มีชื่อหรือ VIN ของคุณ"</string>
     <string name="main_prereleases">"รวมเวอร์ชันทดลอง"</string>
-    <string name="main_prereleases_sub">"ตรวจหาอัปเดต จะเสนอเวอร์ชันทดสอบด้วย"</string>
+    <string name="main_prereleases_sub">"เสนอเวอร์ชันทดสอบด้วย"</string>
     <string name="main_car_report">"รายงานรถ"</string>
     <string name="main_check_update">"ตรวจหาอัปเดต"</string>
     <string name="live_open">"Live ›"</string>
@@ -573,16 +570,13 @@
     <string name="tip_scan">"ไม่ต้องมีบัญชีหรือเข้าสู่ระบบ"</string>
     <string name="tip_card">"บัตร, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
-    <string name="tip_row_sub">"เงินเล็กน้อยช่วยให้ Nag Killer ไปต่อได้"</string>
     <!-- Christmas coffee, 1 Dec to 6 Jan (TipSeason) -->
     <string name="tip_button_xmas">"เลี้ยงกาแฟคริสต์มาสผมสักแก้ว"</string>
     <string name="tip_body_xmas">"สุขสันต์วันคริสต์มาส! Nag Killer ใช้ฟรีตลอดไป ถ้าปีนี้มันช่วยคุณได้ กาแฟคริสต์มาสช่วยให้ไปต่อได้ สแกนโค้ดด้วยโทรศัพท์"</string>
-    <string name="tip_row_sub_xmas">"สุขสันต์วันคริสต์มาสจาก Nag Killer"</string>
     <string name="tip_menu_xmas">"กาแฟคริสต์มาส"</string>
     <string name="tip_hide">"เลี้ยงแล้ว? ซ่อนนี้"</string>
     <string name="tip_unhide">"แสดงในเมนูอีกครั้ง"</string>
     <string name="tip_thanks">"ขอบคุณสำหรับกาแฟ"</string>
-    <string name="tip_thanks_sub">"ยังเลี้ยงอีกแก้วได้ที่นี่"</string>
     <string name="main_update_available">"มีอัปเดต"</string>
     <string name="main_update_is_out">"%1$s ออกแล้ว คุณใช้ %2$s"</string>
     <string name="main_update_note">"ต้องเปิดการแก้ไขข้อบกพร่องในรถ แบบเดียวกับตอนติดตั้ง แอปจะปิดแล้วกลับมาเอง การตั้งค่าและบันทึกการเดินทางยังอยู่"</string>
@@ -1009,4 +1003,17 @@
     <string name="live_view_map">"แผนที่"</string>
     <string name="live_map_off">"เปิด แผนที่การเดินทาง ในหน้าการเดินทาง เพื่อดูเที่ยวนี้ที่นี่"</string>
     <string name="live_map_wait">"กำลังรอตำแหน่งของรถ"</string>
+    <string name="about_line">"การแจ้งเตือนบางอย่างเป็นระบบความปลอดภัย คุณยังเป็นผู้ขับ"</string>
+    <string name="about_report_sub">"ใช้เมื่อมีบางอย่างผิดปกติ"</string>
+    <string name="about_backup_sub">"การตั้งค่า การเดินทาง ผลทดสอบแบตเตอรี่"</string>
+    <string name="about_licence">"สัญญาอนุญาต"</string>
+    <string name="backup_open">"ดาวน์โหลดไฟล์ที่นั่นแล้วเก็บไว้ให้ดี หน้านี้จะหยุดเมื่อปิดกล่องนี้"</string>
+    <string name="backup_no_wifi">"รถไม่ได้ต่อ Wi-Fi โทรศัพท์จึงเข้าถึงไม่ได้ ต่อ Wi-Fi หรือฮอตสปอตโทรศัพท์แล้วลองอีกครั้ง"</string>
+    <string name="backup_failed">"สำรองข้อมูลไม่สำเร็จ: %1$s"</string>
+    <string name="backup_title">"สำรองข้อมูลไปที่โทรศัพท์"</string>
+    <string name="backup_page_title">"ข้อมูลสำรอง Nag Killer"</string>
+    <string name="backup_page_file">"ดาวน์โหลด settings-backup.txt"</string>
+    <string name="backup_page_keep">"เก็บไว้ที่ปลอดภัย (ไฟล์ iCloud Drive Google Drive) มีการตั้งค่า ผู้ขับ การเดินทาง และผลทดสอบแบตเตอรี่ ไม่รวมเส้นทาง ซึ่งอยู่ในรถเท่านั้น"</string>
+    <string name="backup_page_restore">"หากต้องการกู้คืนหลังรีเซ็ตรถ ให้ใส่ไฟล์ในโฟลเดอร์ชื่อ nag-killer-backup ข้างตัวติดตั้ง Nag Killer บนคอมพิวเตอร์ แล้วเรียกตัวติดตั้ง ระบบจะถามว่าจะกู้คืนการตั้งค่าหรือไม่"</string>
+    <string name="backup_page_csv">"รายการเดินทางเป็นสเปรดชีต (CSV)"</string>
 </resources>

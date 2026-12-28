@@ -8,7 +8,7 @@ final class TipSeason {
     }
 
     /** Words that have a Christmas version (key + "_xmas"). */
-    private static final String[] SEASONAL = {"tip_button", "tip_body", "tip_row_sub"};
+    private static final String[] SEASONAL = {"tip_button", "tip_body"};
 
     /** month 1..12, day 1..31. */
     static boolean christmas(int month, int day) {

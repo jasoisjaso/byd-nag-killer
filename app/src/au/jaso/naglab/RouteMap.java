@@ -228,8 +228,8 @@ final class RouteMap extends View {
         if (follow) return false;
         // inside the Trips page's scrolling column: a drag moves the map, not the page
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN && getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-        // Android's own pinch needs the fingers 27 mm apart by the screen's claimed size, about
-        // 46 mm on this one: on the small map it hardly ever began (#103, pama84).
+        // Android's own pinch only begins with the fingers 27 mm apart, and this screen says it has
+        // 321 px to the inch: 341 px, over half the small map's width (#103, pama84).
         if (e.getPointerCount() >= 2 && e.getActionMasked() != MotionEvent.ACTION_POINTER_UP) {
             float x0 = e.getX(0), y0 = e.getY(0), x1 = e.getX(1), y1 = e.getY(1);
             float now = Math.max((float) Math.hypot(x1 - x0, y1 - y0), 24 * density);

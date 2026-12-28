@@ -1691,8 +1691,7 @@ public class ScreensTest {
                         Words.t("btn_close"));
                 if (!shows(box, Words.t("tip_body_xmas").substring(0, 12))) fail(scene + "-" + lang + ": no Christmas words in the box");
                 List<TextView> about = sheet(scene + "-about-" + lang, MainActivity.TAB_NAGS, "about");
-                // landscape: About's lower half scrolls (the row is below the fold there)
-                if (upright && !shows(about, Words.t("tip_button_xmas"))) fail(scene + "-about-" + lang + ": About's row isn't the Christmas one");
+                if (!shows(about, Words.t("tip_menu_xmas"))) fail(scene + "-about-" + lang + ": About's button isn't the Christmas one");
             }
             Lang.pick(c, "en");
             Lang.apply(c);
@@ -2089,7 +2088,7 @@ public class ScreensTest {
         if (id.equals(c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).getString(Share.KEY_ID, null))) {
             fail("car report: the car id is the battery-sharing id");
         }
-        // About > Car report has the button (About itself has no room left above the fold)
+        // About > Car report has the button
         c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(MainActivity.KEY_TAB, MainActivity.TAB_NAGS).commit();
         MainActivity act = Robolectric.buildActivity(MainActivity.class).setup().get();
         ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
@@ -2287,15 +2286,117 @@ public class ScreensTest {
         });
     }
 
-    /** About, with the sharing switch in it. */
+    /** About: six tiles and three buttons, all on the screen without scrolling in every language,
+     *  both ways up (owner, 28 Dec: "it's getting big and wordy"). */
+    private void aboutEveryLanguage(String scene) throws Exception {
+        Context c = app();
+        try {
+            for (String lang : Lang.CODES) {
+                Lang.pick(c, lang);
+                Lang.apply(c);
+                List<TextView> shown = open(scene + "-" + lang, MainActivity.TAB_NAGS, "about");
+                must(scene + "-" + lang, shown, Words.t("about_line"), Words.t("main_check_update"), Words.t("main_prereleases"),
+                        Words.t("main_car_report"), Words.t("main_share_results"), Words.t("backup_title"), Words.t("lang_button"),
+                        Words.t("about_licence"), Words.t("btn_close"));
+                int below = hiddenBelow(org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView());
+                if (below > 0) problems.add(scene + "-" + lang + ": " + below + " px of About is below the fold");
+            }
+        } finally {
+            Lang.pick(c, null);
+            Lang.apply(c);
+        }
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
     @Test
     public void aboutSheet() throws Exception {
-        List<TextView> shown = sheet("about-sheet", MainActivity.TAB_NAGS, "about");
-        if (!shows(shown, "Share battery test results") || !shows(shown, "Check for update")) {
-            fail("about-sheet: the sharing switch or the buttons aren't on the screen without scrolling");
+        aboutEveryLanguage("about-sheet");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void aboutSheetUpright() throws Exception {
+        aboutEveryLanguage("upright-about");
+    }
+
+    /** About's tiles do what they say: a switch flips and stays in the box, the others close it and
+     *  open their own. The licence keeps the picture's credit. */
+    @Test
+    public void aboutTiles() throws Exception {
+        sheet("about-tiles", MainActivity.TAB_NAGS, "about");
+        android.app.Dialog about = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        boolean was = Updater.prereleases(app());
+        tile(about, "Include pre-releases").performClick();
+        if (Updater.prereleases(app()) == was || !about.isShowing()) fail("about-tiles: the pre-release tile didn't flip its switch in place");
+        tile(about, "Include pre-releases").performClick();
+        tile(about, "Language and units").performClick();
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+        if (about.isShowing()) fail("about-tiles: About stayed under the language box");
+        if (!shows(drawDialog("about-to-language"), "Distances in miles")) fail("about-tiles: Language and units didn't open");
+        must("licence", sheet("licence", MainActivity.TAB_NAGS, "licence"), "GPL 3.0", "CC BY-SA 3.0", "github.com/jasoisjaso/byd-nag-killer");
+    }
+
+    private static View tile(android.app.Dialog d, String name) {
+        List<TextView> all = new ArrayList<>();
+        collect(d.getWindow().getDecorView(), all);
+        for (TextView t : all) if (name.contentEquals(t.getText())) return (View) t.getParent().getParent();
+        fail("no tile " + name);
+        return null;
+    }
+
+    /** Back up to your phone (#106): the address, no network, and what went wrong, every language. */
+    private void backupEveryLanguage(String scene) throws Exception {
+        Context c = app();
+        try {
+            for (String lang : Lang.CODES) {
+                Lang.pick(c, lang);
+                Lang.apply(c);
+                BackupBox b = new BackupBox(Robolectric.buildActivity(MainActivity.class).setup().get());
+                b.show("http://192.168.100.235:8765", null);
+                ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+                must(scene, drawDialog(scene + "-" + lang), "http://192.168.100.235:8765", Words.t("backup_open"), Words.t("btn_done"));
+                b.close();
+                b.show(null, null);
+                ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+                must(scene, drawDialog(scene + "-no-wifi-" + lang), Words.t("backup_no_wifi"));
+                b.close();
+            }
+        } finally {
+            Lang.pick(c, null);
+            Lang.apply(c);
         }
-        if (!shows(shown, "Include pre-releases") || !shows(shown, "Check for update offers test versions too.")) {
-            fail("about-sheet: the pre-release switch isn't on the screen without scrolling");
+    }
+
+    @Test
+    public void backupBox() throws Exception {
+        backupEveryLanguage("backup");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void backupBoxUpright() throws Exception {
+        backupEveryLanguage("upright-backup");
+    }
+
+    /** What the phone gets is the same file the remover saves, and the page stops with the box. */
+    @Test
+    public void backupServesTheFileOnlyWhileOpen() throws Exception {
+        String text = SettingsBackup.saveNow(app());
+        ReportServer s = new ReportServer("<p>page</p>", new byte[0]).file("/" + SettingsFile.NAME, "text/plain; charset=utf-8",
+                text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        if (!s.start()) fail("backup: the page didn't start");
+        java.net.URL u = new java.net.URL("http://127.0.0.1:" + ReportServer.PORT + "/" + SettingsFile.NAME);
+        java.io.ByteArrayOutputStream got = new java.io.ByteArrayOutputStream();
+        try (java.io.InputStream in = u.openStream()) {
+            for (int b; (b = in.read()) >= 0; ) got.write(b);
+        }
+        if (!text.equals(got.toString("UTF-8"))) fail("backup: the phone got something else");
+        s.stop();
+        try {
+            u.openStream().close();
+            fail("backup: still served after the box closed");
+        } catch (java.io.IOException gone) {
+            // as it should be
         }
     }
 
