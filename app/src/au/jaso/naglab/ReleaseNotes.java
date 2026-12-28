@@ -41,6 +41,18 @@ final class ReleaseNotes {
      * notes cover its own. Empty when the feed has no notes for `to`.
      */
     static List<Line> since(String feed, String installed, String to) {
+        return since(feed, installed, to, "en", new boolean[1]);
+    }
+
+    /**
+     * A release's notes can carry a translation under a heading in that language's own name
+     * ("Deutsch", #103): everything from that heading on is that language, everything before
+     * it English. A car in that language gets the translation, every other car the English.
+     * translated[0] = true when every release shown had the car's language, so the box only
+     * says "in English" when some of it is.
+     */
+    static List<Line> since(String feed, String installed, String to, String lang, boolean[] translated) {
+        translated[0] = false;
         List<String[]> found = new ArrayList<>();   // {tag, html}
         boolean test = Version.isPrerelease(to), has = false;
         if (feed == null) return new ArrayList<>();
@@ -57,19 +69,70 @@ final class ReleaseNotes {
         List<Line> out = new ArrayList<>();
         if (!has) return out;
         Collections.sort(found, (a, b) -> Version.compare(b[0], a[0]));
+        boolean all = SECTIONS.containsKey(lang), any = false;
         for (String[] f : found) {
             List<Line> lines = lines(f[1]);
+            List<Line> mine = section(lines, lang);
+            if (mine != null) lines = mine;
+            else {
+                all = false;
+                lines = section(lines, "en");
+            }
             if (lines.isEmpty()) continue;
+            any = true;
             if (found.size() > 1) out.add(new Line(VERSION, f[0].startsWith("v") ? f[0].substring(1) : f[0]));
             out.addAll(lines);
+        }
+        translated[0] = all && any;
+        return out;
+    }
+
+    /** Languages whose notes can be in a release, by the heading that starts them. */
+    private static final java.util.Map<String, String> SECTIONS = new java.util.HashMap<>();
+    static {
+        SECTIONS.put("de", "Deutsch");
+    }
+
+    /** One language's lines of a release: "en" = before the first language heading (all of it
+     *  when there's none; the first translation when there's no English at all), another =
+     *  under its heading up to the next one, null when the release doesn't have it. */
+    private static List<Line> section(List<Line> lines, String lang) {
+        String want = SECTIONS.get(lang);
+        if (!"en".equals(lang) && want == null) return null;
+        List<Line> out = new ArrayList<>();
+        boolean in = "en".equals(lang), found = in;
+        for (Line l : lines) {
+            boolean head = l.kind == HEADING && isSection(l.text);
+            if (head) {
+                in = want != null && want.equalsIgnoreCase(l.text);
+                found |= in;
+                continue;
+            }
+            if (in) out.add(l);
+        }
+        if (!found) return null;
+        if ("en".equals(lang) && out.isEmpty()) {   // nothing before the first translation
+            for (String other : SECTIONS.keySet()) {
+                List<Line> t = section(lines, other);
+                if (t != null && !t.isEmpty()) return t;
+            }
         }
         return out;
     }
 
+    private static boolean isSection(String text) {
+        for (String name : SECTIONS.values()) if (name.equalsIgnoreCase(text)) return true;
+        return false;
+    }
+
     /** The notes of one version ("0.10.27" or "v0.10.27"). */
     static List<Line> of(String feed, String version) {
+        return of(feed, version, "en", new boolean[1]);
+    }
+
+    static List<Line> of(String feed, String version, String lang, boolean[] translated) {
         String tag = version.startsWith("v") ? version : "v" + version;
-        return since(feed, tag, tag);
+        return since(feed, tag, tag, lang, translated);
     }
 
     /** GitHub's HTML as lines: a paragraph that is all bold is a heading, like a real one. */
