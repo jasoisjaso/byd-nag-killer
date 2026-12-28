@@ -412,7 +412,11 @@ you can delete the saved routes.
 hotspot, a phone on the same network opens the address shown and downloads it; keep it in Files,
 iCloud Drive or Google Drive. To put it back after the car is reset, put the file in a
 `nag-killer-backup` folder next to the installer and run the installer. Nothing goes to a cloud
-from the car.
+from the car unless you tap Save online.
+
+**Save online** (About > Back up, from 0.10.28-exp3, not on a car yet): the same file, locked on the
+car with a 16-letter code it shows you, kept on our server for 14 days and then deleted. To put it
+back, even after a reset once Nag Killer is installed again: About > Back up > Put back from a code.
 
 **Charging.** Each charge with kWh and cost (enter your AC and DC prices). The car keeps no record
 of when charging started, so a charge row shows when the car was parked ("Parked 6:09 pm –
@@ -463,6 +467,10 @@ Everything stays on the car, with these exceptions:
   `y` when it asks. It's what the window showed (the Wi-Fi addresses it tried and what the car
   answered), with your home folder replaced by `~` and Windows' computer and user name left
   out. Same server, same code, same 90 days.
+* **A backup you choose to save online** (About > Back up > Save online, only on that tap). It's
+  locked on the car before it goes, with a key made from the code you're shown; the server only
+  gets the locked copy, filed under a scrambled form of the code, so nobody can open it without
+  the code, the developer included. The car keeps your last code. Deleted after 14 days.
 * **The map, if you turn on Map my trips** (off unless you switch it on). Routes stay on the car
   for 90 days and aren't in car reports, settings backups or `trips.csv`. Opening a trip loads the
   map pictures from OpenStreetMap, so its servers see the car's network address and which area
