@@ -125,6 +125,7 @@ final class Updater {
         final boolean includePre = prereleases(app);
         new Thread(() -> {
             try {
+                NagService.liftDataBlockForUpdate(app);
                 String tag = Version.newest(feed(), installed, includePre);
                 checkedThisRun = true;
                 if (tag != null) {
@@ -187,6 +188,7 @@ final class Updater {
         final boolean includePre = prereleases(ctx);
         new Thread(() -> {
             try {
+                NagService.liftDataBlockForUpdate(ctx);
                 String tag = Version.newest(feed(), installed, includePre);
                 if (tag == null) {
                     cb.result(null, null, null, null);

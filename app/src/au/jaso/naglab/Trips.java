@@ -168,6 +168,13 @@ final class Trips {
         /** The battery kWh figure moves in 0.2 steps; more than this up while standing = charging. */
         static final float BAT_RISE = 0.4f;
 
+        /** Percent of the battery the drive used (#104: "36% → 11%, 25% used"), -1 when the car
+         *  didn't give both ends. A rise (charged with the car on along the way) counts as 0. */
+        int used() {
+            if (socStart < 0 || socEnd < 0) return -1;
+            return Math.max(0, socStart - socEnd);
+        }
+
         /** A snapshot for the screens: the service keeps extending its own trip on its thread. */
         Trip copy() {
             Trip t = new Trip();

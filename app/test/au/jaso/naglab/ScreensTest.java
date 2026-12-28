@@ -648,9 +648,10 @@ public class ScreensTest {
         mapAsksFirst("trips-upright-map");
     }
 
-    /** A trip with a route has an arrow. Tapping it (parked) makes the left side that trip: its
+    /** A trip with a route has an arrow. Tapping it makes the left side that trip: its
      *  figures, its map where the summaries sit, the row marked (#96, option C, owner 27 Dec).
-     *  Full map opens the trip's own page; X goes back to the last trip. Not while driving. No
+     *  Full map opens the trip's own page; X goes back to the last trip. Driving too (#103,
+     *  pama84 28 Dec: "it should also be possible to open the map while driving"). No
      *  internet here (the proxy leads nowhere): the route alone, and the page says so. */
     private void tripOpensItsMap(String name) throws Exception {
         List<Trips.Trip> l = history();
@@ -669,8 +670,17 @@ public class ScreensTest {
             MainActivity a = openTab(MainActivity.TAB_TRIPS);
             tapArrow(a, name + "-moving");
             ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
-            if (shows(look(a, name + "-moving-tapped"), RouteMap.CREDIT)) fail(name + ": a trip's map came up while driving");
-            if (opened() != null) fail(name + ": the map page opened while driving");
+            List<TextView> moving = look(a, name + "-moving-tapped");
+            if (!exactly(moving, RouteMap.CREDIT)) fail(name + ": an earlier trip's map didn't open while driving");
+            if (!shows(moving, "TRIP  ·  ")) fail(name + ": while driving the big figures don't say they're the picked trip");
+            if (opened() != null) fail(name + ": tapping a trip while driving opened a page instead of showing it here");
+            View fullMoving = described(a.getWindow().getDecorView(), "Full map");
+            if (fullMoving == null) fail(name + ": no Full map button while driving");
+            fullMoving.performClick();
+            if (opened() == null) fail(name + ": Full map didn't open while driving");
+            described(a.getWindow().getDecorView(), "Back to the last trip").performClick();
+            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+            if (shows(look(a, name + "-moving-closed"), RouteMap.CREDIT)) fail(name + ": X didn't close the map while driving");
 
             NagService.tripNow = null;
             NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
@@ -877,6 +887,130 @@ public class ScreensTest {
     @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
     public void tripsUprightTripOpensItsMap() throws Exception {
         tripOpensItsMap("trips-upright-route");
+    }
+
+    /** #103 (pama84): the drive in progress has a map too. Tapped while driving, its map opens in
+     *  the same place as a finished trip's, follows the car (no touches) and grows as the drive
+     *  goes on; the big figures stay this drive's. Full map follows too. When the drive is over
+     *  the map stays, as a finished trip's, and can be moved again. */
+    private void liveDriveMap(String name) throws Exception {
+        store(history());
+        driving(10.8f, 9, 2.4f, 45, 42, 230);
+        long t0 = NagService.tripNow.start;
+        File dir = NagService.routesDir(app());
+        dir.mkdirs();
+        for (int i = 0; i <= 8; i++) Routes.append(dir, new Routes.Point(t0 + i * 60_000L, -27.47 + i * 0.002, 153.02 + i * 0.001));
+        String host = System.getProperty("https.proxyHost"), port = System.getProperty("https.proxyPort");
+        System.setProperty("https.proxyHost", "127.0.0.1");
+        System.setProperty("https.proxyPort", "9");
+        try {
+            MainActivity a = openTab(MainActivity.TAB_TRIPS);
+            TextView arrow = null;
+            List<TextView> list = look(a, name + "-list");
+            for (TextView t : list) if (t.getText().toString().equals("\u203A")) { arrow = t; break; }   // the newest row = this drive
+            if (arrow == null) fail(name + ": the drive in progress has no arrow");
+            ((View) arrow.getParent()).performClick();
+            ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+            List<TextView> shown = look(a, name);
+            if (!exactly(shown, RouteMap.CREDIT)) fail(name + ": this drive's map didn't open while driving");
+            if (!shows(shown, "THIS TRIP")) fail(name + ": the big figures aren't this drive's any more");
+            if (!exactly(shown, "10.8")) fail(name + ": the big figures don't show this drive's 10.8 km");
+            if (!exactly(shown, "Full map")) fail(name + ": no Full map while driving");
+            View root = a.getWindow().getDecorView();
+            RouteMap map = find(root, RouteMap.class);
+            java.lang.reflect.Field follow = RouteMap.class.getDeclaredField("follow");
+            follow.setAccessible(true);
+            if (!follow.getBoolean(map)) fail(name + ": this drive's map doesn't follow the car");
+            if (find(root, TripStrip.class) != null) fail(name + ": a power strip under a drive still going");
+            int had = map.route().size();
+            for (int i = 9; i <= 10; i++) Routes.append(dir, new Routes.Point(System.currentTimeMillis() - (10 - i) * 1000L, -27.47 + i * 0.002, 153.02 + i * 0.001));
+            for (int i = 0; i < 30 && map.route().size() == had; i++) {
+                ShadowLooper.idleMainLooper(1000, TimeUnit.MILLISECONDS);
+                Thread.sleep(50);
+                ShadowLooper.idleMainLooper();
+            }
+            if (map.route().size() <= had) fail(name + ": the map didn't grow with the drive (" + had + " points)");
+            look(a, name + "-grown");
+
+            described(root, "Full map").performClick();
+            android.content.Intent page = opened();
+            if (page == null) fail(name + ": Full map didn't open while driving");
+            RouteActivity ra = Robolectric.buildActivity(RouteActivity.class, page).setup().get();
+            RouteMap big = find(ra.getWindow().getDecorView(), RouteMap.class);
+            if (!follow.getBoolean(big)) fail(name + ": the drive's Full map doesn't follow the car");
+            if (big.route().size() != map.route().size()) fail(name + ": the Full map has " + big.route().size() + " points, the card " + map.route().size());
+            look(ra, name + "-page");
+            ra.finish();
+
+            // parked, the drive over: the map stays as a finished trip's
+            Trips.Trip over = NagService.tripNow;
+            over.end = System.currentTimeMillis();
+            List<Trips.Trip> l = history();
+            l.add(over);
+            store(l);
+            NagService.tripNow = null;
+            NagService.live = car(false, 0, 0, 0, 42, 230, 12125.6f, 2243.6f);
+            ShadowLooper.idleMainLooper(2500, TimeUnit.MILLISECONDS);
+            List<TextView> done = look(a, name + "-over");
+            RouteMap after = find(root, RouteMap.class);
+            if (after == null || !exactly(done, RouteMap.CREDIT)) fail(name + ": the map went when the drive ended");
+            else if (follow.getBoolean(after)) fail(name + ": the finished drive's map still follows (and can't be moved)");
+            if (!shows(done, "TRIP  ·  ")) fail(name + ": after the drive the figures don't say which trip they are");
+        } finally {
+            property("https.proxyHost", host);
+            property("https.proxyPort", port);
+        }
+    }
+
+    @Test
+    public void tripsLiveDriveMap() throws Exception {
+        liveDriveMap("trips-live-map");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsUprightLiveDriveMap() throws Exception {
+        liveDriveMap("trips-upright-live-map");
+    }
+
+    /** #104 (pama84): "36% → 11% = 25%" on each trip and in the card of the last trip. */
+    private void percentUsed(String name) throws Exception {
+        tripsParkedAfter46kmScene();
+        List<TextView> shown = check(name, MainActivity.TAB_TRIPS);
+        if (!shows(shown, "45% → 34%\u00A0=\u00A011%")) fail(name + ": the last trip's card doesn't say 45% → 34% = 11%");
+        if (!shows(shown, "45%\u00A0→\u00A034%\u00A0=\u00A011%")) fail(name + ": the trip's row doesn't say 45% → 34% = 11%");
+        if (!shows(shown, "8.3 kWh used")) fail(name + ": the last trip's kWh isn't in its card");
+        oneLine(name, shown, "\u00A0=\u00A0");
+    }
+
+    /** Rows of drives under an hour keep time and battery on one line: a third line costs the list a row. */
+    private static void oneLine(String name, List<TextView> shown, String part) {
+        for (TextView t : shown) {
+            String x = t.getText().toString();
+            if (x.contains(part) && !x.contains("\n") && t.getLayout() != null && t.getLayout().getLineCount() > 1) {
+                fail(name + ": \"" + x + "\" takes " + t.getLayout().getLineCount() + " lines");
+            }
+        }
+    }
+
+    @Test
+    public void tripsPercentUsed() throws Exception {
+        percentUsed("trips-used");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void tripsUprightPercentUsed() throws Exception {
+        percentUsed("trips-upright-used");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void germanTripsPercentUsed() throws Exception {
+        tripsParkedAfter46kmScene();
+        List<TextView> shown = check("de-trips-used", MainActivity.TAB_TRIPS);
+        if (!shows(shown, "34%\u00A0=\u00A011%")) fail("de-trips-used: no 34% = 11% in the row");
+        oneLine("de-trips-used", shown, "\u00A0=\u00A0");
     }
 
     @Test
@@ -2466,6 +2600,31 @@ public class ScreensTest {
     @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
     public void updateNotesEveryLanguageUpright() throws Exception {
         updateNotes("update-notes-upright");
+    }
+
+    /** #103 (pama84): notes with a "Deutsch" part come in German in the German app, without
+     *  the "in English" line; every other language gets the English part and that line. */
+    @Test
+    public void updateNotesGerman() throws Exception {
+        Context c = app();
+        Updater.lastFeed = entry("v9.9.9", "<p><strong>Your drives on a map</strong></p><ul><li>Tap a trip.</li></ul>"
+                + "<h2>Deutsch</h2><p><strong>Deine Fahrten auf der Karte</strong></p><ul><li>Tippe auf eine Fahrt.</li></ul>");
+        try {
+            Lang.pick(c, "de");
+            Lang.apply(c);
+            List<TextView> de = sheet("update-notes-german", MainActivity.TAB_NAGS, "updatePromptPreview");
+            must("update-notes-german", de, "Deine Fahrten auf der Karte", "Tippe auf eine Fahrt.");
+            if (shows(de, "Your drives on a map") || shows(de, Words.t("update_english"))) fail("update-notes-german: English (or the in-English line) in the German box");
+            Lang.pick(c, "fr");
+            Lang.apply(c);
+            List<TextView> fr = sheet("update-notes-german-fr", MainActivity.TAB_NAGS, "updatePromptPreview");
+            must("update-notes-german-fr", fr, "Your drives on a map", Words.t("update_english"));
+            if (shows(fr, "Deine Fahrten")) fail("update-notes-german-fr: German in the French box");
+        } finally {
+            Updater.lastFeed = null;
+            Lang.pick(c, null);
+            Lang.apply(c);
+        }
     }
 
     /** Nothing newer: What's new shows this version's own notes; without any there's no button. */

@@ -386,17 +386,20 @@ password. Idea and first code by Mitch ([@MBj1703](https://github.com/MBj1703)).
 join into one trip. A card with three tabs adds things up: **Since start** (0 at every car start),
 **Long term** (your recorded trips until you tap Reset) and **Since charge** (starts again once the
 battery has gone up 2%), each with distance, time, kWh, kWh/100 km and average speed. Reset works
-while driving too and asks first. A second range figure, "~", is worked out from your own driving. A copy of
+while driving too and asks first. A second range figure, "~", is worked out from your own driving. Each trip shows the
+battery from start to end and how much it used, like "45% → 34% = 11%". A copy of
 the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
 
 **Map my trips** (off by default, on the Trips page under Record trips). Says what it does and asks
-first. While you drive, the app then saves the car's GPS position, speed and power. Parked, tap a
+first. While you drive, the app then saves the car's GPS position, speed and power. Tap a
 trip with a › and the left side becomes that trip: its figures, and its route on a dark street map,
 with the time it began and ended and round clock times along the way. Green is where slowing put
 energy back into the battery. Under the map is the drive's power from start to end: touch it to read
 the time, speed and kW at that point. (Drives recorded on test builds before 0.10.27-exp4 have
-the route and times only.) Pinch or double tap to zoom; Full map opens it big; X goes back to the last trip. While
-driving, the **Live** page can show the drive so far (Car | Map in the middle), with nothing to tap.
+the route and times only.) Pinch or double tap to zoom; Full map opens it big; X goes back to the last trip. This
+works while driving too, and tapping the drive you're on (the row that says "now") shows it so far,
+following the car, with nothing on the map to touch; when the drive ends it stays as a finished trip.
+The **Live** page can show it too (Car | Map in the middle).
 GPS is only used while driving and for a minute after. The map is
 [OpenStreetMap](https://www.openstreetmap.org/copyright), no account or key needed; without internet
 you still see the route. It loads over whatever the car is on, its own mobile data included (about 1

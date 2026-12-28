@@ -90,6 +90,14 @@ public class TripsTest {
         check(t.current.socStart == 40 && t.current.socEnd == 39, "battery 40 -> 39");
         check(Math.abs(t.current.odoStart - 5290.0f) < 0.01, "odo at start");
         check(Math.abs(t.current.efficiency() - 30.3f) < 0.1, "1.0 kWh / 3.3 km = 30.3 kWh/100km");
+        check(t.current.used() == 1, "#104: 40 -> 39 = 1% used");
+        Trips.Trip u = new Trips.Trip();
+        u.socStart = 36; u.socEnd = 11;
+        check(u.used() == 25, "#104: 36 -> 11 = 25% used");
+        u.socEnd = 40;
+        check(u.used() == 0, "charged on the way: 0, not less");
+        u.socEnd = -1;
+        check(u.used() == -1, "no reading at the end: nothing to say");
 
         // Next start: counters reset -> the drive is finished.
         Trips.Trip done = t.update(r(at(2026, 11, 11, 17, 10), 0.0f, 0, 0.0f, 5293.3f, 39, 1));

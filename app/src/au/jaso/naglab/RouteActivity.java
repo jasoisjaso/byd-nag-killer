@@ -14,10 +14,29 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** One trip on the map, opened from its row on the Trips page. The top bar is the Live page's. */
+/** One trip on the map, opened from its row on the Trips page. The top bar is the Live page's.
+ *  end 0 = the drive in progress (#103): the map follows the car and grows as it goes. */
 public class RouteActivity extends Activity {
     private static final String START = "start", END = "end", TITLE = "title", SUB = "sub";
     private RouteMap map;
+    private boolean live;
+    private static final long READ_MS = 4_000;
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable grow = new Runnable() {
+        @Override
+        public void run() {
+            if (isFinishing() || isDestroyed()) return;
+            final long from = getIntent().getLongExtra(START, 0);
+            new Thread(() -> {
+                final java.util.List<Routes.Point> pts = Routes.between(NagService.routesDir(RouteActivity.this), from, System.currentTimeMillis());
+                h.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (pts.size() != map.route().size()) map.setRoute(pts);
+                    h.postDelayed(grow, READ_MS);
+                });
+            }, "naglab-route-grow").start();
+        }
+    };
 
     static void open(Context c, long start, long end, String title, String sub) {
         c.startActivity(new Intent(c, RouteActivity.class).putExtra(START, start).putExtra(END, end)
@@ -35,6 +54,7 @@ public class RouteActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        h.removeCallbacks(grow);
         map.close();
         super.onDestroy();
     }
@@ -74,9 +94,15 @@ public class RouteActivity extends Activity {
         card.setClipToOutline(true);
         TextView offline = label(Words.t("route_offline"), 17, MainActivity.TEXT);
         offline.setVisibility(View.GONE);
+        long end = getIntent().getLongExtra(END, 0);
+        live = end == 0;
         map = new RouteMap(this, Routes.between(NagService.routesDir(this), getIntent().getLongExtra(START, 0),
-                getIntent().getLongExtra(END, 0)), yes -> offline.setVisibility(yes ? View.VISIBLE : View.GONE));
+                live ? System.currentTimeMillis() : end), yes -> offline.setVisibility(yes ? View.VISIBLE : View.GONE));
         map.setContentDescription(Words.t("route_map_spoken"));
+        if (live) {
+            map.setFollow(true);
+            h.postDelayed(grow, READ_MS);
+        }
         card.addView(map, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams op = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
         op.leftMargin = dp(16);

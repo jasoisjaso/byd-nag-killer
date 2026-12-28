@@ -1269,6 +1269,27 @@ public class NagService extends Service implements DmsClient.Listener {
         }, "naglab-mobile-data").start();
     }
 
+    /** Before an update check or download (#103, pama84 "update also per car's LTE?"): on a car
+     *  that keeps apps off its SIM, ask it to let the app through first, whatever the map
+     *  settings. Blocks (worker threads only). Skipped on Wi-Fi; with no network at all it's
+     *  tried, because a blocked app sees none. Shares the maps' 10 minutes between tries. */
+    static void liftDataBlockForUpdate(Context c) {
+        final Context app = c.getApplicationContext();
+        try {
+            android.net.ConnectivityManager cm = app.getSystemService(android.net.ConnectivityManager.class);
+            android.net.NetworkCapabilities nc = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
+            if (nc != null && !nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)) return;
+        } catch (Throwable t) {
+            return;
+        }
+        long t = SystemClock.elapsedRealtime();
+        if (dataBlockTried != 0 && t - dataBlockTried < 10 * 60_000L) return;
+        dataBlockTried = t;
+        String r = HelperSetup.liftDataBlock(app);
+        Log.w(TAG, "mobile data for the update check: " + r);
+        if ("lifted".equals(r) || "failed".equals(r)) event(app, "update over mobile data: BYD's block " + r);
+    }
+
     static java.io.File routesDir(Context c) {
         return new java.io.File(c.getFilesDir(), Routes.DIR);
     }

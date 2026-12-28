@@ -16,9 +16,9 @@ import java.util.List;
  * The Trips tab (layout A in the design brief): left = this trip / last trip in three big
  * numbers, right = this week (bars + total) and the trip list.
  *
- * While the car is moving only the left card is shown (one glance, three numbers); the week and
- * the list come back in P. Everything is drawn from what NagService already read: this screen
- * never talks to the car itself.
+ * While the car is moving the page stays the same; a trip's map opens while driving too, and the
+ * drive in progress's map follows the car (#103, pama84). Everything is drawn from what
+ * NagService already read: this screen never talks to the car itself.
  */
 final class TripsScreen {
     private final MainActivity a;
@@ -239,12 +239,16 @@ final class TripsScreen {
     private String pickedWhen;
     private View pickedRow;
     private RouteMap pickedMap;
+    /** The picked row is the drive in progress: its map follows the car and grows (#103).
+     *  pickedDrive = NagService.tripNow's start when it was picked, to see the drive end. */
+    private boolean pickedLive;
+    private long pickedDrive, routeReadAt;
+    private static final long ROUTE_READ_MS = 4_000;   // as the Live page's map
+    private static final java.util.concurrent.ExecutorService READER = java.util.concurrent.Executors.newSingleThreadExecutor();
 
-    /** A row with a saved route was tapped. Parked only (a map is to look at, not to drive by);
-     *  the same row again closes it. */
-    private void pick(Trips.Trip t, String when, View row) {
-        Trips.Reading r = NagService.live;
-        if (r != null && r.moving()) return;
+    /** A row with a saved route was tapped, parked or driving (#103, pama84: "it should also be
+     *  possible to open the map while driving"); the same row again closes it. */
+    private void pick(Trips.Trip t, String when, View row, boolean current) {
         if (picked != null && picked.start == t.start) {
             unpick();
             return;
@@ -252,6 +256,9 @@ final class TripsScreen {
         unmark();
         picked = t;
         pickedWhen = when;
+        Trips.Trip cur = NagService.tripNow;
+        pickedLive = current && cur != null;
+        pickedDrive = pickedLive ? cur.start : 0;
         mark(row);
         showMap(t);
         render();
@@ -261,6 +268,7 @@ final class TripsScreen {
     private void unpick() {
         if (picked == null) return;
         picked = null;
+        pickedLive = false;
         unmark();
         if (pickedMap != null) pickedMap.close();
         pickedMap = null;
@@ -288,7 +296,9 @@ final class TripsScreen {
         TextView offline = mapLabel(Words.t("route_offline"), 15, MainActivity.TEXT);
         offline.setVisibility(View.GONE);
         NagService.liftDataBlockSoon(a, false);   // a car that keeps apps off its SIM (#103)
-        List<Routes.Point> route = Routes.between(NagService.routesDir(a), t.start, t.end);
+        boolean live = pickedLive;
+        List<Routes.Point> route = Routes.between(NagService.routesDir(a), t.start, live ? System.currentTimeMillis() : t.end);
+        routeReadAt = android.os.SystemClock.elapsedRealtime();
         // The map, and under it in the same card the drive's power where it was saved.
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -298,6 +308,7 @@ final class TripsScreen {
         pickedMap = new RouteMap(a, route,
                 yes -> offline.setVisibility(yes ? View.VISIBLE : View.GONE));
         pickedMap.setContentDescription(Words.t("route_map_spoken"));
+        if (live) pickedMap.setFollow(true);   // this drive: the car stays in the middle
         over.addView(pickedMap, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams op = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
         op.leftMargin = a.dp(12);
@@ -326,7 +337,7 @@ final class TripsScreen {
         full.addView(ft);
         full.setClickable(true);
         full.setContentDescription(Words.t("route_full_map"));
-        full.setOnClickListener(v -> openMap(t, pickedWhen));
+        full.setOnClickListener(v -> openMap(t, pickedWhen, pickedLive));
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(-2, a.dp(44), Gravity.BOTTOM | Gravity.START);
         fp.leftMargin = a.dp(10);
         fp.bottomMargin = a.dp(10);
@@ -338,12 +349,37 @@ final class TripsScreen {
         TextView credit = mapLabel(RouteMap.CREDIT, 12, MainActivity.SUB);
         over.addView(credit, cp);
         pickedMap.keepClear(offline, x, full, credit);
-        if (pickedMap.hasPower()) card.addView(powerStrip(route, pickedMap), new LinearLayout.LayoutParams(-1, -2));
+        // The drive's power comes once it's over: while it goes on the map is all there is.
+        if (!live && pickedMap.hasPower()) card.addView(powerStrip(route, pickedMap), new LinearLayout.LayoutParams(-1, -2));
 
         sumsView.setVisibility(View.GONE);
         switches.setVisibility(View.GONE);
         if (gap != null) gap.setVisibility(View.GONE);
         mapBox.setVisibility(View.VISIBLE);
+    }
+
+    /** UI thread, from render: the followed drive's newest points (read off the UI thread, every
+     *  4 s like the Live page's map), and when the drive is over its map as a finished trip's. */
+    private void followDrive(Trips.Trip cur) {
+        if (picked == null || !pickedLive || pickedMap == null) return;
+        if (cur == null || cur.start != pickedDrive) {   // the drive ended (or a new one began)
+            pickedLive = false;
+            showMap(picked);
+            return;
+        }
+        if (cur.end > picked.end) picked.end = cur.end;   // where the finished map will end
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - routeReadAt < ROUTE_READ_MS) return;
+        routeReadAt = now;
+        final RouteMap map = pickedMap;
+        final long from = picked.start;
+        final File dir = NagService.routesDir(a);
+        READER.execute(() -> {
+            final List<Routes.Point> pts = Routes.between(dir, from, System.currentTimeMillis());
+            map.post(() -> {
+                if (map == pickedMap && pickedLive && pts.size() != map.route().size()) map.setRoute(pts);
+            });
+        });
     }
 
     /** The drive's power from start to end, under its map: at rest what slowing put back (which
@@ -1124,7 +1160,10 @@ final class TripsScreen {
         } else {
             l.addView(whenView);
         }
-        TextView s = a.text(rowSub(t), 18, MainActivity.SUB, false);
+        RowSub s = new RowSub(a);
+        s.setTextSize(18);
+        s.setTextColor(MainActivity.SUB);
+        s.set(rowSub(t), t.min >= 60);
         s.setPadding(0, a.dp(4), 0, 0);
         l.addView(s);
         r.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -1153,18 +1192,19 @@ final class TripsScreen {
             chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             r.addView(chev, new LinearLayout.LayoutParams(a.dp(20), -2));
             r.setBackground(a.ripple());
-            r.setOnClickListener(v -> pick(t, when, r));
-            if (picked != null && picked.start == t.start) mark(r);   // the list was rebuilt
+            r.setOnClickListener(v -> pick(t, when, r, current));
+            if (picked != null && picked.start == t.start) {   // the list was rebuilt
+                mark(r);
+                if (!current || pickedLive) picked = t;   // its newest figures (the finished drive's when it's over)
+            }
         }
         if (current) liveRow = new LiveRow(r, when, s, kmT, es);
         return r;
     }
 
-    /** Parked only, like the settings: a map is something to look at, not to drive by. */
-    private void openMap(Trips.Trip t, String when) {
-        Trips.Reading r = NagService.live;
-        if (r != null && r.moving()) return;
-        RouteActivity.open(a, t.start, t.end, when.replace("\n", "  "), rowKm(t) + "  ·  " + Trips.duration(t.min));
+    /** The trip's own page, driving too (#103); the drive in progress's follows the car there. */
+    private void openMap(Trips.Trip t, String when, boolean live) {
+        RouteActivity.open(a, t.start, live ? 0 : t.end, when.replace("\n", "  "), rowKm(t) + "  ·  " + Trips.duration(t.min));
     }
 
     /** The drive in progress's row in the list: rewritten as the drive goes on (#81, pama84:
@@ -1172,9 +1212,10 @@ final class TripsScreen {
     private static final class LiveRow {
         final View row;
         final String when;
-        final TextView sub, km, right;
+        final RowSub sub;
+        final TextView km, right;
 
-        LiveRow(View row, String when, TextView sub, TextView km, TextView right) {
+        LiveRow(View row, String when, RowSub sub, TextView km, TextView right) {
             this.row = row;
             this.when = when;
             this.sub = sub;
@@ -1186,7 +1227,7 @@ final class TripsScreen {
 
     private void updateLiveRow(Trips.Trip t) {
         if (liveRow == null || t == null) return;
-        liveRow.sub.setText(rowSub(t));
+        liveRow.sub.set(rowSub(t), t.min >= 60);
         liveRow.km.setText(rowKm(t));
         liveRow.right.setText(rowRight(t));
         float e = t.efficiency();
@@ -1194,11 +1235,52 @@ final class TripsScreen {
                 + (Float.isNaN(e) ? "" : ", " + Words.f("trips_eff_spoken", Trips.one(e))));
     }
 
-    private static String rowSub(Trips.Trip t) {
-        String sub = Trips.duration(t.min);
-        // An hour and up is too long to share the line: battery under it, no dot left hanging.
-        if (t.socStart >= 0 && t.socEnd >= 0) sub += (t.min >= 60 ? "\n" : "  ·  ") + t.socStart + "%\u00A0→\u00A0" + t.socEnd + "%";
-        return sub;
+    /** The time, and the battery from start to end with what it used (#104): {time, battery or null}. */
+    private static String[] rowSub(Trips.Trip t) {
+        if (t.socStart < 0 || t.socEnd < 0) return new String[]{Trips.duration(t.min), null};
+        String bat = t.socStart + "%\u00A0→\u00A0" + t.socEnd + "%";
+        // #104, the way pama84 wrote it ("36% → 11% = 25%")
+        int used = t.used();
+        if (used > 0) bat += "\u00A0=\u00A0" + used + "%";
+        return new String[]{Trips.duration(t.min), bat};
+    }
+
+    /**
+     * A row's line under the times: time and battery on one line where they fit, the battery
+     * under the time where they don't (an hour and up always: "1 h 04 min"), so the line never
+     * breaks inside the battery or leaves a dot hanging at its end.
+     */
+    static final class RowSub extends TextView {
+        private String time = "", bat;
+        private boolean hour;
+
+        RowSub(Context c) {
+            super(c);
+        }
+
+        void set(String[] parts, boolean hour) {
+            time = parts[0];
+            bat = parts[1];
+            this.hour = hour;
+            setText(pick(-1));
+            requestLayout();
+        }
+
+        private String pick(int room) {
+            if (bat == null) return time;
+            String one = time + "  ·  " + bat;
+            if (hour || room >= 0 && getPaint().measureText(one) > room) return time + "\n" + bat;
+            return one;
+        }
+
+        @Override
+        protected void onMeasure(int wSpec, int hSpec) {
+            if (MeasureSpec.getMode(wSpec) != MeasureSpec.UNSPECIFIED) {
+                String want = pick(MeasureSpec.getSize(wSpec) - getPaddingLeft() - getPaddingRight());
+                if (!want.contentEquals(getText())) setText(want);
+            }
+            super.onMeasure(wSpec, hSpec);
+        }
     }
 
     private static String rowKm(Trips.Trip t) {
@@ -1308,7 +1390,7 @@ final class TripsScreen {
         Trips.Reading r = NagService.live;
         boolean moving = r != null && r.moving();
         Trips.Trip cur = NagService.tripNow;
-        if (picked != null && moving) unpick();   // parked only, like opening it
+        followDrive(cur);
 
         // Hero: the trip in progress if it has gone anywhere, else the last finished one.
         Trips.Trip hero = cur;
@@ -1326,11 +1408,11 @@ final class TripsScreen {
                 last = true;
             }
         }
-        if (picked != null) {   // a trip picked in the list is shown instead (#96)
+        if (picked != null && !pickedLive) {   // a trip picked in the list is shown instead (#96)
             hero = picked;
             last = true;
         }
-        heroLabel.setText(picked != null ? Words.f("trips_picked_trip", Trips.day(hero.start, now, cal),
+        heroLabel.setText(picked != null && !pickedLive ? Words.f("trips_picked_trip", Trips.day(hero.start, now, cal),
                 Trips.clock(hero.start, cal), Trips.clock(hero.end, cal))
                 : last ? Words.f("trips_last_trip", Trips.day(hero.start, now, cal), Trips.clock(hero.start, cal))
                 : Words.t("trips_this_trip"));
@@ -1351,14 +1433,17 @@ final class TripsScreen {
             if (hero.socStart >= 0 && hero.socEnd >= 0) {
                 if (foot.length() > 0) foot.append("  ·  ");
                 foot.append(hero.socStart).append("% → ").append(hero.socEnd).append("%");
+                int used = hero.used();   // as in the rows (#104)
+                if (used > 0) foot.append("\u00A0=\u00A0").append(used).append("%");
             }
             if (!last && r != null && r.range >= 0) {
                 if (foot.length() > 0) foot.append("  ·  ");
                 // kept in one piece: a line break mustn't part the number from its km
                 foot.append(Words.f("trips_left", Trips.rangeText(r.range, realKm)).replace(' ', '\u00A0'));
             }
-            heroFoot.setText(last ? "" : foot);   // a finished trip's battery figures are in the list
-            heroFoot.setVisibility(last ? View.GONE : View.VISIBLE);
+            // A finished trip's too (#103, pama84 missed them in the card when the old page came back).
+            heroFoot.setText(foot);
+            heroFoot.setVisibility(foot.length() > 0 ? View.VISIBLE : View.GONE);
         }
 
         // Week and list show while driving too (#53, owner 21 Dec); the settings row only parked.
