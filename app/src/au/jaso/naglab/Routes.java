@@ -90,15 +90,34 @@ final class Routes {
         return n >= 10 && n * 2 >= route.size();
     }
 
-    /** How hard the car worked over a stretch, for the line's shade: REGEN (energy back),
-     *  EASY, STEADY, HARD. Power evened over about 16 s (the car gives a reading a second, a
-     *  point is kept every 2 s or 15 m), so one stab at the pedal doesn't paint a block white. */
-    static final int REGEN = 0, EASY = 1, STEADY = 2, HARD = 3, UNKNOWN = -1;
-    static final float REGEN_KW = -2f, STEADY_KW = 6f, HARD_KW = 20f;
+    /** Below this (evened) the car is putting energy back into the battery. */
+    static final float REGEN_KW = -2f;
+    /** A shorter stretch of energy back than this is left out of the map, and a shorter break in
+     *  one is drawn over: otherwise the line is a row of dots in town. */
+    private static final double BACK_M = 60, BACK_BREAK_M = 40;
 
-    static int effort(float kw) {
-        if (Float.isNaN(kw)) return UNKNOWN;
-        return kw < REGEN_KW ? REGEN : kw < STEADY_KW ? EASY : kw < HARD_KW ? STEADY : HARD;
+    /** For each point, true = the stretch from the one before it put energy back (drawn green). */
+    static boolean[] back(List<Point> route) {
+        int n = route.size();
+        boolean[] out = new boolean[n];
+        if (!hasPower(route)) return out;
+        float[] k = smoothed(route);
+        for (int i = 1; i < n; i++) out[i] = !Float.isNaN(k[i]) && !Float.isNaN(k[i - 1]) && (k[i] + k[i - 1]) / 2 < REGEN_KW;
+        double[] d = along(route);
+        fill(out, d, false, BACK_BREAK_M);
+        fill(out, d, true, BACK_M);
+        return out;
+    }
+
+    /** Turns every run of `what` shorter than m metres into its opposite (the ends stay). */
+    private static void fill(boolean[] v, double[] d, boolean what, double m) {
+        for (int i = 1; i < v.length; ) {
+            int j = i;
+            while (j < v.length && v[j] == v[i]) j++;
+            boolean inside = i > 1 && j < v.length;
+            if (v[i] == what && d[j - 1] - d[i - 1] < m && (what || inside)) for (int x = i; x < j; x++) v[x] = !what;
+            i = j;
+        }
     }
 
     /** Power evened over the points around each one (4 either side), NaN kept where none had it. */
@@ -135,14 +154,6 @@ final class Routes {
         return best;
     }
 
-    /** The point that had the most power (the strip's handle starts there), or -1. */
-    static int hardest(List<Point> route) {
-        float[] k = smoothed(route);
-        int best = -1;
-        for (int i = 0; i < k.length; i++) if (!Float.isNaN(k[i]) && (best < 0 || k[i] > k[best])) best = i;
-        return best;
-    }
-
     /** Energy back from slowing, kWh, worked out from the points' power (trapezoids between
      *  points, gaps of over 30 s skipped). NaN without power on the route. */
     static float regenKwh(List<Point> route) {
@@ -158,18 +169,38 @@ final class Routes {
         return (float) kwh;
     }
 
-    /** Indices of the points closest after every 5 minutes of the drive (the time marks), not
-     *  the first or within 3 minutes of the end. */
-    static List<Integer> marks(List<Point> route, long every) {
-        List<Integer> out = new ArrayList<>();
+    /** A time along the drive: a round clock time and the point the car was at. */
+    static final class Mark {
+        final int index;
+        final long wall;
+
+        Mark(int index, long wall) {
+            this.index = index;
+            this.wall = wall;
+        }
+    }
+
+    private static final int[] STEPS_MIN = {5, 10, 15, 30, 60, 120, 240};
+
+    /** Round clock times along the drive (9:45, 9:50, or 10:00, 10:30 on a long one), the
+     *  closest together that gives no more than `most`. None right beside the start or the end,
+     *  which have their own times. */
+    static List<Mark> marks(List<Point> route, int most, java.util.TimeZone tz) {
+        List<Mark> out = new ArrayList<>();
         if (route.size() < 2) return out;
-        long t0 = route.get(0).wall, end = route.get(route.size() - 1).wall, next = t0 + every;
-        for (int i = 1; i < route.size(); i++) {
-            long w = route.get(i).wall;
-            if (w >= next) {
-                if (end - w >= 3 * 60_000L) out.add(i);
-                while (next <= w) next += every;
+        long t0 = route.get(0).wall, end = route.get(route.size() - 1).wall;
+        for (int min : STEPS_MIN) {
+            long step = min * 60_000L, off = tz.getOffset(t0), clear = step * 2 / 5;
+            out.clear();
+            int i = 1;
+            for (long w = Math.floorDiv(t0 + off, step) * step + step - off; w <= end - clear; w += step) {
+                if (w < t0 + clear) continue;
+                while (i < route.size() - 1 && route.get(i).wall < w) i++;
+                // Standing at the lights stores no points: the car was still at the one before.
+                Point a = route.get(i - 1), b = route.get(i);
+                out.add(new Mark(b.wall - w > 30_000L || w - a.wall < b.wall - w ? i - 1 : i, w));
             }
+            if (out.size() <= most) break;
         }
         return out;
     }

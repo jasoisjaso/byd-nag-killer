@@ -6,7 +6,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
-import android.graphics.DashPathEffect;
+import android.graphics.CornerPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -14,7 +14,6 @@ import android.util.Log;
 import android.util.LruCache;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
-import android.view.ScaleGestureDetector;
 import android.view.View;
 
 import java.io.ByteArrayOutputStream;
@@ -36,13 +35,13 @@ import java.util.concurrent.Executors;
  * A drive on OpenStreetMap's map: drag, pinch, double tap. Drawn directly like WeekBars: no map
  * library, no API key. Without internet the route still shows.
  *
- * The route is a thin line on a dark edge (owner, 28 Dec: the old 5 dp white line hid the
- * streets under it). Where its points carry the car's power (from 0.10.27-exp4) the line is
- * shaded by how hard the car worked: grey easy, light grey steady, white hard, green where
- * slowing put energy back (green = energy into the battery, DESIGN.md). A mark every 5
- * minutes with its time, a ring where it began and a dot where it ended, each with its time.
- * The day's other drives can sit under it, dashed. Following (the Live page while driving)
- * keeps the car's last point in the middle and takes no touches.
+ * The streets sit back (dark, almost without colour) so the drive is the brightest thing here:
+ * one white line on a dark edge, green where slowing put energy back (green = energy into the
+ * battery, DESIGN.md). A ring where it began and a dot where it ended, each with its time, and
+ * round clock times between them, only as many as there's room for. Every time goes on the side
+ * where it covers the least of the line (MapLabels) and is left out where none is free.
+ * Following (the Live page while driving) keeps the car's last point in the middle and takes
+ * no touches.
  */
 final class RouteMap extends View {
     interface OnOffline {
@@ -54,14 +53,17 @@ final class RouteMap extends View {
     // OpenStreetMap asks apps to say who they are and to keep tiles for a week.
     private static final String AGENT = "NagKiller (github.com/jasoisjaso/byd-nag-killer)";
     private static final long FRESH_MS = 7L * 86_400_000L;
-    /** The line's shades, by Routes.effort. */
-    static final int EASY_C = 0xFF8A8F97, STEADY_C = 0xFFC9CCD1, HARD_C = 0xFFFFFFFF;
-    static final long MARK_EVERY_MS = 5 * 60_000L;
+    private static final int ANY = Integer.MAX_VALUE;
+    private static final int EDGE = 0xD9121315;
+    /** One time along the drive for about this much of the map's width, 3 to 8 of them. */
+    private static final int MARK_ROOM_DP = 110;
+    /** Without a picture for a place (no internet yet, or the car only just let the app onto
+     *  its SIM, #103), it's asked for again after this long while the map is open. */
+    private static final long RETRY_MS = 8_000;
     /** Following: the zoom the car is shown at (about 1.2 km across a 500 dp map). */
     private static final double FOLLOW_ZOOM = 15.3;
 
     private List<Routes.Point> route;
-    private List<List<Routes.Point>> others = new ArrayList<>();
     private final OnOffline onOffline;
     private final File dir;
     private final float density;
@@ -73,14 +75,18 @@ final class RouteMap extends View {
     private final Path path = new Path();
     private final RectF r = new RectF();
     private final GestureDetector drag;
-    private final ScaleGestureDetector pinch;
+    /** Two fingers: how far apart they were at the last look, 0 = not two fingers. */
+    private float span;
     private final Calendar cal = Calendar.getInstance();
-    private final DashPathEffect dash;
+    private final CornerPathEffect soft;
+    private final Runnable again = this::invalidate;
     /** The middle of the view on Routes' 0..1 world, and the zoom; NaN until the first layout. */
     private double cx, cy, zoom = Double.NaN;
     private boolean follow, power;
-    private float[] kw = new float[0];
-    private List<Integer> marks = new ArrayList<>();
+    private boolean[] back = new boolean[0];
+    private List<Routes.Mark> marks = new ArrayList<>();
+    private int marksFor = -1;
+    private View[] clear = {};
     /** The point the energy strip's finger is on, -1 for none. */
     private int marker = -1;
     /** Map pictures over the car's own mobile data (the Trips setting); Wi-Fi always. */
@@ -91,19 +97,18 @@ final class RouteMap extends View {
         this.onOffline = onOffline;
         dir = new File(c.getCacheDir(), TILES);
         density = c.getResources().getDisplayMetrics().density;
-        // OpenStreetMap's own street-map colours, dimmed for a dark cabin. Turned dark instead,
-        // the buildings look like a satellite picture.
+        // OpenStreetMap's own street map, darkened well below the line for the cabin: only
+        // dimmed, land and roads came out a mid grey and the drive sank into them. Not turned negative: buildings then look like a satellite picture.
         ColorMatrix m = new ColorMatrix();
-        m.setSaturation(0.45f);
-        ColorMatrix dim = new ColorMatrix();
-        dim.setScale(0.62f, 0.62f, 0.62f, 1);
-        m.postConcat(dim);
+        m.setSaturation(0.4f);
+        float k = 0.5f, down = -45f;
+        m.postConcat(new ColorMatrix(new float[]{k, 0, 0, 0, down, 0, k, 0, 0, down, 0, 0, k, 0, down + 4, 0, 0, 0, 1, 0}));
         tile.setColorFilter(new ColorMatrixColorFilter(m));
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);
         words.setTextSize(14 * c.getResources().getDisplayMetrics().scaledDensity);
         words.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        dash = new DashPathEffect(new float[]{6 * density, 6 * density}, 0);
+        soft = new CornerPathEffect(7 * density);
         setRoute(route);
         drag = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
             @Override
@@ -125,13 +130,6 @@ final class RouteMap extends View {
                 return true;
             }
         });
-        pinch = new ScaleGestureDetector(c, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
-            @Override
-            public boolean onScale(ScaleGestureDetector d) {
-                zoomBy(Math.log(d.getScaleFactor()) / Math.log(2), d.getFocusX(), d.getFocusY());
-                return true;
-            }
-        });
     }
 
     /** A new or longer route (the drive going on, or another trip picked). */
@@ -139,18 +137,17 @@ final class RouteMap extends View {
         boolean first = this.route == null;
         this.route = route == null ? new ArrayList<>() : route;
         power = Routes.hasPower(this.route);
-        kw = power ? Routes.smoothed(this.route) : new float[0];
-        marks = Routes.marks(this.route, MARK_EVERY_MS);
+        back = Routes.back(this.route);
+        marksFor = -1;
         marker = -1;
         if (follow) centreOnCar();
         else if (!first) refit();
         invalidate();
     }
 
-    /** The day's other drives, drawn faint and dashed under this one. */
-    void setOthers(List<List<Routes.Point>> others) {
-        this.others = others == null ? new ArrayList<>() : others;
-        if (!follow) refit();
+    /** Buttons and words lying over the map (its siblings): no time goes under them. */
+    void keepClear(View... over) {
+        clear = over;
         invalidate();
     }
 
@@ -205,16 +202,15 @@ final class RouteMap extends View {
     }
 
     void close() {
+        removeCallbacks(again);
         loader.shutdownNow();
     }
 
     private void refit() {
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0 || route.isEmpty()) return;
-        List<Routes.Point> all = new ArrayList<>(route);
-        for (List<Routes.Point> o : others) all.addAll(o);
         // room round the edge for the time tags and the buttons over the map
-        double[] f = Routes.fit(all, w, h, Math.round(52 * density));
+        double[] f = Routes.fit(route, w, h, Math.round(Math.min(52 * density, h / 6f)));
         cx = f[0];
         cy = f[1];
         zoom = Math.min(f[2], 17);
@@ -232,8 +228,17 @@ final class RouteMap extends View {
         if (follow) return false;
         // inside the Trips page's scrolling column: a drag moves the map, not the page
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN && getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-        pinch.onTouchEvent(e);
-        if (!pinch.isInProgress()) drag.onTouchEvent(e);
+        // Android's own pinch needs the fingers 27 mm apart by the screen's claimed size, about
+        // 46 mm on this one: on the small map it hardly ever began (#103, pama84).
+        if (e.getPointerCount() >= 2 && e.getActionMasked() != MotionEvent.ACTION_POINTER_UP) {
+            float x0 = e.getX(0), y0 = e.getY(0), x1 = e.getX(1), y1 = e.getY(1);
+            float now = Math.max((float) Math.hypot(x1 - x0, y1 - y0), 24 * density);
+            if (span > 0 && now != span) zoomBy(Math.log(now / span) / Math.log(2), (x0 + x1) / 2, (y0 + y1) / 2);
+            span = now;
+        } else {
+            span = 0;
+        }
+        drag.onTouchEvent(e);
         return true;
     }
 
@@ -261,91 +266,125 @@ final class RouteMap extends View {
                 c.drawBitmap(b, null, r, tile);
             }
         }
-        // the day's other drives: thin, dashed, under everything
-        for (List<Routes.Point> o : others) {
-            if (o.size() < 2) continue;
-            line(o, world, left, top);
-            stroke(c, MainActivity.BG, 4.5f);
-            p.setPathEffect(dash);
-            stroke(c, MainActivity.SUB, 2f);
-            p.setPathEffect(null);
-        }
         if (route.isEmpty()) return;
-        line(route, world, left, top);
-        stroke(c, MainActivity.BG, 5.5f);
-        if (!power) {
-            stroke(c, MainActivity.TEXT, 2.6f);
-        } else {
-            // piece by piece, each in its own shade; hard driving a little wider
-            for (int i = 1; i < route.size(); i++) {
-                float k = Float.isNaN(kw[i]) || Float.isNaN(kw[i - 1]) ? Float.NaN : (kw[i] + kw[i - 1]) / 2;
-                int e = Routes.effort(k);
-                p.setColor(shade(e));
-                p.setStrokeWidth((e == Routes.HARD ? 3.4f : 2.6f) * density);
-                c.drawLine(sx(route.get(i - 1), world, left), sy(route.get(i - 1), world, top),
-                        sx(route.get(i), world, left), sy(route.get(i), world, top), p);
+        float[] on = line(world, left, top);
+        p.setPathEffect(soft);
+        stroke(c, EDGE, 7.5f);
+        stroke(c, MainActivity.TEXT, 3.5f);
+        for (int i = 1; i < back.length; ) {
+            if (!back[i]) {
+                i++;
+                continue;
             }
+            int j = i;
+            while (j < back.length && back[j]) j++;
+            piece(i - 1, j - 1, world, left, top);
+            stroke(c, MainActivity.GREEN, 3.5f);
+            i = j;
         }
-        p.setStyle(Paint.Style.FILL);
+        p.setPathEffect(null);
         Routes.Point a = route.get(0), b = route.get(route.size() - 1);
         float ax = sx(a, world, left), ay = sy(a, world, top), bx = sx(b, world, left), by = sy(b, world, top);
-        for (int i : marks) {
-            Routes.Point q = route.get(i);
+
+        List<float[]> taken = new ArrayList<>();
+        for (View v : clear) {
+            if (v.getVisibility() == VISIBLE) taken.add(new float[]{v.getLeft() - getLeft(), v.getTop() - getTop(), v.getRight() - getLeft(), v.getBottom() - getTop()});
+        }
+        float ring = 11 * density;
+        taken.add(new float[]{ax - ring, ay - ring, ax + ring, ay + ring});
+        taken.add(new float[]{bx - ring, by - ring, bx + ring, by + ring});
+        // the start and the end first: they win a clash with a time along the way
+        words.setTextSize(15 * getResources().getDisplayMetrics().scaledDensity);
+        String as = Trips.clock(a.wall, cal), bs = Trips.clock(b.wall, cal);
+        float[] endTag = follow ? null : spot(bs, 9, 5, bx, by, 14, ANY, on, taken);
+        float[] startTag = spot(as, 9, 5, ax, ay, 14, ANY, on, taken);
+        int most = Math.max(3, Math.min(8, Math.round(getWidth() / (MARK_ROOM_DP * density))));
+        if (marksFor != most) {
+            marks = Routes.marks(route, most, cal.getTimeZone());
+            marksFor = most;
+        }
+        words.setTextSize(13 * getResources().getDisplayMetrics().scaledDensity);
+        for (Routes.Mark m : marks) {
+            Routes.Point q = route.get(m.index);
             float x = sx(q, world, left), y = sy(q, world, top);
+            // "9:50", not "9:50 am": the start and the end say which half of the day it is
+            String t = Trips.clock(m.wall, cal).split("[\\s\u00A0]")[0];
+            float[] box = spot(t, 3, 1, x, y, 9, 0, on, taken);
+            if (box == null) continue;   // a dot with no time says nothing
+            p.setStyle(Paint.Style.FILL);
             p.setColor(MainActivity.BG);
-            c.drawCircle(x, y, 5 * density, p);
+            c.drawCircle(x, y, 4.5f * density, p);
             p.setColor(MainActivity.TEXT);
-            c.drawCircle(x, y, 3 * density, p);
+            c.drawCircle(x, y, 2.5f * density, p);
+            // no patch behind it, only a dark edge round the letters: the streets stay whole
+            words.setStyle(Paint.Style.STROKE);
+            words.setStrokeWidth(4 * density);
+            words.setStrokeJoin(Paint.Join.ROUND);
+            write(c, t, box, EDGE);
+            words.setStyle(Paint.Style.FILL);
+            write(c, t, box, MainActivity.TEXT);
         }
-        // the start and end tags win a clash with a time mark
-        List<RectF> taken = new ArrayList<>();
-        RectF startTag = tagBox(Trips.clock(a.wall, cal), ax, ay), endTag = follow ? null : tagBox(Trips.clock(b.wall, cal), bx, by);
-        if (endTag != null && RectF.intersects(startTag, endTag)) endTag.offset(0, startTag.bottom - endTag.top + 4 * density);
-        taken.add(startTag);
-        if (endTag != null) taken.add(endTag);
-        for (int i : marks) {
-            Routes.Point q = route.get(i);
-            RectF box = tagBox(Trips.clock(q.wall, cal), sx(q, world, left), sy(q, world, top));
-            boolean clash = false;
-            for (RectF t : taken) if (RectF.intersects(t, box)) clash = true;
-            if (clash) continue;
-            taken.add(box);
-            tag(c, Trips.clock(q.wall, cal), box, MainActivity.SUB);
-        }
+        words.setTextSize(15 * getResources().getDisplayMetrics().scaledDensity);
         if (follow) car(c, bx, by, heading(world, left, top));
         else dot(c, bx, by);
         ring(c, ax, ay);
-        tag(c, Trips.clock(a.wall, cal), startTag, MainActivity.TEXT);
-        if (endTag != null) tag(c, Trips.clock(b.wall, cal), endTag, MainActivity.TEXT);
+        if (startTag != null) tag(c, as, startTag);
+        if (endTag != null) tag(c, bs, endTag);
         if (marker >= 0 && marker < route.size()) {
             Routes.Point q = route.get(marker);
             float x = sx(q, world, left), y = sy(q, world, top);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0x38F4F5F7);
-            c.drawCircle(x, y, 13 * density, p);
+            p.setColor(0x47F4F5F7);
+            c.drawCircle(x, y, 14 * density, p);
             p.setColor(MainActivity.BG);
-            c.drawCircle(x, y, 7 * density, p);
+            c.drawCircle(x, y, 8 * density, p);
             p.setColor(MainActivity.TEXT);
-            c.drawCircle(x, y, 5 * density, p);
+            c.drawCircle(x, y, 5.5f * density, p);
         }
     }
 
-    static int shade(int effort) {
-        switch (effort) {
-            case Routes.REGEN: return MainActivity.GREEN;
-            case Routes.HARD: return HARD_C;
-            case Routes.STEADY: return STEADY_C;
-            case Routes.EASY: return EASY_C;
-            default: return MainActivity.TEXT;
-        }
+    /** A free box for these words beside a point, on at most `most` of the line, now taken; null = none, or it's off the map. */
+    private float[] spot(String s, float padX, float padY, float x, float y, float gap, int most, float[] on, List<float[]> taken) {
+        if (x < 0 || y < 0 || x > getWidth() || y > getHeight()) return null;
+        Paint.FontMetrics fm = words.getFontMetrics();
+        float[] b = MapLabels.place(x, y, words.measureText(s) + 2 * padX * density, fm.descent - fm.ascent + 2 * padY * density,
+                gap * density, 6 * density, getWidth(), getHeight(), most, on, taken);
+        if (b != null) taken.add(b);
+        return b;
     }
 
-    private void line(List<Routes.Point> pts, double world, double left, double top) {
+    private void write(Canvas c, String s, float[] box, int color) {
+        words.setColor(color);
+        Paint.FontMetrics fm = words.getFontMetrics();
+        c.drawText(s, (box[0] + box[2] - words.measureText(s)) / 2, (box[1] + box[3] - fm.ascent - fm.descent) / 2, words);
+    }
+
+    /** The whole drive into `path`, and the same line as points at most 8 dp apart. */
+    private float[] line(double world, double left, double top) {
+        piece(0, route.size() - 1, world, left, top);
+        android.graphics.PathMeasure pm = new android.graphics.PathMeasure(path, false);
+        int n = Math.min(3000, (int) (pm.getLength() / (8 * density)) + 1);
+        float[] out = new float[(n + 1) * 2], at = new float[2];
+        for (int i = 0; i <= n; i++) {
+            if (!pm.getPosTan(pm.getLength() * i / n, at, null)) return new float[0];
+            out[i * 2] = at[0];
+            out[i * 2 + 1] = at[1];
+        }
+        return out;
+    }
+
+    /** The drive from one point to another into `path`. Points on top of each other at this zoom
+     *  are skipped: they only make the line knobbly. */
+    private void piece(int from, int to, double world, double left, double top) {
         path.rewind();
-        for (int i = 0; i < pts.size(); i++) {
-            float x = sx(pts.get(i), world, left), y = sy(pts.get(i), world, top);
-            if (i == 0) path.moveTo(x, y);
+        float px = 0, py = 0;
+        for (int i = from; i <= to; i++) {
+            float x = sx(route.get(i), world, left), y = sy(route.get(i), world, top);
+            if (i == from) path.moveTo(x, y);
+            else if (i < to && Math.hypot(x - px, y - py) < 2 * density) continue;
             else path.lineTo(x, y);
+            px = x;
+            py = y;
         }
     }
 
@@ -356,23 +395,12 @@ final class RouteMap extends View {
         c.drawPath(path, p);
     }
 
-    /** The tag beside a point: to its right and a little up, kept inside the map. */
-    private RectF tagBox(String s, float x, float y) {
-        float w = words.measureText(s) + 16 * density, h = words.getTextSize() + 10 * density;
-        float l = x + 12 * density, t = y - h - 4 * density;
-        if (l + w > getWidth() - 6 * density) l = x - 12 * density - w;
-        l = Math.max(6 * density, Math.min(getWidth() - w - 6 * density, l));
-        t = Math.max(6 * density, Math.min(getHeight() - h - 6 * density, t));
-        return new RectF(l, t, l + w, t + h);
-    }
-
-    private void tag(Canvas c, String s, RectF box, int color) {
+    private void tag(Canvas c, String s, float[] b) {
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0xEB121315);
-        c.drawRoundRect(box, 8 * density, 8 * density, p);
-        words.setColor(color);
-        Paint.FontMetrics fm = words.getFontMetrics();
-        c.drawText(s, box.left + 8 * density, box.centerY() - (fm.ascent + fm.descent) / 2, words);
+        p.setColor(0xF0121315);
+        r.set(b[0], b[1], b[2], b[3]);
+        c.drawRoundRect(r, 9 * density, 9 * density, p);
+        write(c, s, b, MainActivity.TEXT);
     }
 
     private void ring(Canvas c, float x, float y) {
@@ -442,7 +470,11 @@ final class RouteMap extends View {
                 post(() -> {
                     loading.remove(name);
                     onOffline.offline(b == null);
-                    if (b == null) return;   // asked for again at the next touch
+                    if (b == null) {
+                        removeCallbacks(again);
+                        if (isAttachedToWindow() && !loader.isShutdown()) postDelayed(again, RETRY_MS);
+                        return;
+                    }
                     tiles.put(name, b);
                     invalidate();
                 });

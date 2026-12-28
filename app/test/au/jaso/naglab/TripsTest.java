@@ -954,29 +954,6 @@ public class TripsTest {
         check(back.size() == 2 && back.get(0).kwh == 0.4f && back.get(1).min == 20, "parked: read back from parked.tsv");
         check(Trips.load(pf).isEmpty(), "parked: never in the trip list");
 
-        // ---- the page by day (TripDays): drives, car-on spells and charges in the order they
-        // happened, with the day's sums and the battery used (#104: 36% -> 11% = 25% used)
-        Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("Australia/Brisbane"));
-        Trips.Trip morning = trip(at(2026, 12, 28, 9, 43), at(2026, 12, 28, 10, 9), 13.6f, 26, 2.0f, 7000f, 7013.6f, 64, 61);
-        Trips.Trip evening = trip(at(2026, 12, 28, 17, 12), at(2026, 12, 28, 17, 40), 14.1f, 28, 2.4f, 7013.6f, 7027.7f, 80, 77);
-        Trips.Trip lastNight = trip(at(2026, 12, 27, 19, 0), at(2026, 12, 27, 20, 0), 46.5f, 60, 8.0f, 6953.5f, 7000f, 36, 11);
-        Trips.Trip wait = trip(at(2026, 12, 28, 8, 31), at(2026, 12, 28, 8, 51), 0f, 20, 0.4f, 7000f, 7000f, 65, 64);
-        List<Trips.Trip> shown = Arrays.asList(evening, morning, lastNight);   // newest first, as the page has it
-        List<Trips.Charge> ch = Trips.charges(Arrays.asList(lastNight, morning, evening), null);
-        List<TripDays.Day> days = TripDays.of(shown, Arrays.asList(wait), ch, cal, 30);
-        check(days.size() == 2, "days: two days");
-        TripDays.Day today = days.get(0), yday = days.get(1);
-        check(today.items.size() == 5 && today.items.get(0).kind == TripDays.CHARGE && today.items.get(1).kind == TripDays.PARKED
-                && today.items.get(2).trip == morning && today.items.get(3).kind == TripDays.CHARGE && today.items.get(4).trip == evening,
-                "days: the night's charge, the wait, the morning drive, the day's charge, the evening drive, in that order");
-        check(today.drives == 2 && Math.abs(today.km - 27.7f) < 0.01f && Math.abs(today.kwh - 4.4f) < 0.01f, "days: two drives, 27.7 km, 4.4 kWh");
-        check(today.used == 7 && Math.abs(today.parkedKwh - 0.4f) < 0.01f, "days: 1 + 3 + 3 = 7% used, 0.4 kWh parked kept apart");
-        check(today.lastDrive() == evening && yday.lastDrive() == lastNight, "days: each day opens on its last drive");
-        check(TripDays.used(lastNight) == 25, "days: 36% -> 11% is 25% used (#104)");
-        Trips.Trip rose = trip(0, 1, 5f, 5, 1f, 0f, 5f, 50, 53);
-        check(TripDays.used(rose) == 0 && TripDays.used(trip(0, 1, 5f, 5, 1f, 0f, 5f, -1, 40)) == -1, "days: a rise is 0 used, no battery figure is -1");
-        check(TripDays.of(shown, new ArrayList<>(), ch, cal, 1).size() == 1, "days: at most the days asked for");
-
         // review 28 Dec: a 20 min wait is stored at the wake1's screen wake; the wake itself
         // starts from the wait's counters and must not become a second "Parked, car on"
         {

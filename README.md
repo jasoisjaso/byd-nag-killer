@@ -381,39 +381,26 @@ so the app gets that when you open the list (never at setup); this doesn't read 
 password. Idea and first code by Mitch ([@MBj1703](https://github.com/MBj1703)).
 
 **Trips.** Copies the car's own trip counter, so figures match the dash. Stops under 10 minutes
-join into one trip. From 0.10.27-exp4 (test build) the page goes by day: the days along the top,
-each with its km and how much of the battery it used. A day lists its drives, its charges and any
-time the car sat on without going anywhere ("Parked, car on", 5 minutes or more), in the order they
-happened, with the day's km, kWh, battery used and what it cost against petrol. Each drive says how
-much of the battery it used ("36% → 11%, 25% used"). On the right, the day's last drive, or the one
-you tap: its figures and, with Map my trips on, the whole day on one map. **Totals** at the end of
-the row has the card with three tabs: **Since start** (0 at every car start), **Long term** (your
-recorded trips until you tap Reset) and **Since charge** (starts again once the battery has gone up
-2%), each with distance, time, kWh, kWh/100 km and average speed, and Week / Month / Year. Reset
-works while driving too and asks first. On an Australian car the **FBT year log** switch is there
-too (off by default). Record trips, Map my trips and backup are behind the settings button on the
-row. A second range figure, "~", is worked out from your own driving. A copy of the log is saved as
-`trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
+join into one trip. A card with three tabs adds things up: **Since start** (0 at every car start),
+**Long term** (your recorded trips until you tap Reset) and **Since charge** (starts again once the
+battery has gone up 2%), each with distance, time, kWh, kWh/100 km and average speed. Reset works
+while driving too and asks first. A second range figure, "~", is worked out from your own driving. A copy of
+the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
 
-**Back up to your phone** (Trips settings): your settings, drivers, trips and battery test as one
-file (`settings-backup.txt`, the same one the remover saves). With the car on Wi-Fi or your phone's
-hotspot, a phone on the same network opens the address shown and downloads it; keep it in Files,
-iCloud Drive or Google Drive. To put it back after the car is reset, put the file in a
-`nag-killer-backup` folder next to the installer and run the installer. Nothing goes to a cloud
-from the car.
-
-**Map my trips** (off by default, in Trips settings). Says what it does and asks first. While you
-drive, the app then saves the car's GPS position, and from 0.10.27-exp4 how hard the car was working
-at each point. The day's map shows the picked drive as a thin line shaded by effort (grey easy, white
-hard, green where slowing put energy back), a time mark every 5 minutes, and the day's other drives
-dashed. The strip under it is the drive's power from start to end: touch it to read the time, speed
-and kW at that point. Full map opens it big, with zoom. While driving the map is on the **Live**
-page instead (Car | Map in the middle), following the car with nothing to tap. GPS is only used
-while driving and for a minute after. The map is [OpenStreetMap](https://www.openstreetmap.org/copyright),
-no account or key needed; without internet you still see the route. **Maps over the car's mobile
-data** (on unless you switch it off): some cars, seen in Europe, keep sideloaded apps off their own
-SIM; the app then asks the car, through the background helper, to let it through. A map uses about
-1 to 3 MB an hour. When you switch Map my trips off you can delete the saved routes.
+**Map my trips** (off by default, on the Trips page under Record trips). Says what it does and asks
+first. While you drive, the app then saves the car's GPS position, speed and power. Parked, tap a
+trip with a › and the left side becomes that trip: its figures, and its route on a dark street map,
+with the time it began and ended and round clock times along the way. Green is where slowing put
+energy back into the battery. Under the map is the drive's power from start to end: touch it to read
+the time, speed and kW at that point. (Drives recorded before 0.10.27-exp4 have the route and times
+only.) Pinch or double tap to zoom; Full map opens it big; X goes back to the last trip. While
+driving, the **Live** page can show the drive so far (Car | Map in the middle), with nothing to tap.
+GPS is only used while driving and for a minute after. The map is
+[OpenStreetMap](https://www.openstreetmap.org/copyright), no account or key needed; without internet
+you still see the route. It loads over whatever the car is on, its own mobile data included (about 1
+to 3 MB an hour of looking at it). Some cars, seen in Europe, keep sideloaded apps off their own SIM;
+the app then asks the car, through the background helper, to let it through. When you switch it off
+you can delete the saved routes.
 
 **Charging.** Each charge with kWh and cost (enter your AC and DC prices). The car keeps no record
 of when charging started, so a charge row shows when the car was parked ("Parked 6:09 pm –
@@ -467,8 +454,7 @@ Everything stays on the car, with these exceptions:
 * **The map, if you turn on Map my trips** (off unless you switch it on). Routes stay on the car
   for 90 days and aren't in car reports, settings backups or `trips.csv`. Opening a trip loads the
   map pictures from OpenStreetMap, so its servers see the car's network address and which area
-  you're looking at, not your route. That can be over the car's own mobile data unless you switch
-  Maps over the car's mobile data off.
+  you're looking at, not your route. That can be over the car's own mobile data.
 * **Battery test results** are shared so owners can compare batteries at similar distances. On
   by default, shown clearly on the Health page, and off with one tap (your result is then
   deleted).
@@ -476,8 +462,7 @@ Everything stays on the car, with these exceptions:
 Two things that never leave your hands but are worth knowing about. The remover copies your
 settings and trips to your own computer (the `nag-killer-backup` folder), and the app keeps the
 same copy in its own folder on the car (`settings-backup.txt`, next to `trips.csv`, refreshed
-when you leave its screen). Back up to your phone hands that same file to a phone on the car's
-Wi-Fi while its box is open, and nothing else. And the mini window's Home screen only uses Android's own record of
+when you leave its screen). And the mini window's Home screen only uses Android's own record of
 which app is in front. It's read on the car and goes nowhere.
 
 <details>

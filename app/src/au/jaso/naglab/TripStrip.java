@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * The energy strip under a trip's map: the car's power along the drive, by distance. Above the
  * line is power going out (light), below it energy coming back from slowing (green). A finger
- * on it moves a handle; the map shows where that was and the page reads the moment out
+ * on it moves the handle (waiting at the end); the map shows where that was and the page reads the moment out
  * (TripsScreen). Drawn like WeekBars, from the route's own points (Routes.Point.kw).
  */
 final class TripStrip extends View {
@@ -21,32 +21,27 @@ final class TripStrip extends View {
     }
 
     private final float density;
-    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), words = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path up = new Path(), down = new Path();
     private List<Routes.Point> route;
     private double[] along = new double[0];
     private float[] kw = new float[0];
     private int pick = -1;
     private OnPick onPick;
-    private String endLabel = "";
 
     TripStrip(Context c) {
         super(c);
         density = c.getResources().getDisplayMetrics().density;
-        words.setTextSize(12 * c.getResources().getDisplayMetrics().scaledDensity);
-        words.setColor(MainActivity.SUB);
         setContentDescription(Words.t("trip_strip_spoken"));
     }
 
-    void set(List<Routes.Point> route, String endLabel, OnPick onPick) {
+    void set(List<Routes.Point> route, OnPick onPick) {
         this.route = route;
-        this.endLabel = endLabel;
         this.onPick = onPick;
         along = Routes.along(route);
         kw = Routes.smoothed(route);
-        pick = Routes.hardest(route);
+        pick = -1;   // the handle waits at the end; the map stays clean until it's touched
         invalidate();
-        if (onPick != null && pick >= 0) onPick.picked(pick);
     }
 
     /** The highest power the strip is drawn to: a round number over the drive's own top. */
@@ -57,18 +52,18 @@ final class TripStrip extends View {
     }
 
     private float gx() {
-        return 14 * density;
+        return 8 * density;
     }
 
     private float gw() {
-        return getWidth() - 28 * density;
+        return getWidth() - 16 * density;
     }
 
     @Override
     protected void onDraw(Canvas c) {
         if (route == null || route.size() < 2 || along.length == 0) return;
         double len = Math.max(1, along[along.length - 1]);
-        float gx = gx(), gw = gw(), base = getHeight() - 22 * density, room = base - 8 * density;
+        float gx = gx(), gw = gw(), base = getHeight() - 18 * density, room = base - 6 * density;
         float k = room / top(), kDown = Math.min(14 * density / (top() * 0.5f), k);
         up.rewind();
         down.rewind();
@@ -92,8 +87,9 @@ final class TripStrip extends View {
         p.setStrokeWidth(1 * density);
         p.setColor(MainActivity.DIM);
         c.drawLine(gx, base, gx + gw, base, p);
-        if (pick >= 0 && pick < route.size()) {
-            float x = (float) (gx + along[pick] / len * gw), v = Float.isNaN(kw[pick]) ? 0 : kw[pick];
+        int at = pick >= 0 ? pick : route.size() - 1;
+        if (at < route.size()) {
+            float x = (float) (gx + along[at] / len * gw), v = Float.isNaN(kw[at]) ? 0 : kw[at];
             p.setColor(MainActivity.TEXT);
             p.setStrokeWidth(2 * density);
             c.drawLine(x, 4 * density, x, base + 6 * density, p);
@@ -104,11 +100,6 @@ final class TripStrip extends View {
             p.setColor(MainActivity.TEXT);
             c.drawCircle(x, y, 5 * density, p);
         }
-        float ty = getHeight() - 6 * density;
-        words.setTextAlign(Paint.Align.LEFT);
-        c.drawText("0", gx, ty, words);
-        words.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(endLabel, gx + gw, ty, words);
     }
 
     @Override

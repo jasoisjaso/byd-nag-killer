@@ -85,7 +85,9 @@ public class RouteActivity extends Activity {
         FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
         cp.rightMargin = dp(16);
         cp.bottomMargin = dp(12);
-        card.addView(label(RouteMap.CREDIT, 13, MainActivity.SUB), cp);
+        TextView credit = label(RouteMap.CREDIT, 13, MainActivity.SUB);
+        card.addView(credit, cp);
+        map.keepClear(offline, credit);
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, 0, 1f);
         mp.leftMargin = dp(8);
         mp.topMargin = dp(6);

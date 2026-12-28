@@ -39,6 +39,7 @@ public class RoutesTest {
         oldOnesGo();
         fit();
         power();
+        marks();
         System.out.println(fails == 0 ? "RoutesTest: all passed" : "RoutesTest: " + fails + " FAILED");
         if (fails > 0) System.exit(1);
     }
@@ -115,27 +116,54 @@ public class RoutesTest {
         List<Routes.Point> r = Routes.between(d, T, T + MIN * 2);
         check(r.size() == 41, "old and new points read together: " + r.size());
         check(!r.get(0).hasPower() && Float.isNaN(r.get(0).kmh) && r.get(5).kw == 30f && r.get(5).kmh == 55f, "speed and power read back");
-        check(Routes.hasPower(r), "a route with power on most points is drawn by effort");
+        check(Routes.hasPower(r), "a route with power on most points has its energy strip");
         check(Routes.Point.parse("1\t-27.5\t153.1\t-\t-12.5").kw == -12.5f
                 && Float.isNaN(Routes.Point.parse("1\t-27.5\t153.1\t-\t-12.5").kmh), "a missing speed is a dash");
         check(Routes.Point.parse("1\t-27.5\t153.1\t5") == null, "4 columns is a cut-off line");
-        check(Routes.effort(30) == Routes.HARD && Routes.effort(10) == Routes.STEADY && Routes.effort(3) == Routes.EASY
-                && Routes.effort(-5) == Routes.REGEN && Routes.effort(Float.NaN) == Routes.UNKNOWN, "effort bands");
         float back = Routes.regenKwh(r);
         // 10 steps of 2 s at 15 kW back = 20 s x 15 kW = 0.083 kWh (the step into it counts half)
         check(back > 0.07f && back < 0.09f, "energy back from slowing: " + back);
-        check(Routes.hardest(r) >= 0 && Routes.hardest(r) < 20, "the strip starts on the hardest part");
         double[] al = Routes.along(r);
         check(Routes.at(al, 0) == 0 && Routes.at(al, 1) == r.size() - 1, "the strip's ends are the route's ends");
         List<Routes.Point> old = new ArrayList<>();
         for (int i = 0; i < 40; i++) old.add(at(T + i * 2000L, -27.5, 153.1 + i * 0.001));
         check(!Routes.hasPower(old) && Float.isNaN(Routes.regenKwh(old)), "an old route stays one plain line");
-        // a mark every 5 minutes, none in the last 3
+        boolean[] g = Routes.back(r);
+        check(!g[5] && !g[25] && g[35], "green where slowing put energy back, and nowhere else");
+        check(!Routes.back(old)[20], "no power saved: no green");
+        List<Routes.Point> blip = new ArrayList<>();   // 11 m apart
+        for (int i = 0; i < 60; i++) blip.add(new Routes.Point(T + i * 2000L, -27.5 + i * 0.0001, 153.1, 20f, i == 30 ? -150f : 10f));
+        boolean any = false;
+        for (boolean v : Routes.back(blip)) any |= v;
+        check(any, "80 m of energy back shows");
+        blip.clear();
+        for (int i = 0; i < 60; i++) blip.add(new Routes.Point(T + i * 2000L, -27.5 + i * 0.00002, 153.1, 5f, i == 30 ? -150f : 10f));
+        any = false;
+        for (boolean v : Routes.back(blip)) any |= v;
+        check(!any, "a few metres of it don't: no dots along the line");
+    }
+
+    /** Times along the drive are round clock times, as many as fit. */
+    static void marks() {
+        java.util.TimeZone tz = java.util.TimeZone.getTimeZone("Australia/Brisbane");
+        long nine43 = 1_766_620_800_000L - 10 * 3_600_000L + (9 * 60 + 43) * MIN;   // 25 Dec 2025, 9:43 am there
         List<Routes.Point> m = new ArrayList<>();
-        for (int i = 0; i <= 26 * 30; i++) m.add(at(T + i * 2000L, -27.5 + i * 0.0001, 153.1));
-        List<Integer> marks = Routes.marks(m, 5 * MIN);
-        check(marks.size() == 4, "a 26 minute drive gets marks at 5, 10, 15 and 20 min: " + marks.size());
-        check(m.get(marks.get(0)).wall - T == 5 * MIN, "the first mark is at 5 minutes");
+        for (int i = 0; i <= 26 * 30; i++) m.add(at(nine43 + i * 2000L, -27.5 + i * 0.0001, 153.1));
+        List<Routes.Mark> k = Routes.marks(m, 6, tz);
+        check(k.size() == 5 && k.get(0).wall == nine43 + 2 * MIN && k.get(4).wall == nine43 + 22 * MIN,
+                "9:43 to 10:09: 9:45, 9:50, 9:55, 10:00, 10:05: " + k.size());
+        check(m.get(k.get(0).index).wall == k.get(0).wall, "the mark is where the car was then");
+        k = Routes.marks(m, 3, tz);
+        check(k.size() == 2 && k.get(0).wall == nine43 + 7 * MIN, "room for 3: every 10 minutes, 9:50 and 10:00: " + k.size());
+        // two minutes at the lights over 9:50: no points stored while standing
+        List<Routes.Point> s = new ArrayList<>();
+        for (int i = 0; i <= 12 * 30; i++) {
+            long w = nine43 + i * 2000L;
+            if (w <= nine43 + 6 * MIN || w >= nine43 + 8 * MIN) s.add(at(w, -27.5 + i * 0.0001, 153.1));
+        }
+        k = Routes.marks(s, 1, tz);
+        check(k.size() == 1 && s.get(k.get(0).index).wall == nine43 + 6 * MIN, "standing at 9:50: the mark is where it stood");
+        check(Routes.marks(m.subList(0, 1), 4, tz).isEmpty() && Routes.marks(m.subList(0, 60), 4, tz).isEmpty(), "a two minute drive has none");
     }
 
     static void fit() {

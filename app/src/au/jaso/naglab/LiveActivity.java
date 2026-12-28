@@ -780,6 +780,7 @@ public class LiveActivity extends Activity {
             cp.rightMargin = dp(8);
             cp.bottomMargin = dp(8);
             mapFrame.addView(credit, cp);
+            liveMap.keepClear(credit);
         } else if (pts.size() != liveMap.route().size()) {
             liveMap.setRoute(pts);
         }

@@ -12,28 +12,17 @@ import java.util.Enumeration;
 /**
  * Hands the battery report to a phone: while the report box is open, a phone on the same Wi-Fi
  * or hotspot as the car can open http://car-address:8765 and gets the page (and /trips.csv).
- * Runs only while that box is open, serves those things and nothing else, never reads
+ * Runs only while that box is open, serves those two things and nothing else, never reads
  * anything the phone sends beyond the first line.
  */
 final class ReportServer {
     static final int PORT = 8765;
     private final byte[] html, csv;
-    /** One more file (the settings backup, #106): its path, type and bytes; null = none. */
-    private String extraPath, extraType;
-    private byte[] extra;
     private volatile ServerSocket server;
 
     ReportServer(String html, byte[] csv) {
         this.html = html.getBytes(StandardCharsets.UTF_8);
         this.csv = csv;
-    }
-
-    /** Serves one more file at this path ("/settings-backup.txt"), as a download. */
-    ReportServer file(String path, String type, byte[] body) {
-        extraPath = path;
-        extraType = type;
-        extra = body;
-        return this;
     }
 
     /** The car's addresses a phone could reach, best first: the Wi-Fi the car has joined, then
@@ -76,13 +65,9 @@ final class ReportServer {
                     int n = c.getInputStream().read(buf);
                     String first = n > 0 ? new String(buf, 0, n, StandardCharsets.US_ASCII) : "";
                     boolean wantCsv = first.startsWith("GET /trips.csv");
-                    boolean wantExtra = extra != null && first.startsWith("GET " + extraPath + " ");
-                    byte[] body = wantExtra ? extra : wantCsv ? csv : html;
-                    String type = wantExtra ? extraType : wantCsv ? "text/csv" : "text/html; charset=utf-8";
-                    String save = wantExtra ? "\r\nContent-Disposition: attachment; filename=\""
-                            + extraPath.substring(extraPath.lastIndexOf('/') + 1) + "\"" : "";
+                    byte[] body = wantCsv ? csv : html;
                     OutputStream o = c.getOutputStream();
-                    o.write(("HTTP/1.0 200 OK\r\nContent-Type: " + type + save
+                    o.write(("HTTP/1.0 200 OK\r\nContent-Type: " + (wantCsv ? "text/csv" : "text/html; charset=utf-8")
                             + "\r\nContent-Length: " + body.length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")
                             .getBytes(StandardCharsets.US_ASCII));
                     o.write(body);
