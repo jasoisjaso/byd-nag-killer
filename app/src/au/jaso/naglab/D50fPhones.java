@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
  * couldn't reach. This lists what his car has instead, to see whether there is a way in at all.
  *
  * Reads only, and never anything about the phones themselves: no names, no addresses (the
- * report gets shared). Apps by package name with their services, the system's service names,
+ * report gets shared). The car's own (system) apps by package name with their services, the system's service names,
  * and BYD's settings named after phones, CarPlay or Bluetooth with their value.
  */
 final class D50fPhones {
@@ -31,16 +31,17 @@ final class D50fPhones {
     static final Pattern IDS = Pattern.compile(
             "(?i)CARPLAY|CAR_PLAY|ANDROID_?AUTO|PHONE|BLUETOOTH|(^|_)BT(_|$)|PROJECTION|MIRROR|HICAR|CARLIFE");
     private static final Pattern FIRST = Pattern.compile("(?i)CARPLAY|CAR_PLAY|PHONE|PROJECTION");
-    private static final int MAX_APPS = 14, MAX_SERVICES = 8, MAX_IDS = 40, MAX_CHARS = 5 * 1024;
+    private static final int MAX_APPS = 14, MAX_SERVICES = 8, MAX_IDS = 40, MAX_CHARS = 4 * 1024;
 
     static String report(Context c) {
         D50fCar.exempt();
         StringBuilder sb = new StringBuilder("Phones on this car (D50F, read only, nothing was changed):\n");
         sb.append("  Sealion 7 phone service (").append(S7_PHONE).append("): ")
                 .append(installed(c, S7_PHONE) ? "on this car" : "not on this car").append('\n');
-        apps(c, sb);
-        services(sb);
+        // the readings first: the size cut takes the long lists, never a reading
         D50fLights.ids(c, sb, IDS, FIRST, "phone/carplay/bluetooth/projection", MAX_IDS);
+        services(sb);
+        apps(c, sb);
         if (sb.length() <= MAX_CHARS) return sb.toString();
         String cut = "    (cut here to keep the report small)\n";
         return sb.substring(0, sb.lastIndexOf("\n", MAX_CHARS - cut.length()) + 1) + cut;
@@ -65,9 +66,13 @@ final class D50fPhones {
             return;
         }
         List<PackageInfo> hits = new ArrayList<>();
-        for (PackageInfo p : all) if (p.packageName != null && APPS.matcher(p.packageName).find()) hits.add(p);
+        for (PackageInfo p : all) {
+            // the car's own apps only: what the owner installed is their business
+            boolean system = p.applicationInfo != null && (p.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
+            if (system && p.packageName != null && APPS.matcher(p.packageName).find()) hits.add(p);
+        }
         Collections.sort(hits, (a, b) -> a.packageName.compareTo(b.packageName));
-        sb.append("  phone/CarPlay/Bluetooth apps: ").append(hits.size()).append('\n');
+        sb.append("  the car's own phone/CarPlay/Bluetooth apps: ").append(hits.size()).append('\n');
         for (int i = 0; i < hits.size() && i < MAX_APPS; i++) {
             PackageInfo p = hits.get(i);
             sb.append("    ").append(p.packageName).append(' ').append(p.versionName).append('\n');

@@ -167,6 +167,12 @@ public class D50fCarTest {
         pi.services = new android.content.pm.ServiceInfo[]{si};
         pi.applicationInfo = new android.content.pm.ApplicationInfo();
         pi.applicationInfo.packageName = pi.packageName;
+        pi.applicationInfo.flags = android.content.pm.ApplicationInfo.FLAG_SYSTEM;
+        android.content.pm.PackageInfo mine = new android.content.pm.PackageInfo();   // one the owner installed
+        mine.packageName = "org.someone.phonelink";
+        mine.applicationInfo = new android.content.pm.ApplicationInfo();
+        mine.applicationInfo.packageName = mine.packageName;
+        org.robolectric.Shadows.shadowOf(c.getPackageManager()).installPackage(mine);
         org.robolectric.Shadows.shadowOf(c.getPackageManager()).installPackage(pi);
         BYDAutoSettingDevice d = BYDAutoSettingDevice.getInstance(D50fCar.wrap(c));
         d.values.put(Setting.SETTING_CARPLAY_AUTO_CONNECT, 4);
@@ -179,7 +185,9 @@ public class D50fCarTest {
         assertTrue(r, r.contains("Setting.SETTING_CARPLAY_AUTO_CONNECT_SET (700000102)\n"));
         assertTrue(r, r.contains("Setting.SETTING_BLUETOOTH_PHONE_PRIORITY (700000103) ="));
         assertTrue(r, !r.contains("LIGHT_"));
-        assertTrue(r, r.length() <= 5 * 1024);
+        assertTrue(r, !r.contains("org.someone.phonelink"));
+        assertTrue(r, r.indexOf("SETTING_CARPLAY_AUTO_CONNECT") < r.indexOf("com.byd.carplay.ui"));
+        assertTrue(r, r.length() <= 4 * 1024);
         assertTrue(d.writes.isEmpty());
     }
 

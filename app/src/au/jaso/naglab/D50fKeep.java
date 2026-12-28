@@ -102,30 +102,37 @@ final class D50fKeep {
         forgetRetries();
     }
 
-    /** The writes that didn't take for key in this start. Once it has stopped, another go after
-     *  D50fKeepPlan.retryAfter (X4C8WS: stopped at 10:34 and left on for the rest of the drive). */
-    private static int failures(Context c, String key, Map<String, Integer> fails, Set<String> said, String saidKey) {
-        int f = fails.containsKey(key) ? fails.get(key) : 0;
-        if (f < D50fKeepPlan.MAX_FAILS) return f;
+    /** Writes that didn't take for key in this start. */
+    private static int fails(Map<String, Integer> fails, String key) {
+        Integer f = fails.get(key);
+        return f == null ? 0 : f;
+    }
+
+    /** It stopped on key and the car still shows it on: time for another go in the same start
+     *  (D50fKeepPlan.retryDue; X4C8WS: stopped at 10:34 and left on for the rest of the drive)?
+     *  If so, clears what it said and failed, so the next writes count from 0. */
+    private static boolean retryNow(Context c, String key, Map<String, Integer> fails, Set<String> said) {
         long now = SystemClock.elapsedRealtime();
         Long at = GAVE_UP_AT.get(key);
         if (at == null) {
-            GAVE_UP_AT.put(key, now);
-            return f;
+            GAVE_UP_AT.put(key, now);   // stopped before this was kept (or in a test): count from now
+            return false;
         }
         int r = ROUNDS.containsKey(key) ? ROUNDS.get(key) : 0;
-        if (!D50fKeepPlan.retryDue(at, now, r)) return f;
+        if (!D50fKeepPlan.retryDue(at, now, r)) return false;
         D50fTest.log(c, "keep: " + key + ": " + (now - at) / 60_000 + " min since it stopped: trying again in the same start");
         fails.remove(key);
         GAVE_UP_AT.remove(key);
         ROUNDS.put(key, r + 1);
-        said.remove(saidKey);
-        return 0;
+        String lane = "lane".equals(key) ? "lane " : null;
+        said.removeIf(x -> lane != null ? x.startsWith(lane) : x.endsWith(" " + key) || x.startsWith("wait " + key + " "));
+        return true;
     }
 
     /** ": another go in 10 min or at the next start" */
     private static String nextGo(String key) {
         int r = ROUNDS.containsKey(key) ? ROUNDS.get(key) : 0;
+        if (r >= D50fKeepPlan.MAX_ROUNDS) return " until the next start";
         return ": another go in " + D50fKeepPlan.retryAfter(r) / 60_000 + " min or at the next start";
     }
 
@@ -139,6 +146,7 @@ final class D50fKeep {
         if (!on(c) || (thread != null && thread.isAlive())) return;
         kickAt = SystemClock.elapsedRealtime();
         thread = new Thread(() -> {
+            forgetRetries();   // this run's fails start empty, so do its retries
             Map<String, Integer> fails = new HashMap<>();
             Set<String> said = new HashSet<>();
             Map<String, Integer> last = new HashMap<>();
@@ -196,8 +204,12 @@ final class D50fKeep {
                 if (before != null && before == p.off && now == p.on) {
                     D50fTest.log(c, "keep: " + s.key + ": the car put it back on (reads " + now + "), app up " + t + " s, " + motion);
                 }
-                int f = failures(c, s.key, fails, said, "gave up " + s.key);
+                int f = fails(fails, s.key);
                 int a = D50fKeepPlan.action(p, now, motion, f);
+                if (a == D50fKeepPlan.GAVE_UP && retryNow(c, s.key, fails, said)) {
+                    f = 0;
+                    a = D50fKeepPlan.action(p, now, motion, f);
+                }
                 st.append(s.key).append('=').append(D50fPlan.show(now)).append(' ');
                 if (a == D50fKeepPlan.WAIT) {
                     if (said.add("wait " + s.key + " " + motion)) {
@@ -245,9 +257,13 @@ final class D50fKeep {
             D50fTest.log(c, "keep: lane: the car put it back (reads " + now + "), app up " + t + " s");
         }
         Integer write = laneProofs(c).get(target);
-        int f = failures(c, "lane", fails, said, "lane gave up");
+        int f = fails(fails, "lane");
         boolean parked = D50fKeepPlan.laneParked(car.gear(), car.speed());
         int a = D50fKeepPlan.laneAction(target, write, now, parked, f);
+        if (a == D50fKeepPlan.GAVE_UP && retryNow(c, "lane", fails, said)) {
+            f = 0;
+            a = D50fKeepPlan.laneAction(target, write, now, parked, f);
+        }
         if (a == D50fKeepPlan.UNKNOWN) {
             if (said.add("lane unknown " + target)) {
                 D50fTest.log(c, "keep: lane: no Try once on this car proved " + choiceName(target) + ": left alone");

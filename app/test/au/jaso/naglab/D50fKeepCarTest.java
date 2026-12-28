@@ -286,6 +286,40 @@ public class D50fKeepCarTest {
         assertEquals(1, laneWrites());
     }
 
+    /** Three goes (10, 20, 40 min), then the parked car is left alone until the next start: the
+     *  app runs all night there and the car refuses writes then. */
+    @Test
+    public void afterThreeGoesItWaitsForTheNextStart() throws Exception {
+        gaveUpOvernight();
+        BYDAutoADASDevice.lksTakes.clear();
+        for (long m : new long[]{10, 20, 40}) {
+            minutes(m);
+            for (int i = 0; i < 5; i++) look();
+        }
+        assertEquals(9, laneWrites());
+        assertTrue(log(), log().contains("keep: lane: 3 writes didn't take, stopped until the next start"));
+        adas().writes.clear();
+        minutes(8 * 60);
+        look();
+        assertEquals("all night: nothing", 0, laneWrites());
+        D50fKeep.carStarted();
+        look();
+        assertEquals(1, laneWrites());
+    }
+
+    /** It stopped, then the switch went off by itself: no go, nothing said, nothing counted. */
+    @Test
+    public void noRetryWhenItAlreadyReadsOff() throws Exception {
+        gaveUpOvernight();
+        adas().values.put(Adas.ADAS_LKS_MODE, 0);
+        minutes(10);
+        look();
+        assertTrue(log(), !log().contains("trying again in the same start"));
+        adas().values.put(Adas.ADAS_LKS_MODE, 3);
+        look();
+        assertEquals("the first go still comes at 10 min, not 20", 1, laneWrites());
+    }
+
     /** A new start begins at 10 minutes again. */
     @Test
     public void aNewStartForgetsTheLongerWait() throws Exception {

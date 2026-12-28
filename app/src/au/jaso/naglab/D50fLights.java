@@ -26,7 +26,7 @@ final class D50fLights {
     private static final Pattern NAMES = Pattern.compile("(?i)LIGHT|LAMP|AMBIENT|ATMOSPHERE|DOME");
     private static final Pattern CABIN = Pattern.compile(
             "(?i)INTERIOR|INSIDE|INNER|INDOOR|INCAR|ROOM|CABIN|DOME|READ|AMBIENT|ATMOSPHERE|FOOT|CEILING|ROOF");
-    private static final int MAX_NAMES = 55, MAX_METHODS = 60, MAX_CHARS = 11 * 1024;   // 55: room for the phone section (D50fPhones)
+    private static final int MAX_NAMES = 70, MAX_METHODS = 60, MAX_CHARS = 11 * 1024;   // 70: every cabin one X4C8WS has (69), room for the phone section
 
     static String report(Context c) {
         D50fCar.exempt();

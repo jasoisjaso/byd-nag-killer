@@ -171,6 +171,9 @@ public class D50fKeepPlanTest {
         check(D50fKeepPlan.retryDue(1_000L, 1_000L + 10 * min, 0), "10 min: go again");
         check(!D50fKeepPlan.retryDue(1_000L, 1_000L + 10 * min, 1), "second time it waits 20");
         check(!D50fKeepPlan.retryDue(null, Long.MAX_VALUE, 0), "never stopped: nothing to retry");
+        check(D50fKeepPlan.retryDue(1_000L, 1_000L + 40 * min, 2), "third go 40 min after");
+        check(!D50fKeepPlan.retryDue(1_000L, Long.MAX_VALUE, D50fKeepPlan.MAX_ROUNDS), "after three goes: wait for the next start (not all night)");
+        check(D50fKeepPlan.MAX_ROUNDS == 3, "three goes");
 
         lane();
 

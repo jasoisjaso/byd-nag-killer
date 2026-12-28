@@ -62,7 +62,7 @@ final class HelperSetup {
     private static String adbSetting(Context c) {
         try {
             String v = android.provider.Settings.Global.getString(c.getContentResolver(), "adb_enabled");
-            return ", debugging setting " + (v == null ? "not set" : v);
+            return ", debugging setting " + (v == null ? "not set" : "0".equals(v) ? "0 (off)" : v);
         } catch (Throwable t) {
             return ", debugging setting unreadable";
         }
@@ -151,7 +151,7 @@ final class HelperSetup {
                 p.done(false, Words.t("svc_helper_not_started"));
             }
         } catch (java.net.ConnectException e) {
-            lastWhy = "no debugging connection on 127.0.0.1:5555 (" + e.getMessage() + ")" + adbSetting(ctx);
+            lastWhy = "nothing answers on the debugging port (127.0.0.1:5555)" + adbSetting(ctx);   // no getMessage: it names a new local port each try
             p.done(false, Words.t("svc_helper_debug_off"));
         } catch (AdbLocal.KeyNotTrustedException e) {
             lastWhy = "the car didn't accept the app's debugging key" + adbSetting(ctx);
