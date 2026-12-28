@@ -160,6 +160,11 @@ final class Trips {
         boolean looked;
         /** When this app first saw it (Trip.start); 0 = loaded from the file. Not stored. */
         long watched;
+        /** The counters at the first look (not stored): a spell first seen already minutes old
+         *  inherited them (the screen waking in the night after a stored wait), and only what it
+         *  added itself counts towards Parked, car on (#105). */
+        int min0 = -1;
+        float kwh0 = Float.NaN;
         /** The battery kWh figure moves in 0.2 steps; more than this up while standing = charging. */
         static final float BAT_RISE = 0.4f;
 
@@ -171,12 +176,16 @@ final class Trips {
             t.min = min; t.socStart = socStart; t.socEnd = socEnd; t.rise = rise;
             t.merged = merged; t.live = live; t.driver = driver; t.seen = seen; t.stale = stale; t.charged = charged; t.unseen = unseen; t.looked = looked;
             t.watched = watched;
+            t.min0 = min0;
+            t.kwh0 = kwh0;
             return t;
         }
 
         static Trip start(Reading r) {
             Trip t = new Trip();
             t.watched = r.wall;
+            t.min0 = r.min;
+            t.kwh0 = r.kwh;
             t.start = r.wall - r.min * 60_000L;
             if (!Float.isNaN(r.odo)) t.odoStart = r.odo - r.km;
             t.socStart = r.soc;
@@ -421,6 +430,9 @@ final class Trips {
                 // seen for a while, or saved while it went on: not a stale reading picked up a
                 // few seconds before the car reset its counters
                 && (t.watched == 0 || t.end - t.watched >= 2 * 60_000L)
+                // first seen already a whole spell old: its own share has to be one on its own
+                && (t.watched == 0 || t.min0 < PARKED_MIN
+                    || (t.min - t.min0 >= PARKED_MIN && !Float.isNaN(t.kwh0) && t.kwh - t.kwh0 >= PARKED_KWH))
                 && (Float.isNaN(t.odoStart) || Float.isNaN(t.odoEnd) || t.odoEnd - t.odoStart < ODO_STILL);
     }
 

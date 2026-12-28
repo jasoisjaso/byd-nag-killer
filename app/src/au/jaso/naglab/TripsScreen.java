@@ -65,7 +65,15 @@ final class TripsScreen {
         } else {
             dayStart = 0;
             unpick();
+            closeMap();
         }
+    }
+
+    /** The map's tile threads stop; it's built again when the tab is back. */
+    private void closeMap() {
+        if (map != null) map.close();
+        map = null;
+        mapFor = -1;
     }
 
     /** Something the list shows was changed elsewhere (a price, a charge's kind). */
@@ -681,9 +689,14 @@ final class TripsScreen {
     private Sheet backupSheet;
     private boolean backupBusy;
 
+    /** Bumped when the backup box closes (or the screen is left): a backup still being made
+     *  for an older one stops its server instead of showing it. */
+    private int backupToken;
+
     private void backup() {
         if (backupBusy) return;
         backupBusy = true;
+        final int tok = backupToken;
         final Context app = a.getApplicationContext();
         new Thread(() -> {
             String err = null;
@@ -712,7 +725,7 @@ final class TripsScreen {
             final String fErr = err;
             final ReportServer fSrv = srv;
             final List<String> fIps = ips;
-            a.runOnUiThread(() -> showBackup(fErr, fSrv, fIps));
+            a.runOnUiThread(() -> showBackup(tok, fErr, fSrv, fIps));
         }, "naglab-backup").start();
     }
 
@@ -720,9 +733,9 @@ final class TripsScreen {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    private void showBackup(String err, ReportServer srv, List<String> ips) {
+    private void showBackup(int tok, String err, ReportServer srv, List<String> ips) {
         backupBusy = false;
-        if (a.isFinishing() || a.isDestroyed()) {
+        if (tok != backupToken || a.isFinishing() || a.isDestroyed()) {
             if (srv != null) srv.stop();
             return;
         }
@@ -747,6 +760,7 @@ final class TripsScreen {
     }
 
     private void closeBackup() {
+        backupToken++;
         if (backupSheet != null) backupSheet.dismiss();
         if (backupServer != null) backupServer.stop();
         backupServer = null;
@@ -1206,6 +1220,7 @@ final class TripsScreen {
     /** The box and its server go together: Done, or the screen left or turned (MainActivity.onPause). */
     void closeTax() {
         closeBackup();   // the backup box and its server too
+        closeMap();
         if (taxSheet != null) taxSheet.dismiss();
         if (taxServer != null) taxServer.stop();
         taxServer = null;
@@ -1454,7 +1469,8 @@ final class TripsScreen {
 
     /** The drive the right side is about: the one tapped, else the day's last (or this one). */
     private Trips.Trip shownTrip() {
-        if (picked != null && day != null && day.has(picked)) return picked;
+        Trips.Trip p = day == null ? null : day.find(picked);
+        if (p != null) return p;
         return day == null ? null : day.lastDrive();
     }
 
@@ -1627,6 +1643,7 @@ final class TripsScreen {
             dayStart = 0;
             unpick();
         }
+        if (picked != null && (day == null || !day.has(picked))) unpick();   // gone from this day
         buildChips(now);
         showView();
         list.removeAllViews();

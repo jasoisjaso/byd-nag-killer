@@ -720,17 +720,18 @@ public class LiveActivity extends Activity {
     // ---- #103 the map while driving: this drive so far, following the car, nothing to tap
 
     static final String KEY_LIVE_MAP = "live_middle_map";
-    private boolean showMap;
+    private volatile boolean showMap;
     private TextView segCar, segMap, mapNote;
     private android.widget.FrameLayout mapFrame;
     private RouteMap liveMap;
     /** The route is read again from the files every 4 s (a point is kept every 2 s or 15 m). */
     private static final long MAP_READ_MS = 4_000;
-    private long mapReadAt;
+    private volatile long mapReadAt;
 
     private void setMiddle(boolean map) {
         showMap = map;
-        getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putBoolean(KEY_LIVE_MAP, map).apply();
+        // only a tap saves it: maps off for now mustn't forget the choice
+        if (segCar != null) getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit().putBoolean(KEY_LIVE_MAP, map).apply();
         if (segCar != null) {
             segCar.setTextColor(map ? SUB : TEXT);
             segMap.setTextColor(map ? TEXT : SUB);
@@ -750,7 +751,10 @@ public class LiveActivity extends Activity {
         if (!showMap || now - mapReadAt < MAP_READ_MS) return null;
         mapReadAt = now;
         Trips.Trip t = NagService.tripNow;
-        long end = System.currentTimeMillis(), start = t != null && t.start > 0 ? t.start : end - 3 * 3_600_000L;
+        // no drive yet, or the last one's counters still up at a car start: say "waiting", not
+        // the previous drive
+        if (t == null || t.start <= 0 || t.unseen || t.stale) return new java.util.ArrayList<>();
+        long end = System.currentTimeMillis(), start = t.start;
         return Routes.between(NagService.routesDir(this), start, end);
     }
 

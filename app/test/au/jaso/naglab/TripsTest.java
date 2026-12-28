@@ -61,6 +61,18 @@ public class TripsTest {
         }
     }
 
+    static Trips.Reading parkedLook(long wall, int min, float kwh) {
+        Trips.Reading x = new Trips.Reading();
+        x.wall = wall;
+        x.km = Trips.Reading.km(0f);
+        x.min = Trips.Reading.min(min);
+        x.kwh = Trips.Reading.kwh(kwh);
+        x.odo = Trips.Reading.odo(1000f);
+        x.soc = Trips.Reading.soc(60);
+        x.gear = 1;
+        return x;
+    }
+
     public static void main(String[] a) throws Exception {
         // Sentinels
         check(Float.isNaN(Trips.Reading.km(-1f)) && Float.isNaN(Trips.Reading.km(6553.5f)), "negative / huge trip km = no data");
@@ -964,6 +976,29 @@ public class TripsTest {
         Trips.Trip rose = trip(0, 1, 5f, 5, 1f, 0f, 5f, 50, 53);
         check(TripDays.used(rose) == 0 && TripDays.used(trip(0, 1, 5f, 5, 1f, 0f, 5f, -1, 40)) == -1, "days: a rise is 0 used, no battery figure is -1");
         check(TripDays.of(shown, new ArrayList<>(), ch, cal, 1).size() == 1, "days: at most the days asked for");
+
+        // review 28 Dec: a 20 min wait is stored at the wake1's screen wake; the wake itself
+        // starts from the wait's counters and must not become a second "Parked, car on"
+        {
+            long M = 60_000L, w0 = 1_800_000_000_000L;
+            Trips.Tracker tk = new Trips.Tracker();
+            int stored = 0;
+            for (int m = 0; m <= 20; m++) {
+                tk.update(parkedLook(w0 + m * M, m, 0.02f * m));
+                if (tk.idle != null) { stored++; tk.idle = null; }
+            }
+            long wake1 = w0 + 6 * 60 * M;
+            for (int m = 0; m <= 5; m++) {
+                tk.update(parkedLook(wake1 + m * M, 20 + m, 0.4f));
+                if (tk.idle != null) { stored++; tk.idle = null; }
+            }
+            long wake2 = w0 + 12 * 60 * M;
+            for (int m = 0; m <= 2; m++) {
+                tk.update(parkedLook(wake2 + m * M, m, 0f));
+                if (tk.idle != null) { stored++; tk.idle = null; }
+            }
+            check(stored == 1, "parked: a night screen wake after a wait is one spell, not two: " + stored);
+        }
     }
 
     /** When a charge really began and ended, where the app saw it (issue #39). */

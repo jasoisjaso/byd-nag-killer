@@ -51,8 +51,14 @@ final class TripDays {
         }
 
         boolean has(Trips.Trip t) {
-            for (Item i : items) if (i.trip == t) return true;
-            return false;
+            return find(t) != null;
+        }
+
+        /** This day's copy of the drive (by its start: a reload makes new objects), or null. */
+        Trips.Trip find(Trips.Trip t) {
+            if (t == null) return null;
+            for (Item i : items) if (i.trip != null && i.trip.start == t.start) return i.trip;
+            return null;
         }
     }
 

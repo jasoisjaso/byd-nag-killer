@@ -1396,8 +1396,10 @@ public class NagService extends Service implements DmsClient.Listener {
                     + (run.state == Trips.TestRun.FAILED ? " (" + run.reason + ")" : ""));
         }
         Trips.Trip done = tracker.update(r);
-        final boolean closed = done != null;   // even if dropped below as a ghost
         final Trips.Trip parkedOn = tracker.idle;   // car on, went nowhere (#105)
+        // even if dropped below as a ghost; a stored car-on spell too, else a restart in the
+        // reset hold loads it back from trip-current.tsv and stores it a second time
+        final boolean closed = done != null || parkedOn != null;
         tracker.idle = null;
         // Who drove: the driver when the car first moved. A switch after the notice at the start,
         // before driving off, still counts; a switch mid-trip doesn't move it.

@@ -143,6 +143,10 @@ final class HelperSetup {
      *  (HelperScript.dataBlock). Off the main thread; null when the helper's debugging
      *  connection isn't there. */
     static String liftDataBlock(Context app) {
+        // The car's debugging off: nothing to ask through (and no use timing out on 5555).
+        if (android.provider.Settings.Global.getInt(app.getContentResolver(), android.provider.Settings.Global.ADB_ENABLED, 0) != 1) {
+            return "debugging off";
+        }
         AdbLocal adb = null;
         try {
             adb = AdbLocal.connect("127.0.0.1", 5555, loadKey(app), "naglab@sealion7", 3000, false, 10_000, null);

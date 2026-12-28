@@ -456,7 +456,9 @@ final class RouteMap extends View {
     private boolean mayFetch() {
         if (mobileOk) return true;
         android.net.ConnectivityManager cm = getContext().getSystemService(android.net.ConnectivityManager.class);
-        return cm == null || !cm.isActiveNetworkMetered();
+        if (cm == null) return true;
+        android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+        return nc == null || !nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR);
     }
 
     private Bitmap load(String name, String at) {
