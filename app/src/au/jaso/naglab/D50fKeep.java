@@ -74,6 +74,22 @@ final class D50fKeep {
         if (t != null) t.interrupt();
     }
 
+    private static volatile boolean carStarted;
+
+    /** The car's own boot message, which it sends at each start even with the app still running:
+     *  what it gave up on overnight gets a fresh go. */
+    static void carStarted() {
+        carStarted = true;
+        kick();
+    }
+
+    /** A new start: forget the tries that didn't take on the parked car (D63, VGR2KE, RXM6HD). */
+    private static void freshStart(Context c, Map<String, Integer> fails, Set<String> said, String why) {
+        if (!fails.isEmpty()) D50fTest.log(c, "keep: new start (" + why + "): trying again, had not taken: " + fails);
+        fails.clear();
+        said.clear();
+    }
+
     static synchronized void start(Context base) {
         final Context c = base.getApplicationContext();
         if (!on(c) || (thread != null && thread.isAlive())) return;
@@ -120,13 +136,19 @@ final class D50fKeep {
         try {
             D50fCar car = new D50fCar(c, "app");
             String motion = D50fPlan.motion(car.gear(), car.speed());
+            if (carStarted) {
+                carStarted = false;
+                freshStart(c, fails, said, "boot message");
+            }
             long t = (SystemClock.elapsedRealtime() - started) / 1000;
             StringBuilder st = new StringBuilder();
             for (D50fPlan.Sw s : D50fPlan.ALL) {
                 D50fKeepPlan.Proof p = proofs.get(s.key);
                 if (p == null || !p.set.equals(s.set)) continue;
                 int now = car.read(s.group, s.status);
-                Integer before = last.put(s.key, now);
+                Integer before = last.get(s.key);
+                if (now == p.on || now == p.off) last.put(s.key, now);   // no answer = still the last one it gave
+                if (D50fKeepPlan.startSign(p, before, now)) freshStart(c, fails, said, s.key + " back on");
                 if (before != null && before == p.off && now == p.on) {
                     D50fTest.log(c, "keep: " + s.key + ": the car put it back on (reads " + now + "), app up " + t + " s, " + motion);
                 }
@@ -155,7 +177,7 @@ final class D50fKeep {
                         after = car.read(s.group, s.status);
                         if (after == p.off) break;
                     }
-                    last.put(s.key, after);
+                    if (after == p.on || after == p.off) last.put(s.key, after);
                     boolean ok = after == p.off;
                     if (!ok) fails.put(s.key, f + 1);
                     D50fTest.log(c, "keep: " + s.key + ": reads " + now + ", app up " + t + " s, parked, wrote " + s.set + " = " + p.write

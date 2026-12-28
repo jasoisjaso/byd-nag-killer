@@ -167,6 +167,82 @@ public class D50fKeepCarTest {
         assertTrue(log(), log().contains("reads 3: didn't take"));
     }
 
+    // ------------------------------------------ the night on kosmos5457's car (VGR2KE, RXM6HD)
+
+    private final Map<String, Integer> fails = new HashMap<>(), last = new HashMap<>();
+    private final Set<String> said = new HashSet<>();
+
+    private void look() throws Exception {
+        D50fKeep.pass(c, fails, said, last, 0);
+    }
+
+    /** One app run through an evening: everything kept off, then lane assist (and lane keeping)
+     *  come back on with a car that no longer takes a write, until the app gives up on it. */
+    private void gaveUpOvernight() throws Exception {
+        triedAndRestarted(D50fKeepPlan.LANE_OFF);
+        D50fKeep.setLane(c, D50fKeepPlan.LANE_OFF);
+        look();
+        assertEquals(Integer.valueOf(0), adas().values.get(Adas.ADAS_LKS_MODE));
+        lksTook = new HashMap<>(BYDAutoADASDevice.lksTakes);
+        BYDAutoADASDevice.lksTakes.clear();
+        adas().values.put(Adas.ADAS_LKS_MODE, 3);
+        fails.put("elka", D50fKeepPlan.MAX_FAILS);
+        for (int i = 0; i < 5; i++) look();
+        assertTrue(log(), log().contains("keep: lane: 3 writes didn't take, stopped until the next start"));
+        adas().writes.clear();
+        BYDAutoADASDevice.lksTakes.putAll(lksTook);   // awake again: it takes writes as before
+        // still the same night: lane assist flips on, nothing else does, and it stays given up
+        look();
+        assertTrue(adas().writes.toString(), adas().writes.isEmpty());
+    }
+
+    private Map<Integer, Integer> lksTook;
+
+    /** The morning: the car switches driver monitoring back on, the app never restarted. */
+    @Test
+    public void aNewStartWithTheAppStillRunningTriesAgain() throws Exception {
+        gaveUpOvernight();
+        BYDAutoSettingDevice.getInstance(D50fCar.wrap(c)).values.put(Setting.SETTING_DMS_CONFIG_MODE, 0);
+        adas().values.put(Adas.ADAS_ELKA_SWITCH_STATE, 1);
+        look();
+        assertEquals("lane assist off again", Integer.valueOf(0), adas().values.get(Adas.ADAS_LKS_MODE));
+        assertTrue(adas().writes.toString(), adas().writes.contains(Adas.ADAS_ELKA_SWITCH_SET + "=1"));
+        assertTrue(log(), log().contains("keep: new start (dms back on): trying again, had not taken: "));
+    }
+
+    /** Lane assist is all he keeps: the car's boot message says it's a new start. */
+    @Test
+    public void theBootMessageIsANewStartToo() throws Exception {
+        gaveUpOvernight();
+        D50fKeep.carStarted();
+        look();
+        assertEquals(Integer.valueOf(0), adas().values.get(Adas.ADAS_LKS_MODE));
+        assertTrue(log(), log().contains("keep: new start (boot message)"));
+        // one message, one fresh go
+        adas().writes.clear();
+        BYDAutoADASDevice.lksTakes.clear();
+        adas().values.put(Adas.ADAS_LKS_MODE, 3);
+        for (int i = 0; i < 6; i++) look();
+        int lane = 0;
+        for (String w : adas().writes) if (w.startsWith(Adas.ADAS_LKS_MODE_SET + "=")) lane++;
+        assertEquals(3, lane);
+    }
+
+    /** A new start on the move writes nothing until it's parked. */
+    @Test
+    public void aNewStartStillWaitsUntilParked() throws Exception {
+        gaveUpOvernight();
+        BYDAutoGearboxDevice.gear = 4;
+        BYDAutoSpeedDevice.speed = 40;
+        D50fKeep.carStarted();
+        look();
+        assertTrue(adas().writes.toString(), adas().writes.isEmpty());
+        BYDAutoGearboxDevice.gear = 1;
+        BYDAutoSpeedDevice.speed = 0;
+        look();
+        assertEquals(Integer.valueOf(0), adas().values.get(Adas.ADAS_LKS_MODE));
+    }
+
     @Test
     public void reportShowsTriedReadAndProven() throws Exception {
         String r = D50fKeep.report(c);

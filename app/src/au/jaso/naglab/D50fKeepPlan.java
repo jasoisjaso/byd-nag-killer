@@ -79,7 +79,7 @@ final class D50fKeepPlan {
     }
 
     static final int OK = 0, WRITE = 1, WAIT = 2, UNKNOWN = 3, UNREAD = 4, GAVE_UP = 5;
-    /** Writes that didn't take in one app run before it stops trying that switch. */
+    /** Writes that didn't take in one start before it stops trying that switch until the next. */
     static final int MAX_FAILS = 3;
 
     /** What to do with one switch. now = its reading (app route), motion = D50fPlan.motion(). */
@@ -91,6 +91,16 @@ final class D50fKeepPlan {
         if (failures >= MAX_FAILS) return GAVE_UP;
         if (!"parked".equals(motion)) return WAIT;   // parked only, as in the test
         return WRITE;
+    }
+
+    /**
+     * Did the car just start? The app often stays running from one drive to the next here, so its
+     * own start says nothing (VGR2KE and RXM6HD: up 17 and 21 h). Driver monitoring, fatigue,
+     * distraction and child presence stay off all night and all come back on together at a real
+     * start; lane keeping comes back every few minutes on the parked car, so it doesn't count.
+     */
+    static boolean startSign(Proof p, Integer before, int now) {
+        return p != null && !"elka".equals(p.key) && before != null && before == p.off && now == p.on;
     }
 
     // ---------------------------------------------------------------- lane assist (D63)
