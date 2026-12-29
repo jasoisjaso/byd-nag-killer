@@ -319,7 +319,9 @@ light takes any of the car's 127 colours. The swatches and the More colours stri
 colours BYD's own light page uses for each number, and they matched the cabin on my car. Brightness runs from Off (0 where the word
 is too long for the button) to 5. BYD's own **dynamic
 multi-colour** and **music rhythm** effects run the light by themselves, so picking a colour or Off
-switches them off, and the page says so. **Who's
+switches them off, and the page says so. A driver switch does the same (from 0.10.28-exp5, not on
+a car yet): effects off, the colour sent, read back, and a colour that never showed in the cabin
+isn't saved as the other driver's ([#113](https://github.com/jasoisjaso/byd-nag-killer/issues/113)). **Who's
 driving box at start** (new look in 0.10.25, tried on my car): top centre over the
 car's screen, both drivers as tiles saying what switching brings (seat position, cabin light,
 temperature, and any safety system that driver keeps off), a close button and a bar that runs
@@ -399,11 +401,13 @@ energy back into the battery. Under the map is the drive's power from start to e
 the time, speed and kW at that point. (Drives recorded on test builds before 0.10.27-exp4 have
 the route and times only.) Pinch or double tap to zoom; Full map opens it big; X goes back to the last trip. This
 works while driving too, and tapping the drive you're on (the row that says "now") shows it so far,
-following the car, with nothing on the map to touch; when the drive ends it stays as a finished trip.
+following the car; a finger on it lets you pinch and move it, and it follows the car again 10 seconds
+after you let go (from 0.10.28-exp5, not on a car yet). When the drive ends it stays as a finished trip.
 The **Live** page can show it too (Car | Map in the middle).
 GPS is only used while driving and for a minute after. The map is
 [OpenStreetMap](https://www.openstreetmap.org/copyright), no account or key needed; without internet
-you still see the route. It loads over whatever the car is on, its own mobile data included (about 1
+you still see the route, and the map says so only when nothing has loaded since it opened, or
+nothing for 20 seconds while several squares fail, not when one square is slow (from 0.10.28-exp5). It loads over whatever the car is on, its own mobile data included (about 1
 to 3 MB an hour of looking at it). Some cars, seen in Europe, keep sideloaded apps off their own SIM;
 the app then asks the car, through the background helper, to let it through. When you switch it off
 you can delete the saved routes.
