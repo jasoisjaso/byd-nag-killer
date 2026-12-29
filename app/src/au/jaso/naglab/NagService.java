@@ -247,6 +247,10 @@ public class NagService extends Service implements DmsClient.Listener {
         final NagService s = self;
         if (s == null || s.h == null) return;
         s.h.post(() -> {
+            // the light as it is becomes the driver's, or the car's own again: nothing to wait for
+            s.lightHand.sent(0);
+            s.brightHand.sent(0);
+            s.lightFrom = 0;
             if (s.adas == null || !s.adas.isReady()) return;
             if (on) {
                 int now = s.lightColour();
@@ -515,12 +519,63 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     /** The colour sent to the cabin at the last driver switch, until it shows (#113). Handler thread. */
-    private final CabinLight.Handover lightHand = new CabinLight.Handover();
+    private CabinLight.Handover lightHand;
     /** The same for the brightness: a switch undone within the second still read the first
      *  driver's brightness, and it was kept as the other one's. Handler thread. */
-    private final CabinLight.Handover brightHand = new CabinLight.Handover();
+    private CabinLight.Handover brightHand;
+    /** Drivers switched while the car wasn't answering: whose light the cabin still has, 0 = the
+     *  driver's own. Handler thread. */
+    private int lightFrom;
+
+    /** Where a Handover is kept, so it lives through BYD stopping the app at every power-off:
+     *  without it the next start took the cabin's old colour for the new driver's own. */
+    private static CabinLight.Handover handover(Context app, final String key) {
+        final SharedPreferences p = app.getSharedPreferences(PREFS, MODE_PRIVATE);
+        return new CabinLight.Handover(new CabinLight.Handover.Keep() {
+            @Override
+            public int sent() {
+                return p.getInt(key + "_sent", 0);
+            }
+
+            @Override
+            public int before() {
+                return p.getInt(key + "_before", 0);
+            }
+
+            @Override
+            public void put(int sent, int before) {
+                if (sent == 0) p.edit().remove(key + "_sent").remove(key + "_before").commit();
+                else p.edit().putInt(key + "_sent", sent).putInt(key + "_before", before).commit();
+            }
+        });
+    }
     /** A driver switch's light is read back after this: the car reads a write about a second late. */
     private static final long LIGHT_SWITCH_READ_MS = 1500L;
+
+    /** The cabin's light goes from driver `from` to driver n. Handler thread, the car answering. */
+    private void lightSwitch(int from, int n) {
+        lightFrom = 0;
+        if (from == n) return;   // switched there and back before the car answered: it's theirs already
+        // Colour and brightness are remembered like the HUD: as they are now = the
+        // last driver's, whether set on their page or in BYD's own menu (#67). A
+        // reading the car didn't give isn't kept (Drivers.save* drop it).
+        // A colour still on trial from More colours is nobody's: the one the cabin
+        // had is the last driver's, and it goes back before anything else.
+        int was = lightColour();
+        LIGHT_TRY.back(cabin, lightNote, SystemClock.elapsedRealtime());
+        int wasBright = adas.ambientBrightness();
+        if (brightHand.mayKeep(wasBright)) Drivers.saveAmbientBright(this, from, wasBright);
+        // The cabin is the last driver's only once the colour sent for them at the
+        // switch before really showed (#113): until then it's the driver before's.
+        if (lightHand.mayKeep(was)) Drivers.saveAmbientColour(this, from, was);
+        else if (lightHand.waiting() && CabinLight.ok(was)) lightNotKept(from, was);
+        int col = Drivers.ambientColour(this, n);
+        // never kept yet: a car set up before 0.10.25 shows the shade of the colour
+        // that driver had then; otherwise the light stays as it is and becomes theirs
+        if (col <= 0 && Drivers.hadColour(this, n)) col = DriverKeys.ialForIndex(Drivers.colourIndex(this, n));
+        int b = Drivers.ambientBright(this, n);
+        lightToDriver(n, col, b, was, wasBright);
+    }
 
     /** Driver n's light at a driver switch (colour 1-127 and brightness 1-6, 0 = leave it), sent
      *  the way their page sends it: BYD's multi-colour and music effects off first when either
@@ -746,7 +801,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 now.hudPower = s.adas.hudPower();
                 int n = Drivers.current(app);
                 if (Drivers.two(app)) {
-                    if (Drivers.ambientSync(app)) {
+                    if (Drivers.ambientSync(app) && s.lightFrom == 0) {
                         // a colour sent at the last switch that hasn't shown yet: what the
                         // cabin has is the driver before's, not this one's (#113)
                         s.lightHand.read(now.colour);
@@ -817,25 +872,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 pendingPhone = phoneToDriver(n, "driver switch") ? 0 : n;
                 pendingDrive = !applyDriveInPark("driver " + n);
                 if (Drivers.ambientSync(this)) {
-                    // Colour and brightness are remembered like the HUD: as they are now = the
-                    // last driver's, whether set on their page or in BYD's own menu (#67). A
-                    // reading the car didn't give isn't kept (Drivers.save* drop it).
-                    // A colour still on trial from More colours is nobody's: the one the cabin
-                    // had is the last driver's, and it goes back before anything else.
-                    int was = lightColour();
-                    LIGHT_TRY.back(cabin, lightNote, SystemClock.elapsedRealtime());
-                    int wasBright = adas.ambientBrightness();
-                    if (brightHand.mayKeep(wasBright)) Drivers.saveAmbientBright(this, 3 - n, wasBright);
-                    // The cabin is the last driver's only once the colour sent for them at the
-                    // switch before really showed (#113): until then it's the driver before's.
-                    if (lightHand.mayKeep(was)) Drivers.saveAmbientColour(this, 3 - n, was);
-                    else if (lightHand.waiting() && CabinLight.ok(was)) lightNotKept(3 - n, was);
-                    int col = Drivers.ambientColour(this, n);
-                    // never kept yet: a car set up before 0.10.25 shows the shade of the colour
-                    // that driver had then; otherwise the light stays as it is and becomes theirs
-                    if (col <= 0 && Drivers.hadColour(this, n)) col = DriverKeys.ialForIndex(Drivers.colourIndex(this, n));
-                    int b = Drivers.ambientBright(this, n);
-                    lightToDriver(n, col, b, was, wasBright);
+                    lightSwitch(lightFrom != 0 ? lightFrom : 3 - n, n);
                 }
                 if (Drivers.tempSync(this)) {
                     // During Hot day start's Max minute the set temperature is Max's, not the
@@ -857,6 +894,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 pendingPhone = n;
                 pendingHud = Drivers.hudSync(this);
                 pendingTemp = Drivers.tempSync(this);
+                if (lightFrom == 0) lightFrom = 3 - n;
             }
             pendingSeat = now || !saved ? 0 : n;
             final boolean moved = now;
@@ -1324,7 +1362,8 @@ public class NagService extends Service implements DmsClient.Listener {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_MAP_MOBILE, true);
     }
 
-    private static volatile long dataBlockTried;
+    private static final MobileLift LIFT = new MobileLift();
+    private static volatile String liftSaid;
     /** Where the car keeps the app off its SIM, ask it not to, at most every 10 minutes (a car
      *  can put the block back at power-on). Called when a map is opened and at the switch. */
     static void liftDataBlockSoon(Context c, boolean now) {
@@ -1332,32 +1371,59 @@ public class NagService extends Service implements DmsClient.Listener {
         RouteMap.mobileOk = mapMobile(app);
         if (!mapMobile(app) || !routesOn(app)) return;
         long t = SystemClock.elapsedRealtime();
-        if (!now && dataBlockTried != 0 && t - dataBlockTried < 10 * 60_000L) return;
-        dataBlockTried = t;
+        if (now) LIFT.go(t);
+        else if (!LIFT.open(t)) return;
+        liftForMaps(app, false);
+    }
+
+    private static void liftForMaps(final Context app, final boolean again) {
         new Thread(() -> {
             String r = HelperSetup.liftDataBlock(app);
+            LIFT.answered(r);
             Log.w(TAG, "mobile data for maps: " + r);
-            if ("lifted".equals(r) || "failed".equals(r)) event(app, "maps over mobile data: BYD's block " + r);
+            if ("lifted".equals(r) || "failed".equals(r)) {
+                event(app, "maps over mobile data: BYD's block " + r + (again ? " (again, the open map had stopped loading)" : ""));
+            } else if (again && !String.valueOf(r).equals(liftSaid)) {
+                liftSaid = String.valueOf(r);   // says whether it's the block or just no signal
+                event(app, "maps over mobile data: an open map stopped loading, the car says " + r);
+            }
         }, "naglab-mobile-data").start();
+    }
+
+    /** From an open map (RouteMap), at each square that came or didn't: BYD's block can come back
+     *  while the app runs (V9MUHN), so with nothing loading the car is asked again (MobileLift). */
+    static void mapLoading(Context c, boolean offline) {
+        if (!offline) {
+            LIFT.loaded();
+            return;
+        }
+        final Context app = c.getApplicationContext();
+        if (!mapMobile(app) || !routesOn(app) || onOtherNetwork(app)) return;
+        if (LIFT.offline(SystemClock.elapsedRealtime())) liftForMaps(app, true);
+    }
+
+    /** On Wi-Fi or a cable, where BYD's block doesn't matter. False with no network at all: a
+     *  blocked app sees none. */
+    private static boolean onOtherNetwork(Context app) {
+        try {
+            android.net.ConnectivityManager cm = app.getSystemService(android.net.ConnectivityManager.class);
+            android.net.NetworkCapabilities nc = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
+            return nc != null && !nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR);
+        } catch (Throwable t) {
+            return true;
+        }
     }
 
     /** Before an update check or download (#103, pama84 "update also per car's LTE?"): on a car
      *  that keeps apps off its SIM, ask it to let the app through first, whatever the map
      *  settings. Blocks (worker threads only). Skipped on Wi-Fi; with no network at all it's
-     *  tried, because a blocked app sees none. Shares the maps' 10 minutes between tries. */
+     *  tried, because a blocked app sees none. No wait between tries: somebody tapped a button. */
     static void liftDataBlockForUpdate(Context c) {
         final Context app = c.getApplicationContext();
-        try {
-            android.net.ConnectivityManager cm = app.getSystemService(android.net.ConnectivityManager.class);
-            android.net.NetworkCapabilities nc = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
-            if (nc != null && !nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)) return;
-        } catch (Throwable t) {
-            return;
-        }
-        long t = SystemClock.elapsedRealtime();
-        if (dataBlockTried != 0 && t - dataBlockTried < 10 * 60_000L) return;
-        dataBlockTried = t;
+        if (onOtherNetwork(app)) return;
+        LIFT.go(SystemClock.elapsedRealtime());
         String r = HelperSetup.liftDataBlock(app);
+        LIFT.answered(r);
         Log.w(TAG, "mobile data for the update check: " + r);
         if ("lifted".equals(r) || "failed".equals(r)) event(app, "update over mobile data: BYD's block " + r);
     }
@@ -1711,6 +1777,9 @@ public class NagService extends Service implements DmsClient.Listener {
         // a wake from a night parked is a car start for "Join this Wi-Fi at start" too (#74)
         startupWifi.reset();
         h.removeCallbacks(startupWifiCheck);
+        // and for Keep over phone maps: after a sleep like this the app never saw the car off
+        hookTries.reset();
+        carOn = false;   // until the next look says so
         if (keepWifiOn(this)) wifiNote("keep-wifi: car woke after " + SleepGap.span(slept) + " asleep -> starting fresh");
     }
 
@@ -2052,6 +2121,8 @@ public class NagService extends Service implements DmsClient.Listener {
         h = new Handler(thread.getLooper());
         client = new DmsClient(this, this);
         lightNote = lightNoteIn(this);
+        lightHand = handover(this, CabinLight.Handover.KEY_COLOUR);
+        brightHand = handover(this, CabinLight.Handover.KEY_BRIGHT);
         adas = new AdasClient(this);
         adas.connect();
         handOverHelper();
@@ -3590,6 +3661,10 @@ public class NagService extends Service implements DmsClient.Listener {
         if (pendingPhone > 0 && pendingPhone == Drivers.current(this) && phoneToDriver(pendingPhone, "in Park now")) pendingPhone = 0;
         if (pendingHud && applyHud("standing still now")) pendingHud = false;
         if (pendingTemp && applyTemp("A/C on now")) pendingTemp = false;
+        if (lightFrom != 0) {
+            if (Drivers.two(this) && Drivers.ambientSync(this)) lightSwitch(lightFrom, Drivers.current(this));
+            else lightFrom = 0;
+        }
         sharedTick();
         openTick(adas.powerRaw());
         tripTick();
@@ -4830,14 +4905,15 @@ public class NagService extends Service implements DmsClient.Listener {
      *  an install used to be swallowed for 3 minutes (owner, 14 Dec 2026). BYD kills the app
      *  at ACC off, so the next start is a new process that finds the install already seen. */
     private static Boolean updateProcess;
-    static final String KEY_UPDATE_SEEN = "update_seen_at";
+    static final String KEY_UPDATE_SEEN = "update_seen_at", KEY_RESTORED = "settings_restored_at";
 
     /**
      * The owner's settings are being put back (SettingsBackup) with the car already on: neither
      * this process in its last second nor the one that starts after it may take that for a car
      * start, or the seats, sunshade, Hot day start and Open at start would all run in the
-     * garage. This process counts as "just updated" from now, and the install is forgotten as
-     * seen, so the next process counts too, like the one after any install.
+     * garage. This process counts as "just updated" from now, and the next one does too: the
+     * install is forgotten as seen (the installer's way: it was put on a minute ago), and the
+     * time of the put-back is noted (Put back from a code, on an app that has been there for days).
      */
     static void settingsRestored(Context c) {
         synchronized (NagService.class) {
@@ -4847,7 +4923,8 @@ public class NagService extends Service implements DmsClient.Listener {
                 service.h.removeCallbacks(service.startupWifiCheck);
             });
             updateProcess = true;
-            c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_UPDATE_SEEN).commit();
+            c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_UPDATE_SEEN)
+                    .putLong(KEY_RESTORED, System.currentTimeMillis()).commit();
         }
     }
 
@@ -4890,6 +4967,11 @@ public class NagService extends Service implements DmsClient.Listener {
         try {
             long t = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
             SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+            long back = p.getLong(KEY_RESTORED, 0);
+            if (back != 0) {
+                p.edit().remove(KEY_RESTORED).putLong(KEY_UPDATE_SEEN, t).commit();
+                if (Math.abs(System.currentTimeMillis() - back) < 3 * 60_000) return true;
+            }
             if (p.getLong(KEY_UPDATE_SEEN, 0) == t) return false;
             p.edit().putLong(KEY_UPDATE_SEEN, t).commit();
             return Math.abs(System.currentTimeMillis() - t) < 3 * 60_000;

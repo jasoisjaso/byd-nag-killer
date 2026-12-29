@@ -511,6 +511,7 @@ final class RouteMap extends View {
                     // one slow square isn't "no internet" (#103): MapRules.Tiles
                     offlineSaid = tileWatch.result(name, b != null, SystemClock.uptimeMillis());
                     onOffline.offline(offlineSaid);
+                    NagService.mapLoading(getContext(), offlineSaid);
                     if (b == null) {
                         removeCallbacks(again);
                         if (isAttachedToWindow() && !loader.isShutdown()) postDelayed(again, RETRY_MS);

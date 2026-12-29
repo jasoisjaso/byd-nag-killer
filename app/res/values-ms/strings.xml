@@ -1018,7 +1018,7 @@
     <string name="backup_online_save_title">"Simpan dalam talian"</string>
     <string name="backup_online_saving">"Mengunci sandaran dan menghantarnya…"</string>
     <string name="backup_online_saved">"Catat kod ini atau ambil gambarnya. Dengan kod ini anda boleh memulihkan sandaran ke kereta ini, juga selepas set semula, sehingga %1$s. Selepas itu ia dipadam."</string>
-    <string name="backup_online_private">"Ia dikunci dalam kereta sebelum dihantar. Tiada sesiapa boleh membukanya tanpa kod, termasuk kami."</string>
+    <string name="backup_online_private">"Ia dikunci dalam kereta sebelum dihantar. Tiada sesiapa boleh membukanya tanpa kod, termasuk kami. Laluan peta tidak termasuk."</string>
     <string name="backup_online_last">"Salinan dalam talian terakhir: %1$s, disimpan sehingga %2$s"</string>
     <string name="backup_online_restore_title">"Pulihkan dengan kod"</string>
     <string name="backup_online_restore_body">"Taip kod yang anda terima semasa menyimpan dalam talian. Tetapan, pemandu, perjalanan dan ujian bateri dalam kereta ini akan diganti dengan yang dalam sandaran."</string>

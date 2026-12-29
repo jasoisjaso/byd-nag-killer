@@ -311,6 +311,30 @@ public final class CabinLightTest {
         h.sent(108, 12);
         h.read(0);
         check(h.waiting(), "no reading doesn't end the wait");
+        // the car goes off before the colour showed: BYD stops the app, the cabin is still blue
+        final int[] kept = new int[2];
+        CabinLight.Handover.Keep keep = new CabinLight.Handover.Keep() {
+            @Override
+            public int sent() {
+                return kept[0];
+            }
+
+            @Override
+            public int before() {
+                return kept[1];
+            }
+
+            @Override
+            public void put(int sent, int before) {
+                kept[0] = sent;
+                kept[1] = before;
+            }
+        };
+        new CabinLight.Handover(keep).sent(108, 12);
+        h = new CabinLight.Handover(keep);   // the next start
+        check(h.waiting() && !h.mayKeep(12), "next start: the blue still isn't driver 2's");
+        h.read(108);
+        check(!new CabinLight.Handover(keep).waiting(), "it showed: nothing waits at the start after");
     }
 
     public static void main(String[] a) {

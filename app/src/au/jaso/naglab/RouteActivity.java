@@ -19,28 +19,82 @@ import android.widget.TextView;
 public class RouteActivity extends Activity {
     private static final String START = "start", END = "end", TITLE = "title", SUB = "sub";
     private RouteMap map;
-    private boolean live;
+    private TextView title;
+    private boolean live, shown;
+    /** NagService.tripNow's start when the page was opened, to see the drive end. */
+    private static final String DRIVE = "drive";
+    private long drive, driveEnd;
     private static final long READ_MS = 4_000;
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+    /** Only while the page is on the screen, and only until the drive is over. */
     private final Runnable grow = new Runnable() {
         @Override
         public void run() {
-            if (isFinishing() || isDestroyed()) return;
-            final long from = getIntent().getLongExtra(START, 0);
+            if (!live || !shown) return;
+            Trips.Trip cur = NagService.tripNow;
+            // none at all = the service is only starting up again: the drive isn't over for that
+            final boolean over = cur != null && cur.start != drive;
+            if (!over && cur != null) driveEnd = Math.max(driveEnd, cur.end);
+            final long from = getIntent().getLongExtra(START, 0), seen = driveEnd;
             new Thread(() -> {
-                final java.util.List<Routes.Point> pts = Routes.between(NagService.routesDir(RouteActivity.this), from, System.currentTimeMillis());
+                final long to = over ? endOf(seen) : System.currentTimeMillis();
+                final java.util.List<Routes.Point> pts = Routes.between(NagService.routesDir(RouteActivity.this), from, to);
                 h.post(() -> {
-                    if (isFinishing() || isDestroyed()) return;
+                    if (!live || !shown || isDestroyed()) return;
+                    if (over) {
+                        finished(pts, from, to);
+                        return;
+                    }
                     if (pts.size() != map.route().size()) map.setRoute(pts);
+                    h.removeCallbacks(grow);   // left and opened again while this was reading: one is enough
                     h.postDelayed(grow, READ_MS);
                 });
             }, "naglab-route-grow").start();
         }
     };
 
+    /** When the drive ended, from the list of finished trips (it may have gone on for long after
+     *  this page left the screen), or the last this page saw of it. Worker thread. */
+    private long endOf(long seen) {
+        for (Trips.Trip t : Trips.load(new java.io.File(getFilesDir(), NagService.TRIPS_FILE))) {
+            if (t.start == drive) return Math.max(seen, t.end);
+        }
+        return seen;
+    }
+
+    /** The drive is over: from here the page is a finished trip's, like the one on Trips. */
+    private void finished(java.util.List<Routes.Point> pts, long from, long to) {
+        live = false;
+        String was = getIntent().getStringExtra(TITLE), now = "  ·  " + Words.t("trips_now");
+        if (was != null && was.endsWith(now)) {
+            was = was.substring(0, was.length() - now.length()) + " → "
+                    + Trips.clock(to, java.util.Calendar.getInstance()).replace(' ', '\u00A0');
+            title.setText(was);
+        }
+        getIntent().putExtra(END, to).putExtra(TITLE, was);   // drawn again (turned round): finished too
+        map.setFollow(false);
+        map.setRoute(pts);
+    }
+
     static void open(Context c, long start, long end, String title, String sub) {
+        Trips.Trip cur = NagService.tripNow;
         c.startActivity(new Intent(c, RouteActivity.class).putExtra(START, start).putExtra(END, end)
-                .putExtra(TITLE, title).putExtra(SUB, sub));
+                .putExtra(TITLE, title).putExtra(SUB, sub).putExtra(DRIVE, end == 0 && cur != null ? cur.start : 0));
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        shown = true;
+        h.removeCallbacks(grow);
+        if (live) h.post(grow);
+    }
+
+    @Override
+    protected void onStop() {
+        shown = false;
+        h.removeCallbacks(grow);
+        super.onStop();
     }
 
     @Override
@@ -75,7 +129,7 @@ public class RouteActivity extends Activity {
         back.setContentDescription(Words.t("btn_close"));
         back.setOnClickListener(x -> finish());
         top.addView(back, new LinearLayout.LayoutParams(dp(56), dp(56)));
-        TextView title = text(getIntent().getStringExtra(TITLE), 20, MainActivity.TEXT);
+        title = text(getIntent().getStringExtra(TITLE), 20, MainActivity.TEXT);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setSingleLine(true);
         top.addView(title);
@@ -96,13 +150,12 @@ public class RouteActivity extends Activity {
         offline.setVisibility(View.GONE);
         long end = getIntent().getLongExtra(END, 0);
         live = end == 0;
+        drive = getIntent().getLongExtra(DRIVE, 0);
         map = new RouteMap(this, Routes.between(NagService.routesDir(this), getIntent().getLongExtra(START, 0),
                 live ? System.currentTimeMillis() : end), yes -> offline.setVisibility(yes ? View.VISIBLE : View.GONE));
         map.setContentDescription(Words.t("route_map_spoken"));
-        if (live) {
-            map.setFollow(true);
-            h.postDelayed(grow, READ_MS);
-        }
+        driveEnd = map.route().isEmpty() ? 0 : map.route().get(map.route().size() - 1).wall;
+        if (live) map.setFollow(true);
         card.addView(map, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams op = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START);
         op.leftMargin = dp(16);

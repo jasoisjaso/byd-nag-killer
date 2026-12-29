@@ -1147,7 +1147,7 @@
     <string name="backup_online_save_title">"Online sichern"</string>
     <string name="backup_online_saving">"Sicherung wird verschlüsselt und gesendet…"</string>
     <string name="backup_online_saved">"Schreib dir diesen Code auf oder mach ein Foto davon. Damit kannst du die Sicherung bis %1$s auf dieses Auto zurückholen, auch nach einem Zurücksetzen. Danach wird sie gelöscht."</string>
-    <string name="backup_online_private">"Sie wird im Auto verschlüsselt, bevor sie gesendet wird. Ohne den Code kann sie niemand öffnen, auch wir nicht."</string>
+    <string name="backup_online_private">"Sie wird im Auto verschlüsselt, bevor sie gesendet wird. Ohne den Code kann sie niemand öffnen, auch wir nicht. Die Kartenrouten sind nicht dabei."</string>
     <string name="backup_online_last">"Letzte Online-Sicherung: %1$s, gespeichert bis %2$s"</string>
     <string name="backup_online_restore_title">"Mit Code zurückholen"</string>
     <string name="backup_online_restore_body">"Gib den Code ein, den du beim Online-Sichern bekommen hast. Die Einstellungen, Fahrer, Fahrten und der Akkutest in diesem Auto werden durch die aus der Sicherung ersetzt."</string>

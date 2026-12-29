@@ -41,7 +41,7 @@ final class SettingsFile {
      *  followed by a restore gives the car a new ID.) */
     static boolean skipKey(String k) {
         return k.startsWith("helper_ping_") || k.equals("helper_last_error")
-                || k.equals("boot_receiver_fixed") || k.equals("update_seen_at")
+                || k.equals("boot_receiver_fixed") || k.equals("update_seen_at") || k.equals("settings_restored_at")
                 || k.startsWith("live_dash_nav_") || k.startsWith("cabin_try_")
                 || k.equals("car_anon_id") || k.equals("byd_software_last") || k.equals("byd_software_change")
                 || k.equals("helper_handed_vc") || k.equals("helper_try_vc") || k.equals("helper_tries")

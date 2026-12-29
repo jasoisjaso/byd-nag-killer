@@ -73,7 +73,39 @@ public class TripsTest {
         return x;
     }
 
+    /** A drive, the car off, 1.5 kWh in 16 minutes, the next drive: counted whether or not the
+     *  app looks once a minute while it charges, whatever level the battery is at. */
+    private static void slowTopUp() {
+        for (boolean awake : new boolean[]{false, true}) {
+            int n = 0, hit = 0;
+            for (double from = 60; from < 68; from += 0.05) {
+                Trips.Tracker t = new Trips.Tracker();
+                List<Trips.Trip> done = new ArrayList<>();
+                double bat = from;
+                long t0 = at(2026, 11, 29, 15, 0);
+                for (int m = 0; m <= 12; m++) topUpLook(t, done, t0 + m * 60_000L, m, m, 9000 + m, bat = from - m * 0.18);
+                for (int m = 1; m <= 16; m++) {
+                    bat += 1.5 / 16;
+                    if (awake) topUpLook(t, done, t0 + (12 + m) * 60_000L, 12, 12, 9012, bat);
+                }
+                for (int m = 0; m <= 5; m++) topUpLook(t, done, t0 + (30 + m) * 60_000L, m, m, 9012 + m, bat - m * 0.18);
+                n++;
+                hit += Trips.charges(done, t.current).size();
+            }
+            check(hit == n, "1.5 kWh slow top-up, app " + (awake ? "looking every minute" : "not looking") + ": counted at " + hit + " of " + n + " battery levels");
+        }
+    }
+
+    private static void topUpLook(Trips.Tracker t, List<Trips.Trip> done, long wall, float km, int min, float odo, double bat) {
+        double kwh = Math.floor(bat / 0.2) * 0.2;   // the car's own steps
+        Trips.Reading x = r(wall, km, min, km * 0.18f, odo, (int) Math.floor(kwh / 81 * 100 + 1e-4), 0);
+        x.bat = (float) kwh;
+        Trips.Trip d = t.update(x);
+        if (d != null) done.add(d);
+    }
+
     public static void main(String[] a) throws Exception {
+        slowTopUp();
         // Sentinels
         check(Float.isNaN(Trips.Reading.km(-1f)) && Float.isNaN(Trips.Reading.km(6553.5f)), "negative / huge trip km = no data");
         check(Float.isNaN(Trips.Reading.odo(1048575f)), "odo 1048575 = no data");

@@ -2,13 +2,13 @@ package au.jaso.naglab;
 
 /**
  * When the app may ask Android for its accessibility service (NagAccess, for "Keep over phone
- * maps"). Each ask rewrites Android's list, so a service that keeps dropping is asked for less and
- * less often, then left alone until the next car start or a tap on the switch. A short connection
- * doesn't count as fixed: on an Australian Sealion 7 (28 Dec) it connected and dropped over and over, and
- * starting from scratch each time meant an ask every 10 seconds.
+ * maps"). Each ask rewrites Android's list, so a service that doesn't come, or keeps dropping, is
+ * asked for less and less often, then left alone until the next car start or a tap on the switch.
+ * A short connection doesn't count as fixed.
  *
- * Only while the car is on. All three spells in that report (HVP5CZ) came after the car had been
- * switched off, and with the car off NagService.carOff arms the next start again at every look
+ * Only while the car is on. The asks every 10 seconds on an Australian Sealion 7 (HVP5CZ 28 Dec,
+ * F3EDZP 29 Dec) all came after the car had been switched off, and with the car off
+ * NagService.carOff arms the next start again at every look
  * (every 2 to 60 s), so the count here never got anywhere. The dash is dark then anyway.
  *
  * Handler thread and main thread, so synchronized. No Android in here, for the tests.

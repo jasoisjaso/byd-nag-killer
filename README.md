@@ -327,7 +327,7 @@ is too long for the button) to 5. BYD's own **dynamic
 multi-colour** and **music rhythm** effects run the light by themselves, so picking a colour or Off
 switches them off, and the page says so. A driver switch does the same (from 0.10.28-exp5, not on
 a car yet): effects off, the colour sent, read back, and a colour that never showed in the cabin
-isn't saved as the other driver's ([#113](https://github.com/jasoisjaso/byd-nag-killer/issues/113)). **Who's
+isn't saved as the other driver's, brightness and the next start included from 0.10.28-exp6 ([#113](https://github.com/jasoisjaso/byd-nag-killer/issues/113)). **Who's
 driving box at start** (new look in 0.10.25, tried on my car): top centre over the
 car's screen, both drivers as tiles saying what switching brings (seat position, cabin light,
 temperature, and any safety system that driver keeps off), a close button and a bar that runs
@@ -415,7 +415,8 @@ GPS is only used while driving and for a minute after. The map is
 you still see the route, and the map says so only when nothing has loaded since it opened, or
 nothing for 20 seconds while several squares fail, not when one square is slow (from 0.10.28-exp5). It loads over whatever the car is on, its own mobile data included (about 1
 to 3 MB an hour of looking at it). Some cars, seen in Europe, keep sideloaded apps off their own SIM;
-the app then asks the car, through the background helper, to let it through. When you switch it off
+the app then asks the car, through the background helper, to let it through, and asks again when an open
+map stops loading (from 0.10.28-exp6, not on a car yet). When you switch it off
 you can delete the saved routes.
 
 **Back up to your phone** (About): your settings, drivers, trips and battery test as one file
@@ -428,6 +429,7 @@ from the car unless you tap Save online.
 **Save online** (About > Back up, from 0.10.28-exp3, not on a car yet): the same file, locked on the
 car with a 16-letter code it shows you, kept on our server for 14 days and then deleted. To put it
 back, even after a reset once Nag Killer is installed again: About > Back up > Put back from a code.
+Neither copy has the map routes of your trips in it.
 
 **Charging.** Each charge with kWh and cost (enter your AC and DC prices). The car keeps no record
 of when charging started, so a charge row shows when the car was parked ("Parked 6:09 pm –
@@ -435,7 +437,9 @@ of when charging started, so a charge row shows when the car was parked ("Parked
 charging losses, 8% unless your battery test measured yours. When the car gives a reason a charge
 stopped, the row says it in the car's words (for example "Car says: finished").
 A short top-up counts too: a rise of 1 kWh or more in the car's own count is a charge even when
-the battery % moved less than 2 (from 0.10.28-exp4, not on a car yet).
+the battery % moved less than 2 (from 0.10.28-exp4, not on a car yet). A charge with the car left
+on counts if you hadn't driven yet since switching it on; one in the middle of a drive, with the
+car on throughout, doesn't show yet.
 The card on top has a Week / Month / Year switch, like Trips: kWh charged, how many charges, what
 they cost and the average per kWh. A charge can be AC, DC or **Free** (your own solar, or a
 charger you didn't pay for, #94): its kWh still count, it just costs nothing, and if part of it

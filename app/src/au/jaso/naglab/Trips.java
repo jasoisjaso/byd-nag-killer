@@ -257,7 +257,11 @@ final class Trips {
             if (!Float.isNaN(r.odo)) odoEnd = r.odo;
             // An old trip's counters are right, but the battery is what it is now, not then.
             if (r.soc >= 0 && (!stale || socEnd < 0)) socEnd = r.soc;
-            if (!Float.isNaN(r.bat) && (!stale || Float.isNaN(batEnd))) batEnd = r.bat;
+            // Up a little with the car standing isn't taken along: a slow charger adds less than
+            // BAT_RISE from one look to the next, and minute by minute the drive's end went up
+            // with the charge until too little of it was left to count.
+            if (!Float.isNaN(r.bat) && (!stale || Float.isNaN(batEnd))
+                    && (climbed || km < MIN_KM || Float.isNaN(batEnd) || r.bat <= batEnd)) batEnd = r.bat;
             if (!Float.isNaN(r.grid) && (!stale || Float.isNaN(gridEnd))) gridEnd = r.grid;
             if (socStart < 0) socStart = r.soc;
             if (Float.isNaN(batStart)) batStart = r.bat;

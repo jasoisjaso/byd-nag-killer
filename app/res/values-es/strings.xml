@@ -1019,7 +1019,7 @@
     <string name="backup_online_save_title">"Guardar en línea"</string>
     <string name="backup_online_saving">"Cifrando la copia y enviándola…"</string>
     <string name="backup_online_saved">"Apunta este código o hazle una foto. Con él puedes recuperar la copia en este coche, también tras un reinicio, hasta el %1$s. Después se borra."</string>
-    <string name="backup_online_private">"Se cifra en el coche antes de enviarse. Nadie puede abrirla sin el código, ni siquiera nosotros."</string>
+    <string name="backup_online_private">"Se cifra en el coche antes de enviarse. Nadie puede abrirla sin el código, ni siquiera nosotros. No incluye las rutas del mapa."</string>
     <string name="backup_online_last">"Última copia en línea: %1$s, guardada hasta el %2$s"</string>
     <string name="backup_online_restore_title">"Recuperar con un código"</string>
     <string name="backup_online_restore_body">"Escribe el código que recibiste al guardar en línea. Los ajustes, conductores, trayectos y la prueba de batería de este coche se sustituyen por los de la copia."</string>

@@ -1508,7 +1508,7 @@
     <string name="backup_online_save_title">"Save online"</string>
     <string name="backup_online_saving">"Locking the backup and sending it…"</string>
     <string name="backup_online_saved">"Write this code down or take a photo of it. With it you can put the backup back on this car, or after a reset, until %1$s. Then it\'s deleted."</string>
-    <string name="backup_online_private">"It\'s locked on the car before it goes. Nobody can open it without the code, us included."</string>
+    <string name="backup_online_private">"It\'s locked on the car before it goes. Nobody can open it without the code, us included. Map routes aren\'t in it."</string>
     <string name="backup_online_last">"Last online copy: %1$s, kept until %2$s"</string>
     <string name="backup_online_restore_title">"Put back from a code"</string>
     <string name="backup_online_restore_body">"Type the code you got when you saved online. This replaces the settings, drivers, trips and battery test on this car with the ones in the backup."</string>

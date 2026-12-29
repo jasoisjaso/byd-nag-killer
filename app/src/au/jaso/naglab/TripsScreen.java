@@ -1198,7 +1198,7 @@ final class TripsScreen {
                 if (!current || pickedLive) picked = t;   // its newest figures (the finished drive's when it's over)
             }
         }
-        if (current) liveRow = new LiveRow(r, when, s, kmT, es);
+        if (current) liveRow = new LiveRow(r, t.start, when, s, kmT, es);
         return r;
     }
 
@@ -1215,7 +1215,10 @@ final class TripsScreen {
         final RowSub sub;
         final TextView km, right;
 
-        LiveRow(View row, String when, RowSub sub, TextView km, TextView right) {
+        final long start;
+
+        LiveRow(View row, long start, String when, RowSub sub, TextView km, TextView right) {
+            this.start = start;
             this.row = row;
             this.when = when;
             this.sub = sub;
@@ -1384,6 +1387,22 @@ final class TripsScreen {
         periodStats.setText(st);
     }
 
+    /** The page was opened in P and left open while driving off: its list has no row for this
+     *  drive, so there was nothing to tap for its map (#103). Built again once when the drive has
+     *  gone somewhere, and once when its route has begun and the row can open the map. */
+    private long nowRowFor, nowRowLooked;
+    private boolean nowRowDue(Trips.Trip cur, long now) {
+        if (cur == null || cur.km < Trips.MIN_KM) return false;
+        if (liveRow == null) {
+            if (nowRowFor == cur.start) return false;
+            nowRowFor = cur.start;
+            return true;
+        }
+        if (liveRow.row.isClickable() || now - nowRowLooked < 10_000) return false;
+        nowRowLooked = now;
+        return Routes.has(NagService.routesDir(a), liveRow.start, now);
+    }
+
     /** Called about once a second while the tab is on screen. */
     void render() {
         long now = System.currentTimeMillis();
@@ -1472,7 +1491,8 @@ final class TripsScreen {
                 .isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ? "trips_map_sub_on" : "trips_map_gps_off"));
         float curKm = cur == null ? -1 : cur.km;
         if (shownVersion != NagService.tripsVersion
-                || (!moving && curKm != shownCurKm && now - listBuiltWall > 30_000)) {
+                || (!moving && curKm != shownCurKm && now - listBuiltWall > 30_000)
+                || (moving && nowRowDue(cur, now))) {
             shownCurKm = curKm;
             rebuildList(now);
             periodKm = curKm;

@@ -1021,7 +1021,7 @@
     <string name="backup_online_save_title">"Sauvegarder en ligne"</string>
     <string name="backup_online_saving">"Chiffrement et envoi de la sauvegarde…"</string>
     <string name="backup_online_saved">"Notez ce code ou prenez-le en photo. Avec lui, vous pouvez restaurer la sauvegarde sur cette voiture, même après une réinitialisation, jusqu\'au %1$s. Ensuite elle est supprimée."</string>
-    <string name="backup_online_private">"Elle est chiffrée dans la voiture avant l\'envoi. Personne ne peut l\'ouvrir sans le code, nous non plus."</string>
+    <string name="backup_online_private">"Elle est chiffrée dans la voiture avant l\'envoi. Personne ne peut l\'ouvrir sans le code, nous non plus. Les itinéraires sur la carte n\'y sont pas."</string>
     <string name="backup_online_last">"Dernière copie en ligne : %1$s, gardée jusqu\'au %2$s"</string>
     <string name="backup_online_restore_title">"Restaurer avec un code"</string>
     <string name="backup_online_restore_body">"Saisissez le code reçu lors de la sauvegarde en ligne. Les réglages, conducteurs, trajets et le test batterie de cette voiture sont remplacés par ceux de la sauvegarde."</string>

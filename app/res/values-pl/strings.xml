@@ -1545,7 +1545,7 @@
     <string name="backup_online_save_title">"Zapisz online"</string>
     <string name="backup_online_saving">"Szyfrowanie i wysyłanie kopii…"</string>
     <string name="backup_online_saved">"Zapisz ten kod albo zrób mu zdjęcie. Dzięki niemu przywrócisz kopię w tym aucie, także po resecie, do %1$s. Potem zostanie usunięta."</string>
-    <string name="backup_online_private">"Jest szyfrowana w aucie, zanim zostanie wysłana. Nikt nie otworzy jej bez kodu, my też nie."</string>
+    <string name="backup_online_private">"Jest szyfrowana w aucie, zanim zostanie wysłana. Nikt nie otworzy jej bez kodu, my też nie. Nie zawiera tras na mapie."</string>
     <string name="backup_online_last">"Ostatnia kopia online: %1$s, przechowywana do %2$s"</string>
     <string name="backup_online_restore_title">"Przywróć z kodu"</string>
     <string name="backup_online_restore_body">"Wpisz kod otrzymany przy zapisie online. Ustawienia, kierowcy, trasy i test akumulatora w tym aucie zostaną zastąpione tymi z kopii."</string>

@@ -65,10 +65,41 @@ final class CabinLight {
      * is kept as the last driver's, and BYD's own menu changes are kept the same way. That only
      * holds once the colour sent at the switch before has really shown: until then the cabin
      * still has the colour of the driver before, and keeping it gave both drivers the same one.
-     * Lives in the service only (a new process starts with nothing waiting). Handler thread.
+     * Kept in the app's settings: BYD stops the app at every power-off, and the cabin still has
+     * the old colour at the next start. Handler thread. Used for the brightness too.
      */
     static final class Handover {
+        /** Under cabin_try_: about this moment on this car, so never in a settings backup. */
+        static final String KEY_COLOUR = "cabin_try_switch_colour", KEY_BRIGHT = "cabin_try_switch_bright";
+
+        interface Keep {
+            int sent();
+
+            int before();
+
+            void put(int sent, int before);
+        }
+
+        private final Keep keep;
         private int sent, before;
+
+        Handover() {
+            this(null);
+        }
+
+        Handover(Keep keep) {
+            this.keep = keep;
+            if (keep == null) return;
+            sent = keep.sent();
+            before = keep.before();
+        }
+
+        private void set(int nowSent, int nowBefore) {
+            if (nowSent == sent && nowBefore == before) return;
+            sent = nowSent;
+            before = nowBefore;
+            if (keep != null) keep.put(sent, before);
+        }
 
         /** A switch sent this colour to the cabin (0 = it sent none: the light as it is becomes
          *  the new driver's). */
@@ -80,19 +111,18 @@ final class CabinLight {
          *  is neither is somebody picking a colour (BYD's own menu): that ends the wait, so a car
          *  that never shows the switch colour doesn't stop every later choice being kept. */
         void sent(int raw, int cabinBefore) {
-            sent = ok(raw) ? raw : 0;
-            before = ok(cabinBefore) ? cabinBefore : 0;
+            set(ok(raw) ? raw : 0, ok(raw) && ok(cabinBefore) ? cabinBefore : 0);
         }
 
         /** The cabin read raw: once it shows what was sent, or a colour somebody picked, it's
          *  that driver's. */
         void read(int raw) {
-            if (sent != 0 && settled(raw)) sent = 0;
+            if (sent != 0 && settled(raw)) set(0, 0);
         }
 
         /** A colour was picked on purpose (the driver's page) and the car took it. */
         void chosen() {
-            sent = 0;
+            set(0, 0);
         }
 
         boolean waiting() {
