@@ -43,6 +43,7 @@ public class D50fKeepCarTest {
         BYDAutoADASDevice.forget();
         D50fKeep.forgetRetries();
         BYDAutoGearboxDevice.gear = 1;
+        BYDAutoGearboxDevice.driver = null;
         BYDAutoSpeedDevice.speed = 0;
         for (String f : new String[]{D50fTest.LOG, D50fTest.WATCH_APP, D50fTest.WATCH_SHELL}) D50fTest.file(c, f).delete();
         try (FileOutputStream o = new FileOutputStream(D50fTest.file(c, D50fTest.LOG))) {
@@ -242,6 +243,104 @@ public class D50fKeepCarTest {
         BYDAutoSpeedDevice.speed = 0;
         look();
         assertEquals(Integer.valueOf(0), adas().values.get(Adas.ADAS_LKS_MODE));
+    }
+
+    // ------------------------------------- the start he drove off from at once (E8TT4H, 23:45)
+
+    private BYDAutoSettingDevice setting() {
+        return BYDAutoSettingDevice.getInstance(D50fCar.wrap(c));
+    }
+
+    /** All six on again, as his car has them at each start; his lane keeping takes write 1 as off (0). */
+    private void allSixOn() {
+        BYDAutoADASDevice.elkaWrite = new int[]{1, 0};
+        setting().values.put(Setting.SETTING_FATIGUE_RELIEF_SWITCH_S, 1);
+        setting().values.put(Setting.SETTING_DISTRACTION_SWITCH_S, 1);
+        setting().values.put(Setting.SETTING_DMS_CONFIG_MODE, 0);
+        setting().values.put(Setting.SETTING_CPD_SWITCH_STATE, 1);
+        adas().values.put(Adas.ADAS_ELKA_SWITCH_STATE, 1);
+        adas().values.put(Adas.ADAS_LKS_MODE, 3);
+        setting().writes.clear();
+        adas().writes.clear();
+    }
+
+    private void allSixOff() {
+        assertEquals(log(), Integer.valueOf(0), adas().values.get(Adas.ADAS_LKS_MODE));
+        assertEquals(Integer.valueOf(0), adas().values.get(Adas.ADAS_ELKA_SWITCH_STATE));
+        assertEquals(Integer.valueOf(2), setting().values.get(Setting.SETTING_FATIGUE_RELIEF_SWITCH_S));
+        assertEquals(Integer.valueOf(2), setting().values.get(Setting.SETTING_DISTRACTION_SWITCH_S));
+        assertEquals(Integer.valueOf(2), setting().values.get(Setting.SETTING_DMS_CONFIG_MODE));
+        assertEquals(Integer.valueOf(2), setting().values.get(Setting.SETTING_CPD_SWITCH_STATE));
+    }
+
+    /** P now, D this many ms from now. */
+    private static void leavesPIn(long ms) {
+        final long at = D50fCar.now() + ms;
+        BYDAutoGearboxDevice.driver = () -> D50fCar.now() >= at ? 4 : 1;
+    }
+
+    private int times(String part) {
+        return log().split(java.util.regex.Pattern.quote(part), -1).length - 1;
+    }
+
+    /** All six on, out of P 3.5 s into the look: lane assist, the one that needs P, still goes off. */
+    @Test
+    public void laneIsOffBeforeHeLeavesP() throws Exception {
+        triedAndRestarted(D50fKeepPlan.LANE_OFF);
+        D50fKeep.setLane(c, D50fKeepPlan.LANE_OFF);
+        allSixOn();
+        leavesPIn(3500);
+        look();
+        allSixOff();
+        assertFalse(log(), log().contains("waiting until parked in P"));
+    }
+
+    /** The same with the app still running and lane assist given up on overnight: the new start is
+     *  seen before lane assist's turn, and only once. */
+    @Test
+    public void aGivenUpLaneIsOffBeforeHeLeavesPToo() throws Exception {
+        BYDAutoADASDevice.elkaWrite = new int[]{1, 0};
+        setting().values.put(Setting.SETTING_DMS_CONFIG_MODE, 2);
+        gaveUpOvernight();
+        allSixOn();
+        leavesPIn(3500);
+        look();
+        allSixOff();
+        assertEquals(log(), 1, times("keep: new start ("));
+        assertEquals(log(), 1, times("keep: dms: the car put it back on"));
+    }
+
+    /** Lane assist refusing its first go at a start is one try gone, not wiped by the other
+     *  switches being read again after it. */
+    @Test
+    public void theStartSignDoesNotWipeTheTryItLedTo() throws Exception {
+        gaveUpOvernight();
+        allSixOn();
+        BYDAutoADASDevice.lksTakes.clear();
+        for (int i = 0; i < 5; i++) look();
+        assertEquals(3, laneWrites());
+    }
+
+    /** Driving off while lane assist is being tried: nothing else is written on the move. */
+    @Test
+    public void theOthersAreNotWrittenOnceHeIsMoving() throws Exception {
+        triedAndRestarted(D50fKeepPlan.LANE_OFF);
+        D50fKeep.setLane(c, D50fKeepPlan.LANE_OFF);
+        allSixOn();
+        BYDAutoADASDevice.lksTakes.clear();   // the try runs its full 3 s
+        Thread drive = new Thread(() -> {
+            try {
+                Thread.sleep(1500);
+            } catch (InterruptedException ignored) {
+            }
+            BYDAutoGearboxDevice.gear = 4;
+            BYDAutoSpeedDevice.speed = 20;
+        });
+        drive.start();
+        look();
+        drive.join();
+        assertEquals(1, laneWrites());
+        assertTrue(setting().writes.toString(), setting().writes.isEmpty());
     }
 
     // ------------------------------- gave up in the middle of a start (X4C8WS, 28 Dec 10:34)

@@ -194,16 +194,23 @@ final class D50fKeep {
             }
             long t = (SystemClock.elapsedRealtime() - started) / 1000;
             StringBuilder st = new StringBuilder();
-            for (D50fPlan.Sw s : D50fPlan.ALL) {
-                D50fKeepPlan.Proof p = proofs.get(s.key);
-                if (p == null || !p.set.equals(s.set)) continue;
-                int now = car.read(s.group, s.status);
-                Integer before = last.get(s.key);
-                if (now == p.on || now == p.off) last.put(s.key, now);   // no answer = still the last one it gave
-                if (D50fKeepPlan.startSign(p, before, now)) freshStart(c, fails, said, s.key + " back on");
-                if (before != null && before == p.off && now == p.on) {
-                    D50fTest.log(c, "keep: " + s.key + ": the car put it back on (reads " + now + "), app up " + t + " s, " + motion);
+            String lane = "";
+            if (target != D50fKeepPlan.LANE_LEAVE) {
+                // Lane assist goes first: it is only written in P, the others whenever the car stands
+                // still. Last in line, it came 6 s into the start, after he had left P, and stayed on
+                // for that whole drive (E8TT4H, 23:45). The signs of a new start are read before it,
+                // so a lane assist given up on overnight gets its fresh go in this same look.
+                for (D50fPlan.Sw s : D50fPlan.ALL) {
+                    D50fKeepPlan.Proof p = proof(proofs, s);
+                    if (p != null) look(c, car, s, p, fails, said, last, t, motion);
                 }
+                lane = keepLane(c, car, target, fails, said, last, t);
+                motion = D50fPlan.motion(car.gear(), car.speed());   // a try takes up to 3 s
+            }
+            for (D50fPlan.Sw s : D50fPlan.ALL) {
+                D50fKeepPlan.Proof p = proof(proofs, s);
+                if (p == null) continue;
+                int now = look(c, car, s, p, fails, said, last, t, motion);
                 int f = fails(fails, s.key);
                 int a = D50fKeepPlan.action(p, now, motion, f);
                 if (a == D50fKeepPlan.GAVE_UP && retryNow(c, s.key, fails, said)) {
@@ -241,11 +248,31 @@ final class D50fKeep {
                     Thread.sleep(300);   // BYD's own page spaces writes to one group
                 }
             }
-            if (target != D50fKeepPlan.LANE_LEAVE) st.append(keepLane(c, car, target, fails, said, last, t));
+            st.append(lane);
             status = "on, last look app up " + t + " s: " + st.toString().trim();
         } finally {
             D50fTest.busy = false;
         }
+    }
+
+    /** What Try off once proved for s, if it was with the command used now; else null. */
+    private static D50fKeepPlan.Proof proof(Map<String, D50fKeepPlan.Proof> proofs, D50fPlan.Sw s) {
+        D50fKeepPlan.Proof p = proofs.get(s.key);
+        return p == null || !p.set.equals(s.set) ? null : p;
+    }
+
+    /** Reads one switch, says so when the car put it back on, and takes that as a new start where it
+     *  is one. Each change counts once, however often it is read: last holds what was read before. */
+    private static int look(Context c, D50fCar car, D50fPlan.Sw s, D50fKeepPlan.Proof p, Map<String, Integer> fails,
+                            Set<String> said, Map<String, Integer> last, long t, String motion) {
+        int now = car.read(s.group, s.status);
+        Integer before = last.get(s.key);
+        if (now == p.on || now == p.off) last.put(s.key, now);   // no answer = still the last one it gave
+        if (D50fKeepPlan.startSign(p, before, now)) freshStart(c, fails, said, s.key + " back on");
+        if (before != null && before == p.off && now == p.on) {
+            D50fTest.log(c, "keep: " + s.key + ": the car put it back on (reads " + now + "), app up " + t + " s, " + motion);
+        }
+        return now;
     }
 
     /** The lane assist choice, with the value a Try once on this car proved. Only in P, read back. */
