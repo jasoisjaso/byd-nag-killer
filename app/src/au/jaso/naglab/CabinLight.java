@@ -242,6 +242,55 @@ final class CabinLight {
         }
     }
 
+    /**
+     * Guards against overwriting a driver's saved ambient colour with the previous driver's
+     * stale reading while the car's ambient light is still catching up to a driver-switch write
+     * (the car reads a write about a second late, or may ignore a write during rapid switches).
+     */
+    static final class SwitchGuard {
+        static final long SETTLE_MS = 4_000;
+        private int fromColour, target;
+        private long untilMs;
+
+        /** Record that a driver switch just asked the car to change from {@code from} to {@code to}. */
+        void sent(int from, int to, long nowMs) {
+            if (ok(to)) {
+                fromColour = ok(from) ? from : 0;
+                target = to;
+                untilMs = nowMs + SETTLE_MS;
+            }
+        }
+
+        void clear() {
+            fromColour = 0;
+            target = 0;
+            untilMs = 0;
+        }
+
+        /**
+         * Returns true if {@code readColour} is safe to save as the outgoing/current driver's
+         * colour. Returns false while a switch write is still settling and the car has not yet
+         * confirmed {@code target}, or if the car is still stuck on {@code fromColour} (the
+         * previous driver's leftover colour).
+         */
+        boolean maySave(int readColour, long nowMs) {
+            if (!ok(readColour)) return false;
+            if (target == 0) return true;
+            if (readColour == target) {
+                clear();
+                return true;
+            }
+            if (fromColour > 0 && readColour == fromColour && fromColour != target) {
+                return false;
+            }
+            if (nowMs >= untilMs) {
+                clear();
+                return true;
+            }
+            return false;
+        }
+    }
+
     /** One step back (-1) or on (+1), stopping at the ends. From no colour: the first. */
     static int step(int raw, int d) {
         if (!ok(raw)) return MIN;

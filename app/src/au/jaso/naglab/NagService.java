@@ -358,6 +358,7 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     private CabinLight.Try.Note lightNote;
+    private static final CabinLight.SwitchGuard LIGHT_SWITCH = new CabinLight.SwitchGuard();
 
     /** A colour left on show by a More colours box that never closed (the car was switched
      *  off, or the app stopped, with it open), or a put-back the car didn't take: the cabin
@@ -388,6 +389,7 @@ public class NagService extends Service implements DmsClient.Listener {
     private void lightGiven() {
         lightAsk++;
         LIGHT_TRY.kept(lightNote);
+        LIGHT_SWITCH.clear();
     }
 
     // ---- Driver page (#67). Every change is read back from the car and the page is told what
@@ -675,7 +677,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 now.hudPower = s.adas.hudPower();
                 int n = Drivers.current(app);
                 if (Drivers.two(app)) {
-                    if (Drivers.ambientSync(app)) {
+                    if (Drivers.ambientSync(app) && LIGHT_SWITCH.maySave(now.colour, SystemClock.elapsedRealtime())) {
                         Drivers.saveAmbientColour(app, n, now.colour);
                         Drivers.saveAmbientBright(app, n, now.bright);
                     }
@@ -747,20 +749,27 @@ public class NagService extends Service implements DmsClient.Listener {
                     // reading the car didn't give isn't kept (Drivers.save* drop it).
                     // A colour still on trial from More colours is nobody's: the one the cabin
                     // had is the last driver's, and it goes back before anything else.
+                    long nowMs = SystemClock.elapsedRealtime();
                     int was = lightColour();
-                    LIGHT_TRY.back(cabin, lightNote, SystemClock.elapsedRealtime());
-                    Drivers.saveAmbientBright(this, 3 - n, adas.ambientBrightness());
-                    Drivers.saveAmbientColour(this, 3 - n, was);
+                    LIGHT_TRY.back(cabin, lightNote, nowMs);
+                    if (LIGHT_SWITCH.maySave(was, nowMs)) {
+                        Drivers.saveAmbientBright(this, 3 - n, adas.ambientBrightness());
+                        Drivers.saveAmbientColour(this, 3 - n, was);
+                    }
                     int col = Drivers.ambientColour(this, n);
+                    int targetCol = 0;
                     if (col > 0) {
                         lightGiven();
                         adas.setAmbientRawIal(col);
+                        targetCol = col;
                     } else if (Drivers.hadColour(this, n)) {
                         // never kept yet: a car set up before 0.10.25 shows the shade of the colour
                         // that driver had then; otherwise the light stays as it is and becomes theirs
                         lightGiven();
                         adas.setAmbientColorIndex(Drivers.colourIndex(this, n));
+                        targetCol = DriverKeys.ialForIndex(Drivers.colourIndex(this, n));
                     }
+                    if (targetCol > 0) LIGHT_SWITCH.sent(was, targetCol, nowMs);
                     lightAsk++;
                     int b = Drivers.ambientBright(this, n);
                     if (b > 0) adas.setAmbientBrightness(b);

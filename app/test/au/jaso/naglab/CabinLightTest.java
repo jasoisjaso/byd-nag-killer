@@ -316,10 +316,41 @@ public final class CabinLightTest {
         check(CabinLight.step(0, 1) == 1 && CabinLight.step(0, -1) == 1, "a step from no colour starts at the first");
 
         tryingColours();
+        switchGuard();
         brightnessWords();
         bydEffects();
 
         System.out.println("CabinLightTest: " + pass + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    private static void switchGuard() {
+        long t = 500_000L;
+        CabinLight.SwitchGuard g = new CabinLight.SwitchGuard();
+        // Before any switch: any valid car reading is safe to save
+        check(g.maySave(12, t), "switchGuard: normal reading allowed");
+        check(!g.maySave(0, t), "switchGuard: invalid reading rejected");
+
+        // Switch Driver 1 (12 Blue) -> Driver 2 (108 Pink): rapid switch back before car settles
+        g.sent(12, 108, t);
+        check(!g.maySave(12, t + 500), "switchGuard: stale previous colour blocked during settle");
+        check(!g.maySave(12, t + CabinLight.SwitchGuard.SETTLE_MS + 10_000),
+                "switchGuard: stuck previous colour still blocked even after settle timeout");
+
+        // Once car confirms target (108), guard clears and future manual changes save normally
+        check(g.maySave(108, t + 1_200), "switchGuard: target confirmed -> safe to save");
+        check(g.maySave(56, t + 2_000), "switchGuard: later manual change to 56 allowed");
+        check(g.maySave(12, t + 3_000), "switchGuard: later manual change back to 12 allowed once cleared");
+
+        // Manual change to a third colour (56) after settle window clears guard and saves
+        g.sent(12, 108, t);
+        check(!g.maySave(56, t + 500), "switchGuard: transient reading blocked inside settle window");
+        check(g.maySave(56, t + CabinLight.SwitchGuard.SETTLE_MS),
+                "switchGuard: new third colour allowed after settle window");
+
+        // Explicit clear() resets guard immediately
+        g.sent(12, 108, t);
+        g.clear();
+        check(g.maySave(12, t + 100), "switchGuard: clear() allows saving immediately");
     }
 }
