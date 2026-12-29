@@ -60,6 +60,42 @@ final class CabinLight {
         return multi == EFFECT_OFF && music == EFFECT_OFF ? DriverPage.EFFECTS_OFF : result;
     }
 
+    /**
+     * A driver switch's colour on its way to the cabin (#113). At a switch the cabin's colour
+     * is kept as the last driver's, and BYD's own menu changes are kept the same way. That only
+     * holds once the colour sent at the switch before has really shown: until then the cabin
+     * still has the colour of the driver before, and keeping it gave both drivers the same one.
+     * Lives in the service only (a new process starts with nothing waiting). Handler thread.
+     */
+    static final class Handover {
+        private int sent;
+
+        /** A switch sent this colour to the cabin (0 = it sent none: the light as it is becomes
+         *  the new driver's). */
+        void sent(int raw) {
+            sent = ok(raw) ? raw : 0;
+        }
+
+        /** The cabin read raw: once it shows what was sent, it's that driver's. */
+        void read(int raw) {
+            if (sent != 0 && raw == sent) sent = 0;
+        }
+
+        /** A colour was picked on purpose (the driver's page) and the car took it. */
+        void chosen() {
+            sent = 0;
+        }
+
+        boolean waiting() {
+            return sent != 0;
+        }
+
+        /** May the colour the cabin reads now be kept as a driver's own? */
+        boolean mayKeep(int raw) {
+            return ok(raw) && (sent == 0 || raw == sent);
+        }
+    }
+
     static boolean ok(int raw) {
         return raw >= MIN && raw <= MAX;
     }

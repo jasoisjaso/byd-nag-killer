@@ -493,6 +493,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 // there isn't the car's answer to this one (lightColour)
                 int read = colour > 0 ? s.lightColour() : s.adas.ambientBrightness();
                 int r = colour > 0 ? DriverPage.colourVerdict(colour, read) : DriverPage.brightVerdict(bright, read);
+                if (r == DriverPage.TOOK && colour > 0) s.lightHand.chosen();
                 if (r == DriverPage.TOOK && follow) {
                     Drivers.saveAmbientColour(app, n, colour);
                     Drivers.saveAmbientBright(app, n, bright);
@@ -509,6 +510,63 @@ public class NagService extends Service implements DmsClient.Listener {
                 answer(cb, r);
             }, PAGE_READ_BACK_MS);
         });
+    }
+
+    /** The colour sent to the cabin at the last driver switch, until it shows (#113). Handler thread. */
+    private final CabinLight.Handover lightHand = new CabinLight.Handover();
+    /** A driver switch's light is read back after this: the car reads a write about a second late. */
+    private static final long LIGHT_SWITCH_READ_MS = 1500L;
+
+    /** Driver n's light at a driver switch (colour 1-127 and brightness 1-6, 0 = leave it), sent
+     *  the way their page sends it: BYD's multi-colour and music effects off first when either
+     *  reads on (they run the light by themselves, so the colour never showed: #113), the colour
+     *  sent again after LIGHT_AGAIN_MS, then read back and written as one event line. Until the
+     *  cabin shows the colour, it isn't kept as anyone's (lightHand). Handler thread. */
+    private void lightToDriver(final int n, final int col, final int b) {
+        final int[] fx = CabinLight.needsStill(col, b) ? adas.lightEffects() : null;
+        final boolean still = fx != null && (CabinLight.effectOn(fx[0]) || CabinLight.effectOn(fx[1]));
+        if (still) adas.lightEffectsOff(fx);
+        if (col > 0) lightGiven();
+        lightAsk++;
+        final Runnable send = () -> {
+            if (col > 0) adas.setAmbientRawIal(col);
+            if (b > 0) adas.setAmbientBrightness(b);
+        };
+        send.run();
+        lightHand.sent(col);
+        final int ask = lightAsk;
+        if (still) h.postDelayed(() -> {
+            if (ask == lightAsk && adas.isReady()) send.run();
+        }, LIGHT_AGAIN_MS);
+        if (col <= 0 && !still) return;
+        h.postDelayed(() -> {
+            // something newer went to the light meanwhile: this read-back would judge that one
+            if (ask != lightAsk || !adas.isReady()) return;
+            StringBuilder line = new StringBuilder("cabin light for driver " + n + " (driver switch)");
+            if (col > 0) {
+                int read = lightColour();
+                lightHand.read(read);
+                int r = DriverPage.colourVerdict(col, read);
+                line.append(": colour ").append(col).append(", car reads ").append(read).append(" (")
+                        .append(r == DriverPage.TOOK ? "took" : r == DriverPage.DIDNT_TAKE ? "didn't take" : "no reading").append(")");
+            }
+            if (still) {
+                int[] after = adas.lightEffects();
+                line.append(", BYD's multi-colour / music effects read ").append(fx[0]).append("/").append(fx[1])
+                        .append(", sent off, read ").append(after[0]).append("/").append(after[1]).append(" (1 on, 2 off)");
+            }
+            Log.w(TAG, line.toString());
+            event(this, line.toString());
+        }, LIGHT_SWITCH_READ_MS);
+    }
+
+    /** The cabin's colour at a switch isn't the last driver's (the one sent for them never
+     *  showed), so their saved colour stays as it was. Handler thread. */
+    private void lightNotKept(int n, int read) {
+        String line = "cabin light: driver " + n + "'s colour left as saved, the cabin still reads " + read
+                + " (the colour sent at the last switch never showed)";
+        Log.w(TAG, line);
+        event(this, line);
     }
 
     /** Driver n's temperature (C) from their page. Goes in only while the A/C reads on; never
@@ -676,7 +734,10 @@ public class NagService extends Service implements DmsClient.Listener {
                 int n = Drivers.current(app);
                 if (Drivers.two(app)) {
                     if (Drivers.ambientSync(app)) {
-                        Drivers.saveAmbientColour(app, n, now.colour);
+                        // a colour sent at the last switch that hasn't shown yet: what the
+                        // cabin has is the driver before's, not this one's (#113)
+                        s.lightHand.read(now.colour);
+                        if (s.lightHand.mayKeep(now.colour)) Drivers.saveAmbientColour(app, n, now.colour);
                         Drivers.saveAmbientBright(app, n, now.bright);
                     }
                     if (Drivers.tempSync(app) && s.coolAt == 0 && !s.pendingTemp) Drivers.saveTemp(app, n, now.temp);
@@ -750,20 +811,16 @@ public class NagService extends Service implements DmsClient.Listener {
                     int was = lightColour();
                     LIGHT_TRY.back(cabin, lightNote, SystemClock.elapsedRealtime());
                     Drivers.saveAmbientBright(this, 3 - n, adas.ambientBrightness());
-                    Drivers.saveAmbientColour(this, 3 - n, was);
+                    // The cabin is the last driver's only once the colour sent for them at the
+                    // switch before really showed (#113): until then it's the driver before's.
+                    if (lightHand.mayKeep(was)) Drivers.saveAmbientColour(this, 3 - n, was);
+                    else if (lightHand.waiting() && CabinLight.ok(was)) lightNotKept(3 - n, was);
                     int col = Drivers.ambientColour(this, n);
-                    if (col > 0) {
-                        lightGiven();
-                        adas.setAmbientRawIal(col);
-                    } else if (Drivers.hadColour(this, n)) {
-                        // never kept yet: a car set up before 0.10.25 shows the shade of the colour
-                        // that driver had then; otherwise the light stays as it is and becomes theirs
-                        lightGiven();
-                        adas.setAmbientColorIndex(Drivers.colourIndex(this, n));
-                    }
-                    lightAsk++;
+                    // never kept yet: a car set up before 0.10.25 shows the shade of the colour
+                    // that driver had then; otherwise the light stays as it is and becomes theirs
+                    if (col <= 0 && Drivers.hadColour(this, n)) col = DriverKeys.ialForIndex(Drivers.colourIndex(this, n));
                     int b = Drivers.ambientBright(this, n);
-                    if (b > 0) adas.setAmbientBrightness(b);
+                    lightToDriver(n, col, b);
                 }
                 if (Drivers.tempSync(this)) {
                     // During Hot day start's Max minute the set temperature is Max's, not the

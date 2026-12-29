@@ -263,6 +263,43 @@ public final class CabinLightTest {
         check(CabinLight.verdict(no, true, 2, 2) == no, "the tap itself didn't go in: that comes first");
     }
 
+    /** #113 (m1ckyb): at a driver switch the cabin's colour is kept as the last driver's. When
+     *  the colour sent at the switch before never showed (BYD's effects on, or the car didn't
+     *  take it), the cabin still has the driver before's colour, and keeping it gave both drivers
+     *  the same one. */
+    private static void driverSwitchHandover() {
+        // his car: driver 1 blue 12, driver 2 pink 108, and the cabin never takes a colour
+        CabinLight.Handover h = new CabinLight.Handover();
+        check(h.mayKeep(12) && !h.waiting(), "nothing sent yet: the cabin's colour is the driver's");
+        h.sent(108);                       // switch to driver 2
+        h.read(12);                        // read back: still blue
+        check(h.waiting(), "pink never showed: still waiting for it");
+        check(!h.mayKeep(12), "switch back to driver 1: the blue isn't driver 2's, so it isn't kept for them");
+        check(!h.mayKeep(0) && !h.mayKeep(-1), "no reading is never kept");
+        // the car takes it
+        h = new CabinLight.Handover();
+        h.sent(108);
+        h.read(108);
+        check(!h.waiting() && h.mayKeep(108), "pink showed: it's driver 2's from here");
+        check(h.mayKeep(50), "after that, a colour picked in BYD's own menu is theirs too");
+        // a reading that hasn't caught up yet, then has
+        h = new CabinLight.Handover();
+        h.sent(36);
+        h.read(12);
+        h.read(36);
+        check(!h.waiting(), "a late read-back that catches up clears the wait");
+        // a colour the driver picks on purpose and the car takes ends the wait
+        h = new CabinLight.Handover();
+        h.sent(36);
+        h.chosen();
+        check(!h.waiting() && h.mayKeep(5), "a colour picked on the page ends the wait");
+        // a switch that sends nothing (the driver has no colour yet: the light becomes theirs)
+        h = new CabinLight.Handover();
+        h.sent(36);
+        h.sent(0);
+        check(!h.waiting() && h.mayKeep(36), "nothing sent at the next switch: the cabin's colour is the new driver's");
+    }
+
     public static void main(String[] a) {
         // Names: only the four colours matched by eye on a car have one (12 blue, 36 teal,
         // 5 purple, 108 pink). Every other number is said as its number, never as a colour word.
@@ -318,6 +355,7 @@ public final class CabinLightTest {
         tryingColours();
         brightnessWords();
         bydEffects();
+        driverSwitchHandover();
 
         System.out.println("CabinLightTest: " + pass + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
