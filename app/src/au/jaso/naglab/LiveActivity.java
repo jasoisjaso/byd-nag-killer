@@ -66,6 +66,7 @@ public class LiveActivity extends Activity {
     private static volatile String propArea, propCode;
     private static volatile boolean propsRead;
     private View navWakeRow, longRow, overRow;
+    private TextView overNote;
     /** The settings box's two pages: the switches, and the look (DashStyle). */
     private LinearLayout settingsMain, settingsLookPage;
     private TextView lookSummary;
@@ -394,6 +395,8 @@ public class LiveActivity extends Activity {
         longTg.setOn(NagService.dashLongOn(this), true);
         longRow.setVisibility(dash ? View.VISIBLE : View.GONE);
         overTg.setOn(NagService.dashOverOn(this), true);
+        // without its permission the switch does nothing (3HXDF8): say so where it is
+        overNote.setText(Words.t(NagService.adbPermitted(this) ? "live_dash_over_phone_note" : "live_dash_over_phone_need"));
         overRow.setVisibility(dash ? View.VISIBLE : View.GONE);
         sideTg.setOn(driverLeft, false);
         lookShow();
@@ -492,15 +495,19 @@ public class LiveActivity extends Activity {
 
     /** One line of the settings box: its name, and a switch. A tap anywhere on it flips. */
     private LinearLayout switchRow(String name, Toggle t, Toggle.OnChange changed) {
-        return switchRow(name, null, t, changed);
+        return switchRow(name, (TextView) null, t, changed);
+    }
+
+    private LinearLayout switchRow(String name, String note, Toggle t, Toggle.OnChange changed) {
+        return switchRow(name, text(note, 14, SUB), t, changed);
     }
 
     /** The same with a small line under the name, for what the owner has to know before
      *  switching it on. Kept to one line (the screen check says so), so the row stays as tall. */
-    private LinearLayout switchRow(String name, String note, Toggle t, Toggle.OnChange changed) {
+    private LinearLayout switchRow(String name, TextView note, Toggle t, Toggle.OnChange changed) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(64));
+        row.setMinimumHeight(dp(56));   // eight rows, and the box still ends inside the screen
         TextView n = text(name, 19, TEXT);
         n.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -511,7 +518,7 @@ public class LiveActivity extends Activity {
             LinearLayout words = new LinearLayout(this);
             words.setOrientation(LinearLayout.VERTICAL);
             words.addView(n);
-            words.addView(text(note, 14, SUB));
+            words.addView(note);
             row.addView(words, np);
         }
         t.setLabel(name);
@@ -634,8 +641,8 @@ public class LiveActivity extends Activity {
         main.addView(longRow);
         // stay up while CarPlay or Android Auto navigates, instead of making way for its map
         overTg = new Toggle(this);
-        overRow = switchRow(Words.t("live_dash_over_phone"), Words.t("live_dash_over_phone_note"), overTg,
-                on -> NagService.setDashOver(this, on));
+        overNote = text(Words.t("live_dash_over_phone_note"), 14, SUB);
+        overRow = switchRow(Words.t("live_dash_over_phone"), overNote, overTg, on -> NagService.setDashOver(this, on));
         overRow.setPadding(dp(20), 0, 0, 0);
         main.addView(overRow);
         View line3 = new View(this);

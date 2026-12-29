@@ -1400,6 +1400,10 @@
     <string name="batt_checks_drive">"✓ Verificato con la guida"</string>
     <string name="batt_checks_disagree">"Una verifica non torna: vedi a destra"</string>
     <string name="live_dash_long">"Confronta col consumo a lungo termine"</string>
+    <string name="live_dash_over_phone">"Tieni sopra la mappa del telefono"</string>
+    <string name="live_dash_over_phone_note">"Copre la navigazione del telefono sul cruscotto."</string>
+    <string name="live_dash_over_phone_need">"Manca un permesso: avvia di nuovo l\'installer."</string>
+    <string name="access_desc">"Avvia Nag Killer dopo il riavvio dello schermo e tiene Live sul cruscotto sopra la mappa del telefono. Non legge niente sullo schermo."</string>
     <string name="live_driver_left">"Guidatore a sinistra"</string>
     <string name="live_dash_vs_long">"Rispetto al lungo termine"</string>
     <string name="live_long">"Consumo a lungo termine"</string>
@@ -1424,7 +1428,6 @@
     <string name="main_phone_no_answer">"Il servizio telefono dell\'auto non ha risposto. Riprova tra poco."</string>
     <string name="main_phone_no_phones">"L\'auto non ha telefoni in elenco. Prima associa il telefono dalle impostazioni Bluetooth dell\'auto."</string>
     <!-- Sealion 5 boot hook (NagAccess), shown in Android's accessibility list -->
-    <string name="access_desc">"Avvia Nag Killer dopo il riavvio dello schermo. Non legge niente sullo schermo."</string>
     <!-- 0.10.23: anonymous car ID (About) -->
     <string name="main_car_id_reset">"ID anonimo"</string>
     <string name="car_id_title">"ID anonimo dell\'auto"</string>

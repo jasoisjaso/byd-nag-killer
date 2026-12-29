@@ -254,9 +254,12 @@ to the next over the time the car takes between them, instead of jumping and wai
   Once they start navigating, their map takes over the dash. With CarPlay it doesn't hand
   back when the route ends (a BYD bug); it comes back when CarPlay disconnects or you start a
   route on BYD's own map.
-  **Keep over phone maps** (Live's settings, off by default) keeps the Live dash up while they
-  navigate; the directions stay on the car's screen. Tried with Android Auto on an Australian
-  Sealion 7, not with CarPlay yet.
+  **Keep over phone maps** (Live's settings, off by default, from 0.10.28-exp6, by
+  [@seanus94](https://github.com/seanus94)) keeps the Live dash up while they navigate; the
+  directions stay on the car's screen. It uses Android's accessibility list: the app puts its own
+  entry in while the switch is on and the car is on, takes it out again when you switch it or
+  **Show on dash** off, and reads nothing on the screen. Tried with Android Auto on an Australian
+  Sealion 7 (his own build), not with CarPlay yet.
 * **BYD's own navigation:** the Live dash covers BYD's map, turn-by-turn included. Switch
   **Show on dash** off while you follow a route.
 * **kW or PS:** the dash follows the choice on the Live page.

@@ -1089,6 +1089,10 @@
     <string name="batt_checks_drive">"✓ Mit den Fahrten gegengeprüft"</string>
     <string name="batt_checks_disagree">"Eine Gegenprüfung passt nicht: siehe rechts"</string>
     <string name="live_dash_long">"Mit dem Langzeitverbrauch vergleichen"</string>
+    <string name="live_dash_over_phone">"Über der Handy-Karte behalten"</string>
+    <string name="live_dash_over_phone_note">"Verdeckt die Handy-Navigation im Kombiinstrument."</string>
+    <string name="live_dash_over_phone_need">"Berechtigung fehlt: Installer noch einmal starten."</string>
+    <string name="access_desc">"Startet Nag Killer nach einem Neustart des Bildschirms und hält Live im Kombiinstrument über der Handy-Karte. Liest nichts auf dem Bildschirm."</string>
     <string name="live_driver_left">"Fahrer sitzt links"</string>
     <string name="live_dash_vs_long">"Im Vergleich zum Langzeitwert"</string>
     <string name="live_long">"Langzeitverbrauch"</string>

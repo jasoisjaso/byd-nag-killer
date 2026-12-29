@@ -539,7 +539,7 @@ public class NagService extends Service implements DmsClient.Listener {
         if (still) h.postDelayed(() -> {
             if (ask == lightAsk && adas.isReady()) send.run();
         }, LIGHT_AGAIN_MS);
-        if (col <= 0 && !still) return;
+        if (col <= 0 && b <= 0 && !still) return;
         h.postDelayed(() -> {
             // something newer went to the light meanwhile: this read-back would judge that one
             if (ask != lightAsk || !adas.isReady()) return;
@@ -2511,6 +2511,11 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** Our accessibility service in or out of Android's list; the others stay. Does nothing when
      *  the list can't be read (a failed read is not an empty list). */
+    /** The car read on at the last look (startTick); false until it has. */
+    private volatile boolean carOn;
+    private long hookNoPermAt = -HookTries.FIRST_MS;
+    private boolean hookNoPermSaid;
+
     private static boolean hookList(Context c, boolean in) {
         try {
             android.content.ContentResolver cr = c.getContentResolver();
@@ -2529,24 +2534,21 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** Handler thread, from dashLoop with "keep over phone maps" on: get the service connected.
      *  BYD's force-stop at every power-off takes it out of the list, so this runs at each start.
-     *  From the second ask it's taken out first if it's in there: in the list but not connected
-     *  needs that. How often: HookTries. NagAccess logs each connect and drop. */
+     *  When, and what to do with the list: HookTries. NagAccess logs each connect and drop. */
     private void wantHook(long now) {
         NagAccess there = NagAccess.self;
         if (there != null) {
             hookTries.connected(now - there.since);
             return;
         }
-        int n = hookTries.ask(now);
-        if (n == 0) return;
-        if (!adbPermitted(this)) {
-            if (n == 1) {
-                event(this, "live dash over phone maps: no permission yet (WRITE_SECURE_SETTINGS), asking through debugging");
-                seedAdbGrant();
-            }
+        if (!carOn) return;
+        if (!hookPermitted(now)) return;
+        int step = hookTries.step(now, carOn, hookListed(this));
+        if (step == HookTries.NOTHING) return;
+        if (step == HookTries.TAKE_OUT) {
+            hookList(this, false);   // back in GAP_MS from now
             return;
         }
-        if (n > 1) hookList(this, false);
         boolean ok = hookList(this, true);
         event(this, "live dash over phone maps: " + (ok ? "service asked for" : "couldn't ask for the service")
                 + ", try " + n + (n == HookTries.MOST ? ", the last until the next start"
@@ -2562,11 +2564,26 @@ public class NagService extends Service implements DmsClient.Listener {
         Log.w(TAG, "dash: open BYD navigation at start " + on);
     }
 
+        int n = hookTries.tries();
     /** The car's debugging switch as Android has it (NavWake.DEBUG_*). Any thread. */
     static int debugging(Context c) {
         try {
             return NavWake.debuggingOf(android.provider.Settings.Global.getInt(c.getContentResolver(),
                     NavWake.DEBUG_SETTING, Integer.MIN_VALUE));
+    /** Looked at every 10 s while it's missing: it writes nothing and costs no try, so the switch
+     *  works within seconds of the permission coming (an installer run, the helper's start). */
+    private boolean hookPermitted(long now) {
+        if (now - hookNoPermAt < HookTries.FIRST_MS) return false;
+        if (adbPermitted(this)) return true;
+        hookNoPermAt = now;
+        if (!hookNoPermSaid) {
+            hookNoPermSaid = true;
+            event(this, "live dash over phone maps: no permission yet (WRITE_SECURE_SETTINGS), asking through debugging");
+            seedAdbGrant();
+        }
+        return false;
+    }
+
         } catch (Throwable t) {
             return NavWake.DEBUG_UNKNOWN;
         }
@@ -2815,6 +2832,10 @@ public class NagService extends Service implements DmsClient.Listener {
                         dashRegen = adas.regenLevel();
                         dashReal = live == null ? -1 : realRangeKm(NagService.this);
                         float[] l = adas.readLive();
+                // Show on dash went off (a tap, or the driver now driving doesn't have it): nothing
+                // needs the service over the phone's map either
+                if (dashOverOn(NagService.this)) dropHook(NagService.this);
+                hookTries.reset();
                         dashPer100 = l == null ? Float.NaN : l[2];
                         dashMotor = l == null ? Float.NaN : l[1];
                         dashDrive = adas.driveConfig();
@@ -2872,7 +2893,7 @@ public class NagService extends Service implements DmsClient.Listener {
             d.back = Live.drive.backPct();
             d.preheat = preheatShown;
             final boolean over = dashOverOn(NagService.this);
-            if (over && dashCarOk) wantHook(now);   // car asleep: nothing to show, so nothing to ask for
+            if (over && dashCarOk) wantHook(now);   // only with the car on: see HookTries
             final NagAccess access = over ? NagAccess.self : null;
             final boolean phoneMap = dashFocus > 1;
             final boolean up = Live.dashUp(dashCarOk, dashFocus, access != null);
@@ -3977,6 +3998,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 wakeUntil = Math.max(wakeUntil, SystemClock.elapsedRealtime() + PowerGate.OFF_MS + 2 * WAKE_POLL_MS);
             }
             return;
+        carOn = power == AdasClient.POWER_ON_RAW;
         }
         powerGate.off(power, AdasClient.POWER_ON_RAW, Float.NaN, SystemClock.elapsedRealtime());
         lightLeftBehind();   // before anything this start takes the cabin's colour for a driver's

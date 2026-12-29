@@ -382,6 +382,9 @@ final class CarReport {
             top.append("  boot hook      ").append(in ? "in Android's list" : "not in the list")
                     .append(", accessibility ").append(Settings.Secure.getInt(c.getContentResolver(),
                             "accessibility_enabled", 0) == 1 ? "on" : "off").append('\n');
+        } else if (NagService.dashOverOn(c)) {
+            top.append("  dash over phone maps  on, service ").append(NagAccess.self != null ? "connected" : "not connected")
+                    .append(NagService.hookListed(c) ? ", in Android's list" : ", not in the list").append('\n');
         }
         helperShell(c, top);
         String first = NagService.openPick(c, true), second = NagService.openPick(c, false),

@@ -1450,7 +1450,9 @@
     <string name="batt_checks_disagree">"A cross-check disagrees: see the right"</string>
     <string name="live_dash_long">"Compare with long-term use"</string>
     <string name="live_dash_over_phone">"Keep over phone maps"</string>
-    <string name="live_dash_over_phone_note">"Covers CarPlay and Android Auto directions on the dash."</string>
+    <string name="live_dash_over_phone_note">"Covers the phone's directions on the dash."</string>
+    <string name="live_dash_over_phone_need">"Permission missing: run the installer again."</string>
+    <string name="access_desc">"Starts Nag Killer after the screen restarts, and holds Live on the dash over phone maps. Reads nothing on the screen."</string>
     <string name="live_driver_left">"Driver sits on the left"</string>
     <string name="live_dash_vs_long">"Compared with long-term"</string>
     <string name="live_long">"Long-term use"</string>
@@ -1475,7 +1477,6 @@
     <string name="main_phone_no_answer">"The car's phone service didn't answer. Try again in a moment."</string>
     <string name="main_phone_no_phones">"The car doesn't list any phones. Pair the phone in the car's Bluetooth settings first."</string>
     <!-- Sealion 5 boot hook (NagAccess), shown in Android's accessibility list -->
-    <string name="access_desc">"Starts Nag Killer after the screen restarts. Reads nothing on the screen."</string>
     <!-- 0.10.23: anonymous car ID (About) -->
     <string name="main_car_id_reset">"Anonymous ID"</string>
     <string name="car_id_title">"Anonymous car ID"</string>

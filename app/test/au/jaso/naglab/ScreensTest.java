@@ -6303,6 +6303,21 @@ public class ScreensTest {
                 if (note.getLayout().getLineCount() != 1) {
                     problems.add(scene + ": \"" + note.getText() + "\" runs to " + note.getLayout().getLineCount() + " lines (shorten the words)");
                 }
+                // Keep over phone maps (#95): its line too, and the one that says the permission is missing
+                java.lang.reflect.Field of = LiveActivity.class.getDeclaredField("overNote");
+                of.setAccessible(true);
+                TextView over = (TextView) of.get(a);
+                boolean granted = NagService.adbPermitted(c);
+                if (!over.getText().toString().equals(Words.t(granted ? "live_dash_over_phone_note" : "live_dash_over_phone_need"))) {
+                    problems.add(scene + ": the line under Keep over phone maps says \"" + over.getText() + "\" with the permission " + (granted ? "there" : "missing"));
+                }
+                for (String w : new String[]{"live_dash_over_phone_note", "live_dash_over_phone_need"}) {
+                    float px = over.getPaint().measureText(Words.t(w));
+                    if (px > over.getWidth() && px > ((View) over.getParent()).getWidth()) {
+                        problems.add(scene + ": \"" + Words.t(w) + "\" doesn't fit on one line (" + Math.round(px) + " px, room for "
+                                + ((View) over.getParent()).getWidth() + ")");
+                    }
+                }
                 int[] rowAt = new int[2], noteAt = new int[2];
                 row.getLocationInWindow(rowAt);
                 note.getLocationInWindow(noteAt);
@@ -6370,6 +6385,13 @@ public class ScreensTest {
         f.setAccessible(true);
         View box = (View) f.get(a);
         if (box == null) return;
+        // Android ends the box at the screen's edge and squeezes its last rows (28 Dec, the eighth
+        // row): as tall as it wants to be, or something in it is cut
+        int has = box.getHeight();
+        box.measure(View.MeasureSpec.makeMeasureSpec(box.getWidth(), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+        if (box.getMeasuredHeight() > has) {
+            problems.add(scene + ": the settings box needs " + box.getMeasuredHeight() + " px and has " + has + ": its last row is squeezed");
+        }
         int[] at = new int[2];
         box.getLocationInWindow(at);
         if (at[1] + box.getHeight() > root.getHeight()) {
@@ -7040,6 +7062,106 @@ public class ScreensTest {
                 problems.add(scene + ": \"" + pt.getText() + "\" and \"" + nt.getText() + "\" run together ("
                         + gap + " px apart, " + Math.round(need) + " needed)");
             }
+        }
+    }
+
+    // ---- Keep over phone maps (#95): Android's accessibility list, as NagService leaves it
+
+    private static final String A11Y = "enabled_accessibility_services", OURS = "au.jaso.naglab/au.jaso.naglab.NagAccess", THEIRS = "com.other/.Reader";
+
+    private static void set(Object o, String field, Object v) throws Exception {
+        java.lang.reflect.Field f = o.getClass().getDeclaredField(field);
+        f.setAccessible(true);
+        f.set(o, v);
+    }
+
+    /** The service with its loops on this thread, no car, nothing started. */
+    private NagService bareService() throws Exception {
+        NagService n = Robolectric.buildService(NagService.class).get();
+        set(n, "h", new android.os.Handler(android.os.Looper.getMainLooper()));
+        set(n, "adas", new AdasClient(n));
+        java.lang.reflect.Field run = NagService.class.getDeclaredField("running");
+        run.setAccessible(true);
+        run.set(n, true);
+        return n;
+    }
+
+    private String a11yList() {
+        return android.provider.Settings.Secure.getString(app().getContentResolver(), A11Y);
+    }
+
+    private void a11yList(String v) {
+        android.provider.Settings.Secure.putString(app().getContentResolver(), A11Y, v);
+    }
+
+    private static void wantHook(NagService n) throws Exception {
+        java.lang.reflect.Method m = NagService.class.getDeclaredMethod("wantHook", long.class);
+        m.setAccessible(true);
+        m.invoke(n, SystemClock.elapsedRealtime());
+    }
+
+    private void secure(boolean granted) {
+        org.robolectric.shadows.ShadowApplication sa = org.robolectric.Shadows.shadowOf((android.app.Application) app().getApplicationContext());
+        if (granted) sa.grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS);
+        else sa.denyPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS);
+    }
+
+    /** Show on dash off (or a driver who doesn't have it): our service comes out, others stay. */
+    @Test
+    public void dashOffTakesTheHookOut() throws Exception {
+        NagService n = bareService();
+        try {
+            secure(true);
+            a11yList(THEIRS + ":" + OURS);
+            app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                    .putBoolean(NagService.KEY_LIVE_DASH, false).putBoolean(NagService.KEY_DASH_OVER, true).commit();
+            java.lang.reflect.Field f = NagService.class.getDeclaredField("dashLoop");
+            f.setAccessible(true);
+            ((Runnable) f.get(n)).run();
+            if (!THEIRS.equals(a11yList())) fail("Show on dash is off, and the list still reads " + a11yList());
+        } finally {
+            set(n, "running", false);
+            secure(false);
+            app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        }
+    }
+
+    /** The permission comes 25 minutes into the drive (3HXDF8 started without it): the service is
+     *  asked for then, not at the next start. With the car off the list is left alone. */
+    @Test
+    public void hookWaitsForItsPermissionAndTheCar() throws Exception {
+        NagService n = bareService();
+        try {
+            secure(false);
+            a11yList(THEIRS);
+            app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                    .putBoolean(NagService.KEY_LIVE_DASH, true).putBoolean(NagService.KEY_DASH_OVER, true).commit();
+            set(n, "adbSeedTried", true);   // no debugging connection in here
+            set(n, "carOn", true);
+            for (int i = 0; i < 25 * 60; i++) {
+                wantHook(n);
+                ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+            }
+            if (!THEIRS.equals(a11yList())) fail("no permission, and the list reads " + a11yList());
+            secure(true);
+            for (int i = 0; i < 15; i++) {
+                wantHook(n);
+                ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS);
+            }
+            if (!(THEIRS + ":" + OURS).equals(a11yList())) fail("15 s after the permission came the list reads " + a11yList());
+
+            NagService off = bareService();
+            a11yList(THEIRS);
+            set(off, "carOn", false);
+            for (int i = 0; i < 60; i++) {
+                wantHook(off);
+                ShadowLooper.idleMainLooper(10, TimeUnit.SECONDS);
+            }
+            if (!THEIRS.equals(a11yList())) fail("the car is off, and the list reads " + a11yList());
+        } finally {
+            set(n, "running", false);
+            secure(false);
+            app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
         }
     }
 }
