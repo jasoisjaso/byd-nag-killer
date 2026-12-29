@@ -385,7 +385,7 @@ password. Idea and first code by Mitch ([@MBj1703](https://github.com/MBj1703)).
 **Trips.** Copies the car's own trip counter, so figures match the dash. Stops under 10 minutes
 join into one trip. A card with three tabs adds things up: **Since start** (0 at every car start),
 **Long term** (your recorded trips until you tap Reset) and **Since charge** (starts again once the
-battery has gone up 2%), each with distance, time, kWh, kWh/100 km and average speed. Reset works
+battery has gone up 2%, or 1 kWh by the car's own count), each with distance, time, kWh, kWh/100 km and average speed. Reset works
 while driving too and asks first. A second range figure, "~", is worked out from your own driving. Each trip shows the
 battery from start to end and how much it used, like "45% → 34% = 11%". A copy of
 the log is saved as `trips.csv` in `/sdcard/Android/data/au.jaso.naglab/files/`.
@@ -423,6 +423,8 @@ of when charging started, so a charge row shows when the car was parked ("Parked
 8:12 am"). If the app was running while it charged, it shows the real times. AC costs include
 charging losses, 8% unless your battery test measured yours. When the car gives a reason a charge
 stopped, the row says it in the car's words (for example "Car says: finished").
+A short top-up counts too: a rise of 1 kWh or more in the car's own count is a charge even when
+the battery % moved less than 2 (from 0.10.28-exp4, not on a car yet).
 The card on top has a Week / Month / Year switch, like Trips: kWh charged, how many charges, what
 they cost and the average per kWh. A charge can be AC, DC or **Free** (your own solar, or a
 charger you didn't pay for, #94): its kWh still count, it just costs nothing, and if part of it
