@@ -495,6 +495,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 int r = colour > 0 ? DriverPage.colourVerdict(colour, read) : DriverPage.brightVerdict(bright, read);
                 // only while nothing newer went to the light (a driver switch since: its wait stands)
                 if (r == DriverPage.TOOK && colour > 0 && ask == s.lightAsk) s.lightHand.chosen();
+                if (r == DriverPage.TOOK && bright > 0 && ask == s.lightAsk) s.brightHand.chosen();
                 if (r == DriverPage.TOOK && follow) {
                     Drivers.saveAmbientColour(app, n, colour);
                     Drivers.saveAmbientBright(app, n, bright);
@@ -515,6 +516,9 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** The colour sent to the cabin at the last driver switch, until it shows (#113). Handler thread. */
     private final CabinLight.Handover lightHand = new CabinLight.Handover();
+    /** The same for the brightness: a switch undone within the second still read the first
+     *  driver's brightness, and it was kept as the other one's. Handler thread. */
+    private final CabinLight.Handover brightHand = new CabinLight.Handover();
     /** A driver switch's light is read back after this: the car reads a write about a second late. */
     private static final long LIGHT_SWITCH_READ_MS = 1500L;
 
@@ -523,7 +527,7 @@ public class NagService extends Service implements DmsClient.Listener {
      *  reads on (they run the light by themselves, so the colour never showed: #113), the colour
      *  sent again after LIGHT_AGAIN_MS, then read back and written as one event line. Until the
      *  cabin shows the colour, it isn't kept as anyone's (lightHand). Handler thread. */
-    private void lightToDriver(final int n, final int col, final int b, int cabinBefore) {
+    private void lightToDriver(final int n, final int col, final int b, int cabinBefore, int brightBefore) {
         final int[] fx = CabinLight.needsStill(col, b) ? adas.lightEffects() : null;
         final boolean still = fx != null && (CabinLight.effectOn(fx[0]) || CabinLight.effectOn(fx[1]));
         if (still) adas.lightEffectsOff(fx);
@@ -535,6 +539,7 @@ public class NagService extends Service implements DmsClient.Listener {
         };
         send.run();
         lightHand.sent(col, cabinBefore);
+        brightHand.sent(b, brightBefore);
         final int ask = lightAsk;
         if (still) h.postDelayed(() -> {
             if (ask == lightAsk && adas.isReady()) send.run();
@@ -549,6 +554,13 @@ public class NagService extends Service implements DmsClient.Listener {
                 lightHand.read(read);
                 int r = DriverPage.colourVerdict(col, read);
                 line.append(": colour ").append(col).append(", car reads ").append(read).append(" (")
+                        .append(r == DriverPage.TOOK ? "took" : r == DriverPage.DIDNT_TAKE ? "didn't take" : "no reading").append(")");
+            }
+            if (b > 0) {
+                int read = adas.ambientBrightness();
+                brightHand.read(read);
+                int r = DriverPage.brightVerdict(b, read);
+                line.append(col > 0 ? ", brightness " : ": brightness ").append(b).append(", car reads ").append(read).append(" (")
                         .append(r == DriverPage.TOOK ? "took" : r == DriverPage.DIDNT_TAKE ? "didn't take" : "no reading").append(")");
             }
             if (still) {
@@ -739,7 +751,8 @@ public class NagService extends Service implements DmsClient.Listener {
                         // cabin has is the driver before's, not this one's (#113)
                         s.lightHand.read(now.colour);
                         if (s.lightHand.mayKeep(now.colour)) Drivers.saveAmbientColour(app, n, now.colour);
-                        Drivers.saveAmbientBright(app, n, now.bright);
+                        s.brightHand.read(now.bright);
+                        if (s.brightHand.mayKeep(now.bright)) Drivers.saveAmbientBright(app, n, now.bright);
                     }
                     if (Drivers.tempSync(app) && s.coolAt == 0 && !s.pendingTemp) Drivers.saveTemp(app, n, now.temp);
                     if (Drivers.hudSync(app) && !s.pendingHud) {
@@ -811,7 +824,8 @@ public class NagService extends Service implements DmsClient.Listener {
                     // had is the last driver's, and it goes back before anything else.
                     int was = lightColour();
                     LIGHT_TRY.back(cabin, lightNote, SystemClock.elapsedRealtime());
-                    Drivers.saveAmbientBright(this, 3 - n, adas.ambientBrightness());
+                    int wasBright = adas.ambientBrightness();
+                    if (brightHand.mayKeep(wasBright)) Drivers.saveAmbientBright(this, 3 - n, wasBright);
                     // The cabin is the last driver's only once the colour sent for them at the
                     // switch before really showed (#113): until then it's the driver before's.
                     if (lightHand.mayKeep(was)) Drivers.saveAmbientColour(this, 3 - n, was);
@@ -821,7 +835,7 @@ public class NagService extends Service implements DmsClient.Listener {
                     // that driver had then; otherwise the light stays as it is and becomes theirs
                     if (col <= 0 && Drivers.hadColour(this, n)) col = DriverKeys.ialForIndex(Drivers.colourIndex(this, n));
                     int b = Drivers.ambientBright(this, n);
-                    lightToDriver(n, col, b, was);
+                    lightToDriver(n, col, b, was, wasBright);
                 }
                 if (Drivers.tempSync(this)) {
                     // During Hot day start's Max minute the set temperature is Max's, not the
@@ -2497,6 +2511,11 @@ public class NagService extends Service implements DmsClient.Listener {
         if (!on) dropHook(c);
     }
 
+    /** The car read on at the last look (startTick); false until it has. */
+    private volatile boolean carOn;
+    private long hookNoPermAt = -HookTries.FIRST_MS;
+    private boolean hookNoPermSaid;
+
     /** Takes our accessibility service out of Android's list. Not on the Sealion 5, where it is
      *  the boot hook (HelperScript.a11yWant). */
     private static void dropHook(Context c) {
@@ -2511,11 +2530,6 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** Our accessibility service in or out of Android's list; the others stay. Does nothing when
      *  the list can't be read (a failed read is not an empty list). */
-    /** The car read on at the last look (startTick); false until it has. */
-    private volatile boolean carOn;
-    private long hookNoPermAt = -HookTries.FIRST_MS;
-    private boolean hookNoPermSaid;
-
     private static boolean hookList(Context c, boolean in) {
         try {
             android.content.ContentResolver cr = c.getContentResolver();
@@ -2550,26 +2564,12 @@ public class NagService extends Service implements DmsClient.Listener {
             return;
         }
         boolean ok = hookList(this, true);
+        int n = hookTries.tries();
         event(this, "live dash over phone maps: " + (ok ? "service asked for" : "couldn't ask for the service")
                 + ", try " + n + (n == HookTries.MOST ? ", the last until the next start"
                 : ", next in " + HookTries.wait(n) / 1000 + " s if it isn't there"));
     }
 
-    static boolean navWakeOn(Context c) {
-        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_NAV_WAKE, false);
-    }
-
-    static void setNavWake(Context c, boolean on) {
-        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_NAV_WAKE, on).apply();
-        Log.w(TAG, "dash: open BYD navigation at start " + on);
-    }
-
-        int n = hookTries.tries();
-    /** The car's debugging switch as Android has it (NavWake.DEBUG_*). Any thread. */
-    static int debugging(Context c) {
-        try {
-            return NavWake.debuggingOf(android.provider.Settings.Global.getInt(c.getContentResolver(),
-                    NavWake.DEBUG_SETTING, Integer.MIN_VALUE));
     /** Looked at every 10 s while it's missing: it writes nothing and costs no try, so the switch
      *  works within seconds of the permission coming (an installer run, the helper's start). */
     private boolean hookPermitted(long now) {
@@ -2584,6 +2584,20 @@ public class NagService extends Service implements DmsClient.Listener {
         return false;
     }
 
+    static boolean navWakeOn(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_NAV_WAKE, false);
+    }
+
+    static void setNavWake(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_NAV_WAKE, on).apply();
+        Log.w(TAG, "dash: open BYD navigation at start " + on);
+    }
+
+    /** The car's debugging switch as Android has it (NavWake.DEBUG_*). Any thread. */
+    static int debugging(Context c) {
+        try {
+            return NavWake.debuggingOf(android.provider.Settings.Global.getInt(c.getContentResolver(),
+                    NavWake.DEBUG_SETTING, Integer.MIN_VALUE));
         } catch (Throwable t) {
             return NavWake.DEBUG_UNKNOWN;
         }
@@ -2818,6 +2832,10 @@ public class NagService extends Service implements DmsClient.Listener {
                 mainH.post(() -> {
                     if (dash != null) dash.hide();
                 });
+                // Show on dash went off (a tap, or the driver now driving doesn't have it): nothing
+                // needs the service over the phone's map either
+                if (dashOverOn(NagService.this)) dropHook(NagService.this);
+                hookTries.reset();
                 return;
             }
             long now = SystemClock.elapsedRealtime();
@@ -2832,10 +2850,6 @@ public class NagService extends Service implements DmsClient.Listener {
                         dashRegen = adas.regenLevel();
                         dashReal = live == null ? -1 : realRangeKm(NagService.this);
                         float[] l = adas.readLive();
-                // Show on dash went off (a tap, or the driver now driving doesn't have it): nothing
-                // needs the service over the phone's map either
-                if (dashOverOn(NagService.this)) dropHook(NagService.this);
-                hookTries.reset();
                         dashPer100 = l == null ? Float.NaN : l[2];
                         dashMotor = l == null ? Float.NaN : l[1];
                         dashDrive = adas.driveConfig();
@@ -3984,6 +3998,7 @@ public class NagService extends Service implements DmsClient.Listener {
             h.removeCallbacks(startupWifiCheck);
         }
         if (power == Integer.MIN_VALUE) return;
+        carOn = power == AdasClient.POWER_ON_RAW;
         if (power != AdasClient.POWER_ON_RAW) {
             // Only a confirmed off re-arms this start's things (PowerGate): one odd read
             // mid-drive used to make the next good read look like a fresh start.
@@ -3998,7 +4013,6 @@ public class NagService extends Service implements DmsClient.Listener {
                 wakeUntil = Math.max(wakeUntil, SystemClock.elapsedRealtime() + PowerGate.OFF_MS + 2 * WAKE_POLL_MS);
             }
             return;
-        carOn = power == AdasClient.POWER_ON_RAW;
         }
         powerGate.off(power, AdasClient.POWER_ON_RAW, Float.NaN, SystemClock.elapsedRealtime());
         lightLeftBehind();   // before anything this start takes the cabin's colour for a driver's

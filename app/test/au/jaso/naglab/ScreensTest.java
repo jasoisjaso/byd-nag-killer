@@ -7164,4 +7164,111 @@ public class ScreensTest {
             app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
         }
     }
+
+    // ---- The cabin light at a driver switch (#113), against a car that reads a write late
+
+    /** The car's body service: the front light's colour and brightness, read a second late. */
+    private static final class LateLight extends android.os.Binder {
+        static final int GET_COL = 1, SET_COL = 2, GET_BRIGHT = 3, SET_BRIGHT = 4, GET_FX = 5;
+        final int[] now = {12, 3}, next = {12, 3};
+        final long[] at = {0, 0};
+
+        private int read(int i) {
+            if (SystemClock.uptimeMillis() - at[i] >= 1_000) now[i] = next[i];
+            return now[i];
+        }
+
+        private void write(int i, int v) {
+            read(i);
+            next[i] = v;
+            at[i] = SystemClock.uptimeMillis();
+        }
+
+        @Override
+        protected boolean onTransact(int code, android.os.Parcel d, android.os.Parcel r, int flags) {
+            int out = 0;
+            d.enforceInterface("com.ts.lib.caradapter.body.ICarBodyService");
+            if (code == GET_COL) out = read(0);
+            else if (code == GET_BRIGHT) out = read(1);
+            else if (code == GET_FX) out = CabinLight.EFFECT_OFF;
+            else if (code == SET_COL || code == SET_BRIGHT) {
+                d.readInt();
+                write(code == SET_COL ? 0 : 1, d.readInt());
+            } else return false;
+            r.writeNoException();
+            r.writeInt(out);
+            return true;
+        }
+    }
+
+    /** Driver 2 tapped by mistake and driver 1 again half a second later: the car still reads
+     *  driver 1's light then, and driver 2 must keep their own colour and brightness. */
+    @Test
+    public void driverSwitchUndoneKeepsBothLights() throws Exception {
+        NagService n = bareService();
+        java.lang.reflect.Field inst = Codes.class.getDeclaredField("instance");
+        inst.setAccessible(true);
+        Object codesWas = inst.get(null);
+        try {
+            java.util.Map<String, Integer> body = new java.util.HashMap<>();
+            body.put("getIalColorFront", LateLight.GET_COL);
+            body.put("setIalColor", LateLight.SET_COL);
+            body.put("getIalBrightnessFront", LateLight.GET_BRIGHT);
+            body.put("setIalBrightness", LateLight.SET_BRIGHT);
+            body.put("getAmbientMulticolorState", LateLight.GET_FX);
+            body.put("getAmbientMusicModeState", LateLight.GET_FX);
+            java.util.Map<String, Integer> none = new java.util.HashMap<>();
+            java.lang.reflect.Constructor<?> k = Codes.class.getDeclaredConstructors()[0];
+            k.setAccessible(true);
+            Object codes = k.newInstance("car", null, 2, none, none, body, none, none, none, none, none, none);
+            set(codes, "writes", true);
+            inst.set(null, codes);
+            java.lang.reflect.Field af = NagService.class.getDeclaredField("adas");
+            af.setAccessible(true);
+            LateLight car = new LateLight();
+            java.lang.reflect.Method note = NagService.class.getDeclaredMethod("lightNoteIn", Context.class);
+            note.setAccessible(true);
+            set(n, "lightNote", note.invoke(null, n));
+            set(n, "quick", new QuickButton(n, () -> { }));
+            set(af.get(n), "assist", new android.os.Binder());
+            set(af.get(n), "body", car);
+
+            Context c = app();
+            c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(Drivers.KEY_COUNT, 2)
+                    .putInt(Drivers.KEY_CURRENT, 1).putBoolean(Drivers.KEY_AMBIENT_SYNC, true).commit();
+            Drivers.saveAmbientColour(c, 1, 12);
+            Drivers.saveAmbientBright(c, 1, 3);
+            Drivers.saveAmbientColour(c, 2, 108);
+            Drivers.saveAmbientBright(c, 2, 5);
+            ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
+            java.lang.reflect.Method sw = NagService.class.getDeclaredMethod("driverSwitched", List.class, boolean.class, int.class);
+            sw.setAccessible(true);
+            for (int to : new int[]{2, 1}) {
+                if (!Drivers.swapTo(c, to)) fail("no switch to driver " + to);
+                sw.invoke(n, new ArrayList<String>(), false, to);
+                ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+            }
+            ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
+            String got = "driver 1 colour " + Drivers.ambientColour(c, 1) + " brightness " + Drivers.ambientBright(c, 1)
+                    + ", driver 2 colour " + Drivers.ambientColour(c, 2) + " brightness " + Drivers.ambientBright(c, 2);
+            if (!got.equals("driver 1 colour 12 brightness 3, driver 2 colour 108 brightness 5")) fail("after a switch and back: " + got);
+            if (car.read(0) != 12 || car.read(1) != 3) fail("the cabin isn't back on driver 1's light: " + car.read(0) + "/" + car.read(1));
+
+            // a switch that stays: driver 2's light shows, and what they then set is theirs
+            Drivers.swapTo(c, 2);
+            sw.invoke(n, new ArrayList<String>(), false, 2);
+            ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
+            if (car.read(1) != 5) fail("driver 2's brightness didn't go in: " + car.read(1));
+            car.write(1, 2);
+            ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
+            Drivers.swapTo(c, 1);
+            sw.invoke(n, new ArrayList<String>(), false, 1);
+            ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
+            if (Drivers.ambientBright(c, 2) != 2) fail("driver 2 set brightness 2 in BYD's menu, kept: " + Drivers.ambientBright(c, 2));
+        } finally {
+            inst.set(null, codesWas);
+            set(n, "running", false);
+            app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        }
+    }
 }
