@@ -121,11 +121,20 @@ final class TripSums {
         s.km = 0;
         s.min = 0;
         if (!counts(done, cur) || cur.unseen || cur.stale) return s;
-        s.from = cur.start;
-        Reset r = reset.wall > cur.start ? reset : Reset.NONE;   // a car start after the reset wins
+        // Charged on the way with the car left on: the drives before the charge are this start's too.
+        int first = done.size();
+        for (Trips.Trip t = cur; t.cut() && first > 0 && before(done.get(first - 1), t); t = done.get(first)) first--;
+        s.from = first < done.size() ? done.get(first).start : cur.start;
+        Reset r = reset.wall > s.from ? reset : Reset.NONE;   // a car start after the reset wins
         s.resetAt = r.wall;
+        for (Trips.Trip t : done.subList(first, done.size())) s.add(t, r);
         s.add(cur, r);
         return s;
+    }
+
+    /** Is a the drive that ended at the charger where b began? */
+    private static boolean before(Trips.Trip a, Trips.Trip b) {
+        return Float.isNaN(a.odoEnd) || Float.isNaN(b.odoStart) || Math.abs(a.odoEnd - b.odoStart) < 0.3f;
     }
 
     /** A trip meter (pama84, #81): every recorded trip, through charges and car starts, until

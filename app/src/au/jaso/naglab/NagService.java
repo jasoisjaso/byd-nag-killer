@@ -1507,6 +1507,7 @@ public class NagService extends Service implements DmsClient.Listener {
         float[] ch = adas.readCharge();
         int plug = (int) ch[0];
         plugged = plug >= 1 && plug <= 3;
+        r.plugged = plugged;
         // BYD's own constants: 2 = DC, 3 = both. Only 1 (AC) has been seen on a car so far.
         boolean dcPlug = plug == 2 || plug == 3;
         chargeKw = plugged ? ch[1] : Float.NaN;

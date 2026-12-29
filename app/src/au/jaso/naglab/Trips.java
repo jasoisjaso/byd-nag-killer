@@ -52,6 +52,8 @@ final class Trips {
          *  steps): the figure the dash and the BYD app show as the accumulated average. */
         float life100 = Float.NaN;
         int min = -1, soc = -1, range = -1, gear = -1;
+        /** The charger was in at this look. */
+        boolean plugged;
         /** Plug-in hybrids only (read only there): fuel tank percent, km on fuel, and km on
          *  battery and fuel together, as the car's own dash gives them. -1 = no data (a car
          *  with no tank answers 255 / 2046 / 2047). Shark 6, discussion #57: 17% / 137 / 231. */
@@ -121,6 +123,14 @@ final class Trips {
             return v >= 0 && v < 2000 ? v : -1;
         }
 
+        Reading copy() {
+            Reading c = new Reading();
+            c.wall = wall; c.km = km; c.kwh = kwh; c.odo = odo; c.speed = speed; c.bat = bat; c.grid = grid;
+            c.life = life; c.life100 = life100; c.min = min; c.soc = soc; c.range = range; c.gear = gear;
+            c.plugged = plugged; c.fuelPct = fuelPct; c.fuelKm = fuelKm; c.allKm = allKm;
+            return c;
+        }
+
         boolean hasTrip() {
             return !Float.isNaN(km) && min >= 0;
         }
@@ -165,6 +175,17 @@ final class Trips {
          *  added itself counts towards Parked, car on (#105). */
         int min0 = -1;
         float kwh0 = Float.NaN;
+        /** What the car's own counters had when this trip began. 0 for a trip of its own; more
+         *  for the drive after a charge made with the car left on: the car counts straight
+         *  through that, so its figures less these are this drive's. Columns 16 to 18. */
+        float cutKm, cutKwh;
+        int cutMin;
+
+        /** The drive went on after a charge without the car being switched off. */
+        boolean cut() {
+            return cutKm > 0;
+        }
+
         /** The battery kWh figure moves in 0.2 steps; more than this up while standing = charging. */
         static final float BAT_RISE = 0.4f;
 
@@ -185,6 +206,9 @@ final class Trips {
             t.watched = watched;
             t.min0 = min0;
             t.kwh0 = kwh0;
+            t.cutKm = cutKm;
+            t.cutKwh = cutKwh;
+            t.cutMin = cutMin;
             return t;
         }
 
@@ -284,7 +308,8 @@ final class Trips {
 
         String line() {
             return start + "\t" + end + "\t" + km + "\t" + min + "\t" + kwh + "\t" + odoStart + "\t"
-                    + odoEnd + "\t" + socStart + "\t" + socEnd + "\t" + batStart + "\t" + batEnd + "\t" + gridStart + "\t" + gridEnd + "\t" + rise + "\t" + driver;
+                    + odoEnd + "\t" + socStart + "\t" + socEnd + "\t" + batStart + "\t" + batEnd + "\t" + gridStart + "\t" + gridEnd + "\t" + rise + "\t" + driver
+                    + (cut() ? "\t" + cutKm + "\t" + cutMin + "\t" + cutKwh : "");
         }
 
         static Trip parse(String s) {
@@ -310,6 +335,11 @@ final class Trips {
                     t.gridEnd = Reading.grid(Float.parseFloat(f[12]));
                     if (f.length >= 14) t.rise = Long.parseLong(f[13]);
                     if (f.length >= 15) t.driver = Integer.parseInt(f[14]);
+                    if (f.length >= 18) {
+                        t.cutKm = Float.parseFloat(f[15]);
+                        t.cutMin = Integer.parseInt(f[16]);
+                        t.cutKwh = Float.parseFloat(f[17]);
+                    }
                 }
                 return t;
             } catch (NumberFormatException e) {
@@ -341,10 +371,56 @@ final class Trips {
         /** The minutes fell on the hour with the km unchanged: the clock passing the hour with
          *  the car standing, or the first half of a reset. Decided when the km move, or by then. */
         long fellUntil;
+        /** The fullest look at the battery while it charged with the car on (Trip.charged), with
+         *  the counters as they were: where the drive after it begins. */
+        private Reading top;
+        /** The trip clock at the last look while it charged: the drive's own minutes stand still
+         *  then, and a second hour passing would go unseen. */
+        private int heldMin;
+
+        /** A charge made in the middle of a drive with the car left on: the counters never reset,
+         *  so until 0.10.28-exp6 it was one trip and the charge showed nowhere. Driving on ends
+         *  the drive to the charger, as switching the car off there would have. Only a rise
+         *  watched while standing counts (never one from coasting downhill), of the size any
+         *  charge needs, and on a plug-in hybrid with the charger in: its engine can charge the
+         *  battery at a stop. */
+        private boolean droveOnFromCharge(Reading r) {
+            return top != null && current.charged && r.km - current.cutKm > current.km + 0.05f
+                    && (!CAR.hybrid || top.plugged)
+                    && Trips.charged(current.socEnd, top.soc, current.batEnd, top.bat);
+        }
+
+        private Trip afterCharge() {
+            Trip t = new Trip();
+            t.start = t.end = t.watched = t.seen = top.wall;
+            t.km = 0;
+            t.min = t.min0 = 0;
+            t.cutKm = top.km;
+            t.cutMin = top.min;
+            t.cutKwh = top.kwh;
+            t.kwh = t.kwh0 = Float.isNaN(top.kwh) ? Float.NaN : 0;
+            t.odoStart = t.odoEnd = top.odo;
+            t.socStart = t.socEnd = top.soc;
+            t.batStart = t.batEnd = top.bat;
+            t.gridStart = t.gridEnd = top.grid;
+            t.looked = true;
+            return t;
+        }
+
+        /** r with the counters as they count for the trip in hand. */
+        private Reading own(Reading r) {
+            if (!current.cut()) return r;
+            Reading o = r.copy();
+            o.km = r.km - current.cutKm;
+            o.min = Math.max(0, r.min - current.cutMin);
+            o.kwh = r.kwh - current.cutKwh;
+            return o;
+        }
 
         private Trip begin(Reading r) {
             hours = 0;
             fellUntil = 0;
+            top = null;
             return Trip.start(r);
         }
 
@@ -365,20 +441,23 @@ final class Trips {
                 current = begin(r);
                 return null;
             }
-            if (hours == 0 && current.min >= 60) hours = current.min / 60;   // the app was restarted mid-trip
-            boolean kmDrop = r.km + 0.05f < current.km;
-            boolean minDrop = (kmDrop ? raw : hours * 60 + raw) < current.min;
+            // the car's counters for the drive so far (they run on through a charge, see top)
+            final float km = current.cutKm + current.km;
+            final int min = Math.max(current.cutMin + current.min, current.charged ? heldMin : 0);
+            if (hours == 0 && min >= 60) hours = min / 60;   // the app was restarted mid-trip
+            boolean kmDrop = r.km + 0.05f < km;
+            boolean minDrop = (kmDrop ? raw : hours * 60 + raw) < min;
             if (minDrop && !kmDrop) {
                 // Is the clock just passing the hour? Then the time since the trip began says so too.
-                double sinceStart = (r.wall - current.start) / 60_000.0;
+                double sinceStart = (r.wall - current.start) / 60_000.0 + current.cutMin;
                 boolean onTheHour = Math.abs(sinceStart - ((hours + 1) * 60 + raw)) <= 3;
-                boolean moved = r.km > current.km + 0.05f;
+                boolean moved = r.km > km + 0.05f;
                 if (onTheHour && !moved && (fellUntil == 0 || r.wall < fellUntil)) {
                     if (fellUntil == 0) fellUntil = r.wall + HOLD_MS;
                     return null;   // standing: wait and see whether the km reset as well
                 }
                 if (onTheHour) {
-                    while (hours * 60 + raw < current.min) hours++;
+                    while (hours * 60 + raw < min) hours++;
                     minDrop = false;
                 }
             }
@@ -390,24 +469,32 @@ final class Trips {
                     current = begin(r);
                 } else {
                     // Only one counter has reset so far: wait for the other.
-                    holdKm = current.km;
-                    holdMin = current.min;
+                    holdKm = km;
+                    holdMin = min;
                     holdUntil = r.wall + HOLD_MS;
                     current = null;
                     hours = 0;
+                    top = null;
                 }
                 return done;
             }
             // The car drove further than this trip says: the counters reset while we weren't
             // looking (app killed between two drives). Close the old one where we last saw it.
             if (!Float.isNaN(r.odo) && !Float.isNaN(current.odoEnd)
-                    && r.odo - current.odoEnd > (r.km - current.km) + 1f) {
+                    && r.odo - current.odoEnd > (r.km - km) + 1f) {
                 Trip done = current.km >= MIN_KM ? current : null;
                 if (done == null && parkedOn(current)) idle = current;
                 current = begin(r);
                 return done;
             }
             r.min = hours * 60 + raw;
+            if (droveOnFromCharge(r)) {
+                Trip done = current;
+                current = afterCharge();
+                top = null;
+                current.extend(own(r));
+                return done;
+            }
             // Hadn't gone anywhere at the last look, and the car's trip clock puts the start
             // somewhere else than where we stamped it: the screen came on by itself in the night
             // and the car is only being started now, the screen's own clock was wrong at the
@@ -415,13 +502,21 @@ final class Trips {
             // trip begins here. (Issue #28: a 7:45 am drive listed at 3:42 am.) Judged by where
             // the trip stood, not by this look: the first look of the morning can come with the
             // car already rolling (the app shut down in the night and back a minute late).
-            if (current.km < MIN_KM && Math.abs(r.wall - r.min * 60_000L - current.start) > RESTAMP_MS) {
+            if (current.km < MIN_KM && !current.cut() && Math.abs(r.wall - r.min * 60_000L - current.start) > RESTAMP_MS) {
                 if (parkedOn(current)) idle = current;   // last night's wait with the climate on (#105)
                 current = Trip.start(r);
                 return null;
             }
-            current.extend(r);
+            current.extend(own(r));
+            heldMin = current.charged ? r.min : 0;
+            if (!current.charged) top = null;
+            else if (top == null || fuller(r, top)) top = r.copy();
             return null;
+        }
+
+        private static boolean fuller(Reading r, Reading than) {
+            if (r.soc != than.soc) return r.soc > than.soc;
+            return !Float.isNaN(r.bat) && (Float.isNaN(than.bat) || r.bat > than.bat);
         }
 
         /** The trip clock counts whole minutes, so the start it gives wanders by up to one. */
@@ -499,7 +594,7 @@ final class Trips {
                 Trip prev = out.isEmpty() ? null : out.get(out.size() - 1);
                 // 0.8.5-test builds could store the same drive twice (see Tracker hold): a copy
                 // with the same km, 0 min, starting right after the real one ended. Skip it.
-                if (prev != null && t.min == 0 && t.km == prev.km && t.start - prev.end < 600_000L
+                if (prev != null && !t.cut() && t.min == 0 && t.km == prev.km && t.start - prev.end < 600_000L
                         && t.start >= prev.start) continue;
                 // 0.9.0-exp4 and earlier cut a drive in two at the hour (see Tracker.hours): the
                 // first piece stops at 59 minutes, the second starts a minute later with the

@@ -96,6 +96,94 @@ public class TripsTest {
         }
     }
 
+    /** The car left on at the charger and driven on: its counters run straight through, and the
+     *  charge used to show nowhere (0.10.28-exp6 and earlier). */
+    private static void chargedMidDrive() {
+        final long t0 = at(2026, 11, 29, 14, 0);
+        // owner, 29 Dec: 1.5 kWh in 16 minutes; a fast charge; one with the clock passing two hours
+        float[][] how = {{1.5f, 16}, {24.8f, 20}, {30f, 150}};
+        for (float[] c : how) {
+            String what = c[0] + " kWh in " + (int) c[1] + " min, car left on: ";
+            Trips.Tracker t = new Trips.Tracker();
+            List<Trips.Trip> done = new ArrayList<>();
+            double bat = 41;
+            for (int m = 0; m <= 12; m++) carOnLook(t, done, t0, m, m, m * 0.18f, bat = 41 - m * 0.18, true);
+            int n = 12;
+            for (int m = 1; m <= c[1]; m++) carOnLook(t, done, t0, ++n, 12, 2.16f + m * 0.01f, bat += c[0] / c[1], true);
+            check(done.isEmpty() && t.current.km == 12f, what + "nothing changes while it stands there");
+            // 5 minutes more in P with the climate on, then off; the app is stopped half-way
+            for (int m = 1; m <= 5; m++) carOnLook(t, done, t0, ++n, 12, 2.16f + c[1] * 0.01f + m * 0.02f, bat -= 0.02, true);
+            float used = 2.16f + c[1] * 0.01f + 0.1f;
+            for (int m = 1; m <= 12; m++) {
+                if (m == 6) {
+                    Trips.Trip saved = Trips.Trip.parse(t.current.line());
+                    check(saved != null && saved.cut(), what + "the drive on is saved as one that goes on");
+                    t = new Trips.Tracker();
+                    t.current = saved;
+                    t.current.unseen = true;
+                }
+                carOnLook(t, done, t0, ++n, 12 + m, used + m * 0.18f, bat -= 0.18, false);
+            }
+            List<Trips.Charge> got = Trips.charges(done, t.current);
+            check(got.size() == 1 && Math.abs(got.get(0).kwh() - c[0]) < 0.45f, what + "the charge is there ("
+                    + (got.isEmpty() ? "none" : got.get(0).kwh() + " kWh") + ")");
+            Trips.Trip a = done.get(0), b = t.current;
+            check(done.size() == 1 && a.km == 12f && a.min >= 12 && a.min <= 18 && a.end <= t0 + 19 * 60_000L,
+                    what + "the drive there: 12 km, " + a.min + " min (a slow charge shows after a few minutes)");
+            check(Math.abs(b.km - 12f) < 0.01f && b.min >= 12 && b.min <= 18 && b.kwh > 2f && b.kwh < 2.5f,
+                    what + "the drive on is its own: " + b.km + " km " + b.min + " min " + b.kwh + " kWh");
+            check(b.used() >= 2 && b.used() <= 4, what + "used " + b.used() + "%");
+            check(Trips.newestFirst(done, b).size() == 2, what + "two rows with the charge between");
+            check(Math.abs(Trips.sinceCharge(done, b, null)[0] - 12f) < 0.01f, what + "12 km since the charge");
+            TripSums.Sum start = TripSums.of(done, b, null, TripSums.Reset.NONE, TripSums.Reset.NONE, TripSums.Reset.NONE)[TripSums.START];
+            check(Math.abs(start.km - 24f) < 0.01f && start.from == a.start, what + "Since start is still the whole way (" + start.km + " km)");
+            // the next start: the counters go back to 0
+            carOnLook(t, done, t0 + 9 * 3_600_000L, 0, 0, 0, bat, true);
+            check(done.size() == 2 && Math.abs(done.get(1).km - 12f) < 0.01f && t.current.km == 0 && !t.current.cut(), what + "and the next start is a new trip");
+        }
+        // not a charge: coasting down a mountain, a bit of settling, a hybrid's engine at a stop
+        Trips.Tracker t = new Trips.Tracker();
+        List<Trips.Trip> done = new ArrayList<>();
+        for (int m = 0; m <= 10; m++) carOnLook(t, done, t0, m, m, m * 0.18f, 41 - m * 0.18, false);
+        for (int m = 11; m <= 20; m++) carOnLook(t, done, t0, m, m, 1.8f, 39.2 + (m - 10) * 0.4, false);
+        check(done.isEmpty(), "4 kWh back down a mountain: one drive");
+        for (int m = 21; m <= 25; m++) carOnLook(t, done, t0, m, 20, 1.8f, 43.8, true);
+        carOnLook(t, done, t0, 26, 21, 2f, 43.6, false);
+        check(done.isEmpty() && t.current.km == 21f, "the battery settling up 0.6 kWh at a stop: one drive");
+        CarModel was = Trips.CAR;
+        try {
+            Trips.setCar(CarModel.SHARK_6);
+            for (boolean plug : new boolean[]{false, true}) {
+                t = new Trips.Tracker();
+                done.clear();
+                for (int m = 0; m <= 10; m++) carOnLook(t, done, t0, m, m, m * 0.18f, 14 - m * 0.18, false);
+                for (int m = 11; m <= 20; m++) {
+                    Trips.Reading x = carOn(t0, m, 10, 1.8f, 12.2 + (m - 10) * 0.3, true);
+                    x.plugged = plug;
+                    Trips.Trip d = t.update(x);
+                    if (d != null) done.add(d);
+                }
+                carOnLook(t, done, t0, 21, 11, 2f, 15, false);
+                check(done.size() == (plug ? 1 : 0), "Shark 6, 3 kWh at a stop, charger " + (plug ? "in: a charge" : "not in: its engine, one drive"));
+            }
+        } finally {
+            Trips.setCar(was);
+        }
+    }
+
+    /** One look, minute m of a car that stays on: its trip clock counts to 59 and round again. */
+    private static Trips.Reading carOn(long t0, int m, float km, float kwh, double bat, boolean parked) {
+        double b = Math.floor(bat / 0.2 + 1e-6) * 0.2;
+        Trips.Reading x = r(t0 + m * 60_000L, km, m % 60, kwh, 9000 + km, (int) Math.floor(b / Trips.PACK_KWH * 100 + 1e-4), parked ? 1 : 4);
+        x.bat = (float) b;
+        return x;
+    }
+
+    private static void carOnLook(Trips.Tracker t, List<Trips.Trip> done, long t0, int m, float km, float kwh, double bat, boolean parked) {
+        Trips.Trip d = t.update(carOn(t0, m, km, kwh, bat, parked));
+        if (d != null) done.add(d);
+    }
+
     private static void topUpLook(Trips.Tracker t, List<Trips.Trip> done, long wall, float km, int min, float odo, double bat) {
         double kwh = Math.floor(bat / 0.2) * 0.2;   // the car's own steps
         Trips.Reading x = r(wall, km, min, km * 0.18f, odo, (int) Math.floor(kwh / 81 * 100 + 1e-4), 0);
@@ -106,6 +194,7 @@ public class TripsTest {
 
     public static void main(String[] a) throws Exception {
         slowTopUp();
+        chargedMidDrive();
         // Sentinels
         check(Float.isNaN(Trips.Reading.km(-1f)) && Float.isNaN(Trips.Reading.km(6553.5f)), "negative / huge trip km = no data");
         check(Float.isNaN(Trips.Reading.odo(1048575f)), "odo 1048575 = no data");
@@ -847,9 +936,10 @@ public class TripsTest {
         drive28(on39, dcAt - 60 * 60_000L, 59, 100f, 18f, 30000f, 80, 58);
         for (int m = 1; m <= 20; m++) on39.update(r(dcAt + m * 60_000L, 100f, 59, 18f, 30100f, 58 + m, 1));
         check(on39.current.socEnd == 58, "charging with the car on: the drive is held at 58%");
-        on39.update(r(dcAt + 21 * 60_000L, 100.5f, 59, 18.1f, 30100.5f, 78, 4));
-        check(on39.current.socEnd == 78 && on39.current.km == 100.5f && !on39.current.charged,
-                "driven on after it: the trip carries on, now at 78%");
+        Trips.Trip to39 = on39.update(r(dcAt + 21 * 60_000L, 100.5f, 59, 18.1f, 30100.5f, 78, 4));
+        check(to39 != null && to39.km == 100f && to39.socEnd == 58 && !on39.current.charged
+                        && Math.abs(on39.current.km - 0.5f) < 0.01f && on39.current.socStart == 78,
+                "driven on after it: the drive to the charger is done, the next one starts from 78%");
         // Standing in traffic or a few seconds between looks: the battery only falls, nothing held.
         Trips.Tracker jam = new Trips.Tracker();
         drive28(jam, dcAt, 10, 5f, 1f, 40000f, 50, 49);
