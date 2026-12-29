@@ -13,7 +13,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * empty command that always answers no. So: the driver's phone is brought on first (it isn't in
  * the car: the other one is left alone); the other phone is taken off CarPlay the way a tap in the
  * car's phone list does it, or the car brings it straight back; and CarPlay is asked for on the
- * driver's phone. A phone on a cable is left alone.
+ * driver's phone, or Android Auto if that is what it has been on in this car (PC3Q9C: with nobody
+ * asking, neither phone was on it 20 s later, or the other one came back by itself). A phone on a
+ * cable is left alone.
  *
  * The other phone's Bluetooth is not touched. The car refused to drop it both times it was asked
  * (owner's car, 25 Dec, report 3NMK2S, CarPlay moved all the same), and before it refuses, that
@@ -77,6 +79,9 @@ final class PhoneFollow {
 
         /** Wireless CarPlay on this phone, please. */
         Reply carPlay(PhonePlan.Phone p);
+
+        /** Wireless Android Auto on this phone, please. */
+        Reply androidAuto(PhonePlan.Phone p);
 
         void disconnect();
     }
@@ -246,7 +251,7 @@ final class PhoneFollow {
             if (!look) return !move.leftPark;
             sleeper.sleep(12_000);
             phones(log, id, "20s", Look.forLog(car, roles), roles);
-            if (move.askedCarPlay) {   // CarPlay starts its own link: it can take most of a minute
+            if (move.askedLink) {   // CarPlay / Android Auto start their own link: it can take most of a minute
                 sleeper.sleep(25_000);
                 phones(log, id, "45s", Look.forLog(car, roles), roles);
             }
@@ -291,7 +296,7 @@ final class PhoneFollow {
         private final Sleeper sleeper;
         /** What was asked and exactly what came back. */
         final StringBuilder raw = new StringBuilder();
-        boolean leftPark, askedCarPlay;
+        boolean leftPark, askedLink;
 
         Move(Car car, Still still, Sleeper sleeper) {
             this.car = car;
@@ -366,10 +371,16 @@ final class PhoneFollow {
                 }
             }
             PhonePlan.Phone n = now(me);
-            if (n != null && n.online && n.carPlayBefore && n.air == 0 && !n.cable && (cut || p.connect)) {
+            if (n != null && n.online && (n.carPlayBefore || n.androidAutoBefore) && n.air == 0 && !n.cable && (cut || p.connect)) {
                 if (!still.driver()) return did.append(", stopped: the driver changed").toString();
-                askedCarPlay = asked("carPlay", car.carPlay(me)).ok;
-                did.append(", CarPlay ").append(askedCarPlay ? "asked" : "refused");
+                if (n.carPlayBefore) {
+                    askedLink = asked("carPlay", car.carPlay(me)).ok;
+                    did.append(", CarPlay ").append(askedLink ? "asked" : "refused");
+                } else {
+                    Reply r = asked("androidAuto", car.androidAuto(me));
+                    askedLink = r.ok;
+                    did.append(", Android Auto ").append(r.ok ? "asked" : "refused (" + r.raw + ")");
+                }
             }
             return did.toString();
         }

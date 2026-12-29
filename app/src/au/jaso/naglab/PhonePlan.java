@@ -29,15 +29,20 @@ final class PhonePlan {
         final boolean cable;
         /** It has been on wireless CarPlay in this car before, so asking for it is no surprise. */
         final boolean carPlayBefore;
+        /** The same for wireless Android Auto. The car only notes it once a phone really was on it,
+         *  so an iPhone never has it. */
+        final boolean androidAutoBefore;
 
         Phone(String mac, String name, boolean online, boolean favourite) {
-            this(mac, name, online, favourite, 0, false, false);
+            this(mac, name, online, favourite, 0, false, false, false);
         }
 
-        Phone(String mac, String name, boolean online, boolean favourite, int air, boolean cable, boolean carPlayBefore) {
+        Phone(String mac, String name, boolean online, boolean favourite, int air, boolean cable, boolean carPlayBefore,
+              boolean androidAutoBefore) {
             this.air = air;
             this.cable = cable;
             this.carPlayBefore = carPlayBefore;
+            this.androidAutoBefore = androidAutoBefore;
             this.mac = mac;
             this.name = name == null ? "" : name;
             this.online = online;

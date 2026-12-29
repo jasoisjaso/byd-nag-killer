@@ -2360,6 +2360,10 @@ public class ScreensTest {
                 return new PhoneFollow.Reply(false, "0");
             }
 
+            public PhoneFollow.Reply androidAuto(PhonePlan.Phone p) {
+                return new PhoneFollow.Reply(false, "0");
+            }
+
             public void disconnect() {
             }
         };

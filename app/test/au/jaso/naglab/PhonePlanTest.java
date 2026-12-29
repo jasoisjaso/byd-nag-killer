@@ -61,11 +61,11 @@ public class PhonePlanTest {
         said(Arrays.asList(ph(mine, true, true), ph(hers, false, false)), true, "their phone is connected");
         said(Arrays.asList(ph(mine, true, true), ph(hers, true, false)), true, "their phone is connected, the other one still on Bluetooth");
         // the owner's car after each switch, 25 Dec (3NMK2S)
-        said(Arrays.asList(new PhonePlan.Phone(mine, "", true, true, 512, false, true), ph(hers, true, false)), true,
+        said(Arrays.asList(new PhonePlan.Phone(mine, "", true, true, 512, false, true, false), ph(hers, true, false)), true,
                 "their phone is on CarPlay, the other one still on Bluetooth");
-        said(Arrays.asList(ph(mine, true, true), new PhonePlan.Phone(hers, "", true, false, 512, false, true)), true, "the OTHER phone is on CarPlay");
-        said(Arrays.asList(ph(mine, true, true), new PhonePlan.Phone(hers, "", true, false, 0, true, true)), true, "the OTHER phone is on a cable");
-        said(Arrays.asList(new PhonePlan.Phone(mine, "", true, true, 1024, false, false)), true, "their phone is on Android Auto");
+        said(Arrays.asList(ph(mine, true, true), new PhonePlan.Phone(hers, "", true, false, 512, false, true, false)), true, "the OTHER phone is on CarPlay");
+        said(Arrays.asList(ph(mine, true, true), new PhonePlan.Phone(hers, "", true, false, 0, true, true, false)), true, "the OTHER phone is on a cable");
+        said(Arrays.asList(new PhonePlan.Phone(mine, "", true, true, 1024, false, false, false)), true, "their phone is on Android Auto");
         said(null, true, "the car didn't say");
         // not known who is connected reads as every phone off: never called a failure
         said(blind, false, "the car didn't say who is connected");

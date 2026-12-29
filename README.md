@@ -335,12 +335,13 @@ follows the driver** (experimental, a test feature, Sealion 7 only, off by defau
 [#50](https://github.com/jasoisjaso/byd-nag-killer/issues/50)): pick each driver's phone from the
 phones the car knows. In Park, at a driver switch and about 20 seconds after each start, the
 driver's phone becomes the car's favourite and is connected, the other phone is taken off CarPlay
-or Android Auto, and CarPlay comes up on the driver's phone if it has been on CarPlay in this car
-before. The other phone can stay connected by Bluetooth, and one on a cable is left alone. If the
-driver's phone isn't in the car, nothing is taken off the other one. Don't switch driver mid-call.
-When the car can't say which phone is connected, the app only sets the favourite. CarPlay moved
-both ways between two iPhones on one Sealion 7 (25 December); the swap at a start and Android Auto
-haven't been seen on a car yet. Switching
+or Android Auto, and CarPlay or Android Auto comes up on the driver's phone, whichever it has been
+on in this car before. The other phone can stay connected by Bluetooth, and one on a cable is left
+alone. If the driver's phone isn't in the car, nothing is taken off the other one. Don't switch
+driver mid-call. When the car can't say which phone is connected, the app only sets the favourite.
+CarPlay moved both ways between two iPhones on one Sealion 7 (25 December); the swap at a start
+hasn't been seen on a car yet. One Sealion 7 with two Android Auto phones took the other phone off
+Android Auto; asking for it on the driver's phone is new and hasn't been on a car. Switching
 ambient lights off is meant to put the car's own colour back, which hasn't been checked on a car
 yet. The same for everyone: passenger and rear
 seats, the wheel, prices, battery test, sharing, updates. Switching changes nags and seat heat at
