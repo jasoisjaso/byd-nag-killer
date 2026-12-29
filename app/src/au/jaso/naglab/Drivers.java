@@ -28,7 +28,7 @@ final class Drivers {
             KEY_HUD_BRIGHT = "driver_hud_bright_", KEY_HUD_POWER = "driver_hud_power_",
             KEY_TEMP_SYNC = "driver_temp_sync",
             KEY_TEMP = "driver_temp_", KEY_AMBIENT_BRIGHT = "driver_ambient_bright_",
-            KEY_AMBIENT_COLOUR = "driver_ambient_colour_";
+            KEY_AMBIENT_COLOUR = "driver_ambient_colour_", KEY_AMBIENT_FX = "driver_ambient_fx_";
     static final String STORE = "naglab_driver_";
 
     private static SharedPreferences prefs(Context c) {
@@ -218,6 +218,16 @@ final class Drivers {
         if (DriverKeys.ambientBrightOk(b)) prefs(c).edit().putInt(KEY_AMBIENT_BRIGHT + n, b).apply();
     }
 
+    /** BYD's own light effects as driver n last had them (CabinLight.fx), 0 = not known. */
+    static int ambientFx(Context c, int n) {
+        int v = prefs(c).getInt(KEY_AMBIENT_FX + n, 0);
+        return CabinLight.fxOk(v) ? v : 0;
+    }
+
+    static void saveAmbientFx(Context c, int n, int fx) {
+        if (CabinLight.fxOk(fx)) prefs(c).edit().putInt(KEY_AMBIENT_FX + n, fx).apply();
+    }
+
     /** Driver n's ambient light colour as the car numbers it (1-127), kept when they last drove
      *  or set on their page (#67), or 0 = not kept (a switch then sends their profile colour's
      *  nearest shade). A reading the car didn't give is never kept. */
@@ -328,7 +338,7 @@ final class Drivers {
         c.getSharedPreferences(STORE + 2, Context.MODE_PRIVATE).edit().clear().commit();
         prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2)
                 .remove(KEY_PHONE_MAC + 2).remove(KEY_PHONE_NAME + 2)
-                .remove(KEY_AMBIENT_COLOUR + 2).remove(KEY_AMBIENT_BRIGHT + 2).remove(KEY_TEMP + 2)
+                .remove(KEY_AMBIENT_COLOUR + 2).remove(KEY_AMBIENT_BRIGHT + 2).remove(KEY_AMBIENT_FX + 2).remove(KEY_TEMP + 2)
                 .remove(KEY_HUD_HEIGHT + 2).remove(KEY_HUD_BRIGHT + 2).commit();
         Log.w(NagService.TAG, "drivers: second driver removed");
         NagService.send(c, NagService.ACTION_SYNC);

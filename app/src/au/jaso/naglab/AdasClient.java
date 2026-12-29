@@ -374,12 +374,20 @@ final class AdasClient {
      *  is picked in each stays as it was, so BYD's page has them ready to switch on again.
      *  NOT yet sent on a car: read back and logged. */
     void lightEffectsOff(int[] now) {
+        lightEffects(now, 0, CabinLight.FX_OFF, false);
+    }
+
+    /** Brings the effects to fx (CabinLight.fx), one way at a time: on = false switches off the
+     *  ones fx doesn't have, true switches on the ones it does. One that reads right already is
+     *  sent nothing (CabinLight.fxSend). 1 and 2 are what BYD's own light page sends. */
+    void lightEffects(int[] now, int pending, int fx, boolean on) {
         Codes c = Codes.get();
         String[] set = {"setAmbientMulticolorState", "setAmbientMusicModeState"};
         for (int i = 0; i < set.length; i++) {
-            if (!CabinLight.effectOn(now[i])) continue;
-            int res = callInts(body, BODY_DESC, c.code(c.body, set[i]), set[i], 0, CabinLight.EFFECT_OFF);
-            Log.w(TAG, "ambient: " + set[i] + "(0, " + CabinLight.EFFECT_OFF + ") reply " + res);
+            if (CabinLight.fxOn(fx, i) != on || !CabinLight.fxSend(now[i], pending, fx, i)) continue;
+            int v = on ? CabinLight.EFFECT_ON : CabinLight.EFFECT_OFF;
+            int res = callInts(body, BODY_DESC, c.code(c.body, set[i]), set[i], 0, v);
+            Log.w(TAG, "ambient: " + set[i] + "(0, " + v + ") reply " + res);
         }
     }
 

@@ -47,6 +47,42 @@ final class CabinLight {
         return raw == EFFECT_ON;
     }
 
+    /** Both effects as one number, so a driver's can be kept: 1 both off, 2 multi-colour, 3 music,
+     *  4 both. 0 = the car didn't give both. */
+    static final int FX_OFF = 1;
+
+    static int fx(int multi, int music) {
+        if (multi != EFFECT_ON && multi != EFFECT_OFF || music != EFFECT_ON && music != EFFECT_OFF) return 0;
+        return FX_OFF + (effectOn(multi) ? 1 : 0) + (effectOn(music) ? 2 : 0);
+    }
+
+    static boolean fxOk(int fx) {
+        return fx >= FX_OFF && fx <= FX_OFF + 3;
+    }
+
+    /** What a driver's kept effects want of one of them (0 multi-colour, 1 music). */
+    static boolean fxOn(int fx, int which) {
+        return fxOk(fx) && (fx - FX_OFF & 1 << which) != 0;
+    }
+
+    /** The effects a driver switch sends: the driver's own as they last had them. Not known yet:
+     *  off when they have a colour or an off light to show, else 0 = left as they are. A car
+     *  that doesn't say what it has now is sent nothing. */
+    static int fxFor(int kept, int colour, int bright, int[] now) {
+        int off = needsStill(colour, bright) ? FX_OFF : 0;
+        if (fxOk(fx(now[0], now[1]))) return fxOk(kept) ? kept : off;
+        return effectOn(now[0]) || effectOn(now[1]) ? off : 0;
+    }
+
+    /** Does effect `which` need a command to get to fx? Not when it reads right, unless the
+     *  opposite was sent a moment ago and is still on its way (pending, 0 = nothing): the car
+     *  reads about a second late. Never without a reading. */
+    static boolean fxSend(int reads, int pending, int fx, int which) {
+        if (reads != EFFECT_ON && reads != EFFECT_OFF) return false;
+        boolean on = fxOn(fx, which);
+        return effectOn(reads) != on || fxOk(pending) && fxOn(pending, which) != on;
+    }
+
     /** Does this tap ask for a light that stays put? A colour does, and so does off. */
     static boolean needsStill(int colour, int bright) {
         return colour > 0 || bright == OFF;
@@ -70,7 +106,8 @@ final class CabinLight {
      */
     static final class Handover {
         /** Under cabin_try_: about this moment on this car, so never in a settings backup. */
-        static final String KEY_COLOUR = "cabin_try_switch_colour", KEY_BRIGHT = "cabin_try_switch_bright";
+        static final String KEY_COLOUR = "cabin_try_switch_colour", KEY_BRIGHT = "cabin_try_switch_bright",
+                KEY_FX = "cabin_try_switch_fx";
 
         interface Keep {
             int sent();
@@ -127,6 +164,11 @@ final class CabinLight {
 
         boolean waiting() {
             return sent != 0;
+        }
+
+        /** What was sent and hasn't shown yet, 0 = nothing. */
+        int pending() {
+            return sent;
         }
 
         /** May the colour the cabin reads now be kept as a driver's own? */

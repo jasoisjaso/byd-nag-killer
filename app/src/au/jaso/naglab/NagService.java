@@ -250,6 +250,7 @@ public class NagService extends Service implements DmsClient.Listener {
             // the light as it is becomes the driver's, or the car's own again: nothing to wait for
             s.lightHand.sent(0);
             s.brightHand.sent(0);
+            s.fxHand.sent(0);
             s.lightFrom = 0;
             if (s.adas == null || !s.adas.isReady()) return;
             if (on) {
@@ -261,6 +262,8 @@ public class NagService extends Service implements DmsClient.Listener {
                 // a reading the car didn't give isn't kept (Drivers.save* drop it)
                 Drivers.saveAmbientBright(app, Drivers.current(app), s.adas.ambientBrightness());
                 Drivers.saveAmbientColour(app, Drivers.current(app), now);
+                int[] fx = s.adas.lightEffects();
+                Drivers.saveAmbientFx(app, Drivers.current(app), CabinLight.fx(fx[0], fx[1]));
             } else {
                 int before = Drivers.ambientBefore(app);
                 if (before > 0) {
@@ -462,6 +465,8 @@ public class NagService extends Service implements DmsClient.Listener {
         if (DriverPage.route(follow, n, Drivers.current(app)) == DriverPage.KEEP) {
             Drivers.saveAmbientColour(app, n, colour);
             Drivers.saveAmbientBright(app, n, bright);
+            // a colour (or Off) picked for them is what they want to see, not an effect over it
+            if (CabinLight.needsStill(colour, bright)) Drivers.saveAmbientFx(app, n, CabinLight.FX_OFF);
             answer(cb, DriverPage.KEPT);
             return;
         }
@@ -480,7 +485,10 @@ public class NagService extends Service implements DmsClient.Listener {
             final int[] fx = s.adas.lightEffects();
             final boolean still = CabinLight.needsStill(colour, bright)
                     && (CabinLight.effectOn(fx[0]) || CabinLight.effectOn(fx[1]));
-            if (still) s.adas.lightEffectsOff(fx);
+            if (still) {
+                s.adas.lightEffectsOff(fx);
+                s.fxHand.sent(0);   // picked on purpose: from here the car's reading is theirs
+            }
             s.lightAsk++;
             if (colour > 0) s.lightGiven();
             final Runnable send = () -> {
@@ -523,6 +531,8 @@ public class NagService extends Service implements DmsClient.Listener {
     /** The same for the brightness: a switch undone within the second still read the first
      *  driver's brightness, and it was kept as the other one's. Handler thread. */
     private CabinLight.Handover brightHand;
+    /** And for BYD's light effects (CabinLight.fx). Handler thread. */
+    private CabinLight.Handover fxHand;
     /** Drivers switched while the car wasn't answering: whose light the cabin still has, 0 = the
      *  driver's own. Handler thread. */
     private int lightFrom;
@@ -569,23 +579,35 @@ public class NagService extends Service implements DmsClient.Listener {
         // switch before really showed (#113): until then it's the driver before's.
         if (lightHand.mayKeep(was)) Drivers.saveAmbientColour(this, from, was);
         else if (lightHand.waiting() && CabinLight.ok(was)) lightNotKept(from, was);
+        // BYD's multi-colour and music effects are each driver's own too: a switch to a driver
+        // with a plain colour used to end them for good for the one who had them on.
+        int[] fx = adas.lightEffects();
+        int wasFx = CabinLight.fx(fx[0], fx[1]);
+        if (fxHand.mayKeep(wasFx)) Drivers.saveAmbientFx(this, from, wasFx);
         int col = Drivers.ambientColour(this, n);
         // never kept yet: a car set up before 0.10.25 shows the shade of the colour
         // that driver had then; otherwise the light stays as it is and becomes theirs
         if (col <= 0 && Drivers.hadColour(this, n)) col = DriverKeys.ialForIndex(Drivers.colourIndex(this, n));
         int b = Drivers.ambientBright(this, n);
-        lightToDriver(n, col, b, was, wasBright);
+        lightToDriver(n, col, b, was, wasBright, fx);
     }
 
     /** Driver n's light at a driver switch (colour 1-127 and brightness 1-6, 0 = leave it), sent
-     *  the way their page sends it: BYD's multi-colour and music effects off first when either
-     *  reads on (they run the light by themselves, so the colour never showed: #113), the colour
-     *  sent again after LIGHT_AGAIN_MS, then read back and written as one event line. Until the
-     *  cabin shows the colour, it isn't kept as anyone's (lightHand). Handler thread. */
-    private void lightToDriver(final int n, final int col, final int b, int cabinBefore, int brightBefore) {
-        final int[] fx = CabinLight.needsStill(col, b) ? adas.lightEffects() : null;
-        final boolean still = fx != null && (CabinLight.effectOn(fx[0]) || CabinLight.effectOn(fx[1]));
-        if (still) adas.lightEffectsOff(fx);
+     *  the way their page sends it: BYD's multi-colour and music effects this driver doesn't have
+     *  off first (they run the light by themselves, so the colour never showed: #113), the colour
+     *  sent again after LIGHT_AGAIN_MS, then read back and written as one event line. Effects
+     *  they do have go on last, over their colour. Until the cabin shows the colour, it isn't
+     *  kept as anyone's (lightHand). fx = the effects as the car reads them now. Handler thread. */
+    private void lightToDriver(final int n, final int col, final int b, int cabinBefore, int brightBefore, final int[] fx) {
+        final int wantFx = CabinLight.fxFor(Drivers.ambientFx(this, n), col, b, fx);
+        final int hadFx = CabinLight.fx(fx[0], fx[1]);
+        final int onItsWay = fxHand.pending();   // sent at a switch a moment ago, not showing yet
+        final boolean change = wantFx != 0
+                && (CabinLight.fxSend(fx[0], onItsWay, wantFx, 0) || CabinLight.fxSend(fx[1], onItsWay, wantFx, 1));
+        // the light stays put after this: a colour sent while an effect was stopping goes again
+        final boolean still = change && wantFx == CabinLight.FX_OFF;
+        if (change) adas.lightEffects(fx, onItsWay, wantFx, false);
+        fxHand.sent(wantFx, hadFx);
         if (col > 0) lightGiven();
         lightAsk++;
         final Runnable send = () -> {
@@ -593,13 +615,14 @@ public class NagService extends Service implements DmsClient.Listener {
             if (b > 0) adas.setAmbientBrightness(b);
         };
         send.run();
+        if (change) adas.lightEffects(fx, onItsWay, wantFx, true);
         lightHand.sent(col, cabinBefore);
         brightHand.sent(b, brightBefore);
         final int ask = lightAsk;
         if (still) h.postDelayed(() -> {
             if (ask == lightAsk && adas.isReady()) send.run();
         }, LIGHT_AGAIN_MS);
-        if (col <= 0 && b <= 0 && !still) return;
+        if (col <= 0 && b <= 0 && !change) return;
         h.postDelayed(() -> {
             // something newer went to the light meanwhile: this read-back would judge that one
             if (ask != lightAsk || !adas.isReady()) return;
@@ -618,10 +641,12 @@ public class NagService extends Service implements DmsClient.Listener {
                 line.append(col > 0 ? ", brightness " : ": brightness ").append(b).append(", car reads ").append(read).append(" (")
                         .append(r == DriverPage.TOOK ? "took" : r == DriverPage.DIDNT_TAKE ? "didn't take" : "no reading").append(")");
             }
-            if (still) {
+            if (change) {
                 int[] after = adas.lightEffects();
+                fxHand.read(CabinLight.fx(after[0], after[1]));
                 line.append(", BYD's multi-colour / music effects read ").append(fx[0]).append("/").append(fx[1])
-                        .append(", sent off, read ").append(after[0]).append("/").append(after[1]).append(" (1 on, 2 off)");
+                        .append(", sent ").append(still ? "off" : (CabinLight.fxOn(wantFx, 0) ? "1/" : "2/") + (CabinLight.fxOn(wantFx, 1) ? "1" : "2"))
+                        .append(", read ").append(after[0]).append("/").append(after[1]).append(" (1 on, 2 off)");
             }
             Log.w(TAG, line.toString());
             event(this, line.toString());
@@ -2124,6 +2149,7 @@ public class NagService extends Service implements DmsClient.Listener {
         lightNote = lightNoteIn(this);
         lightHand = handover(this, CabinLight.Handover.KEY_COLOUR);
         brightHand = handover(this, CabinLight.Handover.KEY_BRIGHT);
+        fxHand = handover(this, CabinLight.Handover.KEY_FX);
         adas = new AdasClient(this);
         adas.connect();
         handOverHelper();

@@ -261,6 +261,19 @@ public final class CabinLightTest {
         check(CabinLight.verdict(took, true, 1, 2) == DriverPage.EFFECTS_ON && CabinLight.verdict(took, true, 2, 1) == DriverPage.EFFECTS_ON, "one still reads on: said");
         check(CabinLight.verdict(took, true, 0, 2) == took, "no reading after: neither off nor on is claimed");
         check(CabinLight.verdict(no, true, 2, 2) == no, "the tap itself didn't go in: that comes first");
+        // each driver has their own: multi-colour, music, both or neither
+        int none = CabinLight.fx(2, 2), multi = CabinLight.fx(1, 2), music = CabinLight.fx(2, 1), both = CabinLight.fx(1, 1);
+        check(none == CabinLight.FX_OFF && CabinLight.fxOn(multi, 0) && !CabinLight.fxOn(multi, 1) && !CabinLight.fxOn(music, 0)
+                && CabinLight.fxOn(music, 1) && CabinLight.fxOn(both, 0) && CabinLight.fxOn(both, 1), "kept as one number and read back out of it");
+        check(CabinLight.fx(0, 0) == 0 && CabinLight.fx(1, 0) == 0 && CabinLight.fx(Integer.MIN_VALUE, 2) == 0, "no reading is not kept");
+        int[] on = {1, 1}, off = {2, 2}, dumb = {0, 0}, half = {1, 0};
+        check(CabinLight.fxFor(both, 36, 4, off) == both, "a driver who had both on gets both back");
+        check(CabinLight.fxFor(none, 36, 4, on) == none && CabinLight.fxFor(none, 0, 4, on) == none, "a driver without them gets them off");
+        check(CabinLight.fxFor(0, 36, 4, on) == none && CabinLight.fxFor(0, 0, 4, on) == 0, "not known yet: off for a colour, else left alone");
+        check(CabinLight.fxFor(both, 36, 4, dumb) == 0, "a car that doesn't say is never sent an effect");
+        check(CabinLight.fxSend(1, 0, none, 0) && !CabinLight.fxSend(2, 0, none, 0) && !CabinLight.fxSend(0, 0, both, 0), "sent when it reads wrong, never without a reading");
+        check(CabinLight.fxSend(1, none, multi, 0) && CabinLight.fxSend(1, none, none, 0), "still reads on with off on its way: on goes out again, and so does off");
+        check(CabinLight.fxFor(both, 36, 4, half) == none, "half an answer: the one that's on goes off, as before");
     }
 
     /** #113 (m1ckyb): at a driver switch the cabin's colour is kept as the last driver's. When

@@ -7170,9 +7170,10 @@ public class ScreensTest {
 
     /** The car's body service: the front light's colour and brightness, read a second late. */
     private static final class LateLight extends android.os.Binder {
-        static final int GET_COL = 1, SET_COL = 2, GET_BRIGHT = 3, SET_BRIGHT = 4, GET_FX = 5;
-        final int[] now = {12, 3}, next = {12, 3};
-        final long[] at = {0, 0};
+        static final int GET_COL = 1, SET_COL = 2, GET_BRIGHT = 3, SET_BRIGHT = 4, GET_MULTI = 5, SET_MULTI = 6, GET_MUSIC = 7, SET_MUSIC = 8;
+        /** Colour, brightness, multi-colour, music. */
+        final int[] now = {12, 3, 2, 2}, next = {12, 3, 2, 2};
+        final long[] at = {0, 0, 0, 0};
 
         private int read(int i) {
             if (SystemClock.uptimeMillis() - at[i] >= 1_000) now[i] = next[i];
@@ -7189,13 +7190,12 @@ public class ScreensTest {
         protected boolean onTransact(int code, android.os.Parcel d, android.os.Parcel r, int flags) {
             int out = 0;
             d.enforceInterface("com.ts.lib.caradapter.body.ICarBodyService");
-            if (code == GET_COL) out = read(0);
-            else if (code == GET_BRIGHT) out = read(1);
-            else if (code == GET_FX) out = CabinLight.EFFECT_OFF;
-            else if (code == SET_COL || code == SET_BRIGHT) {
+            if (code < GET_COL || code > SET_MUSIC) return false;
+            if (code % 2 == 1) out = read(code / 2);
+            else {
                 d.readInt();
-                write(code == SET_COL ? 0 : 1, d.readInt());
-            } else return false;
+                write(code / 2 - 1, d.readInt());
+            }
             r.writeNoException();
             r.writeInt(out);
             return true;
@@ -7207,6 +7207,7 @@ public class ScreensTest {
         hand.setAccessible(true);
         set(n, "lightHand", hand.invoke(null, n, CabinLight.Handover.KEY_COLOUR));
         set(n, "brightHand", hand.invoke(null, n, CabinLight.Handover.KEY_BRIGHT));
+        set(n, "fxHand", hand.invoke(null, n, CabinLight.Handover.KEY_FX));
     }
 
     /** Driver 2 tapped by mistake and driver 1 again half a second later: the car still reads
@@ -7223,8 +7224,10 @@ public class ScreensTest {
             body.put("setIalColor", LateLight.SET_COL);
             body.put("getIalBrightnessFront", LateLight.GET_BRIGHT);
             body.put("setIalBrightness", LateLight.SET_BRIGHT);
-            body.put("getAmbientMulticolorState", LateLight.GET_FX);
-            body.put("getAmbientMusicModeState", LateLight.GET_FX);
+            body.put("getAmbientMulticolorState", LateLight.GET_MULTI);
+            body.put("setAmbientMulticolorState", LateLight.SET_MULTI);
+            body.put("getAmbientMusicModeState", LateLight.GET_MUSIC);
+            body.put("setAmbientMusicModeState", LateLight.SET_MUSIC);
             java.util.Map<String, Integer> none = new java.util.HashMap<>();
             java.lang.reflect.Constructor<?> k = Codes.class.getDeclaredConstructors()[0];
             k.setAccessible(true);
@@ -7274,6 +7277,33 @@ public class ScreensTest {
             sw.invoke(n, new ArrayList<String>(), false, 1);
             ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
             if (Drivers.ambientBright(c, 2) != 2) fail("driver 2 set brightness 2 in BYD's menu, kept: " + Drivers.ambientBright(c, 2));
+
+            // BYD's multi-colour effect is driver 1's: off for driver 2's plain colour, back for driver 1
+            car.write(2, CabinLight.EFFECT_ON);
+            ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS);
+            for (int to : new int[]{2, 1, 2, 1}) {
+                Drivers.swapTo(c, to);
+                sw.invoke(n, new ArrayList<String>(), false, to);
+                ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
+                if (car.read(2) != (to == 1 ? 1 : 2) || car.read(3) != 2) fail("driver " + to + ": BYD's effects read " + car.read(2) + "/" + car.read(3));
+                if (to == 2 && car.read(0) != 108) fail("driver 2's colour didn't show once the effect was off: " + car.read(0));
+            }
+            // and a switch undone within the second doesn't make it driver 2's
+            for (int to : new int[]{2, 1}) {
+                Drivers.swapTo(c, to);
+                sw.invoke(n, new ArrayList<String>(), false, to);
+                ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS);
+            }
+            ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
+            if (car.read(2) != 1 || Drivers.ambientFx(c, 2) != CabinLight.FX_OFF) {
+                fail("undone: the effect reads " + car.read(2) + ", driver 2's kept as " + Drivers.ambientFx(c, 2));
+            }
+            // a colour picked for the driver who isn't driving is what they get, not their effect
+            Drivers.saveAmbientFx(c, 2, CabinLight.fx(1, 1));
+            NagService.driverLights(c, 2, 108, 0, r -> { });
+            if (Drivers.ambientFx(c, 2) != CabinLight.FX_OFF) fail("a colour kept for driver 2 would be hidden by their effect");
+            car.write(2, CabinLight.EFFECT_OFF);
+            ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS);
 
             // to driver 2 before the car answers (a tap just after a start): the cabin still has
             // driver 1's light then, and opening the driver page must not make it driver 2's
