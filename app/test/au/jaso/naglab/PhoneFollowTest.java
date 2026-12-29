@@ -24,7 +24,7 @@ public class PhoneFollowTest {
         long now;
         boolean disconnected;
         final List<String> asked = new ArrayList<>();
-        PhoneFollow.Reply fav = yes(), con = yes(), let = yes(), cp = yes();
+        PhoneFollow.Reply fav = yes(), con = yes(), let = yes(), cp = yes(), aa = yes();
         final java.util.Map<String, boolean[]> on = new java.util.LinkedHashMap<>();   // mac -> {online, favourite, cable, CarPlay before}
         final java.util.Map<String, String> names = new java.util.HashMap<>();
         final java.util.Map<String, Integer> air = new java.util.HashMap<>();
@@ -32,6 +32,14 @@ public class PhoneFollowTest {
         String away;
         /** a phone the car keeps on CarPlay, whatever is asked */
         String sticky;
+        /** phones that have been on Android Auto in this car (no iPhone ever has) */
+        final java.util.Set<String> android = new java.util.HashSet<>();
+        /** how long a phone takes to come off after letGo */
+        long offMs;
+        private final java.util.Map<String, Long> offAt = new java.util.HashMap<>();
+        /** the car puts this phone back on Android Auto by itself from then on, unless another has it */
+        String comesBack;
+        long backAt;
         /** from this time on the car can't say who is connected / every look fails */
         long deafFrom = -1, failFrom = -1;
         boolean onlineKnown = true;
@@ -50,9 +58,12 @@ public class PhoneFollowTest {
         public List<PhonePlan.Phone> phones() {
             if (failFrom >= 0 && now >= failFrom) throw new IllegalStateException("binder gone");
             List<PhonePlan.Phone> l = new ArrayList<>();
+            for (String m : offAt.keySet()) if (now >= offAt.get(m)) air.put(m, 0);
+            offAt.values().removeIf(t -> now >= t);
+            if (comesBack != null && now >= backAt && !busy()) air.put(comesBack, 1024);
             for (String m : on.keySet()) {
                 boolean[] b = on.get(m);
-                l.add(new PhonePlan.Phone(m, names.get(m), b[0] && onlineKnown(), b[1], air.get(m), b[2], b[3]));
+                l.add(new PhonePlan.Phone(m, names.get(m), b[0] && onlineKnown(), b[1], air.get(m), b[2], b[3], android.contains(m)));
             }
             return l;
         }
@@ -81,15 +92,26 @@ public class PhoneFollowTest {
         }
 
         public PhoneFollow.Reply letGo(PhonePlan.Phone p) {
-            if (let.ok && !p.mac.equals(sticky)) air.put(p.mac, 0);
+            if (let.ok && !p.mac.equals(sticky)) {
+                if (offMs == 0) air.put(p.mac, 0);
+                else offAt.put(p.mac, now + offMs);
+            }
             return ask("letGo", p, let);
         }
 
         public PhoneFollow.Reply carPlay(PhonePlan.Phone p) {
-            boolean busy = false;
-            for (int v : air.values()) busy |= v != 0;
-            if (cp.ok && !busy) air.put(p.mac, 512);
+            if (cp.ok && !busy()) air.put(p.mac, 512);
             return ask("carPlay", p, cp);
+        }
+
+        private boolean busy() {
+            for (int v : air.values()) if (v != 0) return true;
+            return false;
+        }
+
+        public PhoneFollow.Reply androidAuto(PhonePlan.Phone p) {
+            if (aa.ok && !busy()) air.put(p.mac, 1024);
+            return ask("androidAuto", p, aa);
         }
 
         public void disconnect() {
@@ -148,6 +170,81 @@ public class PhoneFollowTest {
     /** Only driver 1's phone on. */
     static FakeCar oneOn() {
         return new FakeCar().phone(ONE, "Phone One", true, true, 512, false, true).phone(TWO, "Phone Two", false, false, 0, false, true);
+    }
+
+    /** steadyau's car (PC3Q9C, 0.10.28-exp2): two Android Auto phones, both on Bluetooth, driver 1's
+     *  on Android Auto; it comes off 1 s after it is let go. */
+    static FakeCar android() {
+        FakeCar car = new FakeCar().phone(ONE, "Phone One", true, true, 1024, false, false).phone(TWO, "Phone Two", true, false, 0, false, false);
+        car.android.addAll(Arrays.asList(ONE, TWO));
+        car.offMs = 1000;
+        return car;
+    }
+
+    /** PC3Q9C and what must not be asked for. */
+    static void androidAuto() {
+        List<String> all = Arrays.asList("setFavorite 2202", "letGo 1101", "androidAuto 2202");
+        // 09:31:43, driver switch: no phone was on Android Auto at 8 or 20 s
+        FakeCar car = android();
+        Run r = new Run(car, TWO, 2, "driver switch");
+        check(car.asked.equals(all), "PC3Q9C 09:31:43: Android Auto is asked for on theirs (" + car.asked + ")");
+        check(r.has("8s: driver 2's phone 2202 connected y favourite y on Android Auto", 9000)
+                && r.has("20s: driver 2's phone 2202 connected y favourite y on Android Auto", 21000), "...and it's on it at 8 and 20 s");
+        check(r.lines.contains("phone for driver 2 (driver switch): favourite set, other phone off Android Auto after 1 s, "
+                + "Android Auto asked; after 8 s their phone is on Android Auto, the other one still on Bluetooth"),
+                "...the summary (" + r.find("phone for driver") + ")");
+        check(r.find("setFavorite=1 letGo=1 androidAuto=1") != null, "...the raw answers");
+        check(r.has("45s: driver 2's phone 2202 connected y favourite y on Android Auto", 46000), "...looked at again at 45 s");
+        // 09:32:41 -> 09:33:01, car start: the other phone came back on Android Auto by itself
+        car = android();
+        car.comesBack = ONE;
+        car.backAt = 20000;
+        r = new Run(car, TWO, 2, "car start");
+        check(car.asked.equals(all) && car.air.get(TWO) == 1024 && car.air.get(ONE) == 0
+                && r.has("20s: driver 1's phone 1101 connected y favourite n", 21000), "PC3Q9C 09:32:41: the other phone isn't back on it at 20 s");
+
+        // theirs just connected, nobody on anything: asked too
+        car = new FakeCar().phone(TWO, "Phone Two", false, false, 0, false, false);
+        car.android.add(TWO);
+        new Run(car, TWO, 2, "car start");
+        check(car.asked.equals(Arrays.asList("setFavorite 2202", "connect 2202", "androidAuto 2202")), "just connected: asked (" + car.asked + ")");
+        // already on it: not asked again
+        car = android();
+        new Run(car, ONE, 1, "driver switch");
+        check(car.asked.equals(Arrays.asList("setFavorite 1101")) && car.air.get(ONE) == 1024, "already on it: only made the favourite (" + car.asked + ")");
+        // never seen on it here = not known: not asked; an iPhone gets CarPlay, never this
+        car = android();
+        car.android.remove(TWO);
+        r = new Run(car, TWO, 2, "driver switch");
+        check(!car.asked.contains("androidAuto 2202") && r.find("45s") == null, "never on Android Auto here: not asked (" + car.asked + ")");
+        car = new FakeCar().phone(ONE, "Phone One", true, true, 1024, false, false).phone(TWO, "Phone Two", true, false, 0, false, true);
+        car.android.add(ONE);
+        new Run(car, TWO, 2, "driver switch");
+        check(car.asked.equals(Arrays.asList("setFavorite 2202", "letGo 1101", "carPlay 2202")), "an iPhone after an Android Auto phone: CarPlay only (" + car.asked + ")");
+        // theirs on a cable: left alone
+        car = new FakeCar().phone(ONE, "Phone One", true, true, 0, false, false).phone(TWO, "Phone Two", true, false, 0, true, false);
+        car.android.addAll(Arrays.asList(ONE, TWO));
+        new Run(car, TWO, 2, "driver switch");
+        check(car.asked.equals(Arrays.asList("setFavorite 2202")), "theirs on a cable: not asked (" + car.asked + ")");
+        // the driver changed while the other one was coming off
+        car = android();
+        final int[] asks = {0};
+        new Run(car, TWO, 2, "driver switch", new PhoneFollow.Still() {
+            public boolean driver() {
+                return asks[0]++ == 0;
+            }
+
+            public boolean parked() {
+                return true;
+            }
+        });
+        check(car.asked.equals(Arrays.asList("setFavorite 2202", "letGo 1101")), "the driver changed half-way: not asked (" + car.asked + ")");
+        // the command number couldn't be read: nothing sent, and the line says so
+        car = android();
+        car.aa = new PhoneFollow.Reply(false, "no command number");
+        r = new Run(car, TWO, 2, "driver switch");
+        check(r.find("Android Auto refused (no command number); after 8 s their phone is connected") != null && r.find("45s") == null,
+                "no command number: the line says so (" + r.find("phone for driver") + ")");
     }
 
     static PhoneFollow.Still still(final boolean[] driver, final boolean[] parked) {
@@ -309,6 +406,8 @@ public class PhoneFollowTest {
         PhoneFollow.Roles roles = new PhoneFollow.Roles("aa:bb:cc:00:11:01", null);
         check("driver 1's phone".equals(roles.of(ONE)) && "other phone 1".equals(roles.of(TWO))
                 && "other phone 1".equals(roles.of(TWO)), "roles: address case doesn't matter, numbers stick");
+
+        androidAuto();
 
         System.out.println(fails == 0 ? "PhoneFollowTest: all passed" : "PhoneFollowTest: " + fails + " FAILED");
         if (fails > 0) System.exit(1);

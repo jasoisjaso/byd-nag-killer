@@ -141,7 +141,8 @@ final class PhoneClient implements PhoneFollow.Car {
             ids.put(d.btAddr.toUpperCase(java.util.Locale.ROOT), e.getKey());
             out.add(new PhonePlan.Phone(d.btAddr, d.friendlyName, online != null && online.containsKey(e.getKey()), d.favorite,
                     runs(d, PhonePlan.AIR_CARPLAY) ? PhonePlan.AIR_CARPLAY : runs(d, PhonePlan.AIR_ANDROID) ? PhonePlan.AIR_ANDROID : 0,
-                    runs(d, CABLE_CARPLAY) || runs(d, CABLE_ANDROID), d.wirelessCarPlayAt > 0));
+                    runs(d, CABLE_CARPLAY) || runs(d, CABLE_ANDROID), d.wirelessCarPlayAt > 0,
+                    d.wirelessAndroidAutoAt > 0));
         }
         return out;
     }
@@ -187,6 +188,11 @@ final class PhoneClient implements PhoneFollow.Car {
     @Override
     public PhoneFollow.Reply carPlay(PhonePlan.Phone p) {
         return new CarPlayClient(ctx).connect(id(p));
+    }
+
+    @Override
+    public PhoneFollow.Reply androidAuto(PhonePlan.Phone p) {
+        return new AndroidAutoClient(ctx).connect(id(p));
     }
 
     /** Done = the service answered a non-zero int; raw says exactly what happened instead. */
