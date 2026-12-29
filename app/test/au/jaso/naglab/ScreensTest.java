@@ -890,7 +890,7 @@ public class ScreensTest {
     }
 
     /** #103 (pama84): the drive in progress has a map too. Tapped while driving, its map opens in
-     *  the same place as a finished trip's, follows the car (no touches) and grows as the drive
+     *  the same place as a finished trip's, follows the car (a finger stops that for 10 s) and grows as the drive
      *  goes on; the big figures stay this drive's. Full map follows too. When the drive is over
      *  the map stays, as a finished trip's, and can be moved again. */
     private void liveDriveMap(String name) throws Exception {
@@ -922,6 +922,34 @@ public class ScreensTest {
             follow.setAccessible(true);
             if (!follow.getBoolean(map)) fail(name + ": this drive's map doesn't follow the car");
             if (find(root, TripStrip.class) != null) fail(name + ": a power strip under a drive still going");
+            // #103 (pama84, 28 Dec): pinch did nothing on the drive's map. It zooms now, stops
+            // following while the finger is on it, and follows again 10 s after, at that zoom.
+            java.lang.reflect.Field z = RouteMap.class.getDeclaredField("zoom");
+            z.setAccessible(true);
+            double was = z.getDouble(map);
+            float mx = map.getWidth() / 2f, my = map.getHeight() / 2f, d = app().getResources().getDisplayMetrics().density;
+            MotionEvent.PointerProperties[] pp = {new MotionEvent.PointerProperties(), new MotionEvent.PointerProperties()};
+            pp[1].id = 1;
+            for (int i = 0; i <= 5; i++) {
+                float half = (20 + i * 4) * d;   // 40 dp apart to 80 dp: one zoom step
+                MotionEvent.PointerCoords[] pc = {new MotionEvent.PointerCoords(), new MotionEvent.PointerCoords()};
+                pc[0].x = mx - half;
+                pc[1].x = mx + half;
+                pc[0].y = pc[1].y = my;
+                MotionEvent e = MotionEvent.obtain(0, i * 16, i == 0 ? MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+                        : MotionEvent.ACTION_MOVE, 2, pp, pc, 0, 0, 1, 1, 0, 0, 0, 0);
+                map.onTouchEvent(e);
+                e.recycle();
+            }
+            double zoomed = z.getDouble(map);
+            if (Math.abs(zoomed - was - 1) > 0.02) fail(name + ": a pinch on the drive's map zoomed by " + (zoomed - was) + ", not 1");
+            if (follow.getBoolean(map)) fail(name + ": the drive's map still follows with a finger on it");
+            look(a, name + "-pinched");
+            ShadowLooper.idleMainLooper(MapRules.Follow.BACK_MS - 2000, TimeUnit.MILLISECONDS);
+            if (follow.getBoolean(map)) fail(name + ": the drive's map went back to following too soon");
+            ShadowLooper.idleMainLooper(2500, TimeUnit.MILLISECONDS);
+            if (!follow.getBoolean(map)) fail(name + ": the drive's map didn't follow the car again after the finger");
+            if (Math.abs(z.getDouble(map) - zoomed) > 0.001) fail(name + ": following again lost the zoom the finger left");
             int had = map.route().size();
             for (int i = 9; i <= 10; i++) Routes.append(dir, new Routes.Point(System.currentTimeMillis() - (10 - i) * 1000L, -27.47 + i * 0.002, 153.02 + i * 0.001));
             for (int i = 0; i < 30 && map.route().size() == had; i++) {

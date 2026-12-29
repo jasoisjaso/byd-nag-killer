@@ -10,6 +10,7 @@ import android.graphics.CornerPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.os.SystemClock;
 import android.util.Log;
 import android.util.LruCache;
 import android.view.GestureDetector;
@@ -40,8 +41,9 @@ import java.util.concurrent.Executors;
  * battery, DESIGN.md). A ring where it began and a dot where it ended, each with its time, and
  * round clock times between them, only as many as there's room for. Every time goes on the side
  * where it covers the least of the line (MapLabels) and is left out where none is free.
- * Following (the Live page while driving) keeps the car's last point in the middle and takes
- * no touches.
+ * Following (the drive in progress, the Live page) keeps the car's last point in the middle; a
+ * finger on it stops that, so it can be pinched and moved too, and it follows the car again a
+ * while after the last touch (MapRules.Follow, #103).
  */
 final class RouteMap extends View {
     interface OnOffline {
@@ -82,7 +84,24 @@ final class RouteMap extends View {
     private final Runnable again = this::invalidate;
     /** The middle of the view on Routes' 0..1 world, and the zoom; NaN until the first layout. */
     private double cx, cy, zoom = Double.NaN;
+    /** Following now: the car in the middle. Stops while a finger has been on it lately. */
     private boolean follow, power;
+    private final MapRules.Follow followRule = new MapRules.Follow();
+    private final MapRules.Tiles tileWatch = new MapRules.Tiles();
+    private final Runnable backToFollow = new Runnable() {
+        @Override
+        public void run() {
+            long now = SystemClock.uptimeMillis();
+            if (!followRule.wanted()) return;
+            if (followRule.following(now)) {
+                follow = true;
+                centreOnCar();
+                invalidate();
+            } else {
+                postDelayed(this, followRule.backIn(now));
+            }
+        }
+    };
     private boolean[] back = new boolean[0];
     private List<Routes.Mark> marks = new ArrayList<>();
     private int marksFor = -1;
@@ -141,7 +160,7 @@ final class RouteMap extends View {
         marksFor = -1;
         marker = -1;
         if (follow) centreOnCar();
-        else if (!first) refit();
+        else if (!first && !followRule.wanted()) refit();   // a drive looked round by hand stays where the finger left it
         invalidate();
     }
 
@@ -151,9 +170,11 @@ final class RouteMap extends View {
         invalidate();
     }
 
-    /** Keeps the newest point in the middle; no dragging (it's watched while driving). */
+    /** Keeps the newest point in the middle, except for a while after a finger moved it. */
     void setFollow(boolean on) {
+        followRule.set(on);
         follow = on;
+        removeCallbacks(backToFollow);
         if (on) centreOnCar();
         invalidate();
     }
@@ -203,6 +224,7 @@ final class RouteMap extends View {
 
     void close() {
         removeCallbacks(again);
+        removeCallbacks(backToFollow);
         loader.shutdownNow();
     }
 
@@ -225,7 +247,13 @@ final class RouteMap extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (follow) return false;
+        if (followRule.wanted()) {
+            // the drive's map: a finger stops the following for a while (#103)
+            followRule.touched(SystemClock.uptimeMillis());
+            follow = false;
+            removeCallbacks(backToFollow);
+            postDelayed(backToFollow, MapRules.Follow.BACK_MS);
+        }
         // inside the Trips page's scrolling column: a drag moves the map, not the page
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN && getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
         // Android's own pinch only begins with the fingers 27 mm apart, and this screen says it has
@@ -296,7 +324,7 @@ final class RouteMap extends View {
         // the start and the end first: they win a clash with a time along the way
         words.setTextSize(15 * getResources().getDisplayMetrics().scaledDensity);
         String as = Trips.clock(a.wall, cal), bs = Trips.clock(b.wall, cal);
-        float[] endTag = follow ? null : spot(bs, 9, 5, bx, by, 14, ANY, on, taken);
+        float[] endTag = followRule.wanted() ? null : spot(bs, 9, 5, bx, by, 14, ANY, on, taken);
         float[] startTag = spot(as, 9, 5, ax, ay, 14, ANY, on, taken);
         int most = Math.max(3, Math.min(8, Math.round(getWidth() / (MARK_ROOM_DP * density))));
         if (marksFor != most) {
@@ -325,7 +353,7 @@ final class RouteMap extends View {
             write(c, t, box, MainActivity.TEXT);
         }
         words.setTextSize(15 * getResources().getDisplayMetrics().scaledDensity);
-        if (follow) car(c, bx, by, heading(world, left, top));
+        if (followRule.wanted()) car(c, bx, by, heading(world, left, top));
         else dot(c, bx, by);
         ring(c, ax, ay);
         if (startTag != null) tag(c, as, startTag);
@@ -469,7 +497,8 @@ final class RouteMap extends View {
                 final Bitmap b = load(name, at);
                 post(() -> {
                     loading.remove(name);
-                    onOffline.offline(b == null);
+                    // one slow square isn't "no internet" (#103): MapRules.Tiles
+                    onOffline.offline(tileWatch.result(name, b != null, SystemClock.uptimeMillis()));
                     if (b == null) {
                         removeCallbacks(again);
                         if (isAttachedToWindow() && !loader.isShutdown()) postDelayed(again, RETRY_MS);
