@@ -231,7 +231,31 @@ public class TripsTest {
         List<Trips.Trip> dm = Trips.merge(Arrays.asList(dr1, dr2));
         check(dm.size() == 1 && dm.get(0).driver == 1, "old trip joins, keeps the known driver");
         c2.socStart = 25; c2.socEnd = 21;
-        check(Trips.charges(Arrays.asList(c1, c2), null).isEmpty(), "1% up is not a charge");
+        check(Trips.charges(Arrays.asList(c1, c2), null).isEmpty(), "1% up with a 17 kWh jump the % doesn't show: not a charge");
+        // A short top-up (29 Dec, owner car: 16 min, 1.68 kWh at the wall): the % moved 1, the
+        // car's kWh count 1.6. That is a charge; before 0.10.28-exp4 it was missed.
+        c1.socEnd = 85; c1.batEnd = 70.2f;
+        c2.socStart = 86; c2.socEnd = 84; c2.batStart = 71.8f; c2.batEnd = 69.9f;
+        List<Trips.Charge> small = Trips.charges(Arrays.asList(c1, c2), null);
+        check(small.size() == 1 && small.get(0).measured() && Math.abs(small.get(0).kwh() - 1.6f) < 0.01,
+                "short top-up: 85% -> 86%, +1.6 kWh counted");
+        c2.batStart = 70.8f;
+        check(Trips.charges(Arrays.asList(c1, c2), null).isEmpty(), "1% up, +0.6 kWh: settling, not a charge");
+        c2.batStart = Float.NaN;
+        check(Trips.charges(Arrays.asList(c1, c2), null).isEmpty(), "1% up with no kWh from the car: still not a charge");
+        check(Trips.charged(85, 85, 70.2f, 71.4f) && !Trips.charged(85, 84, 70.2f, 71.4f) && !Trips.charged(85, 85, 70.2f, 72.0f),
+                "same %, +1.2 kWh counts; % down or more kWh than the % can hold doesn't");
+        // Charged with the car on, % still the same: the trip after starts from the charged kWh.
+        Trips.Tracker tk = new Trips.Tracker();
+        Trips.Reading k1 = r(at(2026, 11, 29, 15, 38), 0f, 0, 0f, 9000f, 85, 0);
+        k1.bat = 70.2f;
+        tk.update(k1);
+        Trips.Reading k2 = r(at(2026, 11, 29, 15, 55), 0f, 17, 0.1f, 9000f, 85, 0);   // trip clock runs with the car on
+        k2.bat = 71.4f;
+        tk.update(k2);
+        check(tk.current != null && tk.current.batStart == 71.4f && tk.current.rise == k2.wall,
+                "car on, kWh up 1.2 with the % unchanged: the trip starts from the charged battery");
+        c1.socEnd = 24; c1.batEnd = 27.5f; c2.socStart = 25; c2.socEnd = 21; c2.batStart = 44.8f; c2.batEnd = 41.5f;
         check(Trips.lastShown(Arrays.asList(c1, c2)).km == 50f, "last trip card = the merged trip the list shows");
         File csv = new File(Files.createTempDirectory("tripscsv").toFile(), "trips.csv");
         Trips.exportCsv(Arrays.asList(c1), csv, CAL);
