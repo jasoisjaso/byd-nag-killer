@@ -978,7 +978,7 @@
     <string name="main_phone">"โทรศัพท์"</string>
     <string name="main_phone_on">"ตามผู้ขับ"</string>
     <string name="main_phone_off">"ปิด"</string>
-    <string name="main_phone_note">"รุ่นทดสอบ เมื่ออยู่ในเกียร์ P CarPlay และบลูทูธของรถจะย้ายไปที่โทรศัพท์ของผู้ขับเมื่อสลับผู้ขับ และหนึ่งครั้งทุกครั้งที่สตาร์ท โทรศัพท์อีกเครื่องจะออกจาก CarPlay แต่อาจยังเชื่อมต่อบลูทูธอยู่ ต้องจับคู่โทรศัพท์ทั้งสองเครื่องกับรถไว้ก่อน"</string>
+    <string name="main_phone_note">"รุ่นทดสอบ เมื่อสลับผู้ขับในเกียร์ P และหนึ่งครั้งทุกครั้งที่สตาร์ท CarPlay หรือ Android Auto จะย้ายไปที่โทรศัพท์ของผู้ขับ ต้องจับคู่ทั้งสองเครื่องกับรถก่อน หากยังไม่ได้เชื่อมต่อ อีกเครื่องอาจหลุดประมาณหนึ่งนาที"</string>
     <string name="main_phone_switch">"โทรศัพท์ตามผู้ขับ"</string>
     <string name="main_phone_switch_sub">"เฉพาะเกียร์ P สายที่คุยอยู่บนอีกเครื่องจะถูกตัด"</string>
     <string name="main_phone_none">"ไม่มีโทรศัพท์"</string>

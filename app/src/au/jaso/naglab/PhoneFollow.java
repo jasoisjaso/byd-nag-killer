@@ -10,12 +10,21 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * The order matters (read from the car's phone service, 25 Dec). While any phone is on CarPlay or
  * Android Auto, "drop the other phones" answers yes and does nothing, and its "connect" is an
- * empty command that always answers no. So: the driver's phone is brought on first (it isn't in
- * the car: the other one is left alone); the other phone is taken off CarPlay the way a tap in the
+ * empty command that always answers no. So: the driver's phone is brought on first; the other phone is taken off CarPlay the way a tap in the
  * car's phone list does it, or the car brings it straight back; and CarPlay is asked for on the
  * driver's phone, or Android Auto if that is what it has been on in this car (PC3Q9C: with nobody
  * asking, neither phone was on it 20 s later, or the other one came back by itself). A phone on a
  * cable is left alone.
+ *
+ * While another phone is on CarPlay or Android Auto the driver's often doesn't come on at all
+ * (J7GXQT, 26 Dec 10:29 and 10:31; @chrisfriday saw the same and found the way round it, Driver Profiles
+ * 1.0.5, MIT). The car's own phone page then asks for it all the same: its CarPlay and Android Auto
+ * services take a phone that isn't connected, drop the one that's on, and look for it for about
+ * 20 s. So after ON_S the app asks that way too, once, and only when another phone is connected
+ * (with none, the car connects the driver's by itself). It doesn't come within FIND_S: the phone
+ * that was on gets it back, and at the next starts the app doesn't try this again until it has
+ * seen that phone connected (Still.mayAskAway), so a phone that stays at home costs the other one
+ * its CarPlay once, not every morning.
  *
  * The other phone's Bluetooth is not touched. The car refused to drop it both times it was asked
  * (owner's car, 25 Dec, report 3NMK2S, CarPlay moved all the same), and before it refuses, that
@@ -92,6 +101,20 @@ final class PhoneFollow {
         boolean driver();
 
         boolean parked();
+
+        /** the car is still on */
+        default boolean carOn() {
+            return true;
+        }
+
+        /** may a phone that isn't connected be asked for? */
+        default boolean mayAskAway() {
+            return true;
+        }
+
+        /** the driver's phone was seen connected, or was asked for like that and never came */
+        default void seen(boolean connected) {
+        }
     }
 
     static final Still ALWAYS = new Still() {
@@ -106,6 +129,10 @@ final class PhoneFollow {
 
     /** How long the car gets for each step. */
     static final int ON_S = 15, LET_GO_S = 20;
+    /** A phone asked for without being connected: the car takes the other one off, then looks for
+     *  it for 20 s. Not even on Bluetooth after FIND_S = it isn't there. Once it is, its link can
+     *  take most of a minute to come up. */
+    static final int FIND_S = 40, COME_S = 60, COME_LOOK_S = 2;
 
     interface Sleeper {
         void sleep(long ms);
@@ -187,7 +214,7 @@ final class PhoneFollow {
     }
 
     /**
-     * Blocks for 20 s, plus what the car needs to move (up to a minute).
+     * Blocks for 20 s, plus what the car needs to move (up to two minutes).
      *
      * @param one  driver 1's phone (address), or null
      * @param two  driver 2's phone (address), or null
@@ -215,6 +242,7 @@ final class PhoneFollow {
                     look = true;
                     Look first = Look.at(car, roles);
                     PhonePlan.Plan p = PhonePlan.plan(first.phones, mac, first.onlineKnown);
+                    if (p.phone != null && p.phone.online) still.seen(true);
                     String tag = LOG + id + " driver " + driver + " (" + why + "), chose " + roles.of(mac) + " " + tail(mac) + ": ";
                     if (p.step != PhonePlan.Step.PREFER) {
                         line = head + p.words();
@@ -346,7 +374,11 @@ final class PhoneFollow {
             if (p.connect) {
                 boolean ok = asked("connect", car.connect(me)).ok;
                 int s = until(me, ON, ON_S);
-                if (s < 0) return did.append(", connect ").append(ok ? "asked" : "refused").append(", their phone didn't come on: the other phone left alone").toString();
+                if (s < 0) {
+                    did.append(", connect ").append(ok ? "asked" : "refused").append(", their phone didn't come on");
+                    return away(p, me, did);
+                }
+                still.seen(true);
                 did.append(", their phone on after ").append(s).append(" s");
             }
             boolean cut = false;
@@ -383,6 +415,70 @@ final class PhoneFollow {
                 }
             }
             return did.toString();
+        }
+
+        /** CarPlay or Android Auto on p, whichever it has been on in this car. */
+        private Reply link(PhonePlan.Phone p, boolean carPlay) {
+            return carPlay ? asked("carPlay", car.carPlay(p)) : asked("androidAuto", car.androidAuto(p));
+        }
+
+        private static String kind(boolean carPlay) {
+            return carPlay ? "CarPlay" : "Android Auto";
+        }
+
+        /** The driver's phone isn't connected and didn't come: asked for directly, see the top. */
+        private String away(PhonePlan.Plan p, PhonePlan.Phone me, StringBuilder did) {
+            List<PhonePlan.Phone> l = car.phones();
+            boolean known = l != null && car.onlineKnown();
+            PhonePlan.Phone had = null;   // the one that is on CarPlay or Android Auto now
+            boolean cable = false;
+            if (known) for (PhonePlan.Phone x : l) {
+                cable |= x.cable;
+                if (x.air != 0 && !PhonePlan.sameMac(x.mac, me.mac)) had = x;
+            }
+            final boolean cp = me.carPlayBefore;
+            if (!known || !p.dropOthers || cable || !cp && !me.androidAutoBefore) return did.append(": the other phone left alone").toString();
+            if (!still.mayAskAway()) return did.append(": the other phone left alone (it didn't come last time either)").toString();
+            if (!still.carOn() || !still.driver()) return did.append(", stopped: the driver changed").toString();
+            if (!still.parked()) {
+                leftPark = true;
+                return did.append(", stopped: not in Park any more").toString();
+            }
+            Reply r = link(me, cp);
+            if (!r.ok) return did.append(", ").append(kind(cp)).append(" refused (").append(r.raw).append(")").toString();
+            askedLink = true;
+            did.append(", ").append(kind(cp)).append(" asked for it anyway");
+            PhonePlan.Phone n = null;
+            boolean on = false;
+            for (int s = 0; s < (on ? COME_S : FIND_S); s += COME_LOOK_S) {
+                sleeper.sleep(COME_LOOK_S * 1000L);
+                if (!still.carOn()) return did.append(", stopped: the car went off").toString();
+                if (!still.driver()) return did.append(", the driver changed").append(giveBack(had)).toString();
+                n = now(me);
+                if (n == null) continue;
+                // while the car is only looking for it, it already counts it as on its way: it
+                // has to be connected as well
+                if (n.online && n.air != 0) {
+                    still.seen(true);
+                    return did.append(", on it after ").append(s + COME_LOOK_S).append(" s").toString();
+                }
+                on |= n.online;
+            }
+            still.seen(on);
+            if (n != null && n.online) {   // connected, and nobody started it on it: once more
+                return did.append(", connected but not on it, asked again").append(link(me, cp).ok ? "" : ", refused").toString();
+            }
+            return did.append(", it didn't come in ").append(FIND_S).append(" s").append(giveBack(had)).toString();
+        }
+
+        /** Back to the phone that was on, unless one is on by now or the car doesn't say. */
+        private String giveBack(PhonePlan.Phone had) {
+            if (had == null) return "";
+            List<PhonePlan.Phone> l = car.phones();
+            if (l == null || !car.onlineKnown()) return ", the car doesn't say who is on now";
+            for (PhonePlan.Phone x : l) if (x.online && x.air != 0) return PhonePlan.sameMac(x.mac, had.mac) ? ", the other phone is back on" : "";
+            boolean cp = had.air == PhonePlan.AIR_CARPLAY;
+            return ", " + kind(cp) + (link(had, cp).ok ? " given back to the other phone" : " back to the other phone refused");
         }
     }
 

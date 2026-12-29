@@ -5591,6 +5591,54 @@ public class ScreensTest {
         if (!shows(shown, "Add driver")) fail("driver-sheet-one: no Add driver");
     }
 
+    /** Phone follows the driver (#50): the switch, both phones and its long note, in the
+     *  languages where the note is longest. */
+    private void phoneBox(String p) throws Exception {
+        twoDrivers();
+        Drivers.setPhoneSync(app(), true);
+        Drivers.setPhone(app(), 1, "AA:BB:CC:00:11:01", "Jaso's iPhone");
+        List<TextView> shown = sheet(p + "phone-sheet", MainActivity.TAB_NAGS, "phoneSheet");
+        if (!shows(shown, Words.t("main_phone_note")) || !shows(shown, Words.t("btn_save"))) fail(p + "phone-sheet: note or Save missing");
+        // both drivers' rows are what the box is for: neither may sit under the fold
+        String about = new String(java.nio.file.Files.readAllBytes(new File(System.getProperty("screens.out"), p + "phone-sheet.txt").toPath()), "UTF-8");
+        if (about.contains("the middle scrolls")) fail(p + "phone-sheet: " + about.substring(about.indexOf("the middle scrolls")).split("\n")[0]);
+    }
+
+    @Test
+    public void phoneSheet() throws Exception { phoneBox(""); }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void phoneSheetGerman() throws Exception { phoneBox("de-"); }
+
+    @Test
+    @Config(qualifiers = "es-w1280dp-h604dp-land-hdpi")
+    public void phoneSheetSpanish() throws Exception { phoneBox("es-"); }
+
+    @Test
+    @Config(qualifiers = "fr-w1280dp-h604dp-land-hdpi")
+    public void phoneSheetFrench() throws Exception { phoneBox("fr-"); }
+
+    @Test
+    @Config(qualifiers = "th-w1280dp-h604dp-land-hdpi")
+    public void phoneSheetThai() throws Exception { phoneBox("th-"); }
+
+    @Test
+    @Config(qualifiers = "pl-w1280dp-h604dp-land-hdpi")
+    public void phoneSheetPolish() throws Exception { phoneBox("pl-"); }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void phoneSheetItalian() throws Exception { phoneBox("it-"); }
+
+    @Test
+    @Config(qualifiers = "ms-w1280dp-h604dp-land-hdpi")
+    public void phoneSheetMalay() throws Exception { phoneBox("ms-"); }
+
+    @Test
+    @Config(qualifiers = "de-w720dp-h1164dp-port-hdpi")
+    public void phoneSheetGermanUpright() throws Exception { phoneBox("de-upright-"); }
+
     @Test
     public void addDriverSheet() throws Exception {
         List<TextView> shown = sheet("add-driver-sheet", MainActivity.TAB_NAGS, "addDriverSheet");

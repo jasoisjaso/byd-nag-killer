@@ -996,6 +996,8 @@ public class NagService extends Service implements DmsClient.Listener {
         phoneBusy = true;
         final Context app = getApplicationContext();
         final String one = Drivers.phoneMac(this, 1), two = Drivers.phoneMac(this, 2);
+        final int start = startNo;
+        final boolean byHand = !why.equals("car start") && !why.equals("in Park now");
         final PhoneFollow.Still still = new PhoneFollow.Still() {
             @Override
             public boolean driver() {
@@ -1006,6 +1008,22 @@ public class NagService extends Service implements DmsClient.Listener {
             public boolean parked() {
                 int g = adas.gear();
                 return g >= 0 && Seats.mayMove(g, adas.speed());
+            }
+
+            @Override
+            public boolean carOn() {
+                return start == startNo;   // carOff counts it on
+            }
+
+            /** Tapped just now: always. At a start: not while their phone is known to be away. */
+            @Override
+            public boolean mayAskAway() {
+                return byHand || !Drivers.phoneAway(app, n);
+            }
+
+            @Override
+            public void seen(boolean connected) {
+                Drivers.setPhoneAway(app, n, !connected);
             }
         };
         new Thread(() -> {

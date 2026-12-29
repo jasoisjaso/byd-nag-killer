@@ -325,8 +325,9 @@ light takes any of the car's 127 colours. The swatches and the More colours stri
 colours BYD's own light page uses for each number, and they matched the cabin on my car. Brightness runs from Off (0 where the word
 is too long for the button) to 5. BYD's own **dynamic
 multi-colour** and **music rhythm** effects run the light by themselves, so picking a colour or Off
-switches them off, and the page says so. A driver switch does the same (from 0.10.28-exp5, not on
-a car yet): effects off, the colour sent, read back, and a colour that never showed in the cabin
+switches them off, and the page says so. They are each driver's own (from 0.10.28-exp7, not on a
+car yet): a switch to a driver with a plain colour puts them off, and the driver who had them on
+gets them back. The colour is sent and read back, and a colour that never showed in the cabin
 isn't saved as the other driver's, brightness and the next start included from 0.10.28-exp6 ([#113](https://github.com/jasoisjaso/byd-nag-killer/issues/113)). **Who's
 driving box at start** (new look in 0.10.25, tried on my car): top centre over the
 car's screen, both drivers as tiles saying what switching brings (seat position, cabin light,
@@ -345,7 +346,11 @@ phones the car knows. In Park, at a driver switch and about 20 seconds after eac
 driver's phone becomes the car's favourite and is connected, the other phone is taken off CarPlay
 or Android Auto, and CarPlay or Android Auto comes up on the driver's phone, whichever it has been
 on in this car before. The other phone can stay connected by Bluetooth, and one on a cable is left
-alone. If the driver's phone isn't in the car, nothing is taken off the other one. Don't switch
+alone. If the driver's phone isn't connected after 15 seconds and another one is, the app asks the
+car for it anyway, the way the car's own phone page does (from 0.10.28-exp7, not on a car yet; the
+idea is @chrisfriday's). The other phone comes off CarPlay or Android Auto while the car looks. If
+the driver's phone isn't there it gets it back after about a minute, and the next starts leave it
+alone until that phone has been seen again. Don't switch
 driver mid-call. When the car can't say which phone is connected, the app only sets the favourite.
 CarPlay moved both ways between two iPhones on one Sealion 7 (25 December); the swap at a start
 hasn't been seen on a car yet. One Sealion 7 with two Android Auto phones took the other phone off
@@ -438,8 +443,9 @@ charging losses, 8% unless your battery test measured yours. When the car gives 
 stopped, the row says it in the car's words (for example "Car says: finished").
 A short top-up counts too: a rise of 1 kWh or more in the car's own count is a charge even when
 the battery % moved less than 2 (from 0.10.28-exp4, not on a car yet). A charge with the car left
-on counts if you hadn't driven yet since switching it on; one in the middle of a drive, with the
-car on throughout, doesn't show yet.
+on counts too, also in the middle of a drive (from 0.10.28-exp7, not on a car yet): it shows once
+you drive on, and the drive to the charger and the drive after it are two rows, as they are when
+you switch the car off there. Since start still counts the whole way.
 The card on top has a Week / Month / Year switch, like Trips: kWh charged, how many charges, what
 they cost and the average per kWh. A charge can be AC, DC or **Free** (your own solar, or a
 charger you didn't pay for, #94): its kWh still count, it just costs nothing, and if part of it

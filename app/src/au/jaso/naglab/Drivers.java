@@ -113,6 +113,16 @@ final class Drivers {
         return false;
     }
 
+    static boolean phoneAway(Context c, int n) {
+        return prefs(c).getBoolean(KEY_PHONE_AWAY + n, false);
+    }
+
+    static void setPhoneAway(Context c, int n, boolean away) {
+        if (away == phoneAway(c, n)) return;
+        if (away) prefs(c).edit().putBoolean(KEY_PHONE_AWAY + n, true).apply();
+        else prefs(c).edit().remove(KEY_PHONE_AWAY + n).apply();
+    }
+
     /** The cabin's ambient lights take the current driver's colour. One switch for the car,
      *  off by default. */
     static boolean ambientSync(Context c) {
@@ -158,7 +168,9 @@ final class Drivers {
     }
 
     static final String KEY_PHONE_SYNC = "driver_phone_sync", KEY_PHONE_MAC = "driver_phone_mac_",
-            KEY_PHONE_NAME = "driver_phone_name_";
+            KEY_PHONE_NAME = "driver_phone_name_",
+            /** Asked for while it wasn't connected, and it never came (PhoneFollow). */
+            KEY_PHONE_AWAY = "driver_phone_away_";
 
     /** The car's Bluetooth goes to the driver's phone (issue #50): at a switch and once per start,
      *  in Park. One switch for the car, off by default. */
@@ -183,6 +195,7 @@ final class Drivers {
     /** mac null = no phone for this driver. */
     static void setPhone(Context c, int n, String mac, String name) {
         SharedPreferences.Editor e = prefs(c).edit();
+        e.remove(KEY_PHONE_AWAY + n);
         if (mac == null) e.remove(KEY_PHONE_MAC + n).remove(KEY_PHONE_NAME + n);
         else e.putString(KEY_PHONE_MAC + n, mac).putString(KEY_PHONE_NAME + n, name == null ? "" : name);
         e.apply();
@@ -337,7 +350,7 @@ final class Drivers {
         if (current(c) == 2) swapTo(c, 1);
         c.getSharedPreferences(STORE + 2, Context.MODE_PRIVATE).edit().clear().commit();
         prefs(c).edit().putInt(KEY_COUNT, 1).putInt(KEY_CURRENT, 1).remove(KEY_NAME + 2).remove(KEY_COLOUR + 2).remove(KEY_SEAT_SAVED + 2)
-                .remove(KEY_PHONE_MAC + 2).remove(KEY_PHONE_NAME + 2)
+                .remove(KEY_PHONE_MAC + 2).remove(KEY_PHONE_NAME + 2).remove(KEY_PHONE_AWAY + 2)
                 .remove(KEY_AMBIENT_COLOUR + 2).remove(KEY_AMBIENT_BRIGHT + 2).remove(KEY_AMBIENT_FX + 2).remove(KEY_TEMP + 2)
                 .remove(KEY_HUD_HEIGHT + 2).remove(KEY_HUD_BRIGHT + 2).commit();
         Log.w(NagService.TAG, "drivers: second driver removed");
