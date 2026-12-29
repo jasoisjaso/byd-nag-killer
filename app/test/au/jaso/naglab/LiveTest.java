@@ -143,6 +143,24 @@ public final class LiveTest {
         check(java.util.Arrays.equals(Live.dashWays(true), new int[]{Live.DASH_OVERLAY, Live.DASH_WINDOW, Live.DASH_DISPLAY})
                 && java.util.Arrays.equals(Live.dashWays(false), new int[]{Live.DASH_WINDOW, Live.DASH_DISPLAY}),
                 "dash: an overlay window first when the app may draw one, else a presentation window");
+        // Over the phone's map: only with the accessibility service there, never without the car.
+        check(Live.dashUp(true, 0, false) && Live.dashUp(true, 1, false)
+                && !Live.dashUp(true, 2, false) && !Live.dashUp(true, 3, false),
+                "dash: makes way for CarPlay and Android Auto by default");
+        check(Live.dashUp(true, 2, true) && Live.dashUp(true, 3, true) && !Live.dashUp(false, 3, true),
+                "dash: stays over a phone's map with the service, but not when the car is quiet");
+        String full = "au.x/au.x.NagAccess";
+        check(Live.accessList(null, "au.x", "NagAccess", true).equals(full)
+                && Live.accessList("null", "au.x", "NagAccess", true).equals(full)
+                && Live.accessList("", "au.x", "NagAccess", false).isEmpty(),
+                "accessibility list: ours alone in an empty one");
+        check(Live.accessList("a/.B:c/.D", "au.x", "NagAccess", true).equals("a/.B:c/.D:" + full)
+                && Live.accessList("a/.B:au.x/.NagAccess:c/.D", "au.x", "NagAccess", false).equals("a/.B:c/.D")
+                && Live.accessList("a/.B:" + full, "au.x", "NagAccess", true).equals("a/.B:" + full),
+                "accessibility list: everyone else's stay, ours is in once whichever way it was spelt");
+        check(Live.accessListed("a/.B:" + full, "au.x", "NagAccess") && Live.accessListed("au.x/.NagAccess", "au.x", "NagAccess")
+                && !Live.accessListed(null, "au.x", "NagAccess") && !Live.accessListed("a/.B:au.x/.NagAccess2", "au.x", "NagAccess"),
+                "accessibility list: ours found in either spelling, not in somebody else's name");
         // The app is a fresh process at every start (BYD stops it at power-off), so its picture can
         // be on the dash display before BYD's own map is: put up afresh a few seconds in, and a
         // presentation window, which a later map covers, once more after that.

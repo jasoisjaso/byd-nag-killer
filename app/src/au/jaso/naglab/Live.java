@@ -522,6 +522,38 @@ final class Live {
         return overlayAllowed ? new int[]{DASH_OVERLAY, DASH_WINDOW, DASH_DISPLAY} : new int[]{DASH_WINDOW, DASH_DISPLAY};
     }
 
+    /** Above the phone's map too: an accessibility overlay, which only the app's accessibility
+     *  service (NagAccess) can add. Never in dashWays: it needs that service, see LiveDash.show. */
+    static final int DASH_TOP = 4;
+
+    /** May the picture be up? focus = whose map has the dash (0 and 1 BYD's, 2 CarPlay, 3 Android
+     *  Auto). Over a phone's map only when the owner chose that and the service is there (top). */
+    static boolean dashUp(boolean carAnswers, int focus, boolean top) {
+        return carAnswers && (focus <= 1 || top);
+    }
+
+    /** Android's list of enabled accessibility services (colon-separated, null when empty) with
+     *  ours put in or taken out. Everybody else's stay, in the order they were. ours = the full
+     *  name to write; it may stand in the list in either spelling (pkg/.Name, pkg/pkg.Name). */
+    static String accessList(String list, String pkg, String cls, boolean in) {
+        StringBuilder out = new StringBuilder();
+        String full = pkg + "/" + pkg + "." + cls, brief = pkg + "/." + cls;
+        for (String s : (list == null || list.equals("null") ? "" : list).split(":")) {
+            if (s.isEmpty() || s.equals(full) || s.equals(brief)) continue;
+            out.append(out.length() == 0 ? "" : ":").append(s);
+        }
+        if (in) out.append(out.length() == 0 ? "" : ":").append(full);
+        return out.toString();
+    }
+
+    /** Is ours in that list, in either spelling? */
+    static boolean accessListed(String list, String pkg, String cls) {
+        for (String s : (list == null ? "" : list).split(":")) {
+            if (s.equals(pkg + "/" + pkg + "." + cls) || s.equals(pkg + "/." + cls)) return true;
+        }
+        return false;
+    }
+
     /** How long after a car start the picture is put up afresh, ms: the first look, and the later
      *  one for a presentation window. */
     static final long[] DASH_AFRESH_MS = {5_000, 30_000};

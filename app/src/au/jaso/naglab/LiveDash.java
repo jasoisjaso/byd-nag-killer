@@ -32,7 +32,7 @@ import android.view.WindowManager;
  */
 final class LiveDash {
     static final int DISPLAY = 1;
-    private static final int TYPE_PRESENTATION = 2037, TYPE_OVERLAY = 2038;
+    private static final int TYPE_PRESENTATION = 2037, TYPE_OVERLAY = 2038, TYPE_ACCESS = 2032;
 
     private final Context app;
     private final DisplayManager displays;
@@ -43,6 +43,10 @@ final class LiveDash {
     /** What the last try to put the window up ran into, null when nothing has. */
     volatile String why;
     private boolean overlay;
+    /** The accessibility service the window was asked of (null: none), and whether it took it.
+     *  When that service goes, Android drops the window without a word. */
+    private NagAccess askedOf;
+    private boolean top;
     /** The colours the picture that is up has: day, or night. */
     private boolean day;
 
@@ -93,6 +97,16 @@ final class LiveDash {
         return face != null && overlay;
     }
 
+    /** Up, and above a phone's map too. Main thread. */
+    boolean top() {
+        return face != null && top;
+    }
+
+    /** Was the window that is up asked of this service (null: of none)? Main thread. */
+    boolean askedOf(NagAccess s) {
+        return askedOf == s;
+    }
+
     /** Up, and in its day colours. Main thread. */
     boolean day() {
         return face != null && day;
@@ -104,8 +118,15 @@ final class LiveDash {
         return Live.dashDay(app.getResources().getConfiguration().uiMode);
     }
 
-    /** Puts the window up on the dash display. Main thread. False if there's no way in. */
+    /** Puts the window up on the dash display, under a phone's map. Main thread. */
     boolean show() {
+        return show(null, false);
+    }
+
+    /** Puts the window up on the dash display. Main thread. False if there's no way in.
+     *  access = put it above a phone's map with this service (null: no); topOnly = a phone's map
+     *  has the dash, so any other kind of window would only sit unseen underneath it. */
+    boolean show(NagAccess access, boolean topOnly) {
         if (face != null) return true;
         Display d = displays.getDisplay(DISPLAY);
         if (d == null) {
@@ -114,7 +135,14 @@ final class LiveDash {
             return false;
         }
         Throwable last = null;
-        for (int way : Live.dashWays(android.provider.Settings.canDrawOverlays(app))) {
+        int[] rest = topOnly ? new int[0] : Live.dashWays(android.provider.Settings.canDrawOverlays(app));
+        int[] ways = rest;
+        if (access != null) {
+            ways = new int[rest.length + 1];
+            ways[0] = Live.DASH_TOP;
+            System.arraycopy(rest, 0, ways, 1, rest.length);
+        }
+        for (int way : ways) {
             try {
                 Context c;
                 int type;
@@ -124,6 +152,9 @@ final class LiveDash {
                 } else if (way == Live.DASH_DISPLAY) {  // the same without one
                     c = app.createDisplayContext(d);
                     type = TYPE_PRESENTATION;
+                } else if (way == Live.DASH_TOP) {      // the service's own context carries the right to it
+                    c = access.createDisplayContext(d);
+                    type = TYPE_ACCESS;
                 } else {                                // an app overlay ("display over other apps")
                     c = app.createDisplayContext(d);
                     type = TYPE_OVERLAY;
@@ -135,8 +166,11 @@ final class LiveDash {
                 f.startLeft(rangeLeft);   // #90: a picture put back up between 15 and 20% keeps its side
                 w.addView(f, params(type));
                 wm = w;
-                how = (way == Live.DASH_WINDOW ? "window context " : way == Live.DASH_DISPLAY ? "display context " : "overlay ") + type;
-                overlay = way == Live.DASH_OVERLAY;
+                how = (way == Live.DASH_WINDOW ? "window context " : way == Live.DASH_DISPLAY ? "display context "
+                        : way == Live.DASH_TOP ? "over phone maps " : "overlay ") + type;
+                top = way == Live.DASH_TOP;
+                overlay = top || way == Live.DASH_OVERLAY;
+                askedOf = access;
                 day = dayNow;
                 face = f;
                 why = null;
@@ -175,6 +209,8 @@ final class LiveDash {
         }
         face = null;
         wm = null;
+        askedOf = null;
+        top = false;
     }
 
     /** New figures, and the car's day or night as of now. Main thread. */

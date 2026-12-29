@@ -60,12 +60,12 @@ public class LiveActivity extends Activity {
      *  window and its two settings, and Show on dash, behind one button in the top bar. */
     private View settingsBtn, settingsScrim;
     private LinearLayout settingsCard, miniMore;
-    private Toggle miniTg, homeTg, dashTg, navWakeTg, longTg, sideTg;
+    private Toggle miniTg, homeTg, dashTg, navWakeTg, longTg, overTg, sideTg;
     /** The driver sits on the left (#53): settings button bottom left, not top right. */
     private boolean driverLeft;
     private static volatile String propArea, propCode;
     private static volatile boolean propsRead;
-    private View navWakeRow, longRow;
+    private View navWakeRow, longRow, overRow;
     /** The settings box's two pages: the switches, and the look (DashStyle). */
     private LinearLayout settingsMain, settingsLookPage;
     private TextView lookSummary;
@@ -393,6 +393,8 @@ public class LiveActivity extends Activity {
         navWakeRow.setVisibility(dash ? View.VISIBLE : View.GONE);
         longTg.setOn(NagService.dashLongOn(this), true);
         longRow.setVisibility(dash ? View.VISIBLE : View.GONE);
+        overTg.setOn(NagService.dashOverOn(this), true);
+        overRow.setVisibility(dash ? View.VISIBLE : View.GONE);
         sideTg.setOn(driverLeft, false);
         lookShow();
     }
@@ -616,6 +618,7 @@ public class LiveActivity extends Activity {
             NagService.setDash(this, on);
             navWakeRow.setVisibility(on ? View.VISIBLE : View.GONE);
             longRow.setVisibility(on ? View.VISIBLE : View.GONE);
+            overRow.setVisibility(on ? View.VISIBLE : View.GONE);
         }));
         // only matters with Live on the dash (#53)
         navWakeTg = new Toggle(this);
@@ -629,6 +632,12 @@ public class LiveActivity extends Activity {
         longRow = switchRow(Words.t("live_dash_long"), longTg, on -> NagService.setDashLong(this, on));
         longRow.setPadding(dp(20), 0, 0, 0);
         main.addView(longRow);
+        // stay up while CarPlay or Android Auto navigates, instead of making way for its map
+        overTg = new Toggle(this);
+        overRow = switchRow(Words.t("live_dash_over_phone"), Words.t("live_dash_over_phone_note"), overTg,
+                on -> NagService.setDashOver(this, on));
+        overRow.setPadding(dp(20), 0, 0, 0);
+        main.addView(overRow);
         View line3 = new View(this);
         line3.setBackgroundColor(MainActivity.RAISED);
         LinearLayout.LayoutParams l3 = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
