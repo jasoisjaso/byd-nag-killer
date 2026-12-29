@@ -37,6 +37,14 @@ final class MapRules {
             return offline(now);
         }
 
+        /** Every square in view is drawn (the failed ones may have left the view): nothing is
+         *  missing, so there's nothing to say. Returns the new answer (false). */
+        boolean allDrawn(long now) {
+            lastGood = now;
+            failed.clear();
+            return false;
+        }
+
         boolean offline(long now) {
             if (lastGood < 0) return !failed.isEmpty();
             return failed.size() >= SPREAD && now - lastGood >= QUIET_MS;

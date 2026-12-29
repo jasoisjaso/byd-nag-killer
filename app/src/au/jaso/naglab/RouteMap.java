@@ -88,6 +88,8 @@ final class RouteMap extends View {
     private boolean follow, power;
     private final MapRules.Follow followRule = new MapRules.Follow();
     private final MapRules.Tiles tileWatch = new MapRules.Tiles();
+    /** What the map last said about the internet. */
+    private boolean offlineSaid;
     private final Runnable backToFollow = new Runnable() {
         @Override
         public void run() {
@@ -242,7 +244,7 @@ final class RouteMap extends View {
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         if (route.isEmpty()) return;
         if (follow) centreOnCar();
-        else refit();
+        else if (!followRule.wanted()) refit();   // paused by a finger: keep where it left the map
     }
 
     @Override
@@ -284,15 +286,24 @@ final class RouteMap extends View {
         double world = world(), left = cx * world - getWidth() / 2.0, top = cy * world - getHeight() / 2.0;
         int z = Math.min(Routes.MAX_ZOOM, (int) zoom), n = 1 << z;
         double size = world / n;
+        boolean missing = false;
         for (int ty = Math.max(0, (int) (top / size)); ty < n && ty * size < top + getHeight(); ty++) {
             for (int tx = Math.max(0, (int) (left / size)); tx < n && tx * size < left + getWidth(); tx++) {
                 Bitmap b = tile(z, tx, ty);
-                if (b == null) continue;
+                if (b == null) {
+                    missing = true;
+                    continue;
+                }
                 // whole pixels, so no seams show between tiles
                 r.set(Math.round(tx * size - left), Math.round(ty * size - top),
                         Math.round((tx + 1) * size - left), Math.round((ty + 1) * size - top));
                 c.drawBitmap(b, null, r, tile);
             }
+        }
+        // the squares that failed have left the view and all in it are drawn: nothing to say
+        if (!missing && offlineSaid) {
+            offlineSaid = tileWatch.allDrawn(SystemClock.uptimeMillis());
+            onOffline.offline(offlineSaid);
         }
         if (route.isEmpty()) return;
         float[] on = line(world, left, top);
@@ -498,7 +509,8 @@ final class RouteMap extends View {
                 post(() -> {
                     loading.remove(name);
                     // one slow square isn't "no internet" (#103): MapRules.Tiles
-                    onOffline.offline(tileWatch.result(name, b != null, SystemClock.uptimeMillis()));
+                    offlineSaid = tileWatch.result(name, b != null, SystemClock.uptimeMillis());
+                    onOffline.offline(offlineSaid);
                     if (b == null) {
                         removeCallbacks(again);
                         if (isAttachedToWindow() && !loader.isShutdown()) postDelayed(again, RETRY_MS);

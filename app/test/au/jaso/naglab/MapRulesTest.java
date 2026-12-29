@@ -30,6 +30,12 @@ public final class MapRulesTest {
         }
         check(said && at - (now + 400) >= MapRules.Tiles.QUIET_MS, "nothing for 20 s and three squares failing: says no internet");
         check(!t.result("d", true, at + 8_000), "a square comes in again: message goes");
+        // review: the failed squares leave the view (dragged away) and everything on screen is drawn
+        t = new MapRules.Tiles();
+        t.result("a", true, 0);
+        for (String q : new String[]{"x", "y", "z"}) t.result(q, false, 30_000);
+        check(t.offline(30_000), "three failing, nothing for 30 s: said");
+        check(!t.allDrawn(31_000) && !t.offline(31_000), "every square on screen is drawn: the message goes");
 
         // one stubborn square, the rest fine: never says no internet, however long
         t = new MapRules.Tiles();

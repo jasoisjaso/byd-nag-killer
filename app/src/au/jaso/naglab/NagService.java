@@ -493,7 +493,8 @@ public class NagService extends Service implements DmsClient.Listener {
                 // there isn't the car's answer to this one (lightColour)
                 int read = colour > 0 ? s.lightColour() : s.adas.ambientBrightness();
                 int r = colour > 0 ? DriverPage.colourVerdict(colour, read) : DriverPage.brightVerdict(bright, read);
-                if (r == DriverPage.TOOK && colour > 0) s.lightHand.chosen();
+                // only while nothing newer went to the light (a driver switch since: its wait stands)
+                if (r == DriverPage.TOOK && colour > 0 && ask == s.lightAsk) s.lightHand.chosen();
                 if (r == DriverPage.TOOK && follow) {
                     Drivers.saveAmbientColour(app, n, colour);
                     Drivers.saveAmbientBright(app, n, bright);
@@ -522,7 +523,7 @@ public class NagService extends Service implements DmsClient.Listener {
      *  reads on (they run the light by themselves, so the colour never showed: #113), the colour
      *  sent again after LIGHT_AGAIN_MS, then read back and written as one event line. Until the
      *  cabin shows the colour, it isn't kept as anyone's (lightHand). Handler thread. */
-    private void lightToDriver(final int n, final int col, final int b) {
+    private void lightToDriver(final int n, final int col, final int b, int cabinBefore) {
         final int[] fx = CabinLight.needsStill(col, b) ? adas.lightEffects() : null;
         final boolean still = fx != null && (CabinLight.effectOn(fx[0]) || CabinLight.effectOn(fx[1]));
         if (still) adas.lightEffectsOff(fx);
@@ -533,7 +534,7 @@ public class NagService extends Service implements DmsClient.Listener {
             if (b > 0) adas.setAmbientBrightness(b);
         };
         send.run();
-        lightHand.sent(col);
+        lightHand.sent(col, cabinBefore);
         final int ask = lightAsk;
         if (still) h.postDelayed(() -> {
             if (ask == lightAsk && adas.isReady()) send.run();
@@ -820,7 +821,7 @@ public class NagService extends Service implements DmsClient.Listener {
                     // that driver had then; otherwise the light stays as it is and becomes theirs
                     if (col <= 0 && Drivers.hadColour(this, n)) col = DriverKeys.ialForIndex(Drivers.colourIndex(this, n));
                     int b = Drivers.ambientBright(this, n);
-                    lightToDriver(n, col, b);
+                    lightToDriver(n, col, b, was);
                 }
                 if (Drivers.tempSync(this)) {
                     // During Hot day start's Max minute the set temperature is Max's, not the

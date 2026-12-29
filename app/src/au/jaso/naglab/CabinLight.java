@@ -68,17 +68,26 @@ final class CabinLight {
      * Lives in the service only (a new process starts with nothing waiting). Handler thread.
      */
     static final class Handover {
-        private int sent;
+        private int sent, before;
 
         /** A switch sent this colour to the cabin (0 = it sent none: the light as it is becomes
          *  the new driver's). */
         void sent(int raw) {
-            sent = ok(raw) ? raw : 0;
+            sent(raw, 0);
         }
 
-        /** The cabin read raw: once it shows what was sent, it's that driver's. */
+        /** The same, with the colour the cabin read just before (0 = no reading). A reading that
+         *  is neither is somebody picking a colour (BYD's own menu): that ends the wait, so a car
+         *  that never shows the switch colour doesn't stop every later choice being kept. */
+        void sent(int raw, int cabinBefore) {
+            sent = ok(raw) ? raw : 0;
+            before = ok(cabinBefore) ? cabinBefore : 0;
+        }
+
+        /** The cabin read raw: once it shows what was sent, or a colour somebody picked, it's
+         *  that driver's. */
         void read(int raw) {
-            if (sent != 0 && raw == sent) sent = 0;
+            if (sent != 0 && settled(raw)) sent = 0;
         }
 
         /** A colour was picked on purpose (the driver's page) and the car took it. */
@@ -92,7 +101,11 @@ final class CabinLight {
 
         /** May the colour the cabin reads now be kept as a driver's own? */
         boolean mayKeep(int raw) {
-            return ok(raw) && (sent == 0 || raw == sent);
+            return ok(raw) && (sent == 0 || settled(raw));
+        }
+
+        private boolean settled(int raw) {
+            return ok(raw) && (raw == sent || (before != 0 && raw != before));
         }
     }
 

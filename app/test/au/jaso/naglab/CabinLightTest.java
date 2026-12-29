@@ -298,6 +298,19 @@ public final class CabinLightTest {
         h.sent(36);
         h.sent(0);
         check(!h.waiting() && h.mayKeep(36), "nothing sent at the next switch: the cabin's colour is the new driver's");
+        // review: a car that never shows the switch colour must not stop BYD-menu colours being
+        // kept for good. A reading that is neither the cabin's colour before the switch nor the
+        // one sent is someone picking a colour: that ends the wait and is theirs.
+        h = new CabinLight.Handover();
+        h.sent(108, 12);                   // cabin was blue 12, pink 108 sent, never shows
+        h.read(12);
+        check(h.waiting() && !h.mayKeep(12), "still blue: waiting, blue not kept");
+        h.read(56);                        // driver turns the effects off and picks green in BYD's menu
+        check(!h.waiting() && h.mayKeep(56), "green picked in BYD's menu: the wait is over and green is theirs");
+        h = new CabinLight.Handover();
+        h.sent(108, 12);
+        h.read(0);
+        check(h.waiting(), "no reading doesn't end the wait");
     }
 
     public static void main(String[] a) {
