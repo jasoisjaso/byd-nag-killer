@@ -15,14 +15,23 @@ final class HomeCards {
     static final long LOOK_MS = 300, QUICK_MS = 100, QUICK_FOR_MS = 2_000;
 
     private String front, home;
-    private long ownAt = -OWN_MS, quickUntil;
+    private long ownAt = -OWN_MS, quickUntil, lookedAt = -OWN_MS;
 
-    /** What's in front now (null = can't be known). Returns whether that's news. */
-    synchronized boolean look(String front, String home) {
+    /** What was in front at `at` (null = can't be known). Returns whether that's news. */
+    synchronized boolean look(String front, String home, long at) {
+        lookedAt = at;
         boolean news = !java.util.Objects.equals(front, this.front) || !java.util.Objects.equals(home, this.home);
         this.front = front;
         this.home = home;
         return news;
+    }
+
+    synchronized String front() {
+        return front;
+    }
+
+    synchronized String home() {
+        return home;
     }
 
     /** A finger came down outside the cards. */
@@ -38,8 +47,12 @@ final class HomeCards {
     synchronized boolean hidden(boolean homeOnly, boolean own, boolean panelDown, long now) {
         if (own) ownAt = now;
         if (own || panelDown) return true;
-        // the home screen is seen to be in front: no need to wait a second after the app's pages
-        if (homeOnly && front != null && home != null) return !front.equals(home);
+        if (homeOnly && front != null && home != null) {
+            if (!front.equals(home)) return true;
+            // the home screen was seen in front since the app's pages closed: no second to wait. An
+            // older look may be from before they opened (from the main page to Live)
+            if (lookedAt > ownAt) return false;
+        }
         return now - ownAt < OWN_MS;
     }
 }

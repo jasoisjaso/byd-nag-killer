@@ -199,11 +199,8 @@ public class NagService extends Service implements DmsClient.Listener {
         public void run() {
             if (!running || Drivers.buttonMode(NagService.this) != DriverStart.BUTTON_HOME
                     || !QuickButton.allowed(NagService.this)) return;
-            if (foreground == null) foreground = new Foreground(NagService.this);
-            if (!foreground.allowed()) askUsage();
-            final String front = foreground.front(System.currentTimeMillis()), home = foreground.home();
-            mainH.post(() -> {
-                if (running && drivers != null) drivers.front(front, home);
+            mainH.post(() -> {   // frontLoop looks, and says so at once when it changes
+                if (running && drivers != null) drivers.front(cards.front(), cards.home());
             });
             h.postDelayed(this, DRIVER_LOOK_MS);
         }
@@ -2248,7 +2245,6 @@ public class NagService extends Service implements DmsClient.Listener {
         frontThread = new HandlerThread("naglab-front");
         frontThread.start();
         frontH = new Handler(frontThread.getLooper());
-        frontH.postDelayed(frontLoop, 2_500);
 
         quick = new QuickButton(this, new QuickButton.Action() {
             @Override
@@ -2261,6 +2257,7 @@ public class NagService extends Service implements DmsClient.Listener {
 
         running = true;
         self = this;
+        frontH.postDelayed(frontLoop, 2_500);
         fastUntil = SystemClock.elapsedRealtime() + FAST_WINDOW_MS;
         Log.w(TAG, "service created");
         h.post(this::checkBootReceiver);
@@ -2303,7 +2300,6 @@ public class NagService extends Service implements DmsClient.Listener {
     private boolean miniFailed;
     /** Mini window only while the car's home screen is in front (#53, on unless switched off). */
     static final String KEY_MINI_HOME = "live_mini_home";
-    private Foreground foreground;
     private int usageAsks;
     private long usageAskedAt = -120_000;
 
@@ -2368,8 +2364,9 @@ public class NagService extends Service implements DmsClient.Listener {
             }
             if (fg == null) fg = new Foreground(c);
             if (!fg.allowed()) h.post(NagService.this::askUsage);
+            long at = SystemClock.elapsedRealtime();
             final String front = fg.front(System.currentTimeMillis()), home = fg.home();
-            if (cards.look(front, home)) mainH.post(() -> {
+            if (cards.look(front, home, at)) mainH.post(() -> {
                 if (!running) return;
                 cardsAside();
                 if (drivers != null && Drivers.buttonMode(NagService.this) == DriverStart.BUTTON_HOME) drivers.front(front, home);
@@ -2383,8 +2380,10 @@ public class NagService extends Service implements DmsClient.Listener {
         NagService s = self;
         if (s == null || s.frontH == null) return;
         s.cards.touched(SystemClock.elapsedRealtime());
-        s.frontH.removeCallbacks(s.frontLoop);
-        s.frontH.postDelayed(s.frontLoop, HomeCards.QUICK_MS);
+        s.frontH.post(() -> {   // on its own thread, as now() below
+            s.frontH.removeCallbacks(s.frontLoop);
+            s.frontH.postDelayed(s.frontLoop, HomeCards.QUICK_MS);
+        });
     }
 
     private boolean cardHidden(boolean homeOnly) {
@@ -2403,9 +2402,18 @@ public class NagService extends Service implements DmsClient.Listener {
         if (cardHidden(true)) {
             if (comfort != null) comfort.hide();
         } else if (comfort != null && !comfort.showing() && comfortWanted(this)) {
-            h.removeCallbacks(comfortLoop);
-            h.post(comfortLoop);
+            now(comfortLoop);
         }
+    }
+
+    /** Runs one of the handler thread's loops now, from any thread. Taken off and run on that
+     *  thread: from outside, one that is running just then has nothing queued to take off, and
+     *  puts itself back beside the new one. */
+    private void now(Runnable loop) {
+        h.post(() -> {
+            h.removeCallbacks(loop);
+            loop.run();
+        });
     }
 
 
@@ -2418,8 +2426,7 @@ public class NagService extends Service implements DmsClient.Listener {
         Log.w(TAG, "mini window: " + (on ? "wanted" : "not wanted"));
         NagService s = self;
         if (s != null) {
-            s.h.removeCallbacks(s.miniLoop);
-            s.h.post(s.miniLoop);
+            s.now(s.miniLoop);
         } else if (on) {
             sync(c);
         }
@@ -2520,8 +2527,7 @@ public class NagService extends Service implements DmsClient.Listener {
         Log.w(TAG, "comfort buttons: " + (on ? "wanted" : "not wanted"));
         NagService s = self;
         if (s != null) {
-            s.h.removeCallbacks(s.comfortLoop);
-            s.h.post(s.comfortLoop);
+            s.now(s.comfortLoop);
         } else if (on) {
             sync(c);
         }
@@ -3316,12 +3322,10 @@ public class NagService extends Service implements DmsClient.Listener {
             }
             cardsAside();
             if (miniWanted(NagService.this)) {   // at once, not at the next half-second tick
-                h.removeCallbacks(miniLoop);
-                h.post(miniLoop);
+                now(miniLoop);
             }
             if (comfortWanted(NagService.this)) {
-                h.removeCallbacks(comfortLoop);
-                h.post(comfortLoop);
+                now(comfortLoop);
             }
         }
     };
