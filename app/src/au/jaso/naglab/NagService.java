@@ -2237,7 +2237,11 @@ public class NagService extends Service implements DmsClient.Listener {
         // either is up
         IntentFilter panelF = new IntentFilter(PanelCover.ACTION);
         for (String a : PanelCover.POPUPS) panelF.addAction(a);
-        registerReceiver(panelRx, panelF, null, h);
+        registerReceiver(panelRx, panelF);   // main thread: the cards go at once, whatever else is running
+        frontThread = new HandlerThread("naglab-front");
+        frontThread.start();
+        frontH = new Handler(frontThread.getLooper());
+        frontH.postDelayed(frontLoop, 2_500);
 
         quick = new QuickButton(this, new QuickButton.Action() {
             @Override
@@ -2336,7 +2340,67 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** The Live page is on screen (set by LiveActivity). The mini window stays out of the app. */
     static volatile boolean liveOpen;
-    private long appSeenAt = -10_000;
+    /** The last figures, so the mini window is back at once and not after the next round of readings. */
+    private volatile LiveMini.Data miniLast;
+
+    // ---- The home screen's cards step aside (HomeCards has the rules)
+    private final HomeCards cards = new HomeCards();
+    private HandlerThread frontThread;
+    private Handler frontH;
+    private final Runnable frontLoop = new Runnable() {
+        private Foreground fg;   // its own: Foreground is for one thread
+
+        @Override
+        public void run() {
+            if (!running) return;
+            Context c = NagService.this;
+            boolean miniHome = miniWanted(c) && miniHomeOnly(c), driver = Drivers.buttonMode(c) == DriverStart.BUTTON_HOME;
+            if (!miniHome && !comfortWanted(c) && !driver) {
+                frontH.postDelayed(this, 1_000);
+                return;
+            }
+            if (fg == null) fg = new Foreground(c);
+            if (!fg.allowed()) h.post(NagService.this::askUsage);
+            final String front = fg.front(System.currentTimeMillis()), home = fg.home();
+            if (cards.look(front, home)) mainH.post(() -> {
+                if (!running) return;
+                cardsAside();
+                if (drivers != null && Drivers.buttonMode(NagService.this) == DriverStart.BUTTON_HOME) drivers.front(front, home);
+            });
+            frontH.postDelayed(this, cards.next(SystemClock.elapsedRealtime()));
+        }
+    };
+
+    /** From a card: a finger came down somewhere else on the screen, so an app may be opening. */
+    static void touchedOutside() {
+        NagService s = self;
+        if (s == null || s.frontH == null) return;
+        s.cards.touched(SystemClock.elapsedRealtime());
+        s.frontH.removeCallbacks(s.frontLoop);
+        s.frontH.postDelayed(s.frontLoop, HomeCards.QUICK_MS);
+    }
+
+    private boolean cardHidden(boolean homeOnly) {
+        long now = SystemClock.elapsedRealtime();
+        return cards.hidden(homeOnly, uiOpen || liveOpen, panel.down(now), now);
+    }
+
+    /** Main thread: each card away or back now, with what it last showed. */
+    private void cardsAside() {
+        if (!running) return;
+        if (cardHidden(miniHomeOnly(this))) {
+            if (mini != null) mini.hide();
+        } else if (mini != null && miniLast != null && miniWanted(this) && (mini.showing() || mini.show())) {
+            mini.update(miniLast);
+        }
+        if (cardHidden(true)) {
+            if (comfort != null) comfort.hide();
+        } else if (comfort != null && !comfort.showing() && comfortWanted(this)) {
+            h.removeCallbacks(comfortLoop);
+            h.post(comfortLoop);
+        }
+    }
+
 
     static boolean miniWanted(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_LIVE_MINI, false);
@@ -2401,20 +2465,12 @@ public class NagService extends Service implements DmsClient.Listener {
             d.per100 = drive100 >= 0 ? drive100 : miniRecent;
             d.perHour = Float.isNaN(d.chargeKw) ? -1 : Live.kmPerHour(d.chargeKw, miniRecent);
             d.preheat = preheatShown;
-            // Not over the app's own screens (#53), and not for a moment after either, so going
-            // from the main screen to Live doesn't flash it up in between.
-            long nowEl = SystemClock.elapsedRealtime();
-            if (uiOpen || liveOpen) appSeenAt = nowEl;
-            boolean off = nowEl - appSeenAt < 1_000 || panel.down(nowEl);
-            if (!off && miniHomeOnly(NagService.this)) {
-                if (foreground == null) foreground = new Foreground(NagService.this);
-                if (!foreground.allowed()) askUsage();
-                off = !Live.miniShown(true, foreground.front(System.currentTimeMillis()), foreground.home());
-            }
-            final boolean inApp = off;
+            miniLast = d;
+            // Not over the app's own screens (#53) or another app: asked when it's drawn, the
+            // readings above take a moment
             mainH.post(() -> {
                 if (!running) return;
-                if (inApp) {
+                if (cardHidden(miniHomeOnly(NagService.this))) {
                     if (mini != null) mini.hide();
                     return;
                 }
@@ -2445,7 +2501,7 @@ public class NagService extends Service implements DmsClient.Listener {
     /** A part this car answers 0 for (no seat fans on this trim): no button. */
     private final boolean[] comfortGone = new boolean[5], comfortSeen = new boolean[5];
     private final Comfort.Pending comfortPending = new Comfort.Pending();
-    private long comfortReadAt = -COMFORT_READ_MS, comfortAppSeenAt = -10_000;
+    private long comfortReadAt = -COMFORT_READ_MS;
     private boolean comfortFailed, comfortWheelAsked;
 
     static boolean comfortWanted(Context c) {
@@ -2569,24 +2625,17 @@ public class NagService extends Service implements DmsClient.Listener {
                 return;
             }
             long nowEl = SystemClock.elapsedRealtime();
-            if (uiOpen || liveOpen) comfortAppSeenAt = nowEl;
-            boolean off = nowEl - comfortAppSeenAt < 1_000 || panel.down(nowEl);
-            if (!off) {
-                if (foreground == null) foreground = new Foreground(NagService.this);
-                if (!foreground.allowed()) askUsage();
-                off = !Live.miniShown(true, foreground.front(System.currentTimeMillis()), foreground.home());
-            }
+            boolean off = cardHidden(true);
             try {
                 if (!off && adas.isReady() && nowEl - comfortReadAt >= COMFORT_READ_MS) comfortRead();
             } catch (Throwable t) {
                 Log.w(TAG, "comfort read: " + t);
             }
-            final boolean hidden = off;
             final boolean left = LiveActivity.sideLeft(NagService.this);
             final int[] order = comfortOrder(left), lv = comfortShown();
             mainH.post(() -> {
                 if (!running) return;
-                if (hidden) {
+                if (cardHidden(true)) {
                     if (comfort != null) comfort.hide();
                     return;
                 }
@@ -3252,6 +3301,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 panel.panel(open, SystemClock.elapsedRealtime());
                 Log.w(TAG, "BYD panel " + (open ? "down" : "up"));
             }
+            cardsAside();
             if (miniWanted(NagService.this)) {   // at once, not at the next half-second tick
                 h.removeCallbacks(miniLoop);
                 h.post(miniLoop);
@@ -5851,6 +5901,7 @@ public class NagService extends Service implements DmsClient.Listener {
         adas.disconnect();
         if (cluster != null) cluster.disconnect();
         thread.quitSafely();
+        frontThread.quitSafely();
         Log.w(TAG, "service destroyed");
         super.onDestroy();
     }
