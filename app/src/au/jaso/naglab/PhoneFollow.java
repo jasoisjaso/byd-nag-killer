@@ -305,7 +305,7 @@ final class PhoneFollow {
             if (!look) return !move.leftPark;
             sleeper.sleep(12_000);
             phones(log, id, "20s", Look.forLog(car, roles), roles);
-            if (move.askedLink) {   // CarPlay / Android Auto start their own link: it can take most of a minute
+            if (move.askedLink || move.had != null) {   // CarPlay / Android Auto start their own link: it can take most of a minute
                 sleeper.sleep(25_000);
                 phones(log, id, "45s", Look.forLog(car, roles), roles);
                 String end = move.settle(() -> switches.get() == id);
@@ -418,7 +418,9 @@ final class PhoneFollow {
         /** Returns words for the summary line (no names or addresses). */
         String to(PhonePlan.Plan p, List<PhonePlan.Phone> phones) {
             PhonePlan.Phone me = p.phone;
-            if (had != null && PhonePlan.sameMac(had.mac, me.mac)) had = null;   // theirs already: nobody to give it back to
+            // taken from this very phone by a switch that failed: theirs to have, nobody to give it back to
+            final boolean mine = had != null && PhonePlan.sameMac(had.mac, me.mac);
+            if (mine) had = null;
             if (!car.knows(me)) {
                 raw.append("nothing asked (lost the car's id)");
                 return "lost the car's id for the phone";
@@ -453,12 +455,12 @@ final class PhoneFollow {
                 if (n != null && n.air != 0) {
                     still.linking();
                     boolean ok = asked("letGo", car.letGo(n)).ok;
-                    if (ok && n.up) owe(n);
+                    if (n.up) owe(n);   // also on a no: asking for the other link can still drop it
                     did.append(n.air == PhonePlan.AIR_CARPLAY ? ", other phone off CarPlay" : ", other phone off Android Auto")
                             .append(ok ? after(until(x, OFF_AIR, LET_GO_S)) : " refused");
                 }
             }
-            if (!cut && !p.connect) return did.toString();
+            if (!cut && !p.connect && !mine) return did.toString();
             PhonePlan.Phone n = now(me);
             if (n == null || !n.online) {   // no answer, or it just dropped: looked at again at 45 s
                 if (had != null) await(me, me.carPlayBefore);
@@ -568,7 +570,7 @@ final class PhoneFollow {
          * event log, null when there's nothing to say. Never throws.
          */
         String settle(Newest newest) {
-            if (want == null) return null;
+            if (want == null && had == null) return null;
             raw.setLength(0);
             try {
                 List<PhonePlan.Phone> l;
@@ -582,7 +584,7 @@ final class PhoneFollow {
                     sleeper.sleep(COME_LOOK_S * 1000L);
                 }
                 if (!newest.yes() || !still.carOn()) return null;
-                String k = kind(wantCarPlay);
+                String k = want == null ? "the link" : kind(wantCarPlay);
                 if (l == null) return "the car doesn't say whether " + k + " came up";
                 if (n != null && (n.up || n.cable)) {
                     owe(null);

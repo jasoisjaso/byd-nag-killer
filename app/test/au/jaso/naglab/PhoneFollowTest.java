@@ -43,6 +43,8 @@ public class PhoneFollowTest {
         long callMs = 30_000;
         /** the car calls this phone by itself as soon as no other is on */
         String selfStart;
+        /** letGo says no and does it */
+        boolean dropAnyway;
         /** the service doesn't take a link for this phone */
         String refuse;
         /** the car calls this phone by itself at recallAt, and drops it after recallMs */
@@ -145,6 +147,7 @@ public class PhoneFollowTest {
                 if (offMs == 0) air.put(p.mac, 0);
                 else offAt.put(p.mac, now + offMs);
             }
+            if (dropAnyway) air.put(p.mac, 0);
             return ask("letGo", p, let);
         }
 
@@ -592,6 +595,49 @@ public class PhoneFollowTest {
         car.fails = TWO;
         r = new Run(car, TWO, 2, "driver switch", new Life());
         check(r.find("asked back 20s: driver 1's phone 1101 connected y favourite n on Android Auto") != null, "looked at after it was asked back");
+
+        // back to driver 1 while theirs failed and left: driver 1's own phone was the one it was taken from
+        car = android();
+        car.air.put(ONE, 0);
+        car.on.get(ONE)[1] = false;
+        car.on.get(TWO)[0] = false;
+        car.on.get(TWO)[1] = true;
+        life = new Life();
+        life.owed = new PhonePlan.Phone(ONE, "", true, false, 1024, false, false, true);
+        r = new Run(car, ONE, 1, "driver switch", life);
+        check(car.air.get(ONE) == 1024 && life.owed == null, "switched back: driver 1's phone is put back on it (" + car.asked + ")");
+
+        // a newer switch that stops early still pays what an older one left
+        for (boolean refused : new boolean[]{true, false}) {
+            car = android();
+            car.air.put(ONE, 0);
+            car.on.get(TWO)[0] = false;
+            car.con = no();
+            if (refused) car.refuse = TWO;
+            life = refused ? new Life() : new Life() {
+                public boolean parked() {
+                    return false;
+                }
+            };
+            life.owed = new PhonePlan.Phone(ONE, "", true, true, 1024, false, false, true);
+            r = new Run(car, TWO, 2, "driver switch", life);
+            check(car.air.get(ONE) == 1024 && life.owed == null && car.asked.indexOf("androidAuto 1101") == car.asked.lastIndexOf("androidAuto 1101"),
+                    (refused ? "refused" : "driven off") + ": the other phone still gets it back, once (" + car.asked + ")");
+        }
+        // letting go refused, and the car drops it all the same when theirs is called
+        car = android();
+        car.let = no();
+        car.fails = TWO;
+        r = new Run(car, TWO, 2, "driver switch", new Life());
+        check(!car.asked.contains("androidAuto 2202") || car.air.get(ONE) == 1024, "letting go refused: not left with neither (" + car.asked + ")");
+        car = android();
+        car.let = no();
+        car.selfStart = TWO;
+        car.fails = TWO;
+        car.offMs = 0;
+        car.dropAnyway = true;
+        r = new Run(car, TWO, 2, "driver switch", new Life());
+        check(car.air.get(ONE) == 1024, "let go says no but it drops: given back (" + car.asked + ")");
 
         // a phone that takes its time keeps Wi-Fi still the whole while
         final FakeCar lng = android();

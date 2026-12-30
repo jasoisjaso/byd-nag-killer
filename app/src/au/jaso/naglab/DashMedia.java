@@ -187,7 +187,7 @@ final class DashMedia {
                         if (arg != null) onCarPlayNowPlaying(arg);
                     }
                 }
-                return null;
+                return own(proxy, method.getName(), args);
             });
             cpNpProxy = npProxy;
             cpRegNpMethod = mgrCls.getMethod("registerNowPlayingListener", npCls);
@@ -204,8 +204,12 @@ final class DashMedia {
                     cpConnected = false;
                     cpPlaying = false;
                     cpLastStatus = 0;
+                    cpTitle = "";   // not the last song when it's back
+                    cpArtist = "";
+                    cpArt = null;
+                    cpNpCount = 0;
                 }
-                return null;
+                return own(proxy, mn, args);
             });
             mgrCls.getMethod("registerConnectionListener", connCls).invoke(mgr, connProxy);
             reregisterCarPlay("bind");
@@ -228,6 +232,16 @@ final class DashMedia {
             Log.w(DmsClient.TAG, "dash-media: CarPlay NowPlayingListener registered (" + why + ", #" + cpRegAttempts + ")");
         } catch (Throwable t) {
             Log.w(DmsClient.TAG, "dash-media: CarPlay register failed (" + why + "): " + t.getMessage());
+        }
+    }
+
+    /** What every object answers: a null from equals or hashCode would throw inside BYD's library. */
+    private static Object own(Object proxy, String method, Object[] args) {
+        switch (method) {
+            case "equals": return args != null && args.length == 1 && proxy == args[0];
+            case "hashCode": return System.identityHashCode(proxy);
+            case "toString": return "naglab listener";
+            default: return null;
         }
     }
 
