@@ -52,9 +52,28 @@ final class TripsScreen {
         else unpick();
     }
 
-    /** Something the list shows was changed elsewhere (a price, a charge's kind). */
-    void invalidate() {
-        shownVersion = -1;
+    /**
+     * The tab is on screen again. The list stays as it was unless something it shows was changed
+     * elsewhere meanwhile: building its 60 rows at every visit made the tab slow to open (#116,
+     * pama84). A finished trip is not in here: tripsVersion says that, wherever the owner is.
+     */
+    void back() {
+        String s = shownWith();
+        if (!s.equals(listWith)) shownVersion = -1;
+        listWith = s;
+    }
+
+    private String listWith;
+
+    /** Everything the rows and the lines over them are made from besides the trips themselves. */
+    private String shownWith() {
+        android.content.SharedPreferences p = prefs();
+        java.util.Calendar c = java.util.Calendar.getInstance();   // "Today", and which week it is
+        return c.get(java.util.Calendar.YEAR) + "/" + c.get(java.util.Calendar.DAY_OF_YEAR) + "/" + c.getTimeZone().getID()
+                + "/" + NagService.tripsOn(a) + "/" + Units.miles() + "/" + Trips.PACK_KWH
+                + "/" + p.getInt(BatteryScreen.KEY_PRICE, 0) + "/" + p.getInt(BatteryScreen.KEY_PETROL, 0)
+                + "/" + p.getInt(BatteryScreen.KEY_L100, 0) + "/" + BatteryScreen.acLoss(a)
+                + "/" + (Drivers.two(a) ? Drivers.name(a, 1) + "/" + Drivers.name(a, 2) : "");
     }
 
     /** The three big figures: their size, and the least space between two of them. */
@@ -1182,7 +1201,7 @@ final class TripsScreen {
         r.addView(rr);
         r.setContentDescription(Words.f("trips_row_spoken", when, Trips.km(t.km), Trips.duration(t.min))
                 + (Float.isNaN(e) ? "" : ", " + Words.f("trips_eff_spoken", Trips.one(e))));
-        if (Routes.has(NagService.routesDir(a), t.start, t.end)) {
+        if (Routes.has(routeSpans, t.start, t.end)) {
             // The arrow sits in the row's own margin: the figures stay in their column, and
             // the times keep the room they need for one line.
             r.setPadding(a.dp(28), a.dp(6), a.dp(8), a.dp(6));
@@ -1311,6 +1330,9 @@ final class TripsScreen {
         return r;
     }
 
+    /** The saved drives as rebuildList found them, for its rows. */
+    private long[][] routeSpans = {};
+
     private void rebuildList(long now) {
         done = Trips.load(new File(a.getFilesDir(), NagService.TRIPS_FILE));
         Trips.Trip cur = NagService.tripNow;
@@ -1320,6 +1342,7 @@ final class TripsScreen {
         lastShown = Trips.lastShown(done);
         list.removeAllViews();
         liveRow = null;
+        routeSpans = Routes.spans(NagService.routesDir(a));
         if (all.isEmpty()) {
             TextView e = a.text(NagService.tripsOn(a)
                     ? Words.t("trips_none_yet")

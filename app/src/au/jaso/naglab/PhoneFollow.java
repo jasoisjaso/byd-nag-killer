@@ -26,6 +26,11 @@ import java.util.concurrent.atomic.AtomicInteger;
  * seen that phone connected (Still.mayAskAway), so a phone that stays at home costs the other one
  * its CarPlay once, not every morning.
  *
+ * "Listed as on it" isn't on it: the car lists a phone as connected and on Android Auto from the
+ * moment it calls it (TDAD4D and DC64DU, 30 Dec: to 20 s and more, off it at 45, and the app had
+ * called both a success). Only Phone.up counts, and once a link was asked for it's looked at
+ * again at 45 s: not there, and the phone that was on gets it back.
+ *
  * The other phone's Bluetooth is not touched. The car refused to drop it both times it was asked
  * (owner's car, 25 Dec, report 3NMK2S, CarPlay moved all the same), and before it refuses, that
  * command tries to set "never connect by itself" on the phone.
@@ -115,6 +120,11 @@ final class PhoneFollow {
         /** the driver's phone was seen connected, or was asked for like that and never came */
         default void seen(boolean connected) {
         }
+
+        /** a phone is about to be taken off or asked onto CarPlay / Android Auto: the car's Wi-Fi
+         *  should be left alone while the link comes up */
+        default void linking() {
+        }
     }
 
     static final Still ALWAYS = new Still() {
@@ -133,6 +143,13 @@ final class PhoneFollow {
      *  it for 20 s. Not even on Bluetooth after FIND_S = it isn't there. Once it is, its link can
      *  take most of a minute to come up. */
     static final int FIND_S = 40, COME_S = 60, COME_LOOK_S = 2;
+    /** After the 45 s look, a link still on its way gets this much longer before it's left at that. */
+    static final int LATE_S = 30;
+
+    /** Is this still the newest switch? */
+    interface Newest {
+        boolean yes();
+    }
 
     interface Sleeper {
         void sleep(long ms);
@@ -282,6 +299,8 @@ final class PhoneFollow {
             if (move.askedLink) {   // CarPlay / Android Auto start their own link: it can take most of a minute
                 sleeper.sleep(25_000);
                 phones(log, id, "45s", Look.forLog(car, roles), roles);
+                String end = move.settle(() -> switches.get() == id);
+                if (end != null) log.line(head + end);
             }
             return !move.leftPark;
         } finally {
@@ -302,7 +321,7 @@ final class PhoneFollow {
         for (PhonePlan.Phone p : l.phones) {
             log.line(tag + roles.of(p.mac) + " " + tail(p.mac) + " connected "
                     + (l.onlineKnown ? yn(p.online) : "?") + " favourite " + yn(p.favourite)
-                    + (p.air == PhonePlan.AIR_CARPLAY ? " on CarPlay" : p.air == PhonePlan.AIR_ANDROID ? " on Android Auto" : "")
+                    + (p.air == 0 ? "" : (p.up ? " on " : " connecting to ") + (p.air == PhonePlan.AIR_CARPLAY ? "CarPlay" : "Android Auto"))
                     + (p.cable ? " on a cable" : ""));
         }
     }
@@ -325,6 +344,9 @@ final class PhoneFollow {
         /** What was asked and exactly what came back. */
         final StringBuilder raw = new StringBuilder();
         boolean leftPark, askedLink;
+        /** The driver's phone once its link was asked for, and the phone that was on before it. */
+        private PhonePlan.Phone want, had;
+        private boolean wantCarPlay;
 
         Move(Car car, Still still, Sleeper sleeper) {
             this.car = car;
@@ -397,7 +419,9 @@ final class PhoneFollow {
                 cut = true;
                 PhonePlan.Phone n = now(x);
                 if (n != null && n.air != 0) {
+                    still.linking();
                     boolean ok = asked("letGo", car.letGo(n)).ok;
+                    if (ok) had = n;
                     did.append(n.air == PhonePlan.AIR_CARPLAY ? ", other phone off CarPlay" : ", other phone off Android Auto")
                             .append(ok ? after(until(x, OFF_AIR, LET_GO_S)) : " refused");
                 }
@@ -406,19 +430,22 @@ final class PhoneFollow {
             if (n != null && n.online && (n.carPlayBefore || n.androidAutoBefore) && n.air == 0 && !n.cable && (cut || p.connect)) {
                 if (!still.driver()) return did.append(", stopped: the driver changed").toString();
                 if (n.carPlayBefore) {
-                    askedLink = asked("carPlay", car.carPlay(me)).ok;
+                    askedLink = link(me, true).ok;
                     did.append(", CarPlay ").append(askedLink ? "asked" : "refused");
                 } else {
-                    Reply r = asked("androidAuto", car.androidAuto(me));
+                    Reply r = link(me, false);
                     askedLink = r.ok;
                     did.append(", Android Auto ").append(r.ok ? "asked" : "refused (" + r.raw + ")");
                 }
+                if (askedLink) want = me;
+                wantCarPlay = n.carPlayBefore;
             }
             return did.toString();
         }
 
         /** CarPlay or Android Auto on p, whichever it has been on in this car. */
         private Reply link(PhonePlan.Phone p, boolean carPlay) {
+            still.linking();
             return carPlay ? asked("carPlay", car.carPlay(p)) : asked("androidAuto", car.androidAuto(p));
         }
 
@@ -430,7 +457,6 @@ final class PhoneFollow {
         private String away(PhonePlan.Plan p, PhonePlan.Phone me, StringBuilder did) {
             List<PhonePlan.Phone> l = car.phones();
             boolean known = l != null && car.onlineKnown();
-            PhonePlan.Phone had = null;   // the one that is on CarPlay or Android Auto now
             boolean cable = false;
             if (known) for (PhonePlan.Phone x : l) {
                 cable |= x.cable;
@@ -447,32 +473,64 @@ final class PhoneFollow {
             Reply r = link(me, cp);
             if (!r.ok) return did.append(", ").append(kind(cp)).append(" refused (").append(r.raw).append(")").toString();
             askedLink = true;
+            want = me;
+            wantCarPlay = cp;
             did.append(", ").append(kind(cp)).append(" asked for it anyway");
             PhonePlan.Phone n = null;
             boolean on = false;
-            for (int s = 0; s < (on ? COME_S : FIND_S); s += COME_LOOK_S) {
+            int s = 0;
+            for (; s < (on ? COME_S : FIND_S); s += COME_LOOK_S) {
                 sleeper.sleep(COME_LOOK_S * 1000L);
                 if (!still.carOn()) return did.append(", stopped: the car went off").toString();
-                if (!still.driver()) return did.append(", the driver changed").append(giveBack(had)).toString();
+                if (!still.driver()) {
+                    want = null;
+                    return did.append(", the driver changed").append(giveBack()).toString();
+                }
                 n = now(me);
                 if (n == null) continue;
-                // while the car is only looking for it, it already counts it as on its way: it
-                // has to be connected as well
-                if (n.online && n.air != 0) {
+                if (n.online && n.up) {
                     still.seen(true);
                     return did.append(", on it after ").append(s + COME_LOOK_S).append(" s").toString();
                 }
+                // listed as connected while the car called it, and dropped again: it isn't here
+                if (on && !n.online && n.air == 0) {
+                    s += COME_LOOK_S;
+                    break;
+                }
                 on |= n.online;
             }
-            still.seen(on);
+            if (n != null) still.seen(n.online);
+            if (n != null && n.online && n.air != 0) return did.append(", still connecting after ").append(s).append(" s").toString();
             if (n != null && n.online) {   // connected, and nobody started it on it: once more
                 return did.append(", connected but not on it, asked again").append(link(me, cp).ok ? "" : ", refused").toString();
             }
-            return did.append(", it didn't come in ").append(FIND_S).append(" s").append(giveBack(had)).toString();
+            want = null;
+            return did.append(", it didn't come in ").append(s).append(" s").append(giveBack()).toString();
+        }
+
+        /**
+         * 45 s after a switch that asked for a link: is it up? Still on its way: LATE_S more. Not
+         * there: the phone that was on gets it back. Returns the words for the event log, null
+         * when it's up or nobody can say. Never throws.
+         */
+        String settle(Newest newest) {
+            if (want == null) return null;
+            try {
+                PhonePlan.Phone n = now(want);
+                for (int s = 0; n != null && n.air != 0 && !n.up && s < LATE_S; s += COME_LOOK_S) {
+                    sleeper.sleep(COME_LOOK_S * 1000L);
+                    n = now(want);
+                }
+                if (n == null || n.up || n.cable || !newest.yes() || !still.carOn() || !still.driver()) return null;
+                if (n.air != 0) return kind(wantCarPlay) + " is still connecting on their phone, left at that";
+                return kind(wantCarPlay) + " didn't come up on their phone" + giveBack();
+            } catch (RuntimeException e) {
+                return null;
+            }
         }
 
         /** Back to the phone that was on, unless one is on by now or the car doesn't say. */
-        private String giveBack(PhonePlan.Phone had) {
+        private String giveBack() {
             if (had == null) return "";
             List<PhonePlan.Phone> l = car.phones();
             if (l == null || !car.onlineKnown()) return ", the car doesn't say who is on now";

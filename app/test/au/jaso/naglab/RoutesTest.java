@@ -37,11 +37,26 @@ public class RoutesTest {
         restartMidDrive();
         cutShort();
         oldOnesGo();
+        oneLook();
         fit();
         power();
         marks();
         System.out.println(fails == 0 ? "RoutesTest: all passed" : "RoutesTest: " + fails + " FAILED");
         if (fails > 0) System.exit(1);
+    }
+
+    /** The list looks at the folder once for all its rows (#116), and says the same as has(). */
+    static void oneLook() throws Exception {
+        File d = dir();
+        drive(d, T, 30);
+        drive(d, T + 60 * MIN, 30);
+        long[][] spans = Routes.spans(d);
+        check(spans.length == 2, "two drives, two spans");
+        for (long s = T - 10 * MIN; s < T + 80 * MIN; s += MIN) {
+            check(Routes.has(spans, s, s + 2 * MIN) == Routes.has(d, s, s + 2 * MIN), "same answer at " + (s - T) / MIN + " min");
+        }
+        check(Routes.has(spans, T, T + MIN) && !Routes.has(spans, T + 30 * MIN, T + 32 * MIN), "a drive has one, the gap between hasn't");
+        check(Routes.spans(new File(d, "none")).length == 0, "no folder: none");
     }
 
     /** Waiting at the lights and poor fixes (a car park, a tunnel) add nothing. */

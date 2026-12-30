@@ -728,6 +728,59 @@ public class ScreensTest {
         }
     }
 
+    private static Object field(Object o, String name) throws Exception {
+        java.lang.reflect.Field f = o.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(o);
+    }
+
+    private static void tab(MainActivity a, int which) throws Exception {
+        java.lang.reflect.Method m = MainActivity.class.getDeclaredMethod("showTab", int.class);
+        m.setAccessible(true);
+        m.invoke(a, which);
+        ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS);
+    }
+
+    /** Coming back to Trips shows the list that's there (#116, pama84: Trips was slow to open,
+     *  Charging wasn't), and anything it shows that changed meanwhile is still picked up. */
+    @Test
+    public void tripsListIsKept() throws Exception {
+        List<Trips.Trip> l = history();
+        store(l);
+        NagService.live = car(false, 0, 0, 0, 49, 262, 12102.1f, 2239f);
+        MainActivity a = openTab(MainActivity.TAB_TRIPS);
+        ViewGroup list = (ViewGroup) field(field(a, "trips"), "list");
+        View first = list.getChildAt(0);
+        int rows = list.getChildCount();
+        for (int i = 0; i < 3; i++) {
+            tab(a, MainActivity.TAB_BATTERY);
+            tab(a, MainActivity.TAB_TRIPS);
+        }
+        if (list.getChildAt(0) != first) fail("trips-kept: the list was built again for nothing");
+
+        // the price on the Charging tab: the petrol line follows
+        String was = ((TextView) field(field(a, "trips"), "saving")).getText().toString();
+        tab(a, MainActivity.TAB_BATTERY);
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(BatteryScreen.KEY_PRICE, 60).commit();
+        tab(a, MainActivity.TAB_TRIPS);
+        if (((TextView) field(field(a, "trips"), "saving")).getText().toString().equals(was)) fail("trips-kept: a new price isn't in the petrol line");
+
+        // a drive finished while another tab was open
+        tab(a, MainActivity.TAB_BATTERY);
+        l.add(trip(0, 10, 30, 9, 5.5f, 1.0f, 49, 48, 12102.1f));
+        store(l);
+        tab(a, MainActivity.TAB_TRIPS);
+        if (list.getChildCount() != rows + 1) fail("trips-kept: the drive that just finished isn't in the list");
+
+        // a second driver: their badge
+        first = list.getChildAt(0);
+        tab(a, MainActivity.TAB_BATTERY);
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(Drivers.KEY_COUNT, 2).commit();
+        tab(a, MainActivity.TAB_TRIPS);
+        if (list.getChildAt(0) == first) fail("trips-kept: the rows don't know about the second driver");
+        look(a, "trips-kept");
+    }
+
     /** What slowing put back on the drive below, kWh. */
     private static float REGEN;
 

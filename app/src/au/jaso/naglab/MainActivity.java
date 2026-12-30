@@ -998,7 +998,7 @@ public class MainActivity extends Activity {
         boolean was = NagService.tripsVisible;
         NagService.tripsVisible = liveTab() && resumed;
         if (was != NagService.tripsVisible) NagService.sync(this);
-        if (tab == TAB_TRIPS) trips.invalidate();
+        if (tab == TAB_TRIPS) trips.back();
         render();
     }
 

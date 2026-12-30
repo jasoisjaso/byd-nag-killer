@@ -141,6 +141,7 @@ final class PhoneClient implements PhoneFollow.Car {
             ids.put(d.btAddr.toUpperCase(java.util.Locale.ROOT), e.getKey());
             out.add(new PhonePlan.Phone(d.btAddr, d.friendlyName, online != null && online.containsKey(e.getKey()), d.favorite,
                     runs(d, PhonePlan.AIR_CARPLAY) ? PhonePlan.AIR_CARPLAY : runs(d, PhonePlan.AIR_ANDROID) ? PhonePlan.AIR_ANDROID : 0,
+                    isOn(d, PhonePlan.AIR_CARPLAY) || isOn(d, PhonePlan.AIR_ANDROID),
                     runs(d, CABLE_CARPLAY) || runs(d, CABLE_ANDROID), d.wirelessCarPlayAt > 0,
                     d.wirelessAndroidAutoAt > 0));
         }
@@ -153,6 +154,11 @@ final class PhoneClient implements PhoneFollow.Car {
     private static boolean runs(ConnDevice d, int kind) {
         Object s = ((Map<?, ?>) d.activeCapabilityState).get(kind);
         return s instanceof Integer && (Integer) s >= 2 && (Integer) s <= 4;
+    }
+
+    /** Only 4 is on: BYD's Android Auto service (AutoConnectManager) goes by that too. */
+    private static boolean isOn(ConnDevice d, int kind) {
+        return Integer.valueOf(4).equals(((Map<?, ?>) d.activeCapabilityState).get(kind));
     }
 
     private String id(PhonePlan.Phone p) {

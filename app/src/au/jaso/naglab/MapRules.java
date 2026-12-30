@@ -52,6 +52,25 @@ final class MapRules {
     }
 
     /**
+     * Is the map cut off from the internet? For asking the car again (MobileLift), not for what the
+     * screen says. Goes only by squares that were asked for over the network: one kept from an
+     * earlier look says nothing. Counting those as loaded is why exp6 never asked again on
+     * pama84's half-kept map (UPR4TK, 29 Dec: the block back three times in 12 minutes).
+     */
+    static final class Fetches {
+        static final int KEPT = 0, CAME = 1, FAILED = 2, STUCK = 3;
+        private int failed;
+
+        /** Returns whether the car should be asked now. */
+        boolean result(int how) {
+            if (how == CAME) failed = 0;
+            if (how != FAILED) return false;
+            if (failed < STUCK) failed++;
+            return failed == STUCK;
+        }
+    }
+
+    /**
      * A map that follows the car (the drive in progress, the Live page). A finger on it stops the
      * following, so it can be pinched and moved like a finished trip's (#103: zoom did nothing on
      * the drive's map); BACK_MS after the last touch it follows the car again, at the zoom the

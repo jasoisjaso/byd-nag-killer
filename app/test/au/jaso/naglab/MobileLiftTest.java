@@ -27,7 +27,8 @@ public final class MobileLiftTest {
         check(m.open(t), "a map opens: asked");
         check(!m.open(t + 100), "not twice while the first is on its way");
         m.answered("lifted");
-        check(!m.open(t + 9 * min) && m.open(t + 10 * min), "opened again: every ten minutes at most");
+        // UPR4TK, 29 Dec: lifted at 20:00:20, there again by 20:02:07. Ten minutes was too long
+        check(!m.open(t + min - 1) && m.open(t + min), "opened again: every minute at most");
 
         // debugging off at the first look, on a minute later
         for (String none : new String[]{"debugging off", null}) {

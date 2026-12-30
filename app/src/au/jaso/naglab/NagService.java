@@ -1025,6 +1025,12 @@ public class NagService extends Service implements DmsClient.Listener {
             public void seen(boolean connected) {
                 Drivers.setPhoneAway(app, n, !connected);
             }
+
+            /** Any of our Wi-Fi steps wait while the link comes up (WifiHold). */
+            @Override
+            public void linking() {
+                wifiHold.hold(SystemClock.elapsedRealtime());
+            }
         };
         new Thread(() -> {
             boolean through = PhoneFollow.run(new PhoneClient(app), mac, one, two, n, why, still, SystemClock::sleep,
@@ -1433,7 +1439,7 @@ public class NagService extends Service implements DmsClient.Listener {
         }, "naglab-mobile-data").start();
     }
 
-    /** From an open map (RouteMap), at each square that came or didn't: BYD's block can come back
+    /** From an open map (RouteMap), at each square that came over the network, and while none do: BYD's block can come back
      *  while the app runs (V9MUHN), so with nothing loading the car is asked again (MobileLift). */
     static void mapLoading(Context c, boolean offline) {
         if (!offline) {
@@ -1695,6 +1701,10 @@ public class NagService extends Service implements DmsClient.Listener {
         h.removeCallbacks(startupWifiCheck);
         String name = startupWifiSsid(this);
         if (name.isEmpty()) return;
+        if (startupWifi.due() && wifiHeld() > 0) {
+            h.postDelayed(startupWifiCheck, wifiHold.left(SystemClock.elapsedRealtime()) + 1);
+            return;
+        }
         long wait = startupWifi.next(adas.powerRaw() == AdasClient.POWER_ON_RAW,
                 justUpdated(this), SystemClock.elapsedRealtime());
         if (wait > 0) h.postDelayed(startupWifiCheck, wait);
@@ -1713,6 +1723,11 @@ public class NagService extends Service implements DmsClient.Listener {
                     adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app),
                             "naglab@sealion7", 3000, false, 10_000, null);
                     if (!startupWifiCurrent(name, token) || adas.powerRaw() != AdasClient.POWER_ON_RAW) return;
+                    long held = wifiHold.left(SystemClock.elapsedRealtime());
+                    if (held > 0) {   // a phone switch began meanwhile
+                        h.postDelayed(() -> startupWifiBegin(name, token), held);
+                        return;
+                    }
                     adb.shell(KeepWifi.SWITCH_ON);
                 }
                 h.post(() -> startupWifiJoin(name, token, 0));
@@ -1727,6 +1742,11 @@ public class NagService extends Service implements DmsClient.Listener {
 
     private void startupWifiJoin(String name, int token, int attempt) {
         if (!startupWifiCurrent(name, token) || adas.powerRaw() != AdasClient.POWER_ON_RAW) return;
+        long held = wifiHeld();
+        if (held > 0) {
+            h.postDelayed(() -> startupWifiJoin(name, token, attempt), held);
+            return;
+        }
         try {
             SavedWifi wifi = new SavedWifi(this);
             if (!wifi.enabled()) {
@@ -1749,6 +1769,19 @@ public class NagService extends Service implements DmsClient.Listener {
 
     static final String KEY_KEEP_WIFI = "keep_wifi_on";
     private final KeepWifi keepWifi = new KeepWifi();
+    /** Set from the phone switch's thread (phoneToDriver), read by every step here that touches Wi-Fi. */
+    private final WifiHold wifiHold = new WifiHold();
+    private long wifiHoldSaid;
+
+    /** Handler thread: is Wi-Fi to be left alone now, and for how long (0 = no)? Noted once a hold. */
+    private long wifiHeld() {
+        long now = SystemClock.elapsedRealtime(), left = wifiHold.left(now);
+        if (left > 0 && now >= wifiHoldSaid) {
+            wifiHoldSaid = now + left;
+            wifiNote("keep-wifi: a driver's phone is being connected, Wi-Fi left alone for " + (left + 999) / 1000 + " s");
+        }
+        return left;
+    }
     /** On the handler thread: a look is under way / giving up has been logged for this drive. */
     private boolean wifiBusy, wifiGaveUpLogged;
     private final Runnable wifiCheck = this::keepWifiCheck;
@@ -1838,7 +1871,7 @@ public class NagService extends Service implements DmsClient.Listener {
         long now = SystemClock.elapsedRealtime();
         if (lastWifiLook != 0 && now - lastWifiLook < KeepWifi.NUDGE_MS) return;
         if (adas.powerRaw() != AdasClient.POWER_ON_RAW) return;
-        if (!wifiIsOff()) return;
+        if (!wifiIsOff() || wifiHeld() > 0) return;
         keepWifiCheck(true);
     }
 
@@ -1861,6 +1894,12 @@ public class NagService extends Service implements DmsClient.Listener {
             keepWifi.wifiOn();
             return;
         }
+        long held = wifiHeld();
+        if (held > 0) {   // the phone being connected needs the radio: look once that's over
+            h.removeCallbacks(wifiCheck);
+            h.postDelayed(wifiCheck, held);
+            return;
+        }
         wifiBusy = true;
         lastWifiLook = SystemClock.elapsedRealtime();
         final Context app = getApplicationContext();
@@ -1876,7 +1915,8 @@ public class NagService extends Service implements DmsClient.Listener {
                 KeepWifi.Look look = KeepWifi.look(adb.shell(KeepWifi.PROBE));
                 boolean phone = KeepWifi.phoneLinked(resumed, look);
                 long now = SystemClock.elapsedRealtime();
-                long d = nudge ? keepWifi.nudge(now, phone) : keepWifi.decide(now, phone);
+                long wait = wifiHold.left(now);   // a phone switch began while the car was asked
+                long d = wait > 0 ? wait : nudge ? keepWifi.nudge(now, phone) : keepWifi.decide(now, phone);
                 String seen = (AutoOpen.phoneOnScreen(resumed) ? "phone on screen, " : "") + look;
                 if (!seen.equals(wifiLastSeen)) {   // changes only: small log buffer
                     wifiLastSeen = seen;
@@ -4211,6 +4251,7 @@ public class NagService extends Service implements DmsClient.Listener {
         lastOccLog = "";
         startupWifi.reset();
         h.removeCallbacks(startupWifiCheck);
+        wifiHold.reset();
         keepWifi.reset();
         wifiJoin.reset();
         wifiGaveUpLogged = false;
@@ -5365,6 +5406,11 @@ public class NagService extends Service implements DmsClient.Listener {
     private void wifiJoinTick() {
         h.removeCallbacks(wifiJoinCheck);
         if (!keepWifiOn(this) || !adas.isReady() || adas.powerRaw() != AdasClient.POWER_ON_RAW) return;
+        long held = wifiHold.left(SystemClock.elapsedRealtime());
+        if (held > 0) {   // no scan, no join, while a driver's phone is being connected
+            h.postDelayed(wifiJoinCheck, held);
+            return;
+        }
         long now = SystemClock.elapsedRealtime();
         boolean enabled = !wifiIsOff();
         String[] st = {""};

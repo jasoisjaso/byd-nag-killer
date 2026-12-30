@@ -51,6 +51,24 @@ public final class MapRulesTest {
         check(!new MapRules.Tiles().offline(0), "nothing asked yet: nothing said");
     }
 
+    /** UPR4TK, 29 Dec: half the squares kept from before, BYD's block back, and the app never asked
+     *  the car again. */
+    private static void fetches() {
+        final int kept = MapRules.Fetches.KEPT, came = MapRules.Fetches.CAME, no = MapRules.Fetches.FAILED;
+        MapRules.Fetches f = new MapRules.Fetches();
+        boolean ask = false;
+        for (int how : new int[]{kept, no, kept, kept, no, kept}) ask |= f.result(how);
+        check(!ask, "two didn't come: not yet");
+        check(f.result(no), "the third that didn't come, kept ones in between: ask the car");
+        check(!f.result(kept), "a kept one asks nothing by itself");
+        check(f.result(no), "still nothing coming in: keeps asking (MobileLift spaces it)");
+        check(!f.result(came) && !f.result(no) && !f.result(no), "one came over the network: counted from nothing");
+        f = new MapRules.Fetches();
+        ask = false;
+        for (int i = 0; i < 1000; i++) ask |= f.result(kept);
+        check(!ask, "a map all from before never asks");
+    }
+
     /** The drive's map follows the car; a finger stops that for a while, then it follows again. */
     private static void follow() {
         MapRules.Follow f = new MapRules.Follow();
@@ -74,6 +92,7 @@ public final class MapRulesTest {
 
     public static void main(String[] a) {
         noInternet();
+        fetches();
         follow();
         System.out.println("MapRulesTest: " + pass + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);

@@ -88,6 +88,7 @@ final class RouteMap extends View {
     private boolean follow, power;
     private final MapRules.Follow followRule = new MapRules.Follow();
     private final MapRules.Tiles tileWatch = new MapRules.Tiles();
+    private final MapRules.Fetches fetches = new MapRules.Fetches();
     /** What the map last said about the internet. */
     private boolean offlineSaid;
     private final Runnable backToFollow = new Runnable() {
@@ -505,13 +506,17 @@ final class RouteMap extends View {
         Bitmap have = tiles.get(name);
         if (have == null && !loader.isShutdown() && loading.add(name)) {
             loader.execute(() -> {
-                final Bitmap b = load(name, at);
+                final int[] how = {MapRules.Fetches.KEPT};
+                final Bitmap b = load(name, at, how);
                 post(() -> {
                     loading.remove(name);
                     // one slow square isn't "no internet" (#103): MapRules.Tiles
                     offlineSaid = tileWatch.result(name, b != null, SystemClock.uptimeMillis());
                     onOffline.offline(offlineSaid);
-                    NagService.mapLoading(getContext(), offlineSaid);
+                    // the car is asked again by what came over the network, not by what's drawn:
+                    // squares kept from before hid that BYD's block was back (UPR4TK)
+                    boolean stuck = fetches.result(how[0]);
+                    if (stuck || how[0] == MapRules.Fetches.CAME) NagService.mapLoading(getContext(), stuck);
                     if (b == null) {
                         removeCallbacks(again);
                         if (isAttachedToWindow() && !loader.isShutdown()) postDelayed(again, RETRY_MS);
@@ -535,16 +540,19 @@ final class RouteMap extends View {
         return nc == null || !nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR);
     }
 
-    private Bitmap load(String name, String at) {
+    /** how[0] says where it came from (MapRules.Fetches). */
+    private Bitmap load(String name, String at, int[] how) {
         File f = new File(dir, name);
         if (System.currentTimeMillis() - f.lastModified() > FRESH_MS && mayFetch()) {
             try {
                 byte[] png = fetch("https://tile.openstreetmap.org/" + at);
+                how[0] = MapRules.Fetches.CAME;
                 dir.mkdirs();
                 try (FileOutputStream o = new FileOutputStream(f)) {
                     o.write(png);
                 }
             } catch (IOException e) {
+                if (how[0] != MapRules.Fetches.CAME) how[0] = MapRules.Fetches.FAILED;   // else only the saving failed
                 Log.w(NagService.TAG, "map tile: " + e);   // an older copy will do
             }
         }

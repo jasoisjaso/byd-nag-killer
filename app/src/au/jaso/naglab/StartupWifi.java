@@ -19,6 +19,9 @@ final class StartupWifi {
         return 0;
     }
 
+    /** Something is still owed for this start. */
+    boolean due() { return !done; }
+
     void reset() { generation++; readyAt = -1; done = false; }
     /** A settings change is not a vehicle start. Invalidates outstanding work too. */
     void changed() { generation++; readyAt = -1; done = true; }

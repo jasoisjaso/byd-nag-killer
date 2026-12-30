@@ -229,7 +229,11 @@ final class Routes {
     }
 
     private static boolean covers(File f, long start, long end) {
-        return began(f) <= end + SLACK_MS && f.lastModified() >= start - SLACK_MS;
+        return covers(began(f), f.lastModified(), start, end);
+    }
+
+    private static boolean covers(long first, long last, long start, long end) {
+        return first <= end + SLACK_MS && last >= start - SLACK_MS;
     }
 
     static void append(File dir, Point p) throws IOException {
@@ -247,7 +251,20 @@ final class Routes {
 
     /** Is there a route for a trip between these times? Looks at names and dates only. */
     static boolean has(File dir, long start, long end) {
-        for (File f : files(dir)) if (covers(f, start, end)) return true;
+        return has(spans(dir), start, end);
+    }
+
+    /** Every saved drive's {first, last} time, to ask has() about many trips with one look at the
+     *  folder: the trip list asked for each of its 60 rows (#116). */
+    static long[][] spans(File dir) {
+        File[] l = files(dir);
+        long[][] out = new long[l.length][];
+        for (int i = 0; i < l.length; i++) out[i] = new long[]{began(l[i]), l[i].lastModified()};
+        return out;
+    }
+
+    static boolean has(long[][] spans, long start, long end) {
+        for (long[] s : spans) if (covers(s[0], s[1], start, end)) return true;
         return false;
     }
 
