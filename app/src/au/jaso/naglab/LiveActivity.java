@@ -60,12 +60,12 @@ public class LiveActivity extends Activity {
      *  window and its two settings, and Show on dash, behind one button in the top bar. */
     private View settingsBtn, settingsScrim;
     private LinearLayout settingsCard, miniMore;
-    private Toggle miniTg, homeTg, dashTg, navWakeTg, longTg, overTg, sideTg;
+    private Toggle miniTg, homeTg, dashTg, navWakeTg, longTg, overTg, mediaDashTg, sideTg;
     /** The driver sits on the left (#53): settings button bottom left, not top right. */
     private boolean driverLeft;
     private static volatile String propArea, propCode;
     private static volatile boolean propsRead;
-    private View navWakeRow, longRow, overRow;
+    private View navWakeRow, longRow, overRow, mediaDashRow;
     private TextView overNote;
     /** The settings box's two pages: the switches, and the look (DashStyle). */
     private LinearLayout settingsMain, settingsLookPage;
@@ -398,6 +398,8 @@ public class LiveActivity extends Activity {
         // without its permission the switch does nothing (3HXDF8): say so where it is
         overNote.setText(Words.t(NagService.adbPermitted(this) ? "live_dash_over_phone_note" : "live_dash_over_phone_need"));
         overRow.setVisibility(dash ? View.VISIBLE : View.GONE);
+        mediaDashTg.setOn(NagService.dashMediaOn(this), true);
+        mediaDashRow.setVisibility(dash ? View.VISIBLE : View.GONE);
         sideTg.setOn(driverLeft, false);
         lookShow();
     }
@@ -626,6 +628,7 @@ public class LiveActivity extends Activity {
             navWakeRow.setVisibility(on ? View.VISIBLE : View.GONE);
             longRow.setVisibility(on ? View.VISIBLE : View.GONE);
             overRow.setVisibility(on ? View.VISIBLE : View.GONE);
+            mediaDashRow.setVisibility(on ? View.VISIBLE : View.GONE);
         }));
         // only matters with Live on the dash (#53)
         navWakeTg = new Toggle(this);
@@ -645,6 +648,11 @@ public class LiveActivity extends Activity {
         overRow = switchRow(Words.t("live_dash_over_phone"), overNote, overTg, on -> NagService.setDashOver(this, on));
         overRow.setPadding(dp(20), 0, 0, 0);
         main.addView(overRow);
+        // #114 (syonius): optional Now Playing media card (album art, title, artist) in the right wing
+        mediaDashTg = new Toggle(this);
+        mediaDashRow = switchRow(Words.t("live_dash_media"), mediaDashTg, on -> NagService.setDashMedia(this, on));
+        mediaDashRow.setPadding(dp(20), 0, 0, 0);
+        main.addView(mediaDashRow);
         View line3 = new View(this);
         line3.setBackgroundColor(MainActivity.RAISED);
         LinearLayout.LayoutParams l3 = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));

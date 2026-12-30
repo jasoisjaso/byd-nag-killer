@@ -2610,6 +2610,8 @@ public class NagService extends Service implements DmsClient.Listener {
     private LiveDash dash;
     private float dashPer100 = Float.NaN;
     private volatile boolean dashLong;
+    private volatile boolean dashMedia;
+    private volatile DashMedia.Track dashTrack;
     /** Which map the dash is showing for navigation: 0 none (BYD's map, no route), 1 BYD's own
      *  navigation, 2 CarPlay, 3 Android Auto (BYDAutoInstrumentDevice MAP_TYPE_*). 1 stays set
      *  after a BYD route has ended (17 Dec), so it can't tell us a route is running: ours shows
@@ -2748,6 +2750,18 @@ public class NagService extends Service implements DmsClient.Listener {
             seedAdbGrant();
         }
         return false;
+    }
+
+    /** Optional Now Playing media card in the right wing of Live on the dash (#114). Off by default. */
+    static final String KEY_DASH_MEDIA = "live_dash_media";
+
+    static boolean dashMediaOn(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_DASH_MEDIA, false);
+    }
+
+    static void setDashMedia(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_DASH_MEDIA, on).apply();
+        Log.w(TAG, "dash: show Now Playing media " + on);
     }
 
     static boolean navWakeOn(Context c) {
@@ -3021,6 +3035,11 @@ public class NagService extends Service implements DmsClient.Listener {
                         dashDrive = adas.driveConfig();
                         dashSoc = adas.socNow();
                         dashLong = dashLongOn(NagService.this);
+                        dashMedia = dashMediaOn(NagService.this);
+                    }
+                    if (dashMedia && dashTicks % 4 == 1) {
+                        DashMedia.bind(NagService.this);
+                        dashTrack = DashMedia.read(NagService.this);
                     }
                     d.ok = !Float.isNaN(d.power);
                 }
@@ -3077,6 +3096,15 @@ public class NagService extends Service implements DmsClient.Listener {
             final NagAccess access = over ? NagAccess.self : null;
             final boolean phoneMap = dashFocus > 1;
             final boolean up = Live.dashUp(dashCarOk, dashFocus, access != null);
+            d.showMedia = dashMedia;
+            DashMedia.Track mt = dashTrack;
+            if (dashMedia && mt != null && mt.hasSession) {
+                d.mediaTitle = mt.title;
+                d.mediaArtist = mt.artist;
+                d.mediaPlaying = mt.playing;
+                d.mediaProgress = mt.progress;
+                d.mediaArt = mt.art;
+            }
             final boolean retry = now - dashTriedAt >= DASH_RETRY_MS;
             mainH.post(() -> {
                 if (!running) return;

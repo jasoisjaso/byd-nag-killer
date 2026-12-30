@@ -35,12 +35,18 @@
     <uses-permission android:name="android.permission.BYDAUTO_BODY_GET" />
     <uses-permission android:name="android.permission.BYDAUTO_BODY_SET" />
 
+    <!-- Read-only Now Playing metadata for Live on the dash (#114) -->
+    <uses-permission android:name="car.permission.ANDROIDAUTO_APP" />
+    <uses-permission android:name="car.permission.CARPLAY_APP" />
+
     <application
         android:label="Nag Killer"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/NagTheme"
         android:allowBackup="false">
+        <uses-library android:name="ts-platform-library" android:required="false" />
+        <uses-library android:name="ts-carplay-adapter" android:required="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
