@@ -700,7 +700,7 @@ final class LiveDash {
             c.drawRoundRect(track, 4, 4, fill);
             float p = Math.max(0.04f, Math.min(1f, v.mediaProgress));
             RectF prog = new RectF(tx, barY, tx + maxW * p, barY + barH);
-            fill.setColor(v.mediaPlaying ? acc : k.sub);
+            fill.setColor(!v.mediaPlaying ? k.sub : k.day ? k.text : acc);   // the accent is near white: lost on the day grey
             c.drawRoundRect(prog, 4, 4, fill);
         }
 
