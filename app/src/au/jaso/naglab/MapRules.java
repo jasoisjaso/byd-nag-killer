@@ -58,15 +58,17 @@ final class MapRules {
      * pama84's half-kept map (UPR4TK, 29 Dec: the block back three times in 12 minutes).
      */
     static final class Fetches {
-        static final int KEPT = 0, CAME = 1, FAILED = 2, STUCK = 3;
+        static final int KEPT = 0, CAME = 1, FAILED = 2;
+        /** This many that failed with none coming in between: cut off. */
+        private static final int ENOUGH = 3;
         private int failed;
 
         /** Returns whether the car should be asked now. */
         boolean result(int how) {
             if (how == CAME) failed = 0;
             if (how != FAILED) return false;
-            if (failed < STUCK) failed++;
-            return failed == STUCK;
+            if (failed < ENOUGH) failed++;
+            return failed == ENOUGH;
         }
     }
 

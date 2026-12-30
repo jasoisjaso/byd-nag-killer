@@ -53,7 +53,8 @@ public class RoutesTest {
         long[][] spans = Routes.spans(d);
         check(spans.length == 2, "two drives, two spans");
         for (long s = T - 10 * MIN; s < T + 80 * MIN; s += MIN) {
-            check(Routes.has(spans, s, s + 2 * MIN) == Routes.has(d, s, s + 2 * MIN), "same answer at " + (s - T) / MIN + " min");
+            long m = (s - T) / MIN;   // a minute's slack each side of a drive just under a minute long
+            check(Routes.has(spans, s, s + 2 * MIN) == (m >= -3 && m <= 1 || m >= 57 && m <= 61), "right at " + m + " min");
         }
         check(Routes.has(spans, T, T + MIN) && !Routes.has(spans, T + 30 * MIN, T + 32 * MIN), "a drive has one, the gap between hasn't");
         check(Routes.spans(new File(d, "none")).length == 0, "no folder: none");

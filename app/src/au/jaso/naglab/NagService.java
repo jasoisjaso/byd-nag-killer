@@ -978,6 +978,8 @@ public class NagService extends Service implements DmsClient.Listener {
     /** #50: a phone change for driver n is waiting for Park (0 = none). */
     private int pendingPhone;
     private volatile boolean phoneBusy;
+    /** The phone a driver switch took CarPlay or Android Auto from and nobody has made good yet. */
+    private volatile PhonePlan.Phone phoneOwed;
 
     /**
      * Handler thread. Phone follows the driver (#50): in Park, ask the car's phone service to
@@ -1024,6 +1026,16 @@ public class NagService extends Service implements DmsClient.Listener {
             @Override
             public void seen(boolean connected) {
                 Drivers.setPhoneAway(app, n, !connected);
+            }
+
+            @Override
+            public PhonePlan.Phone owed() {
+                return phoneOwed;
+            }
+
+            @Override
+            public void owe(PhonePlan.Phone p) {
+                phoneOwed = p;
             }
 
             /** Any of our Wi-Fi steps wait while the link comes up (WifiHold). */
@@ -1771,15 +1783,13 @@ public class NagService extends Service implements DmsClient.Listener {
     private final KeepWifi keepWifi = new KeepWifi();
     /** Set from the phone switch's thread (phoneToDriver), read by every step here that touches Wi-Fi. */
     private final WifiHold wifiHold = new WifiHold();
-    private long wifiHoldSaid;
+    private boolean wifiHoldSaid;
 
     /** Handler thread: is Wi-Fi to be left alone now, and for how long (0 = no)? Noted once a hold. */
     private long wifiHeld() {
-        long now = SystemClock.elapsedRealtime(), left = wifiHold.left(now);
-        if (left > 0 && now >= wifiHoldSaid) {
-            wifiHoldSaid = now + left;
-            wifiNote("keep-wifi: a driver's phone is being connected, Wi-Fi left alone for " + (left + 999) / 1000 + " s");
-        }
+        long left = wifiHold.left(SystemClock.elapsedRealtime());
+        if (left > 0 && !wifiHoldSaid) wifiNote("keep-wifi: a driver's phone is being connected, Wi-Fi left alone meanwhile");
+        wifiHoldSaid = left > 0;
         return left;
     }
     /** On the handler thread: a look is under way / giving up has been logged for this drive. */
@@ -1916,7 +1926,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 boolean phone = KeepWifi.phoneLinked(resumed, look);
                 long now = SystemClock.elapsedRealtime();
                 long wait = wifiHold.left(now);   // a phone switch began while the car was asked
-                long d = wait > 0 ? wait : nudge ? keepWifi.nudge(now, phone) : keepWifi.decide(now, phone);
+                long d = wait > 0 ? (nudge ? KeepWifi.QUIET : wait) : nudge ? keepWifi.nudge(now, phone) : keepWifi.decide(now, phone);
                 String seen = (AutoOpen.phoneOnScreen(resumed) ? "phone on screen, " : "") + look;
                 if (!seen.equals(wifiLastSeen)) {   // changes only: small log buffer
                     wifiLastSeen = seen;
@@ -4252,6 +4262,8 @@ public class NagService extends Service implements DmsClient.Listener {
         startupWifi.reset();
         h.removeCallbacks(startupWifiCheck);
         wifiHold.reset();
+        wifiHoldSaid = false;
+        phoneOwed = null;
         keepWifi.reset();
         wifiJoin.reset();
         wifiGaveUpLogged = false;
@@ -5406,7 +5418,7 @@ public class NagService extends Service implements DmsClient.Listener {
     private void wifiJoinTick() {
         h.removeCallbacks(wifiJoinCheck);
         if (!keepWifiOn(this) || !adas.isReady() || adas.powerRaw() != AdasClient.POWER_ON_RAW) return;
-        long held = wifiHold.left(SystemClock.elapsedRealtime());
+        long held = wifiHeld();
         if (held > 0) {   // no scan, no join, while a driver's phone is being connected
             h.postDelayed(wifiJoinCheck, held);
             return;

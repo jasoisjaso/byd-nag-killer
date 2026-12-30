@@ -41,6 +41,16 @@ public class PhoneFollowTest {
          *  it calls it, then drops it (TDAD4D, DC64DU) */
         String fails;
         long callMs = 30_000;
+        /** the car calls this phone by itself as soon as no other is on */
+        String selfStart;
+        /** the service doesn't take a link for this phone */
+        String refuse;
+        /** the car calls this phone by itself at recallAt, and drops it after recallMs */
+        String recall;
+        long recallAt, recallMs;
+        /** this phone leaves the car */
+        String leaves;
+        long leavesAt, deafTo = Long.MAX_VALUE;
         private long callEnd = -1;
         private boolean onBefore;
         /** a link that takes this long to come up: listed at once, up later */
@@ -88,17 +98,27 @@ public class PhoneFollowTest {
             }
             for (String m : offAt.keySet()) if (now >= offAt.get(m)) air.put(m, 0);
             offAt.values().removeIf(t -> now >= t);
+            if (selfStart != null && !busy()) {
+                String m = selfStart;
+                selfStart = null;
+                link(new PhonePlan.Phone(m, "", true, false), 1024);
+            }
+            if (leaves != null && now >= leavesAt) on.get(leaves)[0] = false;
+            if (recall != null && now >= recallAt) {
+                air.put(recall, now < recallAt + recallMs ? 1024 : 0);
+                if (now >= recallAt + recallMs) recall = null;
+            }
             if (comesBack != null && now >= backAt && !busy()) air.put(comesBack, 1024);
             for (String m : on.keySet()) {
                 boolean[] b = on.get(m);
                 l.add(new PhonePlan.Phone(m, names.get(m), b[0] && onlineKnown(), b[1], air.get(m),
-                        air.get(m) != 0 && !m.equals(sought) && !(m.equals(fails) && callEnd >= 0) && now >= upAt, b[2], b[3], android.contains(m)));
+                        air.get(m) != 0 && !m.equals(sought) && !(m.equals(fails) && callEnd >= 0) && !(m.equals(recall) && now >= recallAt) && now >= upAt, b[2], b[3], android.contains(m)));
             }
             return l;
         }
 
         public boolean onlineKnown() {
-            return onlineKnown && (deafFrom < 0 || now < deafFrom);
+            return onlineKnown && (deafFrom < 0 || now < deafFrom || now >= deafTo);
         }
 
         public boolean knows(PhonePlan.Phone p) {
@@ -160,6 +180,7 @@ public class PhoneFollowTest {
         }
 
         public PhoneFollow.Reply androidAuto(PhonePlan.Phone p) {
+            if (p.mac.equals(refuse)) return ask("androidAuto", p, new PhoneFollow.Reply(false, "no service"));
             if (aa.ok) link(p, 1024);
             return ask("androidAuto", p, aa);
         }
@@ -288,18 +309,28 @@ public class PhoneFollowTest {
                 return true;
             }
         });
-        check(car.asked.equals(Arrays.asList("setFavorite 2202", "letGo 1101")), "the driver changed half-way: not asked (" + car.asked + ")");
+        check(car.asked.equals(Arrays.asList("setFavorite 2202", "letGo 1101", "androidAuto 1101")), "the driver changed half-way: theirs not asked, the other one gets it back (" + car.asked + ")");
         // the command number couldn't be read: nothing sent, and the line says so
         car = android();
         car.aa = new PhoneFollow.Reply(false, "no command number");
         r = new Run(car, TWO, 2, "driver switch");
-        check(r.find("Android Auto refused (no command number); after 8 s their phone is connected") != null && r.find("45s") == null,
+        check(r.find("Android Auto refused (no command number), Android Auto back on the other phone refused (no command number); after 8 s their phone is connected") != null && r.find("45s") == null,
                 "no command number: the line says so (" + r.find("phone for driver") + ")");
     }
 
     /** What the app remembers between switches, and what happens around one. */
     static class Life implements PhoneFollow.Still {
         boolean on = true, may = true;
+        PhonePlan.Phone owed;
+
+        public PhonePlan.Phone owed() {
+            return owed;
+        }
+
+        public void owe(PhonePlan.Phone p) {
+            owed = p;
+        }
+
         Boolean seen;
         int driverFor = Integer.MAX_VALUE;
 
@@ -353,7 +384,7 @@ public class PhoneFollowTest {
             String link = kind == 512 ? "carPlay" : "androidAuto";
             check(car.asked.equals(Arrays.asList("setFavorite 2202", "connect 2202", link + " 2202", link + " 1101")) && car.air.get(ONE) == kind && car.on.get(ONE)[0],
                     "not in the car: the other phone gets " + link + " back (" + car.asked + ")");
-            check(r.find("it didn't come in 40 s, " + (kind == 512 ? "CarPlay" : "Android Auto") + " given back to the other phone") != null && Boolean.FALSE.equals(life.seen),
+            check(r.find("it didn't come in 40 s, " + (kind == 512 ? "CarPlay" : "Android Auto") + " asked back on the other phone") != null && Boolean.FALSE.equals(life.seen),
                     "...said and remembered (" + r.find("phone for driver") + ")");
             check(r.doneAt == (PhoneFollow.ON_S + PhoneFollow.FIND_S + 8) * 1000L && r.dones == 1, "...and it ends: the next switch may start after " + r.doneAt / 1000 + " s");
             car.asked.clear();
@@ -393,7 +424,7 @@ public class PhoneFollowTest {
         life = new Life();
         life.driverFor = 3;
         r = new Run(car, TWO, 2, "driver switch", life);
-        check(car.air.get(ONE) == 512 && r.find("the driver changed, CarPlay given back to the other phone") != null && r.doneAt < 40_000, "switched back: given back at once (" + r.find("phone for driver") + ")");
+        check(car.air.get(ONE) == 512 && r.find("the driver changed, CarPlay asked back on the other phone") != null && r.doneAt < 40_000, "switched back: given back at once (" + r.find("phone for driver") + ")");
         // the car goes off: nothing more is sent to it
         final FakeCar gone = oneOn();
         gone.away = TWO;
@@ -420,7 +451,7 @@ public class PhoneFollowTest {
                 && car.air.get(ONE) == 1024 && car.air.get(TWO) == 0, "TDAD4D: it never came up, the other phone gets it back (" + car.asked + ")");
         check(r.find("after 8 s their phone is connecting to Android Auto") != null, "...at 8 s it isn't called on it yet (" + r.find("phone for driver") + ")");
         check(r.find("8s: driver 2's phone 2202 connected y favourite y connecting to Android Auto") != null, "...nor in the look");
-        check(r.find("Android Auto didn't come up on their phone, Android Auto given back to the other phone") != null, "...and the end is said");
+        check(r.find("Android Auto didn't come up on their phone, Android Auto asked back on the other phone") != null, "...and the end is said");
         check(r.dones == 1 && r.doneAt == 9000, "...the next switch isn't held back by it");
 
         // DC64DU 08:10:54: theirs not on Bluetooth, nobody on Android Auto. Listed as connected while called
@@ -473,7 +504,7 @@ public class PhoneFollowTest {
                 return back.now < 30_000;
             }
         });
-        check(!back.asked.contains("androidAuto 1101"), "switched back meanwhile: the newer switch does its own (" + back.asked + ")");
+        check(back.asked.contains("androidAuto 1101") && back.air.get(ONE) == 1024, "switched meanwhile to a driver with no phone, so no newer switch: still given back (" + back.asked + ")");
         final FakeCar off = android();
         off.fails = TWO;
         new Run(off, TWO, 2, "driver switch", new Life() {
@@ -490,6 +521,92 @@ public class PhoneFollowTest {
             if (twice.now == 21_000) new Run(both(), TWO, 2, "driver switch");
         }, l -> { }, () -> { });
         check(!twice.asked.contains("androidAuto 1101"), "a newer switch has started: left to it (" + twice.asked + ")");
+
+        // the car starts the link on their phone by itself once the other is off, and it fails
+        car = android();
+        car.selfStart = TWO;
+        car.fails = TWO;
+        life = new Life();
+        r = new Run(car, TWO, 2, "driver switch", life);
+        check(car.asked.equals(Arrays.asList("setFavorite 2202", "letGo 1101", "androidAuto 1101")) && car.air.get(ONE) == 1024,
+                "the car called it by itself and it never came: given back (" + car.asked + ")");
+        check(life.owed == null, "...and nothing is owed any more");
+        // theirs refused after the other one was let go
+        car = android();
+        car.refuse = TWO;
+        r = new Run(car, TWO, 2, "driver switch", new Life());
+        check(car.air.get(ONE) == 1024 && r.find("Android Auto refused (no service), Android Auto asked back on the other phone") != null,
+                "refused after the other was let go: given back at once (" + r.find("phone for driver") + ")");
+
+        // tapped 2, 1, 2: the newer switch asks nothing new (the car is calling), and takes the debt over
+        final FakeCar tap = android();
+        tap.fails = TWO;
+        tap.callMs = 40_000;
+        final Life shared = new Life();
+        PhoneFollow.run(tap, TWO, ONE, TWO, 2, "driver switch", shared, ms -> {
+            tap.now += ms;
+            if (tap.now == 21_000) new Run(tap, TWO, 2, "driver switch", shared);
+        }, l -> { }, () -> { });
+        check(tap.air.get(ONE) == 1024 && tap.asked.indexOf("androidAuto 1101") == tap.asked.lastIndexOf("androidAuto 1101"),
+                "tapped again while it's called: the other phone still gets it back, once (" + tap.asked + ")");
+
+        // the other phone is being called again by the car, and drops: that isn't "back on"
+        car = android();
+        car.fails = TWO;
+        car.recall = ONE;
+        car.recallAt = 40_000;
+        car.recallMs = 12_000;
+        r = new Run(car, TWO, 2, "driver switch", new Life());
+        check(car.air.get(ONE) == 1024 && car.asked.contains("androidAuto 1101"), "the other one only being called at 45 s: waited for, then asked (" + car.asked + ")");
+        // the other phone has left the car: not called after
+        car = android();
+        car.fails = TWO;
+        car.leaves = ONE;
+        car.leavesAt = 30_000;
+        r = new Run(car, TWO, 2, "driver switch", new Life());
+        check(!car.asked.contains("androidAuto 1101") && r.find("the other phone isn't connected any more") != null, "the other phone has gone: not asked (" + car.asked + ")");
+
+        // one look the car doesn't answer, at 45 s: looked again
+        car = android();
+        car.fails = TWO;
+        car.deafFrom = 44_000;
+        car.deafTo = 48_000;
+        r = new Run(car, TWO, 2, "driver switch", new Life());
+        check(car.air.get(ONE) == 1024, "one look without an answer: looked again, given back (" + car.asked + ")");
+        car = android();
+        car.fails = TWO;
+        car.deafFrom = 40_000;
+        r = new Run(car, TWO, 2, "driver switch", new Life());
+        check(r.find("the car doesn't say whether Android Auto came up") != null && car.now < 90_000, "never an answer: said, and it ends (" + car.now / 1000 + " s)");
+        // not known at the end of the wait for a phone that wasn't connected: not "didn't come"
+        car = android();
+        car.on.get(TWO)[0] = false;
+        car.fails = TWO;
+        car.con = no();
+        car.deafFrom = 30_000;
+        life = new Life();
+        r = new Run(car, TWO, 2, "driver switch", life);
+        check(r.find("it didn't come in") == null && life.seen == null, "no answer isn't 'didn't come' (" + r.find("phone for driver") + ")");
+        // the asking back is looked at too: the car's yes proves nothing
+        car = android();
+        car.fails = TWO;
+        r = new Run(car, TWO, 2, "driver switch", new Life());
+        check(r.find("asked back 20s: driver 1's phone 1101 connected y favourite n on Android Auto") != null, "looked at after it was asked back");
+
+        // a phone that takes its time keeps Wi-Fi still the whole while
+        final FakeCar lng = android();
+        lng.on.get(TWO)[0] = false;
+        lng.fails = TWO;
+        lng.con = no();
+        lng.callMs = 100_000;
+        final long[] last = {0, 0};
+        new Run(lng, TWO, 2, "driver switch", new Life() {
+            public void linking() {
+                if (last[0] > 0) last[1] = Math.max(last[1], lng.now - last[0]);
+                last[0] = lng.now;
+            }
+        });
+        check(last[0] > 90_000 && last[1] < WifiHold.HOLD_MS, "called for 100 s: the hold is renewed (last at " + last[0] / 1000 + " s, longest gap " + last[1] / 1000 + ")");
 
         // Wi-Fi is asked to keep still before each step that moves a link
         final FakeCar w = android();

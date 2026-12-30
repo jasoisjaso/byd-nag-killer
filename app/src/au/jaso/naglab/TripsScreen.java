@@ -61,6 +61,7 @@ final class TripsScreen {
         String s = shownWith();
         if (!s.equals(listWith)) shownVersion = -1;
         listWith = s;
+        updateLiveRow(NagService.tripNow);   // its minutes and kWh go on while parked with the car on
     }
 
     private String listWith;
