@@ -355,7 +355,9 @@ alone. If the driver's phone isn't connected after 15 seconds and another one is
 car for it anyway, the way the car's own phone page does (from 0.10.28-exp7; the
 idea is @chrisfriday's). The other phone comes off CarPlay or Android Auto while the car looks. If
 the driver's phone isn't there it gets it back after about a minute, and the next starts leave it
-alone until that phone has been seen again. Don't switch
+alone until that phone has been seen again. From 0.10.28-exp8 the app only calls it done when
+CarPlay or Android Auto is really up, not while the car is still connecting, and leaves the car's
+Wi-Fi alone meanwhile (not on a car yet). Don't switch
 driver mid-call. When the car can't say which phone is connected, the app only sets the favourite.
 CarPlay moved both ways between two iPhones on one Sealion 7 (25 December); the swap at a start
 hasn't been seen on a car yet. One Sealion 7 with two Android Auto phones took the other phone off

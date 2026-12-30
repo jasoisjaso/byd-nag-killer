@@ -683,6 +683,7 @@ final class LiveDash {
             small.setLetterSpacing(0);
             small.setTextAlign(Paint.Align.LEFT);
             small.setColor(k.text);
+            if (artist.isEmpty()) for (int size = 31; size > 22 && small.measureText(title) > maxW; ) small.setTextSize(--size);
             c.drawText(ellipsize(small, title, maxW), tx, 456, small);
 
             if (!artist.isEmpty()) {
@@ -1079,11 +1080,12 @@ final class LiveDash {
                 }
                 rows = new String[]{up.substring(0, cut), up.substring(cut + 1)};
             }
-            float size = 20;
+            float size = rows.length == 1 ? 20 : 17;   // two lines stay between the panel's edge and the rule
+            small.setTextSize(size);
             for (String r : rows) while (size > 15 && small.measureText(r) > room) small.setTextSize(--size);
             for (int i = 0; i < rows.length; i++) {
                 if (small.measureText(rows[i]) > room + 0.5f) over.add("\"" + rows[i] + "\" needs " + Math.round(small.measureText(rows[i])) + ", has " + Math.round(room));
-                c.drawText(rows[i], x, y - (rows.length - 1 - i) * (size + 2), small);
+                c.drawText(rows[i], x, rows.length == 1 ? y : y - 15 + 18 * i, small);
             }
             small.setLetterSpacing(0);
         }

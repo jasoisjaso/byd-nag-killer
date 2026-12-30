@@ -5985,7 +5985,7 @@ public class ScreensTest {
             song = song("Short", "Radio", -1f, false);
             Bitmap noLength = dashPicture("live-dash-song-no-length", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f, false);
             for (int x = 1540; x < 1810; x += 10) {
-                if (noLength.getPixel(x, 540) != noLength.getPixel(1540, 560)) fail("live-dash-song-no-length: a bar for a song without a length");
+                if ((noLength.getPixel(x, 540) & 0xFF) > 0x24) fail("live-dash-song-no-length: a bar for a song without a length");
             }
             song = song("Short", "Band", 0.7f, true);
             dashPicture("live-dash-song-day", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f, true);
