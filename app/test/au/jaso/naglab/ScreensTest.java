@@ -7512,6 +7512,51 @@ public class ScreensTest {
         }
     }
 
+    /** A car report asks the car for its mobile data before it goes, and once it was only just let
+     *  through it tries once more, never oftener (#103, pama84: sending worked now and then). */
+    @Test
+    public void reportAsksForMobileData() throws Exception {
+        String was = ShareClient.base;
+        ShareClient.Lift lift = ShareClient.LIFT;
+        final int[] posts = {0}, drop = {0};
+        com.sun.net.httpserver.HttpServer srv = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        srv.createContext("/", ex -> {
+            posts[0]++;
+            while (ex.getRequestBody().read(new byte[4096]) > 0) ;
+            if (posts[0] <= drop[0]) {
+                ex.close();   // cut off, no answer
+                return;
+            }
+            byte[] b = "{\"ok\":true,\"code\":\"ABC234\"}".getBytes("UTF-8");
+            ex.sendResponseHeaders(200, b.length);
+            ex.getResponseBody().write(b);
+            ex.close();
+        });
+        srv.start();
+        String up = "http://127.0.0.1:" + srv.getAddress().getPort();
+        try {
+            ShareClient.base = "http://127.0.0.1:9";   // blocked until the car is asked
+            ShareClient.LIFT = c -> {
+                ShareClient.base = up;
+                return "lifted";
+            };
+            if (!"ABC234".equals(ShareClient.sendReport(app(), "report")) || posts[0] != 1) fail("not sent after the car let it through (" + posts[0] + " posts)");
+            posts[0] = 0;
+            drop[0] = 1;
+            if (!"ABC234".equals(ShareClient.sendReport(app(), "report")) || posts[0] != 2) fail("just let through and cut off: not tried once more (" + posts[0] + ")");
+            posts[0] = 0;
+            drop[0] = 9;
+            if (ShareClient.sendReport(app(), "report") != null || posts[0] != 2) fail("still cut off: " + posts[0] + " posts, not 2");
+            posts[0] = 0;
+            ShareClient.LIFT = c -> null;   // on Wi-Fi: nothing asked
+            if (ShareClient.sendReport(app(), "report") != null || posts[0] != 1) fail("on Wi-Fi and cut off: " + posts[0] + " posts, not 1");
+        } finally {
+            srv.stop(0);
+            ShareClient.base = was;
+            ShareClient.LIFT = lift;
+        }
+    }
+
     /** Trips opened in P and left open while driving off: this drive gets its row, with the
      *  arrow that opens its map, and the list then stays as it is. */
     @Test

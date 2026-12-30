@@ -1480,13 +1480,20 @@ public class NagService extends Service implements DmsClient.Listener {
      *  settings. Blocks (worker threads only). Skipped on Wi-Fi; with no network at all it's
      *  tried, because a blocked app sees none. No wait between tries: somebody tapped a button. */
     static void liftDataBlockForUpdate(Context c) {
+        liftDataBlockFor(c, "update");
+    }
+
+    /** The same for anything else that goes out: what = its name in the event log. Returns what
+     *  the car said, null on Wi-Fi (not asked) or when it couldn't be asked. */
+    static String liftDataBlockFor(Context c, String what) {
         final Context app = c.getApplicationContext();
-        if (onOtherNetwork(app)) return;
+        if (onOtherNetwork(app)) return null;
         LIFT.go(SystemClock.elapsedRealtime());
         String r = HelperSetup.liftDataBlock(app);
         LIFT.answered(r);
-        Log.w(TAG, "mobile data for the update check: " + r);
-        if ("lifted".equals(r) || "failed".equals(r)) event(app, "update over mobile data: BYD's block " + r);
+        Log.w(TAG, "mobile data for the " + what + ": " + r);
+        if ("lifted".equals(r) || "failed".equals(r)) event(app, what + " over mobile data: BYD's block " + r);
+        return r;
     }
 
     static java.io.File routesDir(Context c) {

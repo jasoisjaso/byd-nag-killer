@@ -264,7 +264,14 @@ final class ShareClient {
         } catch (Exception e) {
             app = "";
         }
-        String reply = post("/v1/report", Share.reportJson(report, app, CarModel.firmware(), Trips.CAR.name));
+        String body = Share.reportJson(report, app, CarModel.firmware(), Trips.CAR.name);
+        // some cars keep the app off their SIM, and put that back minutes after it's lifted (#103)
+        String lift = LIFT.ask(c);
+        String reply = post("/v1/report", body);
+        if (reply == null && "lifted".equals(lift)) {   // only just let through: once more
+            android.os.SystemClock.sleep(3_000);
+            reply = post("/v1/report", body);
+        }
         if (reply == null) return null;
         String code = Share.reportCode(reply);
         Log.w(DmsClient.TAG, "car report: sent, " + (code != null ? "code " + code : "not taken: " + reply));
@@ -358,6 +365,13 @@ final class ShareClient {
             }
         }, "naglab-daily").start();
     }
+
+    /** Asks the car to let the app onto its mobile data; a test's own stand-in. Blocking. */
+    interface Lift {
+        String ask(Context c);
+    }
+
+    static volatile Lift LIFT = c -> NagService.liftDataBlockFor(c, "car report");
 
     /** Where the collector is: Share.URL, or a test's own server. */
     static volatile String base = Share.URL;
