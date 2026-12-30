@@ -509,7 +509,7 @@ public class LiveActivity extends Activity {
     private LinearLayout switchRow(String name, TextView note, Toggle t, Toggle.OnChange changed) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(56));   // eight rows, and the box still ends inside the screen
+        row.setMinimumHeight(dp(52));   // nine rows, and the box still ends inside the screen
         TextView n = text(name, 19, TEXT);
         n.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1f);
