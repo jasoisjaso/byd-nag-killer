@@ -2614,6 +2614,14 @@ public class NagService extends Service implements DmsClient.Listener {
         });
     }
 
+    private void comfortReadDue(boolean hidden) {
+        try {
+            if (!hidden && adas.isReady() && SystemClock.elapsedRealtime() - comfortReadAt >= COMFORT_READ_MS) comfortRead();
+        } catch (Throwable t) {
+            Log.w(TAG, "comfort read: " + t);
+        }
+    }
+
     private final Runnable comfortLoop = new Runnable() {
         @Override
         public void run() {
@@ -2624,13 +2632,9 @@ public class NagService extends Service implements DmsClient.Listener {
                 });
                 return;
             }
-            long nowEl = SystemClock.elapsedRealtime();
             boolean off = cardHidden(true);
-            try {
-                if (!off && adas.isReady() && nowEl - comfortReadAt >= COMFORT_READ_MS) comfortRead();
-            } catch (Throwable t) {
-                Log.w(TAG, "comfort read: " + t);
-            }
+            boolean first = comfortReadAt < 0;   // not read yet: which buttons this car has isn't known
+            if (first) comfortReadDue(off);
             final boolean left = LiveActivity.sideLeft(NagService.this);
             final int[] order = comfortOrder(left), lv = comfortShown();
             mainH.post(() -> {
@@ -2648,6 +2652,8 @@ public class NagService extends Service implements DmsClient.Listener {
                 comfortFailed = false;
                 comfort.update(order, lv, left);
             });
+            // after the card is up, so it doesn't wait for the car; what's new shows with the next look
+            if (!first) comfortReadDue(off);
             h.postDelayed(this, COMFORT_MS);
         }
     };
