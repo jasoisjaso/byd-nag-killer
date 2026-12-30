@@ -1413,7 +1413,7 @@ public class NagService extends Service implements DmsClient.Listener {
 
     private static final MobileLift LIFT = new MobileLift();
     private static volatile String liftSaid;
-    /** Where the car keeps the app off its SIM, ask it not to, at most every 10 minutes (a car
+    /** Where the car keeps the app off its SIM, ask it not to, at most once a minute (a car
      *  can put the block back at power-on). Called when a map is opened and at the switch. */
     static void liftDataBlockSoon(Context c, boolean now) {
         final Context app = c.getApplicationContext();
