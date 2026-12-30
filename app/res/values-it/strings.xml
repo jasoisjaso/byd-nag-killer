@@ -1460,4 +1460,6 @@
     <string name="update_hint">"Il debug deve essere attivo. Impostazioni e viaggi restano."</string>
     <string name="update_new">"Novità"</string>
     <string name="update_english">"novità in inglese"</string>
+    <string name="live_dash_media">"Mostra riproduzione sul quadro"</string>
+    <string name="live_dash_nothing_playing">"Nessuna riproduzione"</string>
 </resources>

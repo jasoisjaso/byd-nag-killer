@@ -1018,4 +1018,6 @@
     <string name="update_hint">"Penyahpepijatan perlu dihidupkan. Tetapan dan perjalanan anda disimpan."</string>
     <string name="update_new">"Apa yang baharu"</string>
     <string name="update_english">"nota dalam bahasa Inggeris"</string>
+    <string name="live_dash_media">"Tunjuk Sedang Dimainkan di paparan"</string>
+    <string name="live_dash_nothing_playing">"Tiada main balik"</string>
 </resources>

@@ -1021,4 +1021,6 @@
     <string name="update_hint">"Le débogage doit être activé. Vos réglages et trajets sont conservés."</string>
     <string name="update_new">"Nouveautés"</string>
     <string name="update_english">"nouveautés en anglais"</string>
+    <string name="live_dash_media">"Afficher le média sur le compteur"</string>
+    <string name="live_dash_nothing_playing">"Aucune lecture"</string>
 </resources>

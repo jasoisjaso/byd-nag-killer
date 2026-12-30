@@ -218,6 +218,13 @@ final class LiveDash {
         DashStyle style = DashStyle.DEFAULT;
         /** Battery preheating (Preheat.NONE / WARMING / READY): shown in the hub (#69). */
         int preheat = Preheat.NONE;
+        /** Now Playing media card in the right wing (#114). */
+        boolean showMedia;
+        String mediaTitle = "";
+        String mediaArtist = "";
+        boolean mediaPlaying;
+        float mediaProgress = -1f;
+        android.graphics.Bitmap mediaArt;
     }
 
     /**
@@ -399,11 +406,11 @@ final class LiveDash {
 
             String key = System.identityHashCode(k) + ":" + driveMax + "/" + regenMax + "/" + v.ps + "/"
                     + (Live.modeKey(v.mode) == null ? "x" : Live.modeKey(v.mode)) + "/" + Words.locale()
-                    + "/" + (v.preheat != Preheat.NONE) + "/" + v.longTerm + "/" + rangeLeft;
+                    + "/" + (v.preheat != Preheat.NONE) + "/" + v.longTerm + "/" + rangeLeft + "/" + v.showMedia;
             if (still == null || !key.equals(stillKey)) {
                 if (still == null) still = android.graphics.Bitmap.createBitmap(1920, 720, android.graphics.Bitmap.Config.ARGB_8888);
                 still.eraseColor(0);
-                drawStill(new Canvas(still), k, v.mode, driveMax, regenMax, f, v.preheat != Preheat.NONE, v.longTerm);
+                drawStill(new Canvas(still), k, v.mode, driveMax, regenMax, f, v.preheat != Preheat.NONE, v.longTerm, v.showMedia);
                 stillKey = key;
             }
             c.drawBitmap(still, 0, 0, null);
@@ -586,12 +593,86 @@ final class LiveDash {
                 rowValue(c, "–", LX1, 560, k.sub);
             }
             c.restore();
-            // right: range big, recent use under it
+            // right: range big, recent use under it — OR compact split + Now Playing media (#114)
             c.save();
             if (rangeLeft) c.translate(-SWAP, 0);
-            figureC(c, v.real >= 0 ? "~" + v.real : "–", RX, 334, 104, k.text);
-            figureC(c, recentOk ? one(ref) : "–", RX, 540, 64, k.text);
+            if (v.showMedia) {
+                float rl = (RX0 + RX - 8) * 0.5f;
+                float rr = (RX + 8 + RX1) * 0.5f;
+                figureC(c, v.real >= 0 ? "~" + v.real : "–", rl, 314, 60, k.text);
+                figureC(c, recentOk ? one(ref) : "–", rr, 314, 60, k.text);
+                drawDashMedia(c, k, v, acc);
+            } else {
+                figureC(c, v.real >= 0 ? "~" + v.real : "–", RX, 334, 104, k.text);
+                figureC(c, recentOk ? one(ref) : "–", RX, 540, 64, k.text);
+            }
             c.restore();
+        }
+
+        /** Now Playing card in the lower half of the right wing (#114): rounded album art,
+         *  title, artist, and playback progress bar. */
+        private void drawDashMedia(Canvas c, Live.DashLook k, Data v, int acc) {
+            float artL = RX0, artT = 414, artSz = 144;
+            RectF artR = new RectF(artL, artT, artL + artSz, artT + artSz);
+            if (v.mediaArt != null && !v.mediaArt.isRecycled()) {
+                c.save();
+                android.graphics.Path clip = new android.graphics.Path();
+                clip.addRoundRect(artR, 14, 14, android.graphics.Path.Direction.CW);
+                c.clipPath(clip);
+                Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+                c.drawBitmap(v.mediaArt, null, artR, bp);
+                c.restore();
+            } else {
+                fill.setColor(k.day ? 0xFFC8CCD2 : 0xFF1A1D22);
+                c.drawRoundRect(artR, 14, 14, fill);
+                small.setTypeface(medium);
+                small.setTextSize(54);
+                small.setTextAlign(Paint.Align.CENTER);
+                small.setColor(k.sub);
+                c.drawText("♪", artR.centerX(), artR.centerY() + 18, small);
+            }
+            line.setStrokeWidth(1.5f);
+            line.setColor(k.day ? 0xFFA4A9B0 : 0xFF343840);
+            c.drawRoundRect(artR, 14, 14, line);
+
+            float tx = artL + artSz + 22;
+            float maxW = RX1 - tx;
+            String title = (v.mediaTitle != null && !v.mediaTitle.trim().isEmpty())
+                    ? v.mediaTitle.trim() : Words.t("live_dash_nothing_playing");
+            String artist = (v.mediaArtist != null && !v.mediaArtist.trim().isEmpty())
+                    ? v.mediaArtist.trim() : "";
+
+            small.setTypeface(medium);
+            small.setTextSize(31);
+            small.setLetterSpacing(0);
+            small.setTextAlign(Paint.Align.LEFT);
+            small.setColor(k.text);
+            c.drawText(ellipsize(small, title, maxW), tx, 456, small);
+
+            if (!artist.isEmpty()) {
+                small.setTypeface(regular);
+                small.setTextSize(23);
+                small.setColor(k.sub);
+                c.drawText(ellipsize(small, artist, maxW), tx, 496, small);
+            }
+
+            float barY = 536, barH = 8;
+            RectF track = new RectF(tx, barY, RX1, barY + barH);
+            fill.setColor(k.day ? 0xFFC0C5CC : 0xFF2B2F36);
+            c.drawRoundRect(track, 4, 4, fill);
+            float p = v.mediaProgress >= 0f ? Math.max(0.04f, Math.min(1f, v.mediaProgress))
+                    : (v.mediaPlaying ? 0.42f : 0f);
+            if (p > 0f) {
+                RectF prog = new RectF(tx, barY, tx + maxW * p, barY + barH);
+                fill.setColor(v.mediaPlaying ? acc : k.sub);
+                c.drawRoundRect(prog, 4, 4, fill);
+            }
+        }
+
+        private static String ellipsize(Paint p, String s, float maxW) {
+            if (s == null || p.measureText(s) <= maxW) return s == null ? "" : s;
+            int n = p.breakText(s, true, Math.max(10f, maxW - p.measureText("…")), null);
+            return n <= 0 ? "…" : s.substring(0, n).trim() + "…";
         }
 
         private void figureC(Canvas c, String s, float x, float y, float size, int color) {
@@ -631,7 +712,7 @@ final class LiveDash {
 
         /** Everything that doesn't move, once per look, scale, mode and language. */
         private void drawStill(Canvas c, Live.DashLook k, int mode, float driveMax, float regenMax, float f, boolean preheat,
-                boolean longTerm) {
+                boolean longTerm, boolean showMedia) {
             int acc = accent(mode);
             boolean sp = sport(mode);
             // a soft stage light behind the instrument (night only: by day it would be a smudge)
@@ -829,13 +910,26 @@ final class LiveDash {
             line.setShader(null);
             line.setStrokeCap(Paint.Cap.BUTT);
             c.restore();
-            // right: range, then recent use (left under 15%)
+            // right: range, then recent use (or compact split + Now Playing media #114)
             c.save();
             if (rangeLeft) c.translate(-SWAP, 0);
-            header(c, Words.t("live_your_range"), RX, 224, RX0, RX1, acc, text);
-            unitC(c, "km", RX, 368, sub);
-            header(c, Words.t(longTerm ? "live_long" : "live_recent"), RX, 446, RX0, RX1, rule, text);
-            unitC(c, "kWh/100 km", RX, 572, sub);
+            if (showMedia) {
+                float rl = (RX0 + RX - 8) * 0.5f;
+                float rr = (RX + 8 + RX1) * 0.5f;
+                header(c, Words.t("live_your_range"), rl, 224, RX0, RX - 10, acc, text);
+                unitC(c, "km", rl, 354, sub);
+                header(c, Words.t(longTerm ? "live_long" : "live_recent"), rr, 224, RX + 10, RX1, rule, text);
+                unitC(c, "kWh/100 km", rr, 354, sub);
+                line.setStrokeWidth(1.5f);
+                line.setColor(rule);
+                c.drawLine(RX, 236, RX, 362, line);
+                hair(c, RX0, RX1, 386, rule);
+            } else {
+                header(c, Words.t("live_your_range"), RX, 224, RX0, RX1, acc, text);
+                unitC(c, "km", RX, 368, sub);
+                header(c, Words.t(longTerm ? "live_long" : "live_recent"), RX, 446, RX0, RX1, rule, text);
+                unitC(c, "kWh/100 km", RX, 572, sub);
+            }
             c.restore();
         }
 
