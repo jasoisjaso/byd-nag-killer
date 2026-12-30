@@ -23,6 +23,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Read-only Now Playing metadata & album art reader for Live on the dash (#114).
@@ -46,14 +47,22 @@ final class DashMedia {
     }
 
     private static final String AA_PKG = "com.ts.androidauto.projectionservice";
-    private static final String AA_ACTION = "com.ts.androidauto.projectionservice.AndroidAutoService";
-    private static final String AA_DESC = "com.ts.androidauto.projectionservice.IAndroidAutoService";
-    private static final int TX_GET_MUSIC_STATUS = 21;
-    private static final int TX_GET_SESSION_STATUS = 26;
-    private static final int TX_GET_MEDIA_METADATA = 35;
+    private static final String AA_CLS = AA_PKG + ".AndroidAutoService";
+    private static final String AA_DESC = "com.ts.androidauto.sdk.aidl.IAndroidAutoService";
+    private static final String AA_STUB = "Lcom/ts/androidauto/sdk/aidl/IAndroidAutoService$Stub;";
+    /** The car's own numbers for a link that is up and for music playing (AndroidAutoConst). */
+    private static final int AA_LINK_UP = 4, AA_PLAYING = 1;
+    /** The whole song with its cover comes over each time: not at every look. */
+    private static final long AA_EVERY_MS = 2_000L;
 
     private static volatile IBinder aaBinder;
-    private static boolean aaBound;
+    private static boolean aaTried;
+    /** Command numbers read from that app itself, null until they are. */
+    private static volatile Map<String, Integer> aaCodes;
+    private static Track aaTrack;
+    private static long aaReadAt = -AA_EVERY_MS;
+    private static int aaArtKey;
+    private static Bitmap aaArt;
 
     private static volatile boolean cpInitAttempted;
     private static volatile Object cpManager;
@@ -72,6 +81,12 @@ final class DashMedia {
     private static volatile int cpRegAttempts;
     private static volatile long cpLastRegMs;
     private static volatile long cpLastRebindMs;
+    /** Rebinds with CarPlay up and no song yet: each adds listeners in BYD's library, and CarPlay
+     *  can be on for hours with no music. Counted from nothing when CarPlay goes. */
+    private static final int CP_REBINDS = 5, CP_UP = 2;
+    private static volatile int cpRebinds;
+    /** elapsedRealtime of cpElapsedMs, to move the bar on between the phone's updates. */
+    private static volatile long cpElapsedAt;
     private static volatile String cpDiag = "not bound yet";
 
     private static final ServiceConnection aaConn = new ServiceConnection() {
@@ -91,18 +106,33 @@ final class DashMedia {
 
     static void bind(Context ctx) {
         Context app = ctx.getApplicationContext();
-        if (!aaBound) {
-            try {
-                Intent i = new Intent(AA_ACTION);
-                i.setPackage(AA_PKG);
-                aaBound = app.bindService(i, aaConn, Context.BIND_AUTO_CREATE);
-            } catch (Throwable ignored) {
-            }
+        if (!aaTried) {
+            aaTried = true;
+            new Thread(() -> {   // reading the numbers out of the app's file takes a moment
+                try {
+                    Map<String, Integer> m = Codes.inPackage(app, AA_PKG, AA_STUB);
+                    if (!m.containsKey("getAndroidAutoSessionStatus") || !m.containsKey("getMusicStatus")
+                            || !m.containsKey("getMediaMetadata")) return;
+                    aaCodes = m;
+                    app.bindService(new Intent().setClassName(AA_PKG, AA_CLS), aaConn, Context.BIND_AUTO_CREATE);
+                } catch (Throwable t) {
+                    Log.w(DmsClient.TAG, "dash-media: no Android Auto service: " + t.getClass().getSimpleName());
+                }
+            }, "naglab-dash-media").start();
         }
         bindCarPlay(app);
     }
 
-    static String carPlayDiag() {
+    /** For the car report: what each source says, never the song. */
+    static String report() {
+        IBinder b = aaBinder;
+        Map<String, Integer> codes = aaCodes;
+        return "CarPlay " + carPlayDiag() + "; Android Auto " + (codes == null ? "no command numbers"
+                : b == null ? "not bound" : "link " + aaInt(b, codes.get("getAndroidAutoSessionStatus")) + ", music "
+                + aaInt(b, codes.get("getMusicStatus")) + ", song " + (aaTrack != null ? "yes" : "no"));
+    }
+
+    private static String carPlayDiag() {
         int st = -1;
         Object mgr = cpManager;
         if (mgr != null) {
@@ -193,14 +223,21 @@ final class DashMedia {
         cpLastRegMs = SystemClock.elapsedRealtime();
         cpRegAttempts++;
         try {
-            Method unreg = cpUnregNpMethod;
-            if (unreg != null) {
-                try { unreg.invoke(mgr, proxy); } catch (Throwable ignored) {}
-            }
+            unregisterCarPlay();
             reg.invoke(mgr, proxy);
             Log.w(DmsClient.TAG, "dash-media: CarPlay NowPlayingListener registered (" + why + ", #" + cpRegAttempts + ")");
         } catch (Throwable t) {
             Log.w(DmsClient.TAG, "dash-media: CarPlay register failed (" + why + "): " + t.getMessage());
+        }
+    }
+
+    private static void unregisterCarPlay() {
+        Object mgr = cpManager, proxy = cpNpProxy;
+        Method unreg = cpUnregNpMethod;
+        if (mgr == null || proxy == null || unreg == null) return;
+        try {
+            unreg.invoke(mgr, proxy);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -216,11 +253,15 @@ final class DashMedia {
             int status = reflectInt(info, "mPlaybackStatus", -1);
             long dur = reflectLong(info, "mMediaItemPlaybackDurationMs", 0L);
             long el = reflectLong(info, "mPlaybackElapsedTimeMs", 0L);
+            if (!title.isEmpty() && !title.equals(cpTitle)) cpDurationMs = 0;   // not the last song's length
             if (!title.isEmpty()) cpTitle = title;
             if (!artist.isEmpty() || !title.isEmpty()) cpArtist = artist;
             if (status >= 0) cpPlaying = (status == 1);
             if (dur > 0) cpDurationMs = dur;
-            if (el >= 0) cpElapsedMs = el;
+            if (el >= 0) {
+                cpElapsedMs = el;
+                cpElapsedAt = SystemClock.elapsedRealtime();
+            }
             cpConnected = true;
             for (Field f : info.getClass().getDeclaredFields()) {
                 String fl = f.getName().toLowerCase(Locale.ROOT);
@@ -278,14 +319,18 @@ final class DashMedia {
                 int st = (Integer) r;
                 if (st > 0) {
                     long now = SystemClock.elapsedRealtime();
-                    if (cpLastStatus == 0) {
+                    // BYD's library only takes a listener once CarPlay is really up, not while it connects
+                    if (cpLastStatus == 0 || st == CP_UP && cpLastStatus != CP_UP) {
+                        cpRebinds = 0;
                         cpRegAttempts = 0;
                         reregisterCarPlay("session-up");
                     } else if (cpNpCount == 0 && (now - cpLastRegMs) >= 10_000L) {
                         if (cpRegAttempts < 2) {
                             reregisterCarPlay("np0-retry");
-                        } else if (cpAppCtx != null && (now - cpLastRebindMs) >= 30_000L) {
+                        } else if (cpAppCtx != null && cpRebinds < CP_REBINDS && (now - cpLastRebindMs) >= 30_000L) {
                             cpLastRebindMs = now;
+                            cpRebinds++;
+                            unregisterCarPlay();
                             cpRegAttempts = 0;
                             cpInitAttempted = false;
                             bindCarPlay(cpAppCtx);
@@ -302,6 +347,9 @@ final class DashMedia {
                         cpArt = null;
                         cpNpCount = 0;
                         cpRegAttempts = 0;
+                        cpRebinds = 0;
+                        cpDurationMs = 0;
+                        cpElapsedMs = 0;
                     }
                     cpLastStatus = 0;
                     cpConnected = false;
@@ -340,29 +388,65 @@ final class DashMedia {
         t.playing = cpPlaying;
         t.art = cpArt;
         if (cpDurationMs > 0) {
-            t.progress = Math.max(0f, Math.min(1f, (float) cpElapsedMs / (float) cpDurationMs));
+            long at = cpElapsedMs + (cpPlaying ? SystemClock.elapsedRealtime() - cpElapsedAt : 0);
+            t.progress = Math.max(0f, Math.min(1f, (float) at / (float) cpDurationMs));
         }
         return t;
     }
 
+    /** Laid out as the car's app writes it (its MediaMetadata); the way @m1ckyb's BYDPulse reads it. */
     private static Track readAndroidAuto() {
         IBinder b = aaBinder;
-        if (b == null) return null;
+        Map<String, Integer> codes = aaCodes;
+        if (b == null || codes == null) return null;
+        long now = SystemClock.elapsedRealtime();
+        if (now - aaReadAt < AA_EVERY_MS) return aaTrack;
+        aaReadAt = now;
+        aaTrack = null;
+        if (aaInt(b, codes.get("getAndroidAutoSessionStatus")) != AA_LINK_UP) return null;
+        int music = aaInt(b, codes.get("getMusicStatus"));
+        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
         try {
-            int st = aaInt(b, TX_GET_SESSION_STATUS);
-            if (st <= 0) return null;
-            int mst = aaInt(b, TX_GET_MUSIC_STATUS);
-            String[] meta = aaStrings(b, TX_GET_MEDIA_METADATA);
-            if (meta == null || meta.length == 0 || meta[0] == null || meta[0].isEmpty()) return null;
+            data.writeInterfaceToken(AA_DESC);
+            if (!b.transact(codes.get("getMediaMetadata"), data, reply, 0)) return null;
+            reply.readException();
+            if (reply.readInt() == 0) return null;
             Track t = new Track();
+            t.title = text(reply.readString());
+            reply.readString();   // album
+            t.artist = text(reply.readString());
+            reply.readString();   // where the cover is: a file only that app may read
+            int seconds = reply.readInt();
+            if (reply.readInt() > 0) t.art = aaCover(reply.createByteArray());
+            if (t.title.isEmpty()) return null;
             t.hasSession = true;
-            t.title = meta[0];
-            t.artist = meta.length > 1 && meta[1] != null ? meta[1] : "";
-            t.playing = (mst == 1 || mst == 3);
+            t.playing = music == AA_PLAYING;
+            Integer progress = codes.get("getMediaProgress");
+            int at = progress == null || seconds <= 0 ? -1 : aaInt(b, progress);
+            if (at >= 0) t.progress = Math.min(1f, at / (float) seconds);
+            aaTrack = t;
             return t;
         } catch (Throwable ignored) {
             return null;
+        } finally {
+            data.recycle();
+            reply.recycle();
         }
+    }
+
+    private static String text(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    /** Unpacked once per cover. */
+    private static Bitmap aaCover(byte[] b) {
+        if (b == null || b.length == 0) return null;
+        int key = java.util.Arrays.hashCode(b);
+        if (aaArt == null || key != aaArtKey) {
+            aaArt = BitmapFactory.decodeByteArray(b, 0, b.length);
+            aaArtKey = key;
+        }
+        return aaArt;
     }
 
     private static Track readMediaSession(Context ctx) {
@@ -419,22 +503,6 @@ final class DashMedia {
             reply.recycle();
         }
         return -1;
-    }
-
-    private static String[] aaStrings(IBinder b, int code) {
-        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(AA_DESC);
-            if (b.transact(code, data, reply, 0)) {
-                reply.readException();
-                return reply.createStringArray();
-            }
-        } catch (Throwable ignored) {
-        } finally {
-            data.recycle();
-            reply.recycle();
-        }
-        return null;
     }
 
     private static String reflectStr(Object o, String name) {

@@ -5947,6 +5947,58 @@ public class ScreensTest {
         pillPicture("preheat-pill-th", Preheat.WARMING);
     }
 
+    private static java.util.function.Consumer<LiveDash.Data> song;
+
+    private static java.util.function.Consumer<LiveDash.Data> song(String title, String artist, float progress, boolean cover) {
+        return d -> {
+            d.showMedia = true;
+            d.mediaTitle = title;
+            d.mediaArtist = artist;
+            d.mediaPlaying = !title.isEmpty();
+            d.mediaProgress = progress;
+            if (!cover) return;
+            d.mediaArt = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(d.mediaArt);
+            c.drawColor(0xFF274A6B);
+            android.graphics.Paint p = new android.graphics.Paint();
+            p.setColor(0xFFE0B354);
+            c.drawCircle(190, 120, 70, p);
+        };
+    }
+
+    /** Now Playing on the dash (#114, PR #117 by m1ckyb): the range and the use side by side over
+     *  the song, in every language, by day, on the other side under 15%, and with what a source
+     *  doesn't give: no cover, no length (no bar then), nothing playing. */
+    @Test
+    public void liveDashNowPlaying() throws Exception {
+        try {
+            for (String lang : Lang.CODES) {
+                Lang.pick(app(), lang);
+                song = song("A song with a name that is far too long for it", "An artist and the orchestra", 0.4f, true);
+                dashPicture("live-dash-song-" + lang, 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f);
+                dashLong = true;
+                song = song("", "", -1f, false);
+                dashPicture("live-dash-song-none-" + lang, 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f);
+                dashLong = false;
+            }
+            Lang.pick(app(), "en");
+            song = song("Short", "Radio", -1f, false);
+            Bitmap noLength = dashPicture("live-dash-song-no-length", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f, false);
+            for (int x = 1540; x < 1810; x += 10) {
+                if (noLength.getPixel(x, 540) != noLength.getPixel(1540, 560)) fail("live-dash-song-no-length: a bar for a song without a length");
+            }
+            song = song("Short", "Band", 0.7f, true);
+            dashPicture("live-dash-song-day", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f, true);
+            dashSoc = 12;
+            dashPicture("live-dash-song-low", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f);
+        } finally {
+            song = null;
+            dashLong = false;
+            dashSoc = 72;
+            Lang.pick(app(), "en");
+        }
+    }
+
     /** The pill on a stand-in for BYD's day map, so its glass edge shows in the picture. */
     private void pillPicture(String name, int state) throws Exception {
         Lang.apply(app());
@@ -6958,6 +7010,7 @@ public class ScreensTest {
         d.longTerm = dashLong;
         d.life100 = 16.9f;   // the owner's car's lifetime average
         d.trip = dashTrip;
+        if (song != null) song.accept(d);
         LiveDash.Face f = new LiveDash.Face(app());
         f.look(day);
         f.set(d);

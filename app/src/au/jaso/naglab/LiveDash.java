@@ -692,17 +692,15 @@ final class LiveDash {
                 c.drawText(ellipsize(small, artist, maxW), tx, 496, small);
             }
 
+            if (v.mediaProgress < 0) return;   // the source gives no length: no bar
             float barY = 536, barH = 8;
             RectF track = new RectF(tx, barY, RX1, barY + barH);
             fill.setColor(k.day ? 0xFFC0C5CC : 0xFF2B2F36);
             c.drawRoundRect(track, 4, 4, fill);
-            float p = v.mediaProgress >= 0f ? Math.max(0.04f, Math.min(1f, v.mediaProgress))
-                    : (v.mediaPlaying ? 0.42f : 0f);
-            if (p > 0f) {
-                RectF prog = new RectF(tx, barY, tx + maxW * p, barY + barH);
-                fill.setColor(v.mediaPlaying ? acc : k.sub);
-                c.drawRoundRect(prog, 4, 4, fill);
-            }
+            float p = Math.max(0.04f, Math.min(1f, v.mediaProgress));
+            RectF prog = new RectF(tx, barY, tx + maxW * p, barY + barH);
+            fill.setColor(v.mediaPlaying ? acc : k.sub);
+            c.drawRoundRect(prog, 4, 4, fill);
         }
 
         private static String ellipsize(Paint p, String s, float maxW) {
@@ -952,9 +950,9 @@ final class LiveDash {
             if (showMedia) {
                 float rl = (RX0 + RX - 8) * 0.5f;
                 float rr = (RX + 8 + RX1) * 0.5f;
-                header(c, Words.t("live_your_range"), rl, 224, RX0, RX - 10, acc, text);
+                halfHeader(c, Words.t("live_your_range"), rl, 224, RX0, RX - 10, acc, text);
                 unitC(c, "km", rl, 354, sub);
-                header(c, Words.t(longTerm ? "live_long" : "live_recent"), rr, 224, RX + 10, RX1, rule, text);
+                halfHeader(c, Words.t(longTerm ? "live_long" : "live_recent"), rr, 224, RX + 10, RX1, rule, text);
                 unitC(c, "kWh/100 km", rr, 354, sub);
                 line.setStrokeWidth(1.5f);
                 line.setColor(rule);
@@ -1061,6 +1059,33 @@ final class LiveDash {
                     android.graphics.Shader.TileMode.CLAMP));
             c.drawLine(x0, y + 18, x1, y + 18, line);
             line.setShader(null);
+        }
+
+        /** header() in half a column: smaller, or over two lines, so two of them never meet. */
+        private void halfHeader(Canvas c, String s, float x, float y, float x0, float x1, int ruleColour, int color) {
+            header(c, "", x, y, x0, x1, ruleColour, color);
+            String up = s.toUpperCase();
+            float room = x1 - x0;
+            small.setTypeface(medium);
+            small.setLetterSpacing(0.06f);
+            small.setTextAlign(Paint.Align.CENTER);
+            small.setColor(color);
+            small.setTextSize(20);
+            String[] rows = {up};
+            if (small.measureText(up) > room && up.indexOf(' ') > 0) {
+                int cut = -1;   // the space nearest the middle
+                for (int i = up.indexOf(' '); i >= 0; i = up.indexOf(' ', i + 1)) {
+                    if (cut < 0 || Math.abs(i - up.length() / 2) < Math.abs(cut - up.length() / 2)) cut = i;
+                }
+                rows = new String[]{up.substring(0, cut), up.substring(cut + 1)};
+            }
+            float size = 20;
+            for (String r : rows) while (size > 15 && small.measureText(r) > room) small.setTextSize(--size);
+            for (int i = 0; i < rows.length; i++) {
+                if (small.measureText(rows[i]) > room + 0.5f) over.add("\"" + rows[i] + "\" needs " + Math.round(small.measureText(rows[i])) + ", has " + Math.round(room));
+                c.drawText(rows[i], x, y - (rows.length - 1 - i) * (size + 2), small);
+            }
+            small.setLetterSpacing(0);
         }
 
         private void unitC(Canvas c, String s, float x, float y, int color) {

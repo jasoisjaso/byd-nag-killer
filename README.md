@@ -258,8 +258,13 @@ to the next over the time the car takes between them, instead of jumping and wai
   [@seanus94](https://github.com/seanus94)) keeps the Live dash up while they navigate; the
   directions stay on the car's screen. It uses Android's accessibility list: the app puts its own
   entry in while the switch is on and the car is on, takes it out again when you switch it or
-  **Show on dash** off, and reads nothing on the screen. Tried with Android Auto on an Australian
-  Sealion 7 (his own build), not with CarPlay yet.
+  **Show on dash** off, and reads nothing on the screen. Works with Android Auto on an
+  Australian Sealion 7, also when a route is already running at the start; not tried with CarPlay yet.
+* **What's playing:** **Show Now Playing on dash** (Live's settings, off by default, from
+  0.10.28-exp8, by [@m1ckyb](https://github.com/m1ckyb), idea and layout by
+  [@syonius](https://github.com/syonius)) puts the song, artist, cover and how far into it you are
+  on the right, with your range and recent use side by side above. It only reads. Tried with CarPlay
+  and Spotify on a European Sealion 7; Android Auto hasn't been on a car yet.
 * **BYD's own navigation:** the Live dash covers BYD's map, turn-by-turn included. Switch
   **Show on dash** off while you follow a route.
 * **kW or PS:** the dash follows the choice on the Live page.
@@ -347,7 +352,7 @@ driver's phone becomes the car's favourite and is connected, the other phone is 
 or Android Auto, and CarPlay or Android Auto comes up on the driver's phone, whichever it has been
 on in this car before. The other phone can stay connected by Bluetooth, and one on a cable is left
 alone. If the driver's phone isn't connected after 15 seconds and another one is, the app asks the
-car for it anyway, the way the car's own phone page does (from 0.10.28-exp7, not on a car yet; the
+car for it anyway, the way the car's own phone page does (from 0.10.28-exp7; the
 idea is @chrisfriday's). The other phone comes off CarPlay or Android Auto while the car looks. If
 the driver's phone isn't there it gets it back after about a minute, and the next starts leave it
 alone until that phone has been seen again. Don't switch
