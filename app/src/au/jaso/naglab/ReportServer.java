@@ -16,7 +16,7 @@ import java.util.Enumeration;
  * anything the phone sends beyond the first line.
  */
 final class ReportServer {
-    static final int PORT = 8765;
+    static int PORT = 8765;   // only a test changes it (another program on the computer may have it)
     private final byte[] html, csv;
     /** One more file (the settings backup, #106): its path, type and bytes; null = none. */
     private String extraPath, extraType;

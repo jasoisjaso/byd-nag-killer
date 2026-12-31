@@ -558,6 +558,10 @@ public class NagService extends Service implements DmsClient.Listener {
     }
     /** A driver switch's light is read back after this: the car reads a write about a second late. */
     private static final long LIGHT_SWITCH_READ_MS = 1500L;
+    /** At a driver switch the colour goes this long after the brightness, on its own like a tap on
+     *  the page. Both in one go: the brightness went in and the colour didn't, three times out of
+     *  three on m1ckyb's car, while a tap took at once (#113). Why the car does that isn't known. */
+    private static final long LIGHT_COLOUR_AFTER_MS = 500L;
 
     /** The cabin's light goes from driver `from` to driver n. Handler thread, the car answering. */
     private void lightSwitch(int from, int n) {
@@ -591,8 +595,8 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** Driver n's light at a driver switch (colour 1-127 and brightness 1-6, 0 = leave it), sent
      *  the way their page sends it: BYD's multi-colour and music effects this driver doesn't have
-     *  off first (they run the light by themselves, so the colour never showed: #113), the colour
-     *  sent again after LIGHT_AGAIN_MS, then read back and written as one event line. Effects
+     *  off first (they run the light by themselves, so the colour never showed: #113), the
+     *  brightness, then the colour on its own (LIGHT_COLOUR_AFTER_MS), then read back and written as one event line. Effects
      *  they do have go on last, over their colour. Until the cabin shows the colour, it isn't
      *  kept as anyone's (lightHand). fx = the effects as the car reads them now. Handler thread. */
     private void lightToDriver(final int n, final int col, final int b, int cabinBefore, int brightBefore, final int[] fx) {
@@ -607,27 +611,46 @@ public class NagService extends Service implements DmsClient.Listener {
         fxHand.sent(wantFx, hadFx);
         if (col > 0) lightGiven();
         lightAsk++;
-        final Runnable send = () -> {
-            if (col > 0) adas.setAmbientRawIal(col);
-            if (b > 0) adas.setAmbientBrightness(b);
-        };
-        send.run();
-        if (change) adas.lightEffects(fx, onItsWay, wantFx, true);
         lightHand.sent(col, cabinBefore);
         brightHand.sent(b, brightBefore);
         final int ask = lightAsk;
-        if (still) h.postDelayed(() -> {
-            if (ask == lightAsk && adas.isReady()) send.run();
-        }, LIGHT_AGAIN_MS);
+        if (b > 0) {
+            adas.setAmbientBrightness(b);
+            if (still) h.postDelayed(() -> {
+                if (ask == lightAsk && adas.isReady()) adas.setAmbientBrightness(b);
+            }, LIGHT_AGAIN_MS);
+        }
+        final long colourAt = col > 0 && b > 0 ? LIGHT_COLOUR_AFTER_MS + (still ? LIGHT_AGAIN_MS : 0) : 0;
+        final Runnable colour = () -> {
+            if (col > 0) adas.setAmbientRawIal(col);
+            if (change) adas.lightEffects(fx, onItsWay, wantFx, true);
+        };
+        if (colourAt == 0) colour.run();
+        else h.postDelayed(() -> {
+            if (ask == lightAsk && adas.isReady()) colour.run();
+        }, colourAt);
+        if (still && col > 0) h.postDelayed(() -> {
+            if (ask == lightAsk && adas.isReady()) adas.setAmbientRawIal(col);
+        }, colourAt + LIGHT_AGAIN_MS);
         if (col <= 0 && b <= 0 && !change) return;
+        lightCheck(n, col, b, fx, wantFx, change, still, ask, false, colourAt + LIGHT_SWITCH_READ_MS);
+    }
+
+    /** Reads driver n's light back after a switch and writes the event line. A colour that didn't
+     *  take goes once more on its own (again = that was this one). Handler thread. */
+    private void lightCheck(final int n, final int col, final int b, final int[] fx, final int wantFx, final boolean change,
+                            final boolean still, final int ask, final boolean again, long inMs) {
         h.postDelayed(() -> {
             // something newer went to the light meanwhile: this read-back would judge that one
             if (ask != lightAsk || !adas.isReady()) return;
-            StringBuilder line = new StringBuilder("cabin light for driver " + n + " (driver switch)");
+            StringBuilder line = new StringBuilder("cabin light for driver " + n + " (driver switch" + (again ? ", colour sent again)" : ")"));
+            boolean retry = false;
             if (col > 0) {
                 int read = lightColour();
                 lightHand.read(read);
                 int r = DriverPage.colourVerdict(col, read);
+                // not over a colour somebody picked meanwhile, nor over an effect that runs the light
+                retry = !again && r == DriverPage.DIDNT_TAKE && lightHand.waiting() && (wantFx == 0 || wantFx == CabinLight.FX_OFF);
                 line.append(": colour ").append(col).append(", car reads ").append(read).append(" (")
                         .append(r == DriverPage.TOOK ? "took" : r == DriverPage.DIDNT_TAKE ? "didn't take" : "no reading").append(")");
             }
@@ -647,7 +670,11 @@ public class NagService extends Service implements DmsClient.Listener {
             }
             Log.w(TAG, line.toString());
             event(this, line.toString());
-        }, LIGHT_SWITCH_READ_MS);
+            if (retry) {
+                adas.setAmbientRawIal(col);
+                lightCheck(n, col, b, fx, wantFx, change, still, ask, true, LIGHT_SWITCH_READ_MS);
+            }
+        }, inMs);
     }
 
     /** The cabin's colour at a switch isn't the last driver's (the one sent for them never

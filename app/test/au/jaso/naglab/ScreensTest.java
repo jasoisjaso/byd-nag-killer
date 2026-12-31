@@ -2695,6 +2695,9 @@ public class ScreensTest {
     @Test
     public void backupServesTheFileOnlyWhileOpen() throws Exception {
         String text = SettingsBackup.saveNow(app());
+        try (java.net.ServerSocket free = new java.net.ServerSocket(0)) {
+            ReportServer.PORT = free.getLocalPort();
+        }
         ReportServer s = new ReportServer("<p>page</p>", new byte[0]).file("/" + SettingsFile.NAME, "text/plain; charset=utf-8",
                 text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         if (!s.start()) fail("backup: the page didn't start");
@@ -7381,6 +7384,11 @@ public class ScreensTest {
         /** Colour, brightness, multi-colour, music. */
         final int[] now = {12, 3, 2, 2}, next = {12, 3, 2, 2};
         final long[] at = {0, 0, 0, 0};
+        /** #113, m1ckyb's car: a colour with a brightness right beside it doesn't go in. */
+        boolean colourAlone;
+        /** Colours the car ignores whatever comes with them. */
+        int deaf;
+        int colours;
 
         private int read(int i) {
             if (SystemClock.uptimeMillis() - at[i] >= 1_000) now[i] = next[i];
@@ -7389,6 +7397,15 @@ public class ScreensTest {
 
         private void write(int i, int v) {
             read(i);
+            if (i == 0) {
+                colours++;
+                if (deaf > 0) {
+                    deaf--;
+                    return;
+                }
+                if (colourAlone && at[1] != 0 && SystemClock.uptimeMillis() - at[1] < 300) return;
+            }
+            if (i == 1 && colourAlone && SystemClock.uptimeMillis() - at[0] < 300) next[0] = now[0];
             next[i] = v;
             at[i] = SystemClock.uptimeMillis();
         }
@@ -7484,6 +7501,32 @@ public class ScreensTest {
             sw.invoke(n, new ArrayList<String>(), false, 1);
             ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
             if (Drivers.ambientBright(c, 2) != 2) fail("driver 2 set brightness 2 in BYD's menu, kept: " + Drivers.ambientBright(c, 2));
+
+            // #113: a car that loses a colour sent together with a brightness still gets both
+            car.colourAlone = true;
+            for (int to : new int[]{2, 1}) {
+                Drivers.swapTo(c, to);
+                sw.invoke(n, new ArrayList<String>(), false, to);
+                ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
+                if (car.read(0) != (to == 1 ? 12 : 108) || car.read(1) != (to == 1 ? 3 : 2)) {
+                    fail("colour lost beside the brightness: driver " + to + " has " + car.read(0) + "/" + car.read(1));
+                }
+            }
+            car.colourAlone = false;
+            // one that didn't take goes once more, and no more than that
+            for (int lost : new int[]{1, 9}) {
+                car.deaf = lost;
+                car.colours = 0;
+                Drivers.swapTo(c, 2);
+                sw.invoke(n, new ArrayList<String>(), false, 2);
+                ShadowLooper.idleMainLooper(20, TimeUnit.SECONDS);
+                if (car.colours != 2 || car.read(0) != (lost == 1 ? 108 : 12)) fail(lost + " lost: " + car.colours + " colours sent, reads " + car.read(0));
+                car.deaf = 0;
+                Drivers.swapTo(c, 1);
+                sw.invoke(n, new ArrayList<String>(), false, 1);
+                ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS);
+                if (Drivers.ambientColour(c, 2) != 108) fail(lost + " lost: driver 2 kept " + Drivers.ambientColour(c, 2));
+            }
 
             // BYD's multi-colour effect is driver 1's: off for driver 2's plain colour, back for driver 1
             car.write(2, CabinLight.EFFECT_ON);

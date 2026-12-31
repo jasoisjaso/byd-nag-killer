@@ -447,7 +447,7 @@
     <string name="main_helper_off">"Ayudante en segundo plano apagado. La app vuelve sola igualmente; toca para que vuelva más rápido."</string>
     <string name="main_helper_not_running">"El ayudante en segundo plano no está en marcha. Activa la depuración y toca aquí."</string>
     <string name="main_helper_already">"Ya se está iniciando, espera..."</string>
-    <string name="main_helper_key">"El coche aún no ha permitido esta app. Toca aquí, marca \"Permitir siempre\" y toca Permitir."</string>
+    <string name="main_helper_key">"App sin permiso. Toca aquí, marca \"Permitir siempre\" y toca Permitir."</string>
     <string name="main_quick_note">"Un toque apaga los avisos elegidos aquí. Mantén pulsado y arrastra para moverlo."</string>
     <string name="main_quick_permission">"Necesita permiso para mostrarse sobre otras apps. Activa la depuración como cuando instalaste y toca Configurar."</string>
     <string name="main_quick_show">"Mostrar el botón rápido"</string>

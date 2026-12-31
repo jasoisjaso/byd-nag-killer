@@ -644,7 +644,7 @@
     <string name="main_helper_off">"Aiuto in background spento. L\'app torna comunque da sola; tocca per farla tornare più in fretta."</string>
     <string name="main_helper_not_running">"Aiuto in background non attivo. Attiva il debug, poi tocca qui."</string>
     <string name="main_helper_already">"Sto già avviando, aspetta..."</string>
-    <string name="main_helper_key">"L\'auto non ha ancora consentito questa app. Tocca qui, spunta \"Consenti sempre\", poi Consenti."</string>
+    <string name="main_helper_key">"App non consentita. Tocca, spunta \"Consenti sempre\", poi Consenti."</string>
 
     <!-- ===== Quick button box ===== -->
     <string name="main_quick_note">"Un tocco spegne gli avvisi scelti qui. Tieni premuto e trascina per spostarlo."</string>

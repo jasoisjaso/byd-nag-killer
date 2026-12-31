@@ -446,7 +446,7 @@
     <string name="main_helper_off">"Pembantu latar belakang mati. Aplikasi tetap kembali sendiri; ketik supaya ia lebih pantas."</string>
     <string name="main_helper_not_running">"Pembantu latar belakang tidak berjalan. Hidupkan penyahpepijatan, kemudian ketik di sini."</string>
     <string name="main_helper_already">"Sedang dimulakan, tunggu sebentar..."</string>
-    <string name="main_helper_key">"Kereta belum membenarkan aplikasi ini. Ketik di sini, tandakan \"Sentiasa benarkan\", kemudian Benarkan."</string>
+    <string name="main_helper_key">"Aplikasi belum dibenarkan. Ketik, tandakan \"Sentiasa benarkan\", Benarkan."</string>
     <string name="main_quick_note">"Satu ketikan mematikan amaran yang dipilih di sini. Tekan lama dan seret untuk mengalihkannya."</string>
     <string name="main_quick_permission">"Ia perlukan kebenaran untuk dipaparkan di atas aplikasi lain. Hidupkan penyahpepijatan seperti semasa memasang, kemudian ketik Sediakan."</string>
     <string name="main_quick_show">"Tunjukkan butang pantas"</string>
