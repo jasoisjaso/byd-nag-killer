@@ -295,6 +295,38 @@ public class D50fKeepCarTest {
         assertFalse(log(), log().contains("waiting until parked in P"));
     }
 
+    /** The screen comes on while a look is running, as at each start (9DCTFK, 14:17:32): the kick
+     *  interrupts the keep thread. The note of what a try proved still reads, and what was written
+     *  is read back and logged before the next look. */
+    @Test
+    public void aKickInTheMiddleOfALookSkipsNothing() throws Exception {
+        triedAndRestarted(D50fKeepPlan.LANE_OFF);
+        D50fKeep.setLane(c, D50fKeepPlan.LANE_OFF);
+        allSixOn();
+        final boolean[] kicked = {false};
+        BYDAutoGearboxDevice.driver = () -> {
+            if (!kicked[0]) Thread.currentThread().interrupt();
+            kicked[0] = true;
+            return 1;
+        };
+        int cut = 0;
+        for (int i = 0; i < 2; i++) {
+            try {
+                look();
+            } catch (InterruptedException e) {
+                cut++;   // the keep thread looks again at once
+            }
+        }
+        assertFalse(log(), log().contains("no Try once on this car proved Off"));
+        assertEquals("the kick still brings a new look", 1, cut);
+        allSixOff();
+        assertEquals(log(), 1, times(": kept Off"));
+        assertEquals(log(), 5, times(": kept OFF"));
+        int lane = 0;
+        for (String w : adas().writes) if (w.startsWith(Adas.ADAS_LKS_MODE_SET + "=")) lane++;
+        assertEquals("one write is enough", 1, lane);
+    }
+
     /** The same with the app still running and lane assist given up on overnight: the new start is
      *  seen before lane assist's turn, and only once. */
     @Test

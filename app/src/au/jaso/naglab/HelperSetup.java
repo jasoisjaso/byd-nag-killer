@@ -8,7 +8,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
 /**
  * Starts the shell watchdog from inside the car, no Mac needed: connect to the car's own
@@ -245,8 +244,7 @@ final class HelperSetup {
         File pub = new File(ctx.getFilesDir(), "adbkey.x509");
         if (priv.isFile() && pub.isFile()) {
             try {
-                return AdbLocal.Key.load(Files.readAllBytes(priv.toPath()),
-                        Files.readAllBytes(pub.toPath()));
+                return AdbLocal.Key.load(readFile(priv), readFile(pub));
             } catch (Exception e) {
                 Log.w(TAG, "stored adb key unreadable, making a new one", e);
             }
@@ -255,6 +253,19 @@ final class HelperSetup {
         write(priv, k.privateBytes());
         write(pub, k.publicBytes());
         return k;
+    }
+
+    /** The whole file. Not Files.readAllBytes: on Android that one fails when the thread has been
+     *  interrupted, and the D50F keep thread is, each time the screen comes on. Its notes then read
+     *  as empty (9DCTFK, YT638A), and a debugging key that fails to load is replaced by a new one. */
+    static byte[] readFile(File f) throws java.io.IOException {
+        try (InputStream in = new java.io.FileInputStream(f)) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            return o.toByteArray();
+        }
     }
 
     private static void write(File f, byte[] b) throws Exception {

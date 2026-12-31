@@ -233,13 +233,7 @@ final class D50fKeep {
                     }
                 } else if (a == D50fKeepPlan.WRITE) {
                     String w = car.write(s.group, s.set, p.write);
-                    int after = D50fPlan.UNREAD;
-                    long until = D50fCar.now() + 6000;
-                    while (D50fCar.now() < until) {
-                        Thread.sleep(500);
-                        after = car.read(s.group, s.status);
-                        if (after == p.off) break;
-                    }
+                    int after = readBack(car, s.group, s.status, p.off, 6000);
                     if (after == p.on || after == p.off) last.put(s.key, after);
                     boolean ok = after == p.off;
                     if (!ok) failed(s.key, fails, f);
@@ -253,6 +247,26 @@ final class D50fKeep {
         } finally {
             D50fTest.busy = false;
         }
+    }
+
+    /** Reads a switch until it says want, for up to ms. A kick in the meantime waits until it's
+     *  done, so a write is always read back and logged, then has the car looked at again. */
+    private static int readBack(D50fCar car, String group, String status, int want, long ms) {
+        boolean kicked = false;
+        int after = D50fPlan.UNREAD;
+        long until = D50fCar.now() + ms;
+        while (D50fCar.now() < until) {
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                kicked = true;
+                continue;
+            }
+            after = car.read(group, status);
+            if (after == want) break;
+        }
+        if (kicked) Thread.currentThread().interrupt();
+        return after;
     }
 
     /** What Try off once proved for s, if it was with the command used now; else null. */
@@ -303,13 +317,7 @@ final class D50fKeep {
             }
         } else if (a == D50fKeepPlan.WRITE) {
             String w = car.write("Adas", D50fTest.LANE_SET, write);
-            int after = D50fPlan.UNREAD;
-            long until = D50fCar.now() + 3000;
-            while (D50fCar.now() < until) {
-                Thread.sleep(500);
-                after = car.read("Adas", D50fTest.LANE_STATUS);
-                if (after == target) break;
-            }
+            int after = readBack(car, "Adas", D50fTest.LANE_STATUS, target, 3000);
             last.put("lane", after);
             boolean ok = after == target;
             if (!ok) failed("lane", fails, f);

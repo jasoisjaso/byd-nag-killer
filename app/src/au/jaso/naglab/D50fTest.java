@@ -68,7 +68,7 @@ final class D50fTest {
 
     static String read(File f) {
         try {
-            return new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+            return new String(HelperSetup.readFile(f), StandardCharsets.UTF_8);
         } catch (Exception e) {
             return "";
         }
