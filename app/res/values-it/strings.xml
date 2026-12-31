@@ -776,10 +776,6 @@
     <string name="tip_scan">"Niente account né login"</string>
     <string name="tip_card">"Carta, Apple Pay, Google Pay"</string>
     <string name="tip_paypal">"PayPal"</string>
-    <!-- Christmas coffee, 1 Dec to 6 Jan (TipSeason) -->
-    <string name="tip_button_xmas">"Offrimi un caffè di Natale"</string>
-    <string name="tip_body_xmas">"Buon Natale! Nag Killer è e resterà gratis. Se quest\'anno ti ha evitato qualche seccatura, offrimi un caffè di Natale. Inquadra un codice."</string>
-    <string name="tip_menu_xmas">"Caffè di Natale"</string>
     <string name="tip_hide">"Già offerto? Nascondilo"</string>
     <string name="tip_unhide">"Mostralo di nuovo nel menu"</string>
     <string name="tip_thanks">"Grazie per il caffè"</string>

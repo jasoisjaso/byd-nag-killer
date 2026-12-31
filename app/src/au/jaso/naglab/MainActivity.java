@@ -879,10 +879,13 @@ public class MainActivity extends Activity {
         bat.setOnClickListener(v -> showTab(TAB_BATTERY));
         m.addView(bat, new LinearLayout.LayoutParams(-1, -2));
 
+        menuRows.clear();
         for (int i = 0; i < MENU.length; i++) {
-            LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(-1, dp(54));
+            LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(-1, dp(MENU_ROW));
             if (i == 0) ep.topMargin = dp(14);
-            m.addView(entry(i, false), ep);
+            View e = entry(i, false);
+            m.addView(e, ep);
+            menuRows.add(e);
         }
         m.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
 
@@ -895,13 +898,9 @@ public class MainActivity extends Activity {
         foot.setPadding(dp(menuRight ? 14 : 18), 0, dp(menuRight ? 18 : 14), dp(10));
         helperLine = helperLine();
         foot.addView(helperLine, new LinearLayout.LayoutParams(-1, -2));
-        tipLine = text(Words.t(TipSeason.now() ? "tip_menu_xmas" : "tip_button"), 15, SUB, false);   // 1 Dec..6 Jan: Christmas coffee
+        tipLine = text(Words.t("tip_button"), 15, SUB, false);
         tipLine.setGravity(Gravity.CENTER_VERTICAL);
         tipLine.setPadding(dp(15), 0, 0, 0);
-        if (TipSeason.now()) {   // a small snowflake in front, December to 6 January
-            tipLine.setCompoundDrawablesRelative(Glyph.snow(SUB, dp(16)), null, null, null);
-            tipLine.setCompoundDrawablePadding(dp(8));
-        }
         tipLine.setClickable(true);
         tipLine.setOnClickListener(v -> tip());
         tipLine.setVisibility(tipHidden(this) ? View.GONE : View.VISIBLE);
@@ -1586,7 +1585,7 @@ public class MainActivity extends Activity {
         gp.topMargin = dp(14);
         sh.body().addView(grid(tiles, wide() ? 2 : 1), gp);
         if (D50fTest.here()) sh.button("Sealion 5 test", false, this::d50fSheet);
-        sh.button(Words.t(tipHidden(this) ? "tip_thanks" : TipSeason.now() ? "tip_menu_xmas" : "tip_button"), false, this::tip)
+        sh.button(Words.t(tipHidden(this) ? "tip_thanks" : "tip_button"), false, this::tip)
                 .button(Words.t("about_licence"), false, this::licence)
                 .button(Words.t("btn_close"), true, null).show();
     }
@@ -1692,7 +1691,7 @@ public class MainActivity extends Activity {
      *  Each has its link written under it. 140 dp codes so it all fits the landscape screen
      *  without scrolling (ScreensTest.tipSheet). Nothing is sent from the car. */
     private void tip() {
-        Sheet sh = new Sheet(this, Words.t(TipSeason.key("tip_button"))).text(Words.t(TipSeason.key("tip_body")));
+        Sheet sh = new Sheet(this, Words.t("tip_button")).text(Words.t("tip_body"));
         LinearLayout pair = new LinearLayout(this);
         pair.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         // two equal halves, so both fit the upright screen as well as the landscape one
@@ -2449,6 +2448,22 @@ public class MainActivity extends Activity {
 
     /** The battery and range beside the menu, and the helper's line. On every page. */
     private void renderShell() {
+        renderFoot();
+        // the key line and the coffee line both stay up: the rows above give them the room
+        boolean both = helperLine.getVisibility() == View.VISIBLE && tipLine != null && tipLine.getVisibility() == View.VISIBLE;
+        for (View e : menuRows) {
+            int want = dp(both ? MENU_ROW_TIGHT : MENU_ROW);
+            if (e.getLayoutParams().height == want) continue;
+            e.getLayoutParams().height = want;
+            e.requestLayout();
+        }
+    }
+
+    /** The side menu's rows, dp; tighter while the key line and the coffee line are both up. */
+    private static final int MENU_ROW = 54, MENU_ROW_TIGHT = 40;
+    private final List<View> menuRows = new ArrayList<>();
+
+    private void renderFoot() {
         Trips.Reading r = NagService.live;
         int soc = r == null ? -1 : r.soc;
         menuPct.setText(soc < 0 ? "–" : soc + "%");
@@ -2474,7 +2489,7 @@ public class MainActivity extends Activity {
                     : Words.t(HelperSetup.portClosed ? "svc_helper_debug_off" : "main_helper_key"));
             helperLine.setTextColor(WARN);
             helperLine.setVisibility(View.VISIBLE);
-            if (tipLine != null) tipLine.setVisibility(View.GONE);
+            if (tipLine != null) tipLine.setVisibility(tipHidden(this) ? View.GONE : View.VISIBLE);
             return;
         }
         if (alive) {
