@@ -17,9 +17,11 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Side camera on the dash (#101): gets the pictures. An app can't open the car's surround cameras,
- * the shell user can: nkcam (app/nkcam/nkcam.c, our own) is put in /data/local/tmp and started over
- * the app's own debugging link, and streams the camera asked for to this app on 127.0.0.1. It
- * lets the cameras go by itself as soon as this side hangs up, also when BYD stops the app.
+ * the shell user can: nkcam (app/nkcam/nkcam.c, our own) is put in /data/local/tmp as naglab_nkcam
+ * and started over the app's own debugging link, and streams the camera asked for to this app on
+ * 127.0.0.1. It lets the cameras go by itself as soon as this side hangs up, also when BYD stops
+ * the app. The two say a secret half each before any picture (SideCamPlan.greet), because any app
+ * on the car can connect to that port or listen on it first.
  *
  * Reads pictures only. Nothing is kept and nothing leaves the car.
  */
@@ -29,7 +31,8 @@ final class SideCam {
      *  "view"), set by eye on stills from the owner's car. */
     static final String VIEW = "49,4,74,27";
     private static final int PORT = 5590, MAGIC = 0x4E4B4346;
-    private static final String ASSET = "nkcam", PATH = "/data/local/tmp/nkcam", LOG = PATH + ".log";
+    /** On the car under the app's own name, so the uninstallers' "naglab*" takes it too. */
+    private static final String ASSET = "nkcam", NAME = "naglab_nkcam", PATH = "/data/local/tmp/" + NAME, LOG = PATH + ".log";
 
     /** One picture. The bitmap is used again a few pictures later: draw it, don't keep it. */
     static final class Frame {
@@ -59,7 +62,7 @@ final class SideCam {
 
     // for the car report
     private static volatile String state = "not started";
-    private static volatile int shows, frames;
+    private static volatile int shows, frames, late;
     private static volatile long firstMs = -1, worstFirst = -1, worstGap = -1;
     private long askedAt = -1, lastAt = -1;
 
@@ -72,7 +75,8 @@ final class SideCam {
     static String report() {
         return state + "; shown " + shows + " times, " + frames + " pictures"
                 + (firstMs < 0 ? "" : ", first one after " + firstMs + " ms (slowest " + worstFirst + ")")
-                + (worstGap < 0 ? "" : ", longest gap " + worstGap + " ms");
+                + (worstGap < 0 ? "" : ", longest gap " + worstGap + " ms")
+                + (late == 0 ? "" : ", " + late + " arrived too old to show");
     }
 
     /** Called ten times a second from the dash loop. run = cameras on; input = the one to show,
@@ -143,12 +147,18 @@ final class SideCam {
         String why = null;
         try {
             state = "starting";
-            String token = Long.toHexString(new java.security.SecureRandom().nextLong() | 1L << 62);
-            launch(token);
-            if (!wanted) return;   // out of D meanwhile: nobody comes, and it ends after 5 s
+            java.security.SecureRandom rnd = new java.security.SecureRandom();
+            String ask = Long.toHexString(rnd.nextLong() | 1L << 62), answer = Long.toHexString(rnd.nextLong() | 1L << 62);
+            launch(ask + ":" + answer);
+            if (!wanted) {   // out of D meanwhile: BYD's reverse view may want the cameras now
+                sendAway(ask);
+                return;
+            }
             Socket s = connect();
             try {
-                s.getOutputStream().write(token.getBytes(StandardCharsets.US_ASCII));
+                s.setSoTimeout(HELLO_MS);
+                SideCamPlan.greet(s.getInputStream(), s.getOutputStream(), ask, answer);
+                s.setSoTimeout(0);
                 synchronized (this) {
                     sent = -1;
                     socket = s;
@@ -171,12 +181,29 @@ final class SideCam {
                     : t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
         } finally {
             last = null;
-            if (wanted) {   // nobody asked for this
+            if (wanted && why != null) {   // nobody asked for this (why == null: it was sent away on purpose)
                 long wait = SideCamPlan.retryAfter(++fails);
                 nextTry = wait < 0 ? -1 : SystemClock.elapsedRealtime() + wait;
                 String line = "side camera: stopped, " + why + toolSaid() + (wait < 0 ? "; no more tries this start" : "; again in " + wait / 1000 + " s");
                 state = line;
                 NagService.event(app, line);
+            }
+        }
+    }
+
+    /** The tool gets this long to answer the hello. */
+    private static final int HELLO_MS = 1_500;
+
+    /** A tool just started that isn't wanted any more: one hello and goodbye and it lets the
+     *  cameras go at once, instead of holding them for the 5 s it waits for somebody to come. */
+    private static void sendAway(String ask) {
+        for (int i = 0; i < 10; i++) {
+            try (Socket s = new Socket()) {
+                s.connect(new InetSocketAddress("127.0.0.1", PORT), 300);
+                s.getOutputStream().write(ask.getBytes(StandardCharsets.US_ASCII));
+                return;
+            } catch (IOException e) {
+                SystemClock.sleep(100);
             }
         }
     }
@@ -196,15 +223,19 @@ final class SideCam {
             try {
                 in.readFully(head);
                 ByteBuffer h = ByteBuffer.wrap(head).order(ByteOrder.LITTLE_ENDIAN);
-                int magic = h.getInt(), cam = h.getInt(), w = h.getInt(), ht = h.getInt();
+                int magic = h.getInt(), cam = h.getInt(), w = h.getInt(), ht = h.getInt(), took = h.getInt(20);   // after the picture's number
                 if (magic != MAGIC || w != W || ht != H) throw new IOException("a picture that isn't one");
                 in.readFully(px);
-                long now = SystemClock.elapsedRealtime();
+                long now = SystemClock.elapsedRealtime(), at = SideCamPlan.takenAt(now, SystemClock.uptimeMillis(), took);
                 any = true;
                 if (cam != input) continue;   // the last one of the other side
+                if (!SideCamPlan.fresh(at, now)) {   // it waited in the line while this thread was held up
+                    late++;
+                    continue;
+                }
                 if (ring[k] == null) ring[k] = Bitmap.createBitmap(W, H, Bitmap.Config.RGB_565);
                 ring[k].copyPixelsFromBuffer(ByteBuffer.wrap(px));
-                last = new Frame(ring[k], cam, now);
+                last = new Frame(ring[k], cam, at);
                 k = (k + 1) % ring.length;
                 frames++;
                 if (askedAt >= 0 && lastAt < 0) {
@@ -264,9 +295,10 @@ final class SideCam {
         }
     }
 
-    /** One still running from before gets 2 s to let go; then a new one, cut loose from this link. */
+    /** One still running from before gets 6 s to let go (left alone it goes after 5); then a new
+     *  one, cut loose from this link. token = the app's half, ":", the tool's half. */
     static String start(String token) {
-        return "i=0; while pidof nkcam >/dev/null && [ $i -lt 10 ]; do sleep 0.2; i=$((i+1)); done; "
+        return "i=0; while pidof " + NAME + " >/dev/null && [ $i -lt 30 ]; do sleep 0.2; i=$((i+1)); done; "
                 + "setsid nohup " + PATH + " serve " + PORT + " 1,3 " + W + " " + H + " " + token + " " + VIEW
                 + " >" + LOG + " 2>&1 </dev/null & sleep 0.3";
     }

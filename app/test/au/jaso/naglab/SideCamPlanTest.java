@@ -9,6 +9,17 @@ public class SideCamPlanTest {
         if (!ok) fails++;
     }
 
+    /** Does the app take a tool that answers its hello with this? */
+    private static boolean greets(String answer, String want) {
+        try {
+            SideCamPlan.greet(new java.io.ByteArrayInputStream(answer.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)),
+                    new java.io.ByteArrayOutputStream(), "hello111", want);
+            return true;
+        } catch (java.io.IOException e) {
+            return false;
+        }
+    }
+
     public static void main(String[] a) {
         final int L = SideCamPlan.LEFT, R = SideCamPlan.RIGHT, N = SideCamPlan.NONE, NO = Integer.MIN_VALUE;
         SideCamPlan p = new SideCamPlan();
@@ -39,13 +50,34 @@ public class SideCamPlanTest {
 
         check(SideCamPlan.input(L) == 3 && SideCamPlan.input(R) == 1 && SideCamPlan.input(N) == -1, "which camera");
         // the parked look (MainActivity "sidecam"): any app on the car can ask for it
-        check(SideCamPlan.preview(true, 1, 5_000, 20_000) && !SideCamPlan.preview(true, 1, 20_000, 20_000), "parked look: in P, for as long as asked");
-        check(!SideCamPlan.preview(false, 1, 5_000, 20_000), "parked look with the switch off: the cameras stay off");
-        check(!SideCamPlan.preview(true, 4, 5_000, 20_000) && !SideCamPlan.preview(true, 2, 5_000, 20_000) && !SideCamPlan.preview(true, NO, 5_000, 20_000),
+        check(SideCamPlan.preview(true, L, 1, 5_000, 20_000) && !SideCamPlan.preview(true, R, 1, 20_000, 20_000), "parked look: in P, for as long as asked");
+        check(!SideCamPlan.preview(false, L, 1, 5_000, 20_000), "parked look with the switch off: the cameras stay off");
+        check(!SideCamPlan.preview(true, L, 4, 5_000, 20_000) && !SideCamPlan.preview(true, L, 2, 5_000, 20_000) && !SideCamPlan.preview(true, L, NO, 5_000, 20_000),
                 "parked look in D, in R or with no gear reading: not a parked look");
+        check(!SideCamPlan.preview(true, N, 1, 5_000, 20_000), "parked look at no side: the cameras stay off");
         check(SideCamPlan.previewSide(1) == L && SideCamPlan.previewSide(2) == R, "parked look: 1 left, 2 right");
         check(SideCamPlan.previewSide(0) == N && SideCamPlan.previewSide(7) == N && SideCamPlan.previewSide(-1) == N, "parked look: any other number shows nothing");
         check(SideCamPlan.fresh(1_000, 1_300) && !SideCamPlan.fresh(1_000, 1_301) && !SideCamPlan.fresh(0, 100), "over 300 ms old is not live");
+        // a picture is as old as the tool says it was taken, not as new as its arrival: one that
+        // waited in the line while the app was held up must not pass as live
+        check(SideCamPlan.takenAt(10_000, 5_000, 4_990) == 9_990, "taken 10 ms before it arrived");
+        check(!SideCamPlan.fresh(SideCamPlan.takenAt(10_000, 5_000, 4_600), 10_000), "arrived now, taken 400 ms ago: not live");
+        check(SideCamPlan.takenAt(10_000, 0x100000010L, 0xFFFFFFF0) == 9_968, "the tool's clock is 32 bits: counts across its turn-over");
+        check(SideCamPlan.takenAt(10_000, 5_000, 5_003) == 10_000, "a hair in the future: taken now");
+        check(SideCamPlan.takenAt(10_000, 5_000, 9_000) == 0 && !SideCamPlan.fresh(SideCamPlan.takenAt(10_000, 5_000, 9_000), 10_000),
+                "a time that can't be right: never shown");
+        check(SideCamPlan.takenAt(200, 50_000, 10_000) == 0, "older than the clock itself: never shown");
+        // the tool must say who it is before any picture: any app on the car can listen on its port
+        check(greets("itsme222", "itsme222") && greets("itsme222NKCF", "itsme222"), "the tool answers right: taken");
+        check(!greets("someone1", "itsme222") && !greets("itsme", "itsme222") && !greets("", "itsme222"), "a wrong, short or missing answer: refused");
+        check(!greets("FCKN\1\0\0\0", "itsme222"), "pictures with no answer first: refused");
+        java.io.ByteArrayOutputStream said = new java.io.ByteArrayOutputStream();
+        try {
+            SideCamPlan.greet(new java.io.ByteArrayInputStream("itsme222".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)), said, "hello111", "itsme222");
+        } catch (java.io.IOException e) {
+            said.reset();
+        }
+        check(said.toString().equals("hello111"), "says its own half and nothing else");
         check(SideCamPlan.retryAfter(1) == 5_000 && SideCamPlan.retryAfter(3) == 60_000 && SideCamPlan.retryAfter(4) == -1, "three more goes, then none");
         if (fails > 0) {
             System.out.println("SideCamPlanTest: " + fails + " FAILED");

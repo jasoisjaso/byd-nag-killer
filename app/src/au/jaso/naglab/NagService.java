@@ -2906,7 +2906,7 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         int gear = adas.isReady() ? adas.gear() : Integer.MIN_VALUE, side;
         boolean run;
-        if (SideCamPlan.preview(camOn, gear, now, camPreviewUntil)) {
+        if (SideCamPlan.preview(camOn, camPreview, gear, now, camPreviewUntil)) {
             run = true;
             side = camPreview;
         } else {
@@ -4364,7 +4364,11 @@ public class NagService extends Service implements DmsClient.Listener {
             h.removeCallbacks(startupWifiCheck);
         }
         if (power == Integer.MIN_VALUE) return;
+        boolean wasOn = carOn;
         carOn = power == AdasClient.POWER_ON_RAW;
+        // a new start gets the side camera's tries afresh, also when this process has lived
+        // through the night ("no more tries this start" must not mean until the app restarts)
+        if (carOn && !wasOn && sideCam != null) sideCam.forgive();
         if (power != AdasClient.POWER_ON_RAW) {
             // Only a confirmed off re-arms this start's things (PowerGate): one odd read
             // mid-drive used to make the next good read look like a fresh start.

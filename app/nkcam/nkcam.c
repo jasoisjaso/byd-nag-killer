@@ -18,7 +18,10 @@
  *
  * serve protocol: client sends one byte = camera id to stream, 0xFF = none.
  * Server sends per frame a 24-byte header then w*h*2 bytes RGB565 (LE):
- *   u32 magic 'NKCF', u32 cam, u32 w, u32 h, u32 seq, u32 age_ms
+ *   u32 magic 'NKCF', u32 cam, u32 w, u32 h, u32 seq, u32 took_ms
+ * took_ms = when the tool got the picture from the camera: CLOCK_MONOTONIC in
+ * ms, low 32 bits (Android's SystemClock.uptimeMillis). The client works out
+ * the picture's age from it, so one that waited in the line reads as old.
  * view = yaw,pitch,width,tilt in degrees (e.g. 49,4,74,27): instead of the whole
  * fisheye, what a door mirror shows. yaw = how far round towards the back from
  * straight out, tilt = how far down the lens points, mirrored like a mirror.
@@ -26,6 +29,9 @@
  * With a token the client must send it first (any app on the car can reach
  * 127.0.0.1), and the server lives only as long as that client: it lets the
  * cameras go and exits when the client leaves, or if none comes within 5 s.
+ * A token "ask:answer" has two halves: the client sends ask, and the server
+ * sends answer back before any picture, so the client knows this is the tool
+ * it started and not another program that took the port first.
  * The server exits 42 when frames stop for 1.5 s (another user of the
  * cameras, e.g. BYD's reverse view, took them) so it never holds them.
  *
@@ -335,10 +341,10 @@ static int send_all(int s, const void *buf, size_t len) {
     return 0;
 }
 
-/* The client's first bytes must be the token. 1 s to say it. */
+/* The client's first bytes must be the token (its half before any ':'). 1 s to say it. */
 static int knows(int s, const char *token) {
     char got[64];
-    size_t n = strlen(token), have = 0;
+    size_t n = strcspn(token, ":"), have = 0;
     uint64_t t0 = now_ns();
     if (n > sizeof got) return 0;
     while (have < n && now_ns() - t0 < 1000000000ull) {
@@ -390,6 +396,9 @@ static int do_serve(int port, const char *list, int ow, int oh, const char *toke
                 setsockopt(cl, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
                 want = -1;
                 had = 1;
+                /* our half of the token, so the client knows who it reached */
+                const char *me = token ? strchr(token, ':') : NULL;
+                if (me && send_all(cl, me + 1, strlen(me + 1))) { close(cl); cl = -1; }
             }
         }
         if (token && cl < 0 && (had || now_ns() - begun > 5000000000ull)) {
@@ -422,6 +431,7 @@ static int do_serve(int port, const char *list, int ow, int oh, const char *toke
                 if (cl < 0 || cams[i].id != want || cc_get_frame(cams[i].h, &g, 1000000ull, 0)) break;
                 cc_release(cams[i].h, f.idx);
                 f = g;
+                cams[i].took = now_ns();
                 cams[i].frames++;
             }
             if (cl >= 0 && cams[i].id == want && f.idx < NBUF) {
@@ -436,8 +446,9 @@ static int do_serve(int port, const char *list, int ow, int oh, const char *toke
                     for (int x = 0; x < ow; x++) *d++ = small565(src, x * W / ow, top, sx, sy);
                 }
                 cpu_read(cams[i].fd[f.idx], 0);
-                uint32_t age = (uint32_t)((now_ns() - f.ts_ns) / 1000000); /* same clock? logged only */
-                uint32_t hd[6] = {0x4E4B4346u, (uint32_t)cams[i].id, (uint32_t)ow, (uint32_t)oh, f.seq, age};
+                /* our own clock, not the camera's ts_ns: which clock that is on the car isn't known */
+                uint32_t took = (uint32_t)(cams[i].took / 1000000);
+                uint32_t hd[6] = {0x4E4B4346u, (uint32_t)cams[i].id, (uint32_t)ow, (uint32_t)oh, f.seq, took};
                 memcpy(out, hd, 24);
                 if (send_all(cl, out, 24 + olen)) { close(cl); cl = -1; }
             }

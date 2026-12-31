@@ -63,8 +63,8 @@ final class SideCamPlan {
     /** The parked look at one side (MainActivity "sidecam", for checking which camera is which).
      *  Any app on the car can ask for it, so it only counts with the owner's own switch on, in P
      *  and until its time is up. */
-    static boolean preview(boolean switchOn, int gear, long now, long until) {
-        return switchOn && gear == GEAR_P && now < until;
+    static boolean preview(boolean switchOn, int side, int gear, long now, long until) {
+        return switchOn && side != NONE && gear == GEAR_P && now < until;
     }
 
     /** The side a parked look asks for: 1 left, 2 right, anything else none. */
@@ -74,6 +74,41 @@ final class SideCamPlan {
 
     static boolean fresh(long frameAt, long now) {
         return frameAt > 0 && now - frameAt <= FRESH_MS;
+    }
+
+    /** When a picture was taken, on the clock arrivedAt is on. The tool stamps each picture with
+     *  its own clock (ms, 32 bits; the same one as uptimeNow), so a picture that waited in the
+     *  line while this side was held up counts as old as it is, not as new as its arrival.
+     *  0 = never to be shown: a stamp that can't be right. */
+    static long takenAt(long arrivedAt, long uptimeNow, int tookMs) {
+        int age = (int) uptimeNow - tookMs;   // 32-bit on purpose: right across the stamp's turn-over
+        if (age < -AHEAD_MS) return 0;
+        return Math.max(0, arrivedAt - Math.max(0, age));
+    }
+
+    /** A stamp this little ahead of our own clock reading is the same moment. */
+    static final int AHEAD_MS = 50;
+
+    static final String STRANGER = "something else is on the camera tool's port";
+
+    /** Hello to the camera tool: says the app's half of the token and takes only a tool that
+     *  answers with the other half. Any app on the car can listen on the tool's port before the
+     *  tool does; without the answer it never learned, none of its pictures are read. */
+    static void greet(java.io.InputStream in, java.io.OutputStream out, String ask, String answer) throws java.io.IOException {
+        out.write(ask.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        out.flush();
+        byte[] want = answer.getBytes(java.nio.charset.StandardCharsets.US_ASCII), got = new byte[want.length];
+        int n = 0;
+        try {
+            while (n < got.length) {
+                int k = in.read(got, n, got.length - n);
+                if (k < 0) break;
+                n += k;
+            }
+        } catch (java.io.IOException e) {
+            n = -1;   // it said nothing in time, or hung up
+        }
+        if (n != got.length || !java.util.Arrays.equals(got, want)) throw new java.io.IOException(STRANGER);
     }
 
     /** After this many failures in a row, how long to wait before the next go; -1 = no more until
