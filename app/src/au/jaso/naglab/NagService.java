@@ -2885,10 +2885,8 @@ public class NagService extends Service implements DmsClient.Listener {
     static void previewSideCam(int side) {
         camPreview = SideCamPlan.previewSide(side);
         camPreviewUntil = SystemClock.elapsedRealtime() + 20_000;
-        NagService s = self;
-        if (s != null) s.h.post(() -> {
-            if (s.sideCam != null) s.sideCam.forgive();
-        });
+        // no fresh tries from here: any app can send this, and a camera that gave up would be
+        // started again and again. The switch and a car start give them.
     }
 
     static String sideCamLine(Context c) {

@@ -149,12 +149,12 @@ final class SideCam {
             state = "starting";
             java.security.SecureRandom rnd = new java.security.SecureRandom();
             String ask = Long.toHexString(rnd.nextLong() | 1L << 62), answer = Long.toHexString(rnd.nextLong() | 1L << 62);
-            launch(ask + ":" + answer);
-            if (!wanted) {   // out of D meanwhile: BYD's reverse view may want the cameras now
+            launch(ask + ":" + answer);   // back only once the tool holds the port
+            Socket s = wanted ? connect() : null;
+            if (s == null) {   // out of D meanwhile: BYD's reverse view may want the cameras now
                 sendAway(ask);
                 return;
             }
-            Socket s = connect();
             try {
                 s.setSoTimeout(HELLO_MS);
                 SideCamPlan.greet(s.getInputStream(), s.getOutputStream(), ask, answer);
@@ -252,8 +252,8 @@ final class SideCam {
         }
     }
 
+    /** null = not wanted any more. */
     private Socket connect() throws IOException {
-        IOException e = null;
         for (int i = 0; i < 30 && wanted; i++) {
             Socket s = new Socket();
             try {
@@ -262,12 +262,12 @@ final class SideCam {
                 s.connect(new InetSocketAddress("127.0.0.1", PORT), 500);
                 return s;
             } catch (IOException x) {
-                e = x;
                 s.close();
                 SystemClock.sleep(100);
             }
         }
-        throw e == null ? new IOException("not wanted any more") : new IOException("the camera tool didn't answer");
+        if (!wanted) return null;
+        throw new IOException("the camera tool didn't answer");
     }
 
     private AdbLocal link() throws Exception {
@@ -289,18 +289,12 @@ final class SideCam {
                     throw new IOException("couldn't put the camera tool on the car");
                 }
             }
-            a.shell(start(token));
+            if (!SideCamPlan.started(a.shell(SideCamPlan.startCommand(PATH, NAME, PORT, W, H, token, VIEW, LOG)))) {
+                throw new IOException("the camera tool didn't start");   // its own words follow (toolSaid)
+            }
         } finally {
             a.close();
         }
-    }
-
-    /** One still running from before gets 6 s to let go (left alone it goes after 5); then a new
-     *  one, cut loose from this link. token = the app's half, ":", the tool's half. */
-    static String start(String token) {
-        return "i=0; while pidof " + NAME + " >/dev/null && [ $i -lt 30 ]; do sleep 0.2; i=$((i+1)); done; "
-                + "setsid nohup " + PATH + " serve " + PORT + " 1,3 " + W + " " + H + " " + token + " " + VIEW
-                + " >" + LOG + " 2>&1 </dev/null & sleep 0.3";
     }
 
     /** The tool's own last words, for the event line. */

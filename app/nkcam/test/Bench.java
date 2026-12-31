@@ -12,11 +12,28 @@ import java.nio.ByteOrder;
  * on the car.
  *
  * Bench <port> <ask> <answer> <camera>; exit 0 = the tool was taken and its pictures read as new.
+ * Bench start <tool> <log> <port> <ask> <answer> <camera>: starts the tool first, with the app's
+ * own start command, and like the app connects only if that says the tool is up (and then once:
+ * the tool must be listening already).
  */
 public class Bench {
     public static void main(String[] a) throws Exception {
+        int tries = 50;
+        if (a[0].equals("start")) {
+            String name = new java.io.File(a[1]).getName();
+            String cmd = SideCamPlan.startCommand(a[1], name, Integer.parseInt(a[3]), 576, 390, a[4] + ":" + a[5], "49,4,74,27", a[2]);
+            Process p = new ProcessBuilder("sh", "-c", cmd).redirectErrorStream(true).start();
+            String out = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            p.waitFor();
+            if (!SideCamPlan.started(out)) {
+                System.out.println("Bench: the camera tool didn't start");
+                System.exit(2);
+            }
+            a = java.util.Arrays.copyOfRange(a, 3, a.length);
+            tries = 1;
+        }
         Socket s = null;
-        for (int i = 0; s == null && i < 50; i++) {
+        for (int i = 0; s == null && i < tries; i++) {
             try {
                 s = new Socket();
                 s.connect(new InetSocketAddress("127.0.0.1", Integer.parseInt(a[0])), 500);

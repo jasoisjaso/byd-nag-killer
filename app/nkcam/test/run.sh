@@ -7,6 +7,9 @@ cc -O2 -shared -fPIC -o "$T/libais_client.so" fake_ais.c
 cc -O2 -Wall -Wextra -o "$T/nkcam" ../nkcam.c -ldl -lm
 export LD_LIBRARY_PATH=$T
 fail() { echo "FAIL: $*"; exit 1; }
+# seven ports from this one up; give two runs on one machine different ones
+B=${NKCAM_TEST_PORT:-5591}
+P1=$B; P2=$((B + 1)); P3=$((B + 2)); P4=$((B + 3)); P5=$((B + 4)); P6=$((B + 5)); P7=$((B + 6))
 
 out=$("$T/nkcam" info 0,1,4,9)
 echo "$out"
@@ -31,10 +34,10 @@ assert bars == 4, bars   # cam 3 -> 4 bars of 100 px (50 px at half size)
 print("snap pixels ok")
 EOF
 
-"$T/nkcam" serve 5591 1,3 640 400 > "$T/serve.log" 2>&1 &
+"$T/nkcam" serve $P1 1,3 640 400 > "$T/serve.log" 2>&1 &
 pid=$!
 sleep 0.5
-python3 ../nkcam-view.py 3 3 5591 | tee "$T/view.txt"
+python3 ../nkcam-view.py 3 3 $P1 | tee "$T/view.txt"
 kill -INT $pid; wait $pid || true
 cat "$T/serve.log"
 fps=$(sed -n 's/.*= \([0-9.]*\) fps.*/\1/p' "$T/view.txt")
@@ -45,15 +48,15 @@ e=$(sed -n "s/^empty answers //p" "$T/serve.log"); [ "${e:-999}" -lt 60 ] || fai
 # with a token (what the client says : what the tool answers): a stranger gets nothing, not even
 # the answer; the right client gets the answer and then pictures; each picture says when it was
 # taken, so one that waited in the line reads as old; and it ends with the client
-"$T/nkcam" serve 5592 1,3 576 390 secret123:proof456 49,4,74,27 > "$T/tok.log" 2>&1 &
+"$T/nkcam" serve $P2 1,3 576 390 secret123:proof456 49,4,74,27 > "$T/tok.log" 2>&1 &
 pid=$!
-python3 - <<'EOF' || fail "token"
-import socket, struct, time
+PORT=$P2 python3 - <<'EOF' || fail "token"
+import os, socket, struct, time
 def conn():
     for _ in range(50):
         try:
             s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 576 * 390 * 2)   # as the app does
-            s.settimeout(3); s.connect(("127.0.0.1", 5592)); return s
+            s.settimeout(3); s.connect(("127.0.0.1", int(os.environ["PORT"]))); return s
         except OSError: time.sleep(0.05)
     raise SystemExit("no server")
 s = conn(); s.sendall(b"secretXXX\x03")
@@ -91,22 +94,25 @@ grep -q "stranger" "$T/tok.log" || fail "no stranger line"
 # the app's own hello (SideCamPlan.greet) and picture ages (SideCamPlan.takenAt) against the tool,
 # and the same hello refusing a tool that answers wrong
 javac -nowarn -d "$T/j" ../../src/au/jaso/naglab/SideCamPlan.java Bench.java
-"$T/nkcam" serve 5593 1,3 576 390 hello111:itsme222 49,4,74,27 > "$T/j1.log" 2>&1 &
+"$T/nkcam" serve $P3 1,3 576 390 hello111:itsme222 49,4,74,27 > "$T/j1.log" 2>&1 &
 pid=$!
-java -cp "$T/j" au.jaso.naglab.Bench 5593 hello111 itsme222 3 || fail "the app's hello against the tool"
+java -cp "$T/j" au.jaso.naglab.Bench $P3 hello111 itsme222 3 || fail "the app's hello against the tool"
 wait $pid || true
-"$T/nkcam" serve 5594 1,3 576 390 hello111:someone1 49,4,74,27 > "$T/j2.log" 2>&1 &
+"$T/nkcam" serve $P4 1,3 576 390 hello111:someone1 49,4,74,27 > "$T/j2.log" 2>&1 &
 pid=$!
-java -cp "$T/j" au.jaso.naglab.Bench 5594 hello111 itsme222 3 && fail "the app took a tool that answered wrong"
+java -cp "$T/j" au.jaso.naglab.Bench $P4 hello111 itsme222 3 > "$T/j2.txt" 2>&1 || true
 wait $pid || true
+cat "$T/j2.txt"
+grep -q "^Bench: refused" "$T/j2.txt" || fail "the app took a tool that answered wrong: $(cat "$T/j2.txt")"
+grep -q "serving" "$T/j2.log" || fail "the tool that answers wrong never ran: $(cat "$T/j2.log")"
 
 # started and then not wanted (out of D meanwhile): one hello and goodbye, and it lets go at once
-"$T/nkcam" serve 5595 1,3 576 390 hello111:itsme222 49,4,74,27 > "$T/bye.log" 2>&1 &
+"$T/nkcam" serve $P5 1,3 576 390 hello111:itsme222 49,4,74,27 > "$T/bye.log" 2>&1 &
 pid=$!
-python3 - <<'EOF' || fail "hello and goodbye"
-import socket, time
+PORT=$P5 python3 - <<'EOF' || fail "hello and goodbye"
+import os, socket, time
 for _ in range(50):
-    try: s = socket.create_connection(("127.0.0.1", 5595), timeout=3); break
+    try: s = socket.create_connection(("127.0.0.1", int(os.environ["PORT"])), timeout=3); break
     except OSError: time.sleep(0.05)
 else: raise SystemExit("no server")
 s.sendall(b"hello111"); s.close()
@@ -114,5 +120,33 @@ EOF
 sleep 1
 kill -0 $pid 2>/dev/null && fail "sent away, and still holding the cameras a second later"
 grep -q "the app left" "$T/bye.log" || fail "log: $(cat "$T/bye.log")"
+
+# the app's own start command (SideCamPlan.startCommand) says the tool is up only once the tool
+# holds the port, and the app says its half of the token to nobody before that. Another program
+# that took the port first could otherwise learn it, step aside, get the tool's answer with it
+# and pass that on with pictures of its own. Cameras made slow to start (0.2 s each), as on a
+# busy car.
+PORT=$P6 OUT="$T/heard.txt" python3 - <<'EOF' &
+import os, socket
+l = socket.socket(); l.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+l.bind(("127.0.0.1", int(os.environ["PORT"]))); l.listen(1); l.settimeout(6)
+open(os.environ["OUT"], "w").write("listening\n")
+try:
+    c, _ = l.accept(); c.settimeout(2)
+    try: said = c.recv(64)
+    except OSError: said = b""
+    open(os.environ["OUT"], "a").write("the app said %r\n" % said)
+except OSError:
+    open(os.environ["OUT"], "a").write("nobody came\n")
+EOF
+spid=$!
+for _ in $(seq 50); do [ -s "$T/heard.txt" ] && break; sleep 0.05; done
+AIS_START_MS=200 java -cp "$T/j" au.jaso.naglab.Bench start "$T/nkcam" "$T/st1.log" $P6 hello111 itsme222 3 > "$T/st1.txt" 2>&1 || true
+cat "$T/st1.txt"
+wait $spid || true
+cat "$T/heard.txt"
+grep -q "^Bench: the camera tool didn't start" "$T/st1.txt" || fail "the app went on with another program on the port"
+grep -q "nobody came" "$T/heard.txt" || fail "the app spoke to the program that took the port: $(cat "$T/heard.txt")"
+AIS_START_MS=200 java -cp "$T/j" au.jaso.naglab.Bench start "$T/nkcam" "$T/st2.log" $P7 hello111 itsme222 3 || fail "the app's start command and hello, with slow cameras: $(cat "$T/st2.log")"
 rm -rf "$T" cam3-stream.ppm
 echo "ALL OK"

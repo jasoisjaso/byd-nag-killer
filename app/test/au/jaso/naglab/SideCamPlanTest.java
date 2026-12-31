@@ -78,6 +78,16 @@ public class SideCamPlanTest {
             said.reset();
         }
         check(said.toString().equals("hello111"), "says its own half and nothing else");
+        // the app speaks to the port only once the tool it started holds it
+        String cmd = SideCamPlan.startCommand("/data/local/tmp/naglab_nkcam", "naglab_nkcam", 5590, 576, 390, "aa:bb", "49,4,74,27", "/data/local/tmp/naglab_nkcam.log");
+        check(cmd.contains("pidof naglab_nkcam") && cmd.contains("/data/local/tmp/naglab_nkcam serve 5590 1,3 576 390 aa:bb 49,4,74,27 >/data/local/tmp/naglab_nkcam.log"),
+                "start: waits for an old one, then the tool with its port, cameras, size, token and view");
+        check(cmd.indexOf(": >/data/local/tmp/naglab_nkcam.log") >= 0 && cmd.indexOf(": >/data/local/tmp/naglab_nkcam.log") < cmd.indexOf(" serve "),
+                "start: the old log is emptied first, so an old line can't say this one is up");
+        check(cmd.contains("grep -q 'nkcam: serving' /data/local/tmp/naglab_nkcam.log && echo " + SideCamPlan.UP) && !cmd.contains("; echo " + SideCamPlan.UP),
+                "start: says up only when the tool's own log says it is serving");
+        check(SideCamPlan.started("NKCAM_UP\n") && !SideCamPlan.started("") && !SideCamPlan.started("nkcam: port 5590 busy\n") && !SideCamPlan.started(null),
+                "started: only on the tool's word");
         check(SideCamPlan.retryAfter(1) == 5_000 && SideCamPlan.retryAfter(3) == 60_000 && SideCamPlan.retryAfter(4) == -1, "three more goes, then none");
         if (fails > 0) {
             System.out.println("SideCamPlanTest: " + fails + " FAILED");

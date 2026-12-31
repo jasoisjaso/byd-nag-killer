@@ -201,7 +201,9 @@ committed and the release script checks it is what the source builds to).
   app on `127.0.0.1:5590`, and its log is `/data/local/tmp/naglab_nkcam.log`. The removers take both.
 * Any app on the car can reach that port or listen on it first, so the two say half of a random
   token each before any picture (`SideCamPlan.greet`): the tool sends nothing to a stranger, and
-  the app reads nothing from one.
+  the app reads nothing from one. The app says its half only after the start command has seen
+  the tool's own "serving" line (`SideCamPlan.startCommand`), so the tool holds the port by then
+  and nothing else can be listening there to pass the halves on.
 * The tool lets the cameras go and exits when the app hangs up, when BYD stops the app, when
   nobody comes within 5 s, and when frames stop for 1.5 s (something else took the cameras).
 * Each picture carries the time the tool got it; the dash draws one only while it is under 300 ms

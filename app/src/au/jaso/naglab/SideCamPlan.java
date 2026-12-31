@@ -111,8 +111,35 @@ final class SideCamPlan {
         if (n != got.length || !java.util.Arrays.equals(got, want)) throw new java.io.IOException(STRANGER);
     }
 
+    /** The start command's word for "the tool holds its port". */
+    static final String UP = "NKCAM_UP";
+
+    /** The shell command that starts the camera tool (name = what pidof knows it by). One still
+     *  running from before gets 6 s to let go (left alone it goes after 5); then a new one, cut
+     *  loose from this link. token = the app's half, ":", the tool's half.
+     *
+     *  It ends with UP only once the tool's own log says it is serving, which the tool prints
+     *  after it has taken the port (up to 3 s for that). The app must not speak to the port
+     *  before: a program that took the port first would be told the app's half, could step
+     *  aside, get the tool's answer with it and pass that on with pictures of its own. With
+     *  the tool on the port nothing else can be there. */
+    static String startCommand(String tool, String name, int port, int w, int h, String token, String view, String log) {
+        String serving = "grep -q 'nkcam: serving' " + log;
+        return "i=0; while pidof " + name + " >/dev/null && [ $i -lt 30 ]; do sleep 0.2; i=$((i+1)); done; "
+                + ": >" + log + "; "
+                + "setsid nohup " + tool + " serve " + port + " 1,3 " + w + " " + h + " " + token + " " + view
+                + " >" + log + " 2>&1 </dev/null & "
+                + "i=0; while [ $i -lt 30 ] && ! " + serving + "; do sleep 0.1; i=$((i+1)); done; "
+                + serving + " && echo " + UP;
+    }
+
+    /** What the start command said: is the tool up and on its port? */
+    static boolean started(String out) {
+        return out != null && out.contains(UP);
+    }
+
     /** After this many failures in a row, how long to wait before the next go; -1 = no more until
-     *  the service or the switch starts again. */
+     *  the car, the service or the switch starts again. */
     static long retryAfter(int fails) {
         return fails <= 0 ? 0 : fails == 1 ? 5_000 : fails == 2 ? 20_000 : fails == 3 ? 60_000 : -1;
     }

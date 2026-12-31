@@ -31,7 +31,9 @@ int qcarcam_s_buffers(void *h, cc_bufs *b) {
 }
 static uint8_t *still[16];
 int qcarcam_start(void *h) {
-    fake *f = h; f->started = 1; f->due = now();
+    fake *f = h;
+    if (getenv("AIS_START_MS")) usleep(atoi(getenv("AIS_START_MS")) * 1000);   /* a camera slow to start */
+    f->started = 1; f->due = now();
     char k[32]; snprintf(k, sizeof k, "AIS_STILL_%u", f->id);
     FILE *fp = getenv(k) ? fopen(getenv(k), "rb") : 0;
     if (fp) { still[f->id] = malloc(960 * 650 * 3); fseek(fp, 15, SEEK_SET); if (!fread(still[f->id], 960 * 650 * 3, 1, fp)) still[f->id] = 0; fclose(fp); }
