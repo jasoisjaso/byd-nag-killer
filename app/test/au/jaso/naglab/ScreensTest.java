@@ -5925,10 +5925,17 @@ public class ScreensTest {
             Lang.pick(app(), "en");
             song = song("Short", "Radio", -1f, false);
             Bitmap noLength = dashPicture("live-dash-song-no-length", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f, false);
-            // layout B: the bar runs along the cover's foot (y 380..386), none without a length
-            for (int x = 1620; x < 1785; x += 5) {
-                if ((noLength.getPixel(x, 383) & 0xFF) > 0x40) fail("live-dash-song-no-length: a bar for a song without a length");
+            // the song's ring round the cover (centre 1701,308, radius 108): unlit without a length...
+            for (int a = -80; a <= 260; a += 10) {
+                int x = Math.round(1701 + 108 * (float) Math.cos(Math.toRadians(a)));
+                int y = Math.round(308 + 108 * (float) Math.sin(Math.toRadians(a)));
+                if ((noLength.getPixel(x, y) & 0xFF) > 0x60) fail("live-dash-song-no-length: the ring is lit at " + a + " deg for a song without a length");
             }
+            // ...and lit from the top clockwise to how far in the song is (40%: past 3 o'clock, not 9)
+            song = song("Short", "Band", 0.4f, true);
+            Bitmap ring = dashPicture("live-dash-song-ring", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f, false);
+            if ((ring.getPixel(1809, 308) & 0xFF) < 0xB0) fail("live-dash-song-ring: not lit at 3 o'clock at 40%");
+            if ((ring.getPixel(1593, 308) & 0xFF) > 0x60) fail("live-dash-song-ring: lit at 9 o'clock at 40%");
             song = song("Short", "Band", 0.7f, true);
             dashPicture("live-dash-song-day", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f, true);
             dashSoc = 12;

@@ -645,40 +645,64 @@ final class LiveDash {
             c.restore();
         }
 
-        /** Now Playing in the right wing (#114), the owner's layout B (31 Dec): a big cover with
-         *  the song's progress along its foot, the title on up to two lines under it, then the
-         *  artist and the running time. */
+        /** Now Playing in the right wing (#114), the owner's layout B (31 Dec): a round cover in a
+         *  thin ring that fills from the top as the song plays, with a lit tip (the owner's pick of
+         *  the song dial, option B: a ring, not a second gauge), the title on up to two lines under
+         *  it, then the artist and the running time. No length from the source = the ring stays
+         *  unlit and there's no time. */
         private void drawDashMedia(Canvas c, Live.DashLook k, Data v, int acc) {
-            RectF artR = new RectF(MX - ART / 2, ART_T, MX + ART / 2, ART_T + ART);
+            int col = k.day ? k.mode(v.mode) : acc;
+            RectF artR = new RectF(MX - ART_R, ART_CY - ART_R, MX + ART_R, ART_CY + ART_R);
+            // the ring's track, and small marks at three quarters (the top one is where it starts)
+            line.setStrokeCap(Paint.Cap.BUTT);
+            line.setStrokeWidth(5);
+            line.setColor(k.day ? 0xFFC0C5CC : 0xFF2B2F36);
+            c.drawCircle(MX, ART_CY, RING_R, line);
+            line.setStrokeWidth(2);
+            line.setColor(k.day ? 0xFF9EA3A9 : 0xFF5A5F66);
+            for (float a : new float[]{0, 90, 180}) {
+                float ca = (float) Math.cos(Math.toRadians(a)), sa = (float) Math.sin(Math.toRadians(a));
+                c.drawLine(MX + (RING_R + 7) * ca, ART_CY + (RING_R + 7) * sa,
+                        MX + (RING_R + 13) * ca, ART_CY + (RING_R + 13) * sa, line);
+            }
+            if (v.mediaProgress >= 0) {
+                float p = Math.max(0.01f, Math.min(1f, v.mediaProgress));
+                RectF ring = new RectF(MX - RING_R, ART_CY - RING_R, MX + RING_R, ART_CY + RING_R);
+                int lit = v.mediaPlaying ? col : alpha(col, 150);
+                if (!k.day) {   // light under the ring, as under the gauge's band (no blur)
+                    glow.setColor(alpha(col, 30));
+                    glow.setStrokeWidth(16);
+                    c.drawArc(ring, -90, 360 * p, false, glow);
+                }
+                line.setStrokeCap(Paint.Cap.ROUND);
+                line.setStrokeWidth(5);
+                line.setColor(lit);
+                c.drawArc(ring, -90, 360 * p, false, line);
+                line.setStrokeCap(Paint.Cap.BUTT);
+                double ta = Math.toRadians(-90 + 360 * p);
+                float hx = MX + RING_R * (float) Math.cos(ta), hy = ART_CY + RING_R * (float) Math.sin(ta);
+                if (!k.day) glowAt(c, hx, hy, col);
+                fill.setShader(null);
+                fill.setColor(k.day ? lit : (v.mediaPlaying ? 0xFFFFFFFF : 0x99FFFFFF));
+                c.drawCircle(hx, hy, 6, fill);
+            }
             boolean art = v.mediaArt != null && !v.mediaArt.isRecycled();
             if (art) {
                 c.save();
                 android.graphics.Path clip = new android.graphics.Path();
-                clip.addRoundRect(artR, 12, 12, android.graphics.Path.Direction.CW);
+                clip.addCircle(MX, ART_CY, ART_R, android.graphics.Path.Direction.CW);
                 c.clipPath(clip);
                 Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
                 c.drawBitmap(v.mediaArt, null, artR, bp);
                 c.restore();
             } else {
                 fill.setColor(k.day ? 0xFFC8CCD2 : 0xFF1A1D22);
-                c.drawRoundRect(artR, 12, 12, fill);
+                c.drawCircle(MX, ART_CY, ART_R, fill);
                 small.setTypeface(medium);
                 small.setTextSize(64);
                 small.setTextAlign(Paint.Align.CENTER);
                 small.setColor(k.sub);
-                c.drawText("♪", artR.centerX(), artR.centerY() + 22, small);
-            }
-            line.setStrokeWidth(1.5f);
-            line.setColor(k.day ? 0xFFA4A9B0 : 0xFF343840);
-            c.drawRoundRect(artR, 12, 12, line);
-            // progress along the cover's foot; no bar when the source gives no length
-            if (v.mediaProgress >= 0) {
-                float x0 = artR.left + 14, x1 = artR.right - 14, y = artR.bottom - 20;
-                fill.setColor(0x73000000);
-                c.drawRoundRect(new RectF(x0, y, x1, y + 6), 3, 3, fill);
-                float p = Math.max(0.03f, Math.min(1f, v.mediaProgress));
-                fill.setColor(v.mediaPlaying ? 0xFFFFFFFF : 0x99FFFFFF);
-                c.drawRoundRect(new RectF(x0, y, x0 + (x1 - x0) * p, y + 6), 3, 3, fill);
+                c.drawText("\u266A", MX, ART_CY + 22, small);
             }
 
             String title = (v.mediaTitle != null && !v.mediaTitle.trim().isEmpty())
@@ -692,7 +716,7 @@ final class LiveDash {
             small.setTextAlign(Paint.Align.CENTER);
             small.setColor(k.text);
             String[] rows = twoLines(small, title, room);
-            float y = 438;
+            float y = TITLE_Y;
             for (String r : rows) {
                 c.drawText(r, MX, y, small);
                 y += 31;
@@ -1077,7 +1101,7 @@ final class LiveDash {
         /** Layout B with Now Playing: the figures' column (NX0..NX1), the line between, the song's
          *  column (MX0..MX1) and its cover (ART square from ART_T). */
         private static final float NX0 = 1362, NX1 = 1548, NX = 1455, MDIV = 1568, MX0 = 1590, MX1 = 1812, MX = 1701,
-                ART = 196, ART_T = 204;
+                ART_R = 98, RING_R = 108, ART_CY = 308, TITLE_Y = 454;
 
         /** The frame round one side: a line in from the edge above and below that turns in towards
          *  the instrument, a short arm across to it at its middle, and a faint glass panel inside. */
