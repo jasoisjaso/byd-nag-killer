@@ -274,6 +274,8 @@ to the next over the time the car takes between them, instead of jumping and wai
   hasn't been on a car yet.
 * **BYD's own navigation:** the Live dash covers BYD's map, turn-by-turn included. Switch
   **Show on dash** off while you follow a route.
+* **This drive against recent use, on the Live page too:** the dash's scale under this drive's figures,
+  green when you're using less, amber when more. It follows "Compare with long-term use".
 * **kW or PS:** the dash follows the choice on the Live page.
 * **Only shows after BYD's navigation has been opened?** Seen on some European all-wheel-drive
   cars. In Live's settings, with Show on dash on, switch on **Open BYD navigation at start**: at
@@ -305,8 +307,6 @@ quicker. Nag Killer shows it in front of you and gives you the switch.
   2 minutes (some cars may skip straight to off, and then the sign just goes). The rest of the
   time nothing shows. With Live on the dash on, it sits in the middle
   of the gauge; with it off, a small pill shows low on the dash, only while it's happening.
-* **This drive against recent use, on the Live page too:** the dash's scale under this drive's figures,
-  green when you're using less, amber when more. It follows "Compare with long-term use".
 * **Preheat battery button,** next to the settings button on the Live page. It does the same as
   the switch in BYD's own settings: tap once, then **Tap again to start** within 5 seconds
   (preheating uses battery energy). While it warms the button is amber; one tap stops it. If the
