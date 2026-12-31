@@ -6597,6 +6597,58 @@ public class ScreensTest {
         if (at[1] + line.getHeight() > root.getHeight()) fail(scene + ": the debugging line is cut off");
     }
 
+    /** D65: the helper runs (the installer started it) but the car never allowed the app's own
+     *  key. The menu says so, all of it readable in every language, with About still on screen, and
+     *  a tap asks the car. Allowed: the line is gone. */
+    @Test
+    public void keyLine() throws Exception { keyLineAll("key-line"); }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void keyLineUpright() throws Exception { keyLineAll("key-line-upright"); }
+
+    private void keyLineAll(String name) throws Exception {
+        java.lang.reflect.Method r = MainActivity.class.getDeclaredMethod("renderShell");
+        r.setAccessible(true);
+        java.lang.reflect.Field h = MainActivity.class.getDeclaredField("helperLine"),
+                f = MainActivity.class.getDeclaredField("menuAbout");
+        h.setAccessible(true);
+        f.setAccessible(true);
+        try {
+            for (String lang : Lang.CODES) {
+                String scene = lang + "-" + name;
+                Lang.pick(app(), lang);
+                HelperSetup.keyRefused = true;
+                MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+                r.invoke(a);
+                ShadowLooper.idleMainLooper();
+                View root = a.getWindow().getDecorView();
+                root.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(root.getHeight(), View.MeasureSpec.EXACTLY));
+                root.layout(0, 0, root.getWidth(), root.getHeight());
+                snapshot(root, scene);
+                TextView line = (TextView) h.get(a), ab = (TextView) f.get(a);
+                if (line.getVisibility() != View.VISIBLE) { problems.add(scene + ": the key line isn't showing"); continue; }
+                if (!line.getText().toString().equals(Words.t("main_helper_key"))) problems.add(scene + ": the line says " + line.getText());
+                if (line.getLineCount() > line.getMaxLines()) problems.add(scene + ": the key line needs " + line.getLineCount() + " lines");
+                int[] at = new int[2];
+                for (TextView v : new TextView[]{line, ab}) {
+                    if (v == null) continue;
+                    v.getLocationInWindow(at);
+                    if (v.getHeight() == 0 || at[1] + v.getHeight() > root.getHeight()) problems.add(scene + ": off the bottom: " + v.getText());
+                }
+                if (!line.hasOnClickListeners()) problems.add(scene + ": a tap does nothing");
+                HelperSetup.keyRefused = false;
+                r.invoke(a);
+                if (line.getVisibility() == View.VISIBLE) problems.add(scene + ": allowed, and the line is still there");
+            }
+        } finally {
+            HelperSetup.keyRefused = false;
+            Lang.pick(app(), null);
+        }
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
     private static void snapshot(View root, String name) throws Exception {
         Bitmap b = Bitmap.createBitmap(Math.max(1, root.getWidth()), Math.max(1, root.getHeight()), Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(b));

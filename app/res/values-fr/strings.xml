@@ -449,6 +449,7 @@
     <string name="main_helper_off">"Assistant en arrière-plan désactivé. L'app revient quand même toute seule ; touchez pour qu'elle revienne plus vite."</string>
     <string name="main_helper_not_running">"L'assistant en arrière-plan ne tourne pas. Activez le débogage, puis touchez ici."</string>
     <string name="main_helper_already">"Démarrage déjà en cours, patientez..."</string>
+    <string name="main_helper_key">"La voiture n'a pas encore autorisé cette app. Touchez ici, cochez \"Toujours autoriser\", puis Autoriser."</string>
     <string name="main_quick_note">"Une touche désactive les alertes choisies ici. Maintenez et glissez pour le déplacer."</string>
     <string name="main_quick_permission">"Il a besoin de l'autorisation de s'afficher par-dessus les autres apps. Activez le débogage comme pour l'installation, puis touchez Configurer."</string>
     <string name="main_quick_show">"Afficher le bouton rapide"</string>

@@ -132,7 +132,8 @@ When the car asks **"Allow USB debugging?"**, tick Always allow and tap Allow. T
        adb shell appops set au.jaso.naglab GET_USAGE_STATS allow
        adb shell pm grant au.jaso.naglab android.permission.WRITE_SECURE_SETTINGS
 
-4. Open Nag Killer in the car. If Background helper isn't running, tap Start, then Allow.
+4. Open Nag Killer in the car. If a line in the menu says the background helper isn't running, or
+   that the car hasn't allowed the app yet, tap it, tick Always allow, then tap Allow.
 
 </details>
 
@@ -622,6 +623,9 @@ no code needed. Want the app in your language? See [Translations](CONTRIBUTING.m
   app once.
 * **Background helper won't start:** the app still works, it just comes back a little slower.
   Make a car report and post it in an issue.
+* **The car never asked to allow debugging for the app:** then Open at start and a few other
+  things can't work. From 0.10.28-exp10 a line in the menu says so: parked, tap it, tick Always
+  allow, then tap Allow (not on a car yet).
 * **Sending a car report:** About > Car report > **Send it**. You get a six-letter code; post
   that in your issue or discussion instead of attaching a file.
 * **A nag shows "Back on" or "Can't read":** tap Switch off now. If it keeps happening, post a

@@ -258,6 +258,18 @@ final class AdbLocal implements AutoCloseable {
         }
     }
 
+    /** Has the car allowed this key? TRUE / FALSE, or null when it can't tell (debugging off, no
+     *  answer). Never offers the key, so nothing shows on the car's screen. */
+    static Boolean trusts(String host, int port, Key key, String keyName, int connectTimeoutMs) {
+        try (AdbLocal a = connect(host, port, key, keyName, connectTimeoutMs, false, 0, null)) {
+            return Boolean.TRUE;
+        } catch (KeyNotTrustedException e) {
+            return Boolean.FALSE;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** Run a shell command (as uid 2000) and return its output. */
     String shell(String command) throws IOException {
         int local = nextLocalId++;

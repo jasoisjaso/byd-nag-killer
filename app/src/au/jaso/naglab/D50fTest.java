@@ -84,7 +84,7 @@ final class D50fTest {
                     mayAsk, 90_000, null);
             return adb.shell(helperCmd(c, args) + " 2>&1");
         } catch (AdbLocal.KeyNotTrustedException e) {
-            return "X\tthe car hasn't allowed the app's debugging key yet (open the app and tap Start background helper)";
+            return "X\tthe car hasn't allowed the app's debugging key yet (open the app, tap the line in the menu that says so, then Allow)";
         } catch (Exception e) {
             return "X\tlocal debugging: " + e;
         } finally {

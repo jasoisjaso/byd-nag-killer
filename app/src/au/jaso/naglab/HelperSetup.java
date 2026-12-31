@@ -68,6 +68,40 @@ final class HelperSetup {
         }
     }
 
+    /** D65: the car was asked and hasn't allowed this app's debugging key. The helper can be
+     *  running all the same (the installer starts it with the computer's key), and then nothing
+     *  used to offer ours: updates did, but Open at start and the rest failed without a word. */
+    static volatile boolean keyRefused;
+    /** The last run found nothing on the debugging port. */
+    static volatile boolean portClosed;
+    private static volatile boolean checking;
+
+    /** Looks, on its own thread, whether the car has allowed the key; no box on the car's screen.
+     *  then runs on that thread when it's known. Debugging off or no answer = not known, and an
+     *  unknown never reads as refused. */
+    static void checkKey(Context ctx, final Runnable then) {
+        final Context c = ctx.getApplicationContext();
+        if (busy || checking) return;
+        if (android.provider.Settings.Global.getInt(c.getContentResolver(), android.provider.Settings.Global.ADB_ENABLED, 0) != 1) {
+            keyRefused = false;
+            return;
+        }
+        checking = true;
+        new Thread(() -> {
+            try {
+                Boolean t = AdbLocal.trusts("127.0.0.1", 5555, loadKey(c), "naglab@sealion7", 3000);
+                if (busy) return;   // the owner tapped meanwhile: that run says how it ended
+                keyRefused = Boolean.FALSE.equals(t);
+                portClosed = false;
+                then.run();
+            } catch (Throwable t) {
+                Log.w(TAG, "key check failed: " + t);
+            } finally {
+                checking = false;
+            }
+        }, "naglab-key").start();
+    }
+
     static boolean isBusy() {
         return busy;
     }
@@ -94,6 +128,7 @@ final class HelperSetup {
     private static void run0(Context ctx, boolean interactive, final Progress p) {
         AdbLocal adb = null;
         lastWhy = null;
+        portClosed = false;
         try {
             p.step(Words.t("svc_connecting"));
             AdbLocal.Key key = loadKey(ctx);
@@ -104,6 +139,7 @@ final class HelperSetup {
                             p.step(Words.t("svc_allow_prompt"));
                         }
                     });
+            keyRefused = false;
             p.step(Words.t("svc_helper_installing"));
             Log.w(TAG, "grants: " + adb.shell(HelperScript.grants(ctx.getPackageName())).trim());
 
@@ -151,9 +187,11 @@ final class HelperSetup {
                 p.done(false, Words.t("svc_helper_not_started"));
             }
         } catch (java.net.ConnectException e) {
+            portClosed = true;
             lastWhy = "nothing answers on the debugging port (127.0.0.1:5555)" + adbSetting(ctx);   // no getMessage: it names a new local port each try
             p.done(false, Words.t("svc_helper_debug_off"));
         } catch (AdbLocal.KeyNotTrustedException e) {
+            keyRefused = true;
             lastWhy = "the car didn't accept the app's debugging key" + adbSetting(ctx);
             p.done(false, Words.t("svc_helper_not_allowed"));
         } catch (Throwable t) {

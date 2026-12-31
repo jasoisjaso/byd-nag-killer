@@ -497,6 +497,7 @@
     <string name="main_helper_off">"Hintergrund-Helfer aus. Die App kommt trotzdem von selbst zurück; tippen für schneller."</string>
     <string name="main_helper_not_running">"Hintergrund-Helfer läuft nicht. Debugging einschalten, dann hier tippen."</string>
     <string name="main_helper_already">"Startet schon, einen Moment..."</string>
+    <string name="main_helper_key">"Das Auto hat diese App noch nicht zugelassen. Hier tippen, \"Immer zulassen\" anhaken, dann Zulassen."</string>
 
     <!-- ===== Quick button box ===== -->
     <string name="main_quick_note">"Ein Tipp schaltet die hier gewählten Warnungen aus. Halten und ziehen zum Verschieben."</string>

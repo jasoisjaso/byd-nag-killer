@@ -77,6 +77,8 @@ public class AdbLocalTest {
         } catch (AdbLocal.KeyNotTrustedException e) {
             check(!prompted[0] && d.known == null, "unknown key, offerKey=false -> KeyNotTrusted, no pubkey sent");
         }
+        check(Boolean.FALSE.equals(AdbLocal.trusts("127.0.0.1", d.port, gen, "naglab@test", 3000)) && d.known == null,
+                "trusts(): a key the car never allowed -> FALSE, and the key isn't offered");
         try (AdbLocal c = AdbLocal.connect("127.0.0.1", d.port, gen, "naglab@test", 3000, true, 5000,
                 new AdbLocal.AuthPrompt() {
                     public void onWaitingForUser() {
@@ -100,10 +102,15 @@ public class AdbLocalTest {
             check(c.shell("x").equals("ran: x\n"), "shell() after signature auth");
         }
 
+        check(Boolean.TRUE.equals(AdbLocal.trusts("127.0.0.1", d.port, gen, "naglab@test", 3000)),
+                "trusts(): once allowed -> TRUE");
+
         // 5. connection refused (Wireless ADB off) surfaces as ConnectException, socket closed
         try (ServerSocket closed = new ServerSocket(0)) {
             int deadPort = closed.getLocalPort();
             closed.close();
+            check(AdbLocal.trusts("127.0.0.1", deadPort, gen, "naglab@test", 1000) == null,
+                    "trusts(): debugging off -> not known, never \"refused\"");
             try {
                 AdbLocal.connect("127.0.0.1", deadPort, gen, "naglab@test", 1000, false, 1000, null);
                 check(false, "connect to closed port must fail");

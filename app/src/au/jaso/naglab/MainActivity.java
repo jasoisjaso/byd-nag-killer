@@ -1380,7 +1380,8 @@ public class MainActivity extends Activity {
         v.setContentDescription(Words.f(on ? "main_picked_spoken" : "main_not_picked_spoken", v.getText()));
     }
 
-    /** Only says something when the background helper isn't running: one quiet line, tap to start. */
+    /** Only says something when the background helper isn't running, or the car hasn't allowed the
+     *  app's debugging key (D65): one quiet line, tap to start or to be asked. */
     private TextView helperLine() {
         TextView t = text("", 14, SUB, false);
         t.setMaxLines(3);
@@ -2370,6 +2371,11 @@ public class MainActivity extends Activity {
                 if (!HelperPing.isAlive(MainActivity.this)) startHelper();
             }, 4000);   // a running watchdog pings within ~2 s of restarting us
         }
+        // A helper that runs hides its line, so a key the car never allowed needs its own look
+        // (D65). A moment later: coming back from the car's own Allow box also lands here.
+        ui.postDelayed(() -> {
+            if (resumed && HelperPing.isAlive(MainActivity.this)) HelperSetup.checkKey(this, () -> ui.post(this::render));
+        }, 1500);
     }
 
     @Override
@@ -2463,6 +2469,14 @@ public class MainActivity extends Activity {
         // helper is the fast path. So a dead helper is only amber when that grant is missing too:
         // a working install must not look broken after every overnight head-unit reboot.
         boolean alive = HelperPing.isAlive(this);
+        if (alive && HelperSetup.keyRefused) {
+            helperLine.setText(HelperSetup.isBusy() ? (helperMsg != null ? helperMsg : "...")
+                    : Words.t(HelperSetup.portClosed ? "svc_helper_debug_off" : "main_helper_key"));
+            helperLine.setTextColor(WARN);
+            helperLine.setVisibility(View.VISIBLE);
+            if (tipLine != null) tipLine.setVisibility(View.GONE);
+            return;
+        }
         if (alive) {
             helperLine.setVisibility(View.GONE);
             if (tipLine != null) tipLine.setVisibility(tipHidden(this) ? View.GONE : View.VISIBLE);

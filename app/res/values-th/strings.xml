@@ -446,6 +446,7 @@
     <string name="main_helper_off">"ตัวช่วยเบื้องหลังปิดอยู่ แอปยังกลับมาเองได้ แตะเพื่อให้กลับมาเร็วขึ้น"</string>
     <string name="main_helper_not_running">"ตัวช่วยเบื้องหลังไม่ได้ทำงาน เปิดการแก้ไขข้อบกพร่อง แล้วแตะที่นี่"</string>
     <string name="main_helper_already">"กำลังเริ่มอยู่แล้ว รอสักครู่..."</string>
+    <string name="main_helper_key">"รถยังไม่ได้อนุญาตแอปนี้ แตะที่นี่ ติ๊ก \"อนุญาตเสมอ\" แล้วแตะ อนุญาต"</string>
     <string name="main_quick_note">"แตะครั้งเดียวปิดการแจ้งเตือนที่เลือกไว้ที่นี่ กดค้างแล้วลากเพื่อย้าย"</string>
     <string name="main_quick_permission">"ต้องได้รับอนุญาตให้แสดงทับแอปอื่น เปิดการแก้ไขข้อบกพร่องแบบเดียวกับตอนติดตั้ง แล้วแตะ ตั้งค่า"</string>
     <string name="main_quick_show">"แสดงปุ่มด่วน"</string>

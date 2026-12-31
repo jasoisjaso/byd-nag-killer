@@ -692,6 +692,7 @@
     <string name="main_helper_off">"Background helper off. The app still comes back by itself; tap to make it faster."</string>
     <string name="main_helper_not_running">"Background helper not running. Turn on debugging, then tap here."</string>
     <string name="main_helper_already">"Already starting, hang on..."</string>
+    <string name="main_helper_key">"The car hasn't allowed this app yet. Tap here, tick \"Always allow\", then tap Allow."</string>
 
     <!-- ===== Quick button box ===== -->
     <string name="main_quick_note">"One tap switches off the nags picked here. Hold and drag to move it."</string>
