@@ -670,7 +670,7 @@
     <string name="main_helper_not_running">"Pomocnik w tle nie działa. Włącz debugowanie, potem dotknij tutaj."</string>
     <!-- first go: needs checking -->
     <string name="main_helper_already">"Już się uruchamia, chwileczkę..."</string>
-    <string name="main_helper_key">"Samochód nie zezwolił tej aplikacji. Dotknij tu, zaznacz \"Zawsze zezwalaj\", potem Zezwól."</string>
+    <string name="main_helper_key">"Brak zgody samochodu. Dotknij tu, zaznacz \"Zawsze zezwalaj\", potem Zezwól."</string>
 
     <!-- ===== Quick button box ===== -->
     <string name="main_quick_note">"Jedno dotknięcie wyłącza wybrane tutaj ostrzeżenia. Przytrzymaj i przeciągnij, aby zmienić położenie przycisku."</string>
