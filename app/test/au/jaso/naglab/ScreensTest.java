@@ -5896,6 +5896,7 @@ public class ScreensTest {
             d.mediaArtist = artist;
             d.mediaPlaying = !title.isEmpty();
             d.mediaProgress = progress;
+            d.mediaLengthMs = progress >= 0 ? 238_000 : -1;   // 3:58
             if (!cover) return;
             d.mediaArt = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(d.mediaArt);
@@ -5924,8 +5925,9 @@ public class ScreensTest {
             Lang.pick(app(), "en");
             song = song("Short", "Radio", -1f, false);
             Bitmap noLength = dashPicture("live-dash-song-no-length", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f, false);
-            for (int x = 1540; x < 1810; x += 10) {
-                if ((noLength.getPixel(x, 540) & 0xFF) > 0x24) fail("live-dash-song-no-length: a bar for a song without a length");
+            // layout B: the bar runs along the cover's foot (y 380..386), none without a length
+            for (int x = 1620; x < 1785; x += 5) {
+                if ((noLength.getPixel(x, 383) & 0xFF) > 0x40) fail("live-dash-song-no-length: a bar for a song without a length");
             }
             song = song("Short", "Band", 0.7f, true);
             dashPicture("live-dash-song-day", 0, 3, 42f, 12.6, 3.1, 0.82, 18.5f, true);

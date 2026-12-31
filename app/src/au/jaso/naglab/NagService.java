@@ -3198,6 +3198,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 d.mediaArtist = mt.artist;
                 d.mediaPlaying = mt.playing;
                 d.mediaProgress = mt.progress;
+                d.mediaLengthMs = mt.lengthMs;
                 d.mediaArt = mt.art;
             }
             final boolean retry = now - dashTriedAt >= DASH_RETRY_MS;

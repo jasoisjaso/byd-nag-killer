@@ -43,6 +43,8 @@ final class DashMedia {
         boolean playing;
         boolean hasSession;
         float progress = -1f;
+        /** The song's length, -1 when the source doesn't give it (the running time on the dash). */
+        long lengthMs = -1;
         Bitmap art;
     }
 
@@ -404,6 +406,7 @@ final class DashMedia {
         if (cpDurationMs > 0) {
             long at = cpElapsedMs + (cpPlaying ? SystemClock.elapsedRealtime() - cpElapsedAt : 0);
             t.progress = Math.max(0f, Math.min(1f, (float) at / (float) cpDurationMs));
+            t.lengthMs = cpDurationMs;
         }
         return t;
     }
@@ -437,7 +440,10 @@ final class DashMedia {
             t.playing = music == AA_PLAYING;
             Integer progress = codes.get("getMediaProgress");
             int at = progress == null || seconds <= 0 ? -1 : aaInt(b, progress);
-            if (at >= 0) t.progress = Math.min(1f, at / (float) seconds);
+            if (at >= 0) {
+                t.progress = Math.min(1f, at / (float) seconds);
+                t.lengthMs = seconds * 1000L;
+            }
             aaTrack = t;
             return t;
         } catch (Throwable ignored) {
@@ -493,6 +499,7 @@ final class DashMedia {
             long dur = mm.getLong(MediaMetadata.METADATA_KEY_DURATION);
             if (dur > 0 && ps != null && ps.getPosition() >= 0) {
                 t.progress = Math.max(0f, Math.min(1f, (float) ps.getPosition() / (float) dur));
+                t.lengthMs = dur;
             }
             Bitmap bmp = mm.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
             if (bmp == null) bmp = mm.getBitmap(MediaMetadata.METADATA_KEY_ART);

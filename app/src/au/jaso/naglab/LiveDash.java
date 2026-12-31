@@ -260,6 +260,8 @@ final class LiveDash {
         String mediaArtist = "";
         boolean mediaPlaying;
         float mediaProgress = -1f;
+        /** The song's length (-1 = not given): the running time under the title. */
+        long mediaLengthMs = -1;
         android.graphics.Bitmap mediaArt;
     }
 
@@ -633,10 +635,8 @@ final class LiveDash {
             c.save();
             if (rangeLeft) c.translate(-SWAP, 0);
             if (v.showMedia) {
-                float rl = (RX0 + RX - 8) * 0.5f;
-                float rr = (RX + 8 + RX1) * 0.5f;
-                figureC(c, v.real >= 0 ? "~" + v.real : "–", rl, 314, 60, k.text);
-                figureC(c, recentOk ? one(ref) : "–", rr, 314, 60, k.text);
+                figureC(c, v.real >= 0 ? "~" + v.real : "–", NX, 324, 72, k.text);
+                figureC(c, recentOk ? one(ref) : "–", NX, 502, 52, k.text);
                 drawDashMedia(c, k, v, acc);
             } else {
                 figureC(c, v.real >= 0 ? "~" + v.real : "–", RX, 334, 104, k.text);
@@ -645,63 +645,162 @@ final class LiveDash {
             c.restore();
         }
 
-        /** Now Playing card in the lower half of the right wing (#114): rounded album art,
-         *  title, artist, and playback progress bar. */
+        /** Now Playing in the right wing (#114), the owner's layout B (31 Dec): a big cover with
+         *  the song's progress along its foot, the title on up to two lines under it, then the
+         *  artist and the running time. */
         private void drawDashMedia(Canvas c, Live.DashLook k, Data v, int acc) {
-            float artL = RX0, artT = 414, artSz = 144;
-            RectF artR = new RectF(artL, artT, artL + artSz, artT + artSz);
-            if (v.mediaArt != null && !v.mediaArt.isRecycled()) {
+            RectF artR = new RectF(MX - ART / 2, ART_T, MX + ART / 2, ART_T + ART);
+            boolean art = v.mediaArt != null && !v.mediaArt.isRecycled();
+            if (art) {
                 c.save();
                 android.graphics.Path clip = new android.graphics.Path();
-                clip.addRoundRect(artR, 14, 14, android.graphics.Path.Direction.CW);
+                clip.addRoundRect(artR, 12, 12, android.graphics.Path.Direction.CW);
                 c.clipPath(clip);
                 Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
                 c.drawBitmap(v.mediaArt, null, artR, bp);
                 c.restore();
             } else {
                 fill.setColor(k.day ? 0xFFC8CCD2 : 0xFF1A1D22);
-                c.drawRoundRect(artR, 14, 14, fill);
+                c.drawRoundRect(artR, 12, 12, fill);
                 small.setTypeface(medium);
-                small.setTextSize(54);
+                small.setTextSize(64);
                 small.setTextAlign(Paint.Align.CENTER);
                 small.setColor(k.sub);
-                c.drawText("♪", artR.centerX(), artR.centerY() + 18, small);
+                c.drawText("♪", artR.centerX(), artR.centerY() + 22, small);
             }
             line.setStrokeWidth(1.5f);
             line.setColor(k.day ? 0xFFA4A9B0 : 0xFF343840);
-            c.drawRoundRect(artR, 14, 14, line);
+            c.drawRoundRect(artR, 12, 12, line);
+            // progress along the cover's foot; no bar when the source gives no length
+            if (v.mediaProgress >= 0) {
+                float x0 = artR.left + 14, x1 = artR.right - 14, y = artR.bottom - 20;
+                fill.setColor(0x73000000);
+                c.drawRoundRect(new RectF(x0, y, x1, y + 6), 3, 3, fill);
+                float p = Math.max(0.03f, Math.min(1f, v.mediaProgress));
+                fill.setColor(v.mediaPlaying ? 0xFFFFFFFF : 0x99FFFFFF);
+                c.drawRoundRect(new RectF(x0, y, x0 + (x1 - x0) * p, y + 6), 3, 3, fill);
+            }
 
-            float tx = artL + artSz + 22;
-            float maxW = RX1 - tx;
             String title = (v.mediaTitle != null && !v.mediaTitle.trim().isEmpty())
                     ? v.mediaTitle.trim() : Words.t("live_dash_nothing_playing");
             String artist = (v.mediaArtist != null && !v.mediaArtist.trim().isEmpty())
                     ? v.mediaArtist.trim() : "";
-
+            float room = MX1 - MX0;
             small.setTypeface(medium);
-            small.setTextSize(31);
+            small.setTextSize(28);
             small.setLetterSpacing(0);
-            small.setTextAlign(Paint.Align.LEFT);
+            small.setTextAlign(Paint.Align.CENTER);
             small.setColor(k.text);
-            if (artist.isEmpty()) for (int size = 31; size > 22 && small.measureText(title) > maxW; ) small.setTextSize(--size);
-            c.drawText(ellipsize(small, title, maxW), tx, 456, small);
-
+            String[] rows = twoLines(small, title, room);
+            float y = 438;
+            for (String r : rows) {
+                c.drawText(r, MX, y, small);
+                y += 31;
+            }
             if (!artist.isEmpty()) {
                 small.setTypeface(regular);
-                small.setTextSize(23);
+                small.setTextSize(22);
                 small.setColor(k.sub);
-                c.drawText(ellipsize(small, artist, maxW), tx, 496, small);
+                c.drawText(ellipsize(small, artist, room), MX, y, small);
+                y += 27;
             }
+            String time = SongTime.line(v.mediaProgress, v.mediaLengthMs);
+            if (!time.isEmpty()) {
+                small.setTypeface(regular);
+                small.setTextSize(20);
+                small.setColor(k.sub);
+                c.drawText(time, MX, y, small);
+            }
+            small.setTextAlign(Paint.Align.LEFT);
+        }
 
-            if (v.mediaProgress < 0) return;   // the source gives no length: no bar
-            float barY = 536, barH = 8;
-            RectF track = new RectF(tx, barY, RX1, barY + barH);
-            fill.setColor(k.day ? 0xFFC0C5CC : 0xFF2B2F36);
-            c.drawRoundRect(track, 4, 4, fill);
-            float p = Math.max(0.04f, Math.min(1f, v.mediaProgress));
-            RectF prog = new RectF(tx, barY, tx + maxW * p, barY + barH);
-            fill.setColor(!v.mediaPlaying ? k.sub : k.day ? k.text : acc);   // the accent is near white: lost on the day grey
-            c.drawRoundRect(prog, 4, 4, fill);
+        /** A title on one line, or two broken at a space, the second cut with "…" if still too long. */
+        private static String[] twoLines(Paint p, String s, float w) {
+            if (p.measureText(s) <= w) return new String[]{s};
+            int cut = -1;
+            for (int i = s.indexOf(' '); i > 0; i = s.indexOf(' ', i + 1)) {
+                if (p.measureText(s.substring(0, i)) <= w) cut = i; else break;
+            }
+            if (cut < 0) {
+                int n = Math.max(1, p.breakText(s, true, w, null));
+                return new String[]{s.substring(0, n), ellipsize(p, s.substring(n).trim(), w)};
+            }
+            return new String[]{s.substring(0, cut), ellipsize(p, s.substring(cut + 1).trim(), w)};
+        }
+
+        /** The crystal background (owner's pick, 31 Dec; explore/dash-right-skins, round 5
+         *  "Soft"): a low mesh of glass facets lit faintly in the drive mode's colour, strongest by
+         *  the instrument and fading out to the sides and into BYD's own top and bottom, with a
+         *  soft light spilling sideways from behind the bezel. Only in the band that shows on the
+         *  car (y 180..600). Drawn once into the still picture: nothing moves, no running cost. */
+        private void crystal(Canvas c, Live.DashLook k, int col, boolean sp) {
+            float kk = k.day ? 0.6f : 1f, y0 = 180, h = 420, w = 1920;
+            int layer = c.saveLayer(0, y0, w, y0 + h, null);
+            // the light behind the instrument, spilling sideways
+            float rx = sp ? 876 : 786, ry = 141;
+            android.graphics.RadialGradient halo = new android.graphics.RadialGradient(0, 0, 1,
+                    new int[]{alpha(col, Math.round((sp ? 41 : 26) * kk)), alpha(col, Math.round((sp ? 18 : 11) * kk)), 0},
+                    new float[]{0f, 0.5f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(rx, ry);
+            m.postTranslate(GX, GY);
+            halo.setLocalMatrix(m);
+            fill.setColor(0xFFFFFFFF);   // a paint's alpha also fades its shader
+            fill.setShader(halo);
+            c.drawRect(GX - rx, GY - ry, GX + rx, GY + ry, fill);
+            fill.setShader(null);
+            // the facets: a jittered grid cut into triangles, each its own faint shade
+            final int cols = 24, rows = 6;
+            float[] fx = new float[(cols + 1) * (rows + 1)], fy = new float[fx.length];
+            long[] seed = {sp ? 5 : 19};
+            for (int j = 0; j <= rows; j++) {
+                for (int i = 0; i <= cols; i++) {
+                    float jx = i > 0 && i < cols ? (float) (rnd(seed) - 0.5) * 45 : 0;
+                    float jy = j > 0 && j < rows ? (float) (rnd(seed) - 0.5) * 39 : 0;
+                    fx[j * (cols + 1) + i] = i * w / cols + jx;
+                    fy[j * (cols + 1) + i] = y0 + j * h / rows + jy;
+                }
+            }
+            Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+            edge.setStyle(Paint.Style.STROKE);
+            edge.setStrokeWidth(0.9f);
+            edge.setColor(alpha(col, Math.round(0.05f * kk * 255)));
+            android.graphics.Path t = new android.graphics.Path();
+            for (int j = 0; j < rows; j++) {
+                for (int i = 0; i < cols; i++) {
+                    int a = j * (cols + 1) + i, b = a + 1, d = a + cols + 1, e = d + 1;
+                    for (int[] tri : new int[][]{{a, b, e}, {a, e, d}}) {
+                        float o = ((float) rnd(seed) * (sp ? 0.34f : 0.24f) * 0.30f + 0.01f) * kk;
+                        t.reset();
+                        t.moveTo(fx[tri[0]], fy[tri[0]]);
+                        t.lineTo(fx[tri[1]], fy[tri[1]]);
+                        t.lineTo(fx[tri[2]], fy[tri[2]]);
+                        t.close();
+                        fill.setColor(alpha(col, Math.round(o * 255)));
+                        c.drawPath(t, fill);
+                        c.drawPath(t, edge);
+                    }
+                }
+            }
+            // fade: strongest by the instrument, gone towards the edges and BYD's top and bottom
+            Paint cut = new Paint();
+            cut.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
+            cut.setShader(new android.graphics.RadialGradient(GX, GY, 630,
+                    new int[]{0xFFFFFFFF, 0xFFFFFFFF, 0x4DFFFFFF, 0x00FFFFFF}, new float[]{0f, 0.35f, 0.7f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0, y0, w, y0 + h, cut);
+            cut.setShader(new android.graphics.LinearGradient(0, y0, 0, y0 + h,
+                    new int[]{0x00FFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0x00FFFFFF}, new float[]{0f, 0.07f, 0.93f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(0, y0, w, y0 + h, cut);
+            c.restoreToCount(layer);
+            fill.setColor(0xFFFFFFFF);   // the face and hub after this use the same paint with a shader
+        }
+
+        /** Park-Miller, as the prototype: the same facets on every car and at every start. */
+        private static double rnd(long[] s) {
+            s[0] = (s[0] * 16807) % 2147483647;
+            return s[0] / 2147483647.0;
         }
 
         private static String ellipsize(Paint p, String s, float maxW) {
@@ -757,6 +856,9 @@ final class LiveDash {
                 c.drawCircle(GX, GY, 640, fill);
                 fill.setShader(null);
             }
+            // the mode's own colour, as the band uses it (darker by day, for the grey)
+            int lit = k.day ? k.mode(mode) : acc;
+            crystal(c, k, lit, sp);
             c.save();
             c.scale(GS, GS, GX, GY);
             // brackets either side of the instrument, with fine ticks
@@ -922,8 +1024,8 @@ final class LiveDash {
 
             // the side columns' fixed parts: headers with a rule, units, row lines and labels
             int text = k.text, sub = k.sub, rule = k.day ? 0xFFB4B9BF : 0xFF2A2C31;
-            wing(c, k, false, acc);
-            wing(c, k, true, acc);
+            wing(c, k, false, acc, lit);
+            wing(c, k, true, acc, lit);
             // left: this drive (right under 15%, #90: the frames stay, the columns swap)
             c.save();
             if (rangeLeft) c.translate(SWAP, 0);
@@ -949,16 +1051,17 @@ final class LiveDash {
             c.save();
             if (rangeLeft) c.translate(-SWAP, 0);
             if (showMedia) {
-                float rl = (RX0 + RX - 8) * 0.5f;
-                float rr = (RX + 8 + RX1) * 0.5f;
-                halfHeader(c, Words.t("live_your_range"), rl, 224, RX0, RX - 10, acc, text);
-                unitC(c, "km", rl, 354, sub);
-                halfHeader(c, Words.t(longTerm ? "live_long" : "live_recent"), rr, 224, RX + 10, RX1, rule, text);
-                unitC(c, "kWh/100 km", rr, 354, sub);
+                // the owner's layout B (31 Dec): range over recent use on the left, the song on the right
+                halfHeader(c, Words.t("live_your_range"), NX, 224, NX0, NX1, acc, text);
+                unitC(c, "km", NX, 356, sub);
+                halfHeader(c, Words.t(longTerm ? "live_long" : "live_recent"), NX, 414, NX0, NX1, rule, text);
+                unitC(c, "kWh/100 km", NX, 532, sub);
                 line.setStrokeWidth(1.5f);
-                line.setColor(rule);
-                c.drawLine(RX, 236, RX, 362, line);
-                hair(c, RX0, RX1, 386, rule);
+                line.setShader(new android.graphics.LinearGradient(0, 214, 0, 560,
+                        new int[]{alpha(rule, 0), rule, rule, alpha(rule, 0)}, new float[]{0f, 0.15f, 0.85f, 1f},
+                        android.graphics.Shader.TileMode.CLAMP));
+                c.drawLine(MDIV, 214, MDIV, 560, line);
+                line.setShader(null);
             } else {
                 header(c, Words.t("live_your_range"), RX, 224, RX0, RX1, acc, text);
                 unitC(c, "km", RX, 368, sub);
@@ -971,10 +1074,14 @@ final class LiveDash {
         /** The side columns: centre and edges. */
         private static final float LX = 330, LX0 = 110, LX1 = 550, RX = 1590, RX0 = 1370, RX1 = 1810;
         private static final float SCALE0 = 420, SCALE1 = 550, SCALE_Y = 446;
+        /** Layout B with Now Playing: the figures' column (NX0..NX1), the line between, the song's
+         *  column (MX0..MX1) and its cover (ART square from ART_T). */
+        private static final float NX0 = 1362, NX1 = 1548, NX = 1455, MDIV = 1568, MX0 = 1590, MX1 = 1812, MX = 1701,
+                ART = 196, ART_T = 204;
 
         /** The frame round one side: a line in from the edge above and below that turns in towards
          *  the instrument, a short arm across to it at its middle, and a faint glass panel inside. */
-        private void wing(Canvas c, Live.DashLook k, boolean right, int acc) {
+        private void wing(Canvas c, Live.DashLook k, boolean right, int acc, int lit) {
             float m = right ? -1 : 1, o = right ? 1920 : 0;
             float xEdge = o + m * 70, xTurn = o + m * 568, xIn = o + m * 646;
             float yTop = 192, yBot = 594, yTopIn = 262, yBotIn = 524;
@@ -986,6 +1093,25 @@ final class LiveDash {
             p.lineTo(xTurn, yBot);
             p.lineTo(xEdge, yBot);
             p.close();
+            // a dark (by day light) glass panel, so the crystal shows round the figures, never under them
+            fill.setColor(alpha(k.bg, 0xD6));
+            c.drawPath(p, fill);
+            fill.setColor(0xFFFFFFFF);
+            // the side facing the instrument lit faintly in the mode's colour
+            android.graphics.Path in = new android.graphics.Path();
+            in.moveTo(xTurn, yTop);
+            in.lineTo(xIn, yTopIn);
+            in.lineTo(xIn, yBotIn);
+            in.lineTo(xTurn, yBot);
+            float kk = k.day ? 0.6f : 1f;
+            line.setStrokeJoin(Paint.Join.ROUND);
+            line.setStrokeWidth(12);
+            line.setColor(alpha(lit, Math.round(26 * kk)));
+            c.drawPath(in, line);
+            line.setStrokeWidth(5);
+            line.setColor(alpha(lit, Math.round(46 * kk)));
+            c.drawPath(in, line);
+            line.setStrokeJoin(Paint.Join.MITER);
             if (!k.day) {
                 fill.setShader(new android.graphics.LinearGradient(xEdge, 0, xIn, 0,
                         new int[]{0x00FFFFFF, 0x0CFFFFFF, 0x05FFFFFF}, new float[]{0f, 0.45f, 1f},
