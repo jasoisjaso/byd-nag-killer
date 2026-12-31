@@ -41,6 +41,8 @@ public class PhoneFollowTest {
          *  it calls it, then drops it (TDAD4D, DC64DU) */
         String fails;
         long callMs = 30_000;
+        /** how many times its link fails before it comes up like any other */
+        int failTimes = Integer.MAX_VALUE;
         /** the car calls this phone by itself as soon as no other is on */
         String selfStart;
         /** letGo says no and does it */
@@ -157,7 +159,7 @@ public class PhoneFollowTest {
         }
 
         private void link(PhonePlan.Phone p, int kind) {
-            if (p.mac.equals(fails)) {
+            if (p.mac.equals(fails) && failTimes-- > 0) {
                 for (String m : air.keySet()) air.put(m, 0);
                 onBefore = on.get(p.mac)[0];
                 on.get(p.mac)[0] = true;
@@ -665,6 +667,117 @@ public class PhoneFollowTest {
         check(w.links.equals(Arrays.asList("1", "2", "3")), "Wi-Fi held before letGo, Android Auto and giving back (" + w.links + ")");
     }
 
+    /** steadyau's car at a start (289YXF, 1 Jan, 0.10.28): both phones on Bluetooth, driver 1's the
+     *  favourite, nobody on Android Auto and the car not calling either. */
+    static FakeCar atStart() {
+        FakeCar car = android();
+        car.air.put(ONE, 0);
+        car.fails = ONE;
+        return car;
+    }
+
+    /** 289YXF 06:45:47: the app asked for Android Auto on the driver's phone, the car called it
+     *  for 20 s and more and gave up before 45 s, and the app left it at that: he had to switch
+     *  the car off and on. Nobody else had it, so there was nobody to give it back to. */
+    static void askedAgain() {
+        final String again = "Android Auto didn't come up on their phone, asked once more";
+        FakeCar car = atStart();
+        car.failTimes = 1;
+        Run r = new Run(car, ONE, 1, "car start", new Life());
+        check(r.lines.contains("phone for driver 1 (car start): favourite set, Android Auto asked; after 8 s their phone is connecting to Android Auto, the other one still on Bluetooth")
+                && r.has("20s: driver 1's phone 1101 connected y favourite y connecting to Android Auto", 20000)
+                && r.has("45s: driver 1's phone 1101 connected y favourite y", 45000), "289YXF: the start as the report has it (" + r.find("phone for driver") + ")");
+        check(car.asked.equals(Arrays.asList("setFavorite 1101", "androidAuto 1101", "androidAuto 1101")) && car.air.get(ONE) == 1024,
+                "289YXF: it didn't come up and nobody else had it: asked once more, and it's on (" + car.asked + ")");
+        check(r.has("phone for driver 1 (car start): " + again, 45000), "...said in the event log (" + r.find("didn't come up") + ")");
+        check(r.find("asked again: androidAuto=1") != null && r.find("asked again: driver 1's phone 1101 connected y favourite y on Android Auto") != null,
+                "...the car's answer and a look after it");
+        check(r.lines.contains("phone for driver 1 (car start): Android Auto came up on their phone after that, in 2 s"), "...and how it ended (" + r.lines.get(r.lines.size() - 1) + ")");
+        check(r.dones == 1 && r.doneAt == 8000 && car.disconnected, "...the next switch isn't held back by it");
+
+        // it never comes: one more ask, not a third, and the watch ends
+        car = atStart();
+        r = new Run(car, ONE, 1, "car start", new Life());
+        check(car.asked.equals(Arrays.asList("setFavorite 1101", "androidAuto 1101", "androidAuto 1101")) && car.air.get(ONE) == 0,
+                "never comes: asked twice, no more (" + car.asked + ")");
+        check(r.lines.contains("phone for driver 1 (car start): Android Auto still didn't come up on their phone, left at that") && car.now <= 110_000 && car.disconnected,
+                "...said, and it ends at " + car.now / 1000 + " s (" + r.lines.get(r.lines.size() - 1) + ")");
+        // called for longer than the watch: left at that, never cut
+        car = atStart();
+        car.failTimes = 1;
+        car.slowMs = 3_600_000;
+        r = new Run(car, ONE, 1, "car start", new Life());
+        check(car.asked.size() == 3 && car.air.get(ONE) == 1024 && car.now <= 110_000 && r.find("is still connecting on their phone, left at that") != null,
+                "still being called a minute after the second ask: left alone (" + r.lines.get(r.lines.size() - 1) + ")");
+
+        // not asked again: driven off, another phone on it by then, the driver changed, their phone gone, the car off
+        final FakeCar gone = atStart();
+        r = new Run(gone, ONE, 1, "car start", new Life() {
+            public boolean parked() {
+                return gone.now < 30_000;
+            }
+        });
+        check(gone.asked.equals(Arrays.asList("setFavorite 1101", "androidAuto 1101")) && r.lines.contains("phone for driver 1 (car start): Android Auto didn't come up on their phone"),
+                "driven off meanwhile: not asked again, nothing comes up over what the driver has open (" + gone.asked + ")");
+        car = atStart();
+        car.comesBack = TWO;
+        car.backAt = 40_000;
+        r = new Run(car, ONE, 1, "car start", new Life());
+        check(car.asked.size() == 2 && car.air.get(TWO) == 1024, "the car put the other phone on it meanwhile: left alone (" + car.asked + ")");
+        final FakeCar changed = atStart();
+        new Run(changed, ONE, 1, "car start", new Life() {
+            public boolean driver() {
+                return changed.now < 30_000;
+            }
+        });
+        check(changed.asked.size() == 2, "the driver changed meanwhile: not asked again (" + changed.asked + ")");
+        car = atStart();
+        car.leaves = ONE;
+        car.leavesAt = 40_000;
+        r = new Run(car, ONE, 1, "car start", new Life());
+        check(car.asked.size() == 2, "their phone isn't connected any more: not asked again (" + car.asked + ")");
+        final FakeCar off = atStart();
+        new Run(off, ONE, 1, "car start", new Life() {
+            public boolean carOn() {
+                return off.now < 30_000;
+            }
+        });
+        check(off.asked.size() == 2, "car off meanwhile: not asked again (" + off.asked + ")");
+        final FakeCar offLate = atStart();
+        r = new Run(offLate, ONE, 1, "car start", new Life() {
+            public boolean carOn() {
+                return offLate.now < 50_000;
+            }
+        });
+        check(offLate.asked.size() == 3 && r.find("after that") == null && r.find("still didn't") == null && offLate.now < 60_000, "car off after the second ask: the watch stops, nothing said");
+
+        // the car called their phone by itself and gave up: asked for once
+        car = atStart();
+        car.failTimes = 1;
+        car.selfStart = ONE;
+        r = new Run(car, ONE, 1, "car start", new Life());
+        check(car.asked.equals(Arrays.asList("setFavorite 1101", "androidAuto 1101")) && car.air.get(ONE) == 1024
+                && r.find("favourite set, Android Auto on its way") != null && r.find("Android Auto didn't come up on their phone, asked for it") != null,
+                "the car's own call failed: asked for once (" + car.asked + ")");
+
+        // Wi-Fi keeps still for the second ask too, and the log says what the car's Wi-Fi was doing
+        final FakeCar w = atStart();
+        w.failTimes = 1;
+        r = new Run(w, ONE, 1, "car start", new Life() {
+            public void linking() {
+                w.links.add(String.valueOf(w.asked.size()));
+            }
+
+            public String radio() {
+                return w.asked.size() < 2 ? "on, joined" : "off";
+            }
+        });
+        check(w.links.size() >= 2 && w.links.get(0).equals("1") && w.links.get(1).equals("2"), "Wi-Fi held before each ask (" + w.links + ")");
+        check(r.find("chose driver 1's phone 1101: setFavorite=1 androidAuto=1; car Wi-Fi on, joined") != null && r.find("asked again: androidAuto=1; car Wi-Fi off") != null,
+                "the car's Wi-Fi at each ask is in the log (" + r.find("chose") + ")");
+        check(new Run(atStart(), ONE, 1, "car start", new Life()).find("car Wi-Fi") == null, "Wi-Fi not known: nothing said about it");
+    }
+
     static PhoneFollow.Still still(final boolean[] driver, final boolean[] parked) {
         return new PhoneFollow.Still() {
             public boolean driver() {
@@ -820,6 +933,7 @@ public class PhoneFollowTest {
         androidAuto();
         notConnected();
         neverCameUp();
+        askedAgain();
 
         System.out.println(fails == 0 ? "PhoneFollowTest: all passed" : "PhoneFollowTest: " + fails + " FAILED");
         if (fails > 0) System.exit(1);

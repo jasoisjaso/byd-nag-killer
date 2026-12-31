@@ -376,7 +376,9 @@ idea is @chrisfriday's). The other phone comes off CarPlay or Android Auto while
 the driver's phone isn't there it gets it back after about a minute, and the next starts leave it
 alone until that phone has been seen again. From 0.10.28 the app only calls it done when
 CarPlay or Android Auto is really up, not while the car is still connecting, and leaves the car's
-Wi-Fi alone meanwhile (not on a car yet). Don't switch
+Wi-Fi alone meanwhile (on a tester's car with Android Auto). When it doesn't come up on the
+driver's phone and no other phone had it, the app asks the car once more, in Park only (test
+build 0.10.29-exp1, after a tester's start where the car gave up; not on a car yet). Don't switch
 driver mid-call. When the car can't say which phone is connected, the app only sets the favourite.
 CarPlay moved both ways between two iPhones on one Sealion 7 (25 December); the swap at a start
 hasn't been seen on a car yet. One Sealion 7 with two Android Auto phones took the other phone off

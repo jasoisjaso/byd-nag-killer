@@ -1067,6 +1067,14 @@ public class NagService extends Service implements DmsClient.Listener {
             public void linking() {
                 wifiHold.hold(SystemClock.elapsedRealtime());
             }
+
+            /** For the phone log: both links start over the car's Wi-Fi, and Keep Wi-Fi's own
+             *  notes are gone when BYD stops the app (289YXF: nothing left to read). No name. */
+            @Override
+            public String radio() {
+                if (wifiIsOff()) return "off";
+                return wifiJoined(new String[1]) ? "on, joined" : "on, not joined";
+            }
         };
         new Thread(() -> {
             boolean through = PhoneFollow.run(new PhoneClient(app), mac, one, two, n, why, still, SystemClock::sleep,
