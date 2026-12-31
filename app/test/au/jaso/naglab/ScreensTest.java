@@ -6619,6 +6619,7 @@ public class ScreensTest {
                 String scene = lang + "-" + name;
                 Lang.pick(app(), lang);
                 HelperSetup.keyRefused = true;
+                HelperSetup.portClosed = false;   // an earlier scene's helper run found no adb here
                 MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
                 r.invoke(a);
                 ShadowLooper.idleMainLooper();
