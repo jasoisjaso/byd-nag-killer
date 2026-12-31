@@ -276,6 +276,16 @@ to the next over the time the car takes between them, instead of jumping and wai
   **Show on dash** off while you follow a route.
 * **This drive against recent use, on the Live page too:** the dash's scale under this drive's figures,
   green when you're using less, amber when more. It follows "Compare with long-term use".
+* **Side camera when indicating** (Live's settings, off by default, Sealion 7 only, in the test
+  build 0.10.29-exp1, [#101](https://github.com/jasoisjaso/byd-nag-killer/issues/101)): in D,
+  indicate left or right and that side's camera takes over that side of the dash. It looks back
+  along the side of the car like a door mirror and goes 1.5 seconds after the indicator stops.
+  Nothing shows with the hazards on or out of D, so BYD's reverse view has the cameras to itself,
+  and if the picture stalls your figures come back instead of a frozen one. It needs debugging
+  left on in the car. It only reads the cameras: nothing is recorded and no picture leaves the
+  car. It's an extra, not a mirror, so keep using your mirrors and shoulder checks. On my car at
+  home the sides were right and reverse still came up; the last fixes before the test build came
+  after that look. Not tried in traffic, at night or on any other car yet.
 * **kW or PS:** the dash follows the choice on the Live page.
 * **Only shows after BYD's navigation has been opened?** Seen on some European all-wheel-drive
   cars. In Live's settings, with Show on dash on, switch on **Open BYD navigation at start**: at
@@ -480,6 +490,10 @@ test.
 </details>
 
 ## Privacy
+
+The side camera on the dash (off unless you switch it on) reads the car's two side cameras while
+the car is in D. The pictures go straight to the driver's display: none is saved, and none
+leaves the car.
 
 Everything stays on the car, with these exceptions:
 

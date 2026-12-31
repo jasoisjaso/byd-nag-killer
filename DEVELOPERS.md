@@ -189,6 +189,28 @@ such read puts the poll on its 2 s cadence until that's settled, so the 8 s is s
 `carOff` then re-arms the lot. A fresh process is armed too, because BYD force-stops the app at
 every power-off.
 
+## The side camera
+
+An app can't open the car's surround cameras (Camera2 doesn't list them), the shell user can,
+through Qualcomm's camera library. So the app carries a small native tool of its own,
+`app/nkcam/nkcam.c` (MIT, built by `app/nkcam/build.sh` with the Android NDK; the binary is
+committed and the release script checks it is what the source builds to).
+
+* `SideCam` puts it in `/data/local/tmp` as `naglab_nkcam` over the app's own adb connection and
+  starts it there while the car is in D with the switch on. It streams the camera asked for to the
+  app on `127.0.0.1:5590`, and its log is `/data/local/tmp/naglab_nkcam.log`. The removers take both.
+* Any app on the car can reach that port or listen on it first, so the two say half of a random
+  token each before any picture (`SideCamPlan.greet`): the tool sends nothing to a stranger, and
+  the app reads nothing from one.
+* The tool lets the cameras go and exits when the app hangs up, when BYD stops the app, when
+  nobody comes within 5 s, and when frames stop for 1.5 s (something else took the cameras).
+* Each picture carries the time the tool got it; the dash draws one only while it is under 300 ms
+  old, so a held-up picture is never shown as live.
+* `SideCamPlan` has the rules (when the cameras run, which side, the retries) and
+  `app/nkcam/test/run.sh` runs the tool against a stand-in camera library on your own machine.
+
+Nothing is written anywhere but that log (a few lines of text), and nothing is sent.
+
 ## The mini window
 
 `LiveMini` is a `TYPE_APPLICATION_OVERLAY` card owned by `NagService`, refreshed twice a second

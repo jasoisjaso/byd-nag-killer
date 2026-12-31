@@ -15,6 +15,8 @@ Once it's fixed and released, you're credited in the release notes unless you'd 
 * The app (`au.jaso.naglab`), for example another app on the car being able to make Nag Killer
   switch a safety system off.
 * The background helper script and the install, update and remove scripts.
+* The side camera tool the app runs as the car's shell user (`naglab_nkcam`), for example
+  another app getting its pictures or putting its own on the dash.
 * The update check and download.
 * Anything sent off the car (see Privacy in the README).
 

@@ -27,6 +27,8 @@ here under its terms:
 - Code from Driver Profiles by chrisfriday
   (https://github.com/chrisfriday/build-your-profiles): ConnDevice.java,
   PhoneClient.java, PhonePlan.java and the driver profile codes in Codes.java.
+- The side camera tool in app/nkcam (nkcam.c, its tests and its built binary),
+  by jasoisjaso.
 
     MIT License
 
