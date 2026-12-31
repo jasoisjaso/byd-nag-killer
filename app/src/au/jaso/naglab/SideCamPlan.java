@@ -53,8 +53,8 @@ final class SideCamPlan {
         return shown;
     }
 
-    /** The camera input for a side: 1 right, 3 left (another project's finding, not yet seen on
-     *  our car). swap = it turned out the other way round. */
+    /** The camera input for a side: 1 right, 3 left (seen on the owner's car, 1 Jan).
+     *  swap = a car where it's the other way round. */
     static int input(int side, boolean swap) {
         return side == NONE ? -1 : (side == LEFT) != swap ? 3 : 1;
     }

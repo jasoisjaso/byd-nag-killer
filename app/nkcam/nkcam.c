@@ -12,13 +12,17 @@
  *   nkcam info [ids]                 open/start/stop each id, print result
  *   nkcam snap <id> <out.ppm> [n]    keep frame n (default 15), write a
  *                                    960x650 RGB picture
- *   nkcam serve <port> <ids> [w h [token]]
+ *   nkcam serve <port> <ids> [w h [token [view]]]
  *                                    stream the asked-for camera as RGB565
  *                                    to one client on 127.0.0.1:<port>
  *
  * serve protocol: client sends one byte = camera id to stream, 0xFF = none.
  * Server sends per frame a 24-byte header then w*h*2 bytes RGB565 (LE):
  *   u32 magic 'NKCF', u32 cam, u32 w, u32 h, u32 seq, u32 age_ms
+ * view = yaw,pitch,width,tilt in degrees (e.g. 49,4,74,27): instead of the whole
+ * fisheye, what a door mirror shows. yaw = how far round towards the back from
+ * straight out, tilt = how far down the lens points, mirrored like a mirror.
+ * Only for the side cameras (1 right, 3 left).
  * With a token the client must send it first (any app on the car can reach
  * 127.0.0.1), and the server lives only as long as that client: it lets the
  * cameras go and exits when the client leaves, or if none comes within 5 s.
@@ -39,6 +43,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <linux/dma-buf.h>
+#include <math.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
@@ -215,6 +220,38 @@ static inline uint16_t small565(const uint8_t *f, int x, int y, int sx, int sy) 
     return (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (bl >> 3));
 }
 
+/* The lens, from stills on the owner's car (1 Jan 2027): equidistant fisheye,
+ * r = LENS_F * angle, centre near the middle of the picture. */
+#define LENS_F 600.0
+#define LENS_X 960.0
+#define LENS_Y 650.0
+#define NOWHERE 0xFFFFFFFFu
+
+/* For each pixel of the small picture, where to look in the big one: a flat
+ * camera turned back along the car. side = +1 right camera, -1 left. */
+static uint32_t *view_map(const char *view, int side, int ow, int oh) {
+    double yaw, pitch, wide, tilt;
+    if (sscanf(view, "%lf,%lf,%lf,%lf", &yaw, &pitch, &wide, &tilt) != 4 || wide < 20 || wide > 120) return NULL;
+    uint32_t *m = malloc((size_t)ow * oh * sizeof *m);
+    if (!m) return NULL;
+    const double rad = M_PI / 180, fl = ow / 2.0 / tan(wide * rad / 2);
+    const double cp = cos(pitch * rad), sp = sin(pitch * rad), ca = cos(side * yaw * rad), sa = sin(side * yaw * rad);
+    const double ct = cos(tilt * rad), st = sin(tilt * rad);
+    for (int j = 0; j < oh; j++) {
+        for (int i = 0; i < ow; i++) {
+            double x = (ow - 1 - i) - ow / 2.0 + 0.5, y = j - oh / 2.0 + 0.5, z = fl;   /* i backwards: a mirror */
+            double y1 = cp * y + sp * z, z1 = cp * z - sp * y;                /* looking down a little */
+            double x2 = ca * x + sa * z1, z2 = ca * z1 - sa * x;              /* round towards the back */
+            double y3 = ct * y1 - st * z2, z3 = ct * z2 + st * y1;            /* the lens itself points down */
+            double n = sqrt(x2 * x2 + y3 * y3 + z3 * z3), t = acos(z3 / n), r = sqrt(x2 * x2 + y3 * y3);
+            double u = LENS_X, v = LENS_Y;
+            if (r > 1e-9) { u += LENS_F * t * x2 / r; v += LENS_F * t * y3 / r; }
+            m[j * ow + i] = u < 0 || v < 0 || u >= W - 2 || v >= H - 2 ? NOWHERE : ((uint32_t)v << 16) | (uint32_t)u;
+        }
+    }
+    return m;
+}
+
 /* One UYVY sample at (x,y) to RGB (BT.601, limited range). */
 static inline void px(const uint8_t *f, int x, int y, uint8_t *r, uint8_t *g, uint8_t *b) {
     const uint8_t *q = f + (size_t)y * STRIDE + (size_t)(x & ~1) * 2;
@@ -313,7 +350,7 @@ static int knows(int s, const char *token) {
     return have == n && !memcmp(got, token, n);
 }
 
-static int do_serve(int port, const char *list, int ow, int oh, const char *token, int ion) {
+static int do_serve(int port, const char *list, int ow, int oh, const char *token, const char *view, int ion) {
     if (ow < 16 || oh < 16 || ow > W / 2 || oh > H / 2) { printf("nkcam: bad size\n"); return 2; }
     int ids[MAXCAM], n = parse_ids(list, ids);
     cam cams[MAXCAM];
@@ -336,6 +373,9 @@ static int do_serve(int port, const char *list, int ow, int oh, const char *toke
     printf("nkcam: serving %d of %d cameras on 127.0.0.1:%d as %dx%d\n", up, n, port, ow, oh);
 
     size_t olen = (size_t)ow * oh * 2;
+    uint32_t *maps[MAXCAM] = {0};
+    for (int i = 0; view && i < n; i++)
+        if (ids[i] == 1 || ids[i] == 3) maps[i] = view_map(view, ids[i] == 1 ? 1 : -1, ow, oh);
     uint8_t *out = malloc(24 + olen);
     int cl = -1, want = -1, rc = 0, had = 0, sx = W / ow / 2, sy = H / oh / 2;
     uint64_t last = now_ns(), begun = last;
@@ -382,7 +422,10 @@ static int do_serve(int port, const char *list, int ow, int oh, const char *toke
                 const uint8_t *src = cams[i].p[f.idx];
                 uint16_t *d = (uint16_t *)(out + 24);
                 cpu_read(cams[i].fd[f.idx], 1);
-                for (int y = 0; y < oh; y++) {
+                const uint32_t *m = maps[i];
+                for (size_t k = 0; m && k < olen / 2; k++)
+                    d[k] = m[k] == NOWHERE ? 0 : small565(src, (int)(m[k] & 0xFFFF), (int)(m[k] >> 16), 1, 1);
+                for (int y = 0; !m && y < oh; y++) {
                     int top = y * H / oh;
                     for (int x = 0; x < ow; x++) *d++ = small565(src, x * W / ow, top, sx, sy);
                 }
@@ -403,6 +446,7 @@ static int do_serve(int port, const char *list, int ow, int oh, const char *toke
     if (cl >= 0) close(cl);
     close(ls);
     free(out);
+    for (int i = 0; i < n; i++) free(maps[i]);
     for (int i = 0; i < n; i++) { printf("cam %d: %u frames\n", cams[i].id, cams[i].frames); cam_down(&cams[i]); }
     return rc;
 }
@@ -413,7 +457,7 @@ int main(int argc, char **argv) {
     signal(SIGTERM, on_sig);
     signal(SIGPIPE, SIG_IGN);
     if (argc < 2) {
-        fprintf(stderr, "nkcam info [ids] | snap <id> <out.ppm> [n] | serve <port> <ids> [w h [token]]\n");
+        fprintf(stderr, "nkcam info [ids] | snap <id> <out.ppm> [n] | serve <port> <ids> [w h [token [view]]]\n");
         return 2;
     }
     if (load()) return 1;
@@ -424,7 +468,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[1], "snap") && argc > 3) rc = do_snap(atoi(argv[2]), argv[3], argc > 4 ? atoi(argv[4]) : 15, ion);
     else if (!strcmp(argv[1], "serve") && argc > 3)
         rc = do_serve(atoi(argv[2]), argv[3], argc > 5 ? atoi(argv[4]) : 640, argc > 5 ? atoi(argv[5]) : 400,
-                      argc > 6 ? argv[6] : NULL, ion);
+                      argc > 6 ? argv[6] : NULL, argc > 7 ? argv[7] : NULL, ion);
     cc_uninit();
     if (ion >= 0) close(ion);
     return rc;

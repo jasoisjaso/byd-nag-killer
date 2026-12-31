@@ -2,6 +2,8 @@
  * fills buffers with a UYVY test picture (left half dark, right half bright,
  * camera id = number of white bars at the top), 30 fps. */
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -26,7 +28,14 @@ int qcarcam_s_buffers(void *h, cc_bufs *b) {
     memcpy(f->b, b->bufs, sizeof(cc_buf) * b->n);
     return sizeof(cc_buf) == 80 ? 0 : 1;
 }
-int qcarcam_start(void *h) { fake *f = h; f->started = 1; f->due = now(); return 0; }
+static uint8_t *still[16];
+int qcarcam_start(void *h) {
+    fake *f = h; f->started = 1; f->due = now();
+    char k[32]; snprintf(k, sizeof k, "AIS_STILL_%u", f->id);
+    FILE *fp = getenv(k) ? fopen(getenv(k), "rb") : 0;
+    if (fp) { still[f->id] = malloc(960 * 650 * 3); fseek(fp, 15, SEEK_SET); if (!fread(still[f->id], 960 * 650 * 3, 1, fp)) still[f->id] = 0; fclose(fp); }
+    return 0;
+}
 int qcarcam_stop(void *h) { ((fake *)h)->started = 0; return 0; }
 int qcarcam_release_frame(void *h, uint32_t i) { (void)h; (void)i; return 0; }
 int qcarcam_get_frame(void *h, cc_frame *fr, uint64_t timeout, uint32_t fl) {
@@ -43,6 +52,14 @@ int qcarcam_get_frame(void *h, cc_frame *fr, uint64_t timeout, uint32_t fl) {
         for (uint32_t x = 0; x < f->b[i].w; x += 2) {
             uint8_t Y = x < f->b[i].w / 2 ? 40 : 200;
             if (y < 60 && x < 200 * (f->id + 1) && (x / 100) % 2 == 0) Y = 235;
+            const uint8_t *s = still[f->id];
+            if (s) {   /* BT.601 back from RGB */
+                s += ((y / 2) * 960 + x / 2) * 3;
+                Y = (uint8_t)(16 + (66 * s[0] + 129 * s[1] + 25 * s[2]) / 256);
+                r[x * 2] = (uint8_t)(128 + (-38 * s[0] - 74 * s[1] + 112 * s[2]) / 256); r[x * 2 + 1] = Y;
+                r[x * 2 + 2] = (uint8_t)(128 + (112 * s[0] - 94 * s[1] - 18 * s[2]) / 256); r[x * 2 + 3] = Y;
+                continue;
+            }
             r[x * 2] = 128; r[x * 2 + 1] = Y; r[x * 2 + 2] = 128; r[x * 2 + 3] = Y;
         }
     }

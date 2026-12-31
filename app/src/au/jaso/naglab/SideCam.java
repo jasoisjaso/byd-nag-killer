@@ -25,6 +25,9 @@ import java.nio.charset.StandardCharsets;
  */
 final class SideCam {
     static final int W = 576, H = 390;
+    /** What the tool cuts out of the fisheye: a door mirror's look back along the car (nkcam's
+     *  "view"), set by eye on stills from the owner's car. */
+    static final String VIEW = "49,4,74,27";
     private static final int PORT = 5590, MAGIC = 0x4E4B4346;
     private static final String ASSET = "nkcam", PATH = "/data/local/tmp/nkcam", LOG = PATH + ".log";
 
@@ -264,7 +267,7 @@ final class SideCam {
     /** One still running from before gets 2 s to let go; then a new one, cut loose from this link. */
     static String start(String token) {
         return "i=0; while pidof nkcam >/dev/null && [ $i -lt 10 ]; do sleep 0.2; i=$((i+1)); done; "
-                + "setsid nohup " + PATH + " serve " + PORT + " 1,3 " + W + " " + H + " " + token
+                + "setsid nohup " + PATH + " serve " + PORT + " 1,3 " + W + " " + H + " " + token + " " + VIEW
                 + " >" + LOG + " 2>&1 </dev/null & sleep 0.3";
     }
 

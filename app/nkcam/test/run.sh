@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 T=$(mktemp -d)
 cc -O2 -shared -fPIC -o "$T/libais_client.so" fake_ais.c
-cc -O2 -Wall -Wextra -o "$T/nkcam" ../nkcam.c -ldl
+cc -O2 -Wall -Wextra -o "$T/nkcam" ../nkcam.c -ldl -lm
 export LD_LIBRARY_PATH=$T
 fail() { echo "FAIL: $*"; exit 1; }
 
@@ -42,7 +42,7 @@ python3 -c "import sys; sys.exit(0 if float('$fps') > 25 else 1)" || fail "strea
 grep -q "cam 1: [1-9]" "$T/serve.log" || fail "cam 1 kept being drained"
 
 # with a token: a stranger gets nothing, the right client gets pictures, and it ends with the client
-"$T/nkcam" serve 5592 1,3 576 390 secret123 > "$T/tok.log" 2>&1 &
+"$T/nkcam" serve 5592 1,3 576 390 secret123 49,4,74,27 > "$T/tok.log" 2>&1 &
 pid=$!
 python3 - <<'EOF' || fail "token"
 import socket, struct, time
