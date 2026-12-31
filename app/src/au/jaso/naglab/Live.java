@@ -319,6 +319,39 @@ final class Live {
         return u;
     }
 
+    /** This drive against recent (or the car's lifetime) use, for the dash and the Live page. */
+    static final class Compare {
+        /** kWh/100 km; mine -1 until there's a kilometre to go on, ref NaN when the car gives none. */
+        float mine = -1, ref = Float.NaN, diff = Float.NaN;
+
+        boolean hasMine() {
+            return mine >= 0;
+        }
+
+        boolean hasDiff() {
+            return !Float.isNaN(diff);
+        }
+
+        /** Under half a kWh either way counts as the same. */
+        boolean same() {
+            return Math.abs(diff) < 0.5f;
+        }
+
+        /** The marker's place on the scale, 0 to 1: the middle is "the same", each end 4 kWh/100
+         *  better or worse. */
+        float place() {
+            return 0.5f + Math.max(-1f, Math.min(1f, diff / 4f)) / 2f;
+        }
+    }
+
+    static Compare compare(float mine, float ref) {
+        Compare c = new Compare();
+        c.mine = mine;
+        c.ref = ref;
+        if (mine >= 0 && consumptionOk(ref)) c.diff = mine - ref;
+        return c;
+    }
+
     /** Totals per drive mode and regen level, kept across drives (saved by the service), so
      *  Normal, Eco and Sport, Standard and High regen can be set side by side. */
     static final class Stats {

@@ -598,8 +598,9 @@ final class LiveDash {
                 // shrunk to end before the comparison scale (#53: German ran over it)
                 rowText(c, mine < 0 ? Words.t("live_dash_after1") : "–", LX0, 458, k.sub, SCALE0 - 14 - LX0);
             } else {
-                float diff = mine - ref;
-                boolean same = Math.abs(diff) < 0.5f;
+                Live.Compare cmp = Live.compare(mine, ref);   // the Live page's row shows the same (#118)
+                float diff = cmp.diff;
+                boolean same = cmp.same();
                 String dv = same ? "±0.0" : (diff < 0 ? "−" : "+") + one(Math.abs(diff));
                 small.setTypeface(medium);
                 small.setTextSize(30);
@@ -614,9 +615,7 @@ final class LiveDash {
                 c.drawText(" kWh/100 km", LX0 + dw, 460, small);
                 float rw = dw + small.measureText(" kWh/100 km");
                 if (rw > SCALE0 - 8 - LX0) over.add("comparison " + dv + " needs " + Math.round(rw));
-                // marker: the middle is \"the same\", each end 4 kWh/100 better or worse
-                float t = 0.5f + Math.max(-1f, Math.min(1f, diff / 4f)) / 2f;
-                float mx = SCALE0 + (SCALE1 - SCALE0) * t;
+                float mx = SCALE0 + (SCALE1 - SCALE0) * cmp.place();
                 line.setStrokeCap(Paint.Cap.ROUND);
                 line.setStrokeWidth(4);
                 line.setColor(k.day ? 0xFF15181C : 0xFFFFFFFF);

@@ -184,10 +184,7 @@ final class LiveDial extends View {
             cv.drawArc(box, angle(redFrom), START + SWEEP - angle(redFrom), false, seg);
         }
         float ir = sr - sw - dp(4);
-        box.set(cx - ir, cy - ir, cx + ir, cy + ir);
-        seg.setStrokeWidth(dp(1));
-        seg.setColor(INNER);
-        cv.drawArc(box, START, SWEEP, false, seg);
+        face(cv, cx, cy, ir);
         box.set(cx - sr, cy - sr, cx + sr, cy + sr);
         // graduations just outside the track: a short one every half figure, a longer one at each figure
         float tickEvery = labelEvery / 2f;
@@ -337,10 +334,53 @@ final class LiveDial extends View {
         big.setAlpha(255);
     }
 
-    private static final int TRACK = 0xFF2C2E33, INNER = 0xFF17181B;
+    private static final int TRACK = 0xFF2C2E33;
 
     private static int alpha(int color, int a) {
         return (color & 0x00FFFFFF) | (Math.max(0, Math.min(255, a)) << 24);
+    }
+
+    // ---- the dash's instrument, quietly: a smoked face, a thin brushed ring, and a fine line of
+    // the drive mode's colour inside it (owner's pick 3 "Metal", 1 Jan). Still, and its gradients
+    // are only made again when the size or the colour changes.
+    private final Paint metal = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF arc = new RectF();
+    private android.graphics.Shader smoke, melt, brushed, tint;
+    private float faceX, faceY, faceR = -1;
+    private int faceColor;
+
+    private void face(Canvas cv, float cx, float cy, float ir) {
+        if (faceR != ir || faceX != cx || faceY != cy || faceColor != color) {
+            faceR = ir;
+            faceX = cx;
+            faceY = cy;
+            faceColor = color;
+            android.graphics.Shader.TileMode clamp = android.graphics.Shader.TileMode.CLAMP;
+            smoke = new android.graphics.RadialGradient(cx, cy - ir * 0.3f, ir * 1.25f,
+                    new int[]{0xFF1C1E22, 0xFF0D0E10, MainActivity.BG}, new float[]{0f, 0.72f, 1f}, clamp);
+            melt = new android.graphics.LinearGradient(0, cy + ir * 0.35f, 0, cy + ir * 0.8f,
+                    alpha(MainActivity.BG, 0), MainActivity.BG, clamp);
+            brushed = new android.graphics.SweepGradient(cx, cy,
+                    new int[]{0xFF35383C, 0xFF7E8287, 0xFF2C2E32, 0xFF5E6267, 0xFF282A2E, 0xFF75797E, 0xFF35383C}, null);
+            tint = new android.graphics.LinearGradient(0, cy - ir, 0, cy + ir * 0.72f, alpha(color, 120), alpha(color, 18), clamp);
+        }
+        metal.setColor(0xFFFFFFFF);
+        metal.setStyle(Paint.Style.FILL);
+        metal.setShader(smoke);
+        cv.drawCircle(cx, cy, ir, metal);
+        // the face melts into the page at the bottom, where the ring is open
+        metal.setShader(melt);
+        cv.drawRect(cx - ir - 1, cy + ir * 0.35f, cx + ir + 1, cy + ir + 1, metal);
+        metal.setStyle(Paint.Style.STROKE);
+        metal.setStrokeWidth(dp(3.2f));
+        metal.setShader(brushed);
+        arc.set(cx - ir, cy - ir, cx + ir, cy + ir);
+        cv.drawArc(arc, START, SWEEP, false, metal);
+        metal.setStrokeWidth(dp(1));
+        metal.setShader(tint);
+        arc.inset(dp(3), dp(3));
+        cv.drawArc(arc, START, SWEEP, false, metal);
+        metal.setShader(null);
     }
 
     private void dotAt(Canvas cv, float cx, float cy, float r, float a, int color) {

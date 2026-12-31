@@ -6200,6 +6200,89 @@ public class ScreensTest {
         livePage(scene, false);
     }
 
+    /** #118: this drive against recent use on the Live page, every language and both ways up, in
+     *  each state it can be in; not there while charging. */
+    @Test
+    @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
+    public void liveCompare() throws Exception {
+        liveCompare("live-compare");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void liveCompareUpright() throws Exception {
+        liveCompare("live-compare-upright");
+    }
+
+    private void liveCompare(String name) throws Exception {
+        // state, use, recent, lifetime, long-term, drive mode, plug
+        Object[][] states = {{"", 17.3f, 18.5f, 17.9f, false, 0, 0}, {"-sport", 19.6f, 18.5f, 17.9f, false, 2, 0},
+                {"-long", 17.3f, 18.5f, 17.9f, true, 1, 0}, {"-first-km", -1f, 18.5f, 17.9f, false, 0, 0},
+                {"-no-recent", 17.3f, Float.NaN, Float.NaN, false, 0, 0}, {"-charging", 17.3f, 18.5f, 17.9f, false, 0, 1}};
+        try {
+            for (String lang : Lang.CODES) {
+                Lang.pick(app(), lang);
+                LiveActivity a = Robolectric.buildActivity(LiveActivity.class).setup().get();
+                liveField(LiveActivity.class, "running").setBoolean(a, false);   // no car here: keep its empty readings off the page
+                Thread.sleep(300);
+                ShadowLooper.idleMainLooper();
+                Class<?> sc = Class.forName("au.jaso.naglab.LiveActivity$Snap");
+                java.lang.reflect.Constructor<?> k = sc.getDeclaredConstructor();
+                k.setAccessible(true);
+                java.lang.reflect.Method show = LiveActivity.class.getDeclaredMethod("show", sc);
+                show.setAccessible(true);
+                View root = a.getWindow().getDecorView();
+                LiveCompare row = (LiveCompare) liveField(LiveActivity.class, "compareRow").get(a);
+                View panel = (View) liveField(LiveActivity.class, "drivePanel").get(a);
+                for (Object[] st : states) {
+                    String scene = name + (lang.equals("en") ? "" : "-" + lang) + st[0];
+                    Object snap = k.newInstance();
+                    float[] live = {42f, 5200f, (Float) st[2], 29f, 29f, 29f, 29f, 29f};
+                    Object[][] set = {{"ok", true}, {"speed", 64f}, {"gear", 4}, {"plug", st[6]}, {"state", st[6]}, {"soc", 72}, {"kw", 6.8f}, {"rest", 277},
+                            {"range", 328}, {"real", 308}, {"back", 23}, {"mode", st[5]}, {"regen", 2}, {"driveConfig", 1},
+                            {"outKwh", 13.05}, {"inKwh", 10.7}, {"peakOut", 296f}, {"peakIn", 158f}, {"topSpeed", 111f}, {"live", live},
+                            {"use", st[1]}, {"life100", st[3]}, {"longTerm", st[4]}};
+                    for (Object[] f : set) liveField(sc, (String) f[0]).set(snap, f[1]);
+                    show.invoke(a, snap);
+                    ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS);
+                    root.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(), View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(root.getHeight(), View.MeasureSpec.EXACTLY));
+                    root.layout(0, 0, root.getWidth(), root.getHeight());
+                    snapshot(root, scene);
+                    boolean charging = (Integer) st[6] == 1;
+                    if ((row.getVisibility() == View.VISIBLE) == charging) fail(scene + ": the comparison row is " + (charging ? "still there" : "missing"));
+                    if (charging) continue;
+                    if (!row.over.isEmpty()) fail(scene + ": too long for the row: " + row.over);
+                    int has = ((View) panel.getParent()).getHeight();
+                    if (panel.getBottom() > has) fail(scene + ": this drive needs " + panel.getBottom() + " px, has " + has);
+                    String said = String.valueOf(row.getContentDescription());
+                    String want = st[0].equals("-first-km") ? Words.t("live_dash_after1") : st[0].equals("-sport") ? "+1.1"
+                            : st[0].equals("-long") ? Words.t("live_dash_vs_long") + " −0.6" : st[0].equals("-no-recent") ? "17.3" : Words.t("live_dash_vs") + " −1.2";
+                    if (!said.contains(want)) fail(scene + ": the row says \"" + said + "\", not " + want);
+                    // each figure sits over its label
+                    TextView[] num = (TextView[]) liveField(LiveActivity.class, "aNum").get(a), lab = (TextView[]) liveField(LiveActivity.class, "aLabel").get(a);
+                    for (int i = 0; i < 3; i++) {
+                        View figure = (View) num[i].getParent();
+                        float off = Math.abs(figure.getLeft() + figure.getWidth() / 2f - (lab[i].getLeft() + lab[i].getWidth() / 2f));
+                        if (off > 2) fail(scene + ": figure " + i + " is " + off + " px off its label");
+                    }
+                    List<TextView> shown = new ArrayList<>();
+                    collect(root, shown);
+                    textFits(scene, shown);
+                }
+            }
+            if (!problems.isEmpty()) fail(String.join("\n", problems));
+        } finally {
+            Lang.pick(app(), null);
+        }
+    }
+
+    private static java.lang.reflect.Field liveField(Class<?> c, String name) throws Exception {
+        java.lang.reflect.Field f = c.getDeclaredField(name);
+        f.setAccessible(true);
+        return f;
+    }
+
     /** #103: the map while driving, on the Live page (Car | Map in the middle), following the car. */
     private void liveMap(String scene) throws Exception {
         app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putBoolean(NagService.KEY_TRIPS, true)

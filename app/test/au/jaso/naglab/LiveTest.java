@@ -259,6 +259,7 @@ public final class LiveTest {
 
         driverSide();
         driveUse();
+        compare();
 
         if (fails > 0) {
             System.out.println(fails + " FAILED");
@@ -344,4 +345,17 @@ public final class LiveTest {
         check(Live.driveUse(null, 0, 0, 0).per100 == -1, "nothing yet: no figure");
     }
 
+    /** #118: the dash's comparison, now shared with the Live page. */
+    static void compare() {
+        Live.Compare c = Live.compare(17.3f, 18.5f);
+        check(c.hasDiff() && Math.abs(c.diff + 1.2f) < 1e-3 && !c.same() && Math.abs(c.place() - 0.35f) < 1e-3, "1.2 better: left of the middle");
+        c = Live.compare(18.7f, 18.5f);
+        check(c.same() && c.place() > 0.5f, "0.2 apart is the same");
+        check(Live.compare(40f, 18f).place() == 1f && Live.compare(6f, 18f).place() == 0f, "past 4 the marker stops at the end");
+        c = Live.compare(-1, 18.5f);
+        check(!c.hasMine() && !c.hasDiff(), "the first kilometre: nothing to show or compare");
+        c = Live.compare(17.3f, Float.NaN);
+        check(c.hasMine() && !c.hasDiff(), "no recent figure from the car: this drive alone");
+        check(!Live.compare(17.3f, 0f).hasDiff(), "a recent figure of 0 is no reading, not 17.3 worse");
+    }
 }

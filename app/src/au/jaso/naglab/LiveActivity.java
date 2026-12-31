@@ -78,6 +78,10 @@ public class LiveActivity extends Activity {
     /** This drive's top speed, peak power and peak regen (#53), as figures under the first row. */
     private final TextView[] bNum = new TextView[3], bUnit = new TextView[3], bLabel = new TextView[3];
     private View peaksRow;
+    /** #118: this drive against recent use, the dash's scale. */
+    private LiveCompare compareRow;
+    /** The rule under a chosen tab, in the drive mode's colour as on the dash. */
+    private int ruleColor = TEXT;
     private View drivePanel;
     private LinearLayout modesPanel;
     private boolean showModes, wasCharging;
@@ -166,7 +170,9 @@ public class LiveActivity extends Activity {
         s.regen = regen;
         s.driveConfig = driveConfig;
         s.preLook = PreheatControl.look(preHas, preAllow, preState);
+        double driveKm;
         synchronized (Live.drive) {
+            driveKm = Live.drive.km;
             s.outKwh = Live.drive.outKwh;
             s.inKwh = Live.drive.inKwh;
             s.peakOut = Live.drive.peakOut;
@@ -178,6 +184,10 @@ public class LiveActivity extends Activity {
         s.soc = socRead >= 0 ? socRead : r == null ? -1 : r.soc;
         s.range = r == null ? -1 : r.range;
         s.real = r == null ? -1 : NagService.realRangeKm(this);
+        // the same sources as the dash (NagService.dashLoop)
+        s.use = Live.driveUse(NagService.tripNow, driveKm, s.outKwh, s.inKwh).per100;
+        s.longTerm = NagService.dashLongOn(this);
+        s.life100 = r == null || Float.isNaN(r.life100) ? Float.NaN : Units.per100Km(r.life100);
         final java.util.List<Routes.Point> pts = mapPoints();
         ui.post(() -> {
             show(s);
@@ -194,6 +204,8 @@ public class LiveActivity extends Activity {
         int gear = -1, plug = -1, rest = -1, state = -1, soc = -1, range = -1, real = -1, back = -1;
         int mode = Integer.MIN_VALUE, regen = Integer.MIN_VALUE, driveConfig = Integer.MIN_VALUE;
         int preLook = PreheatControl.HIDDEN;
+        float use = -1, life100 = Float.NaN;
+        boolean longTerm;
         float[] live;
     }
 
@@ -219,6 +231,10 @@ public class LiveActivity extends Activity {
         String mk = Live.modeKey(s.mode), rk = Live.regenKey(s.regen);
         int mc = mk == null ? TEXT : Live.modeColor(s.mode);
         boolean high = s.regen == 3;
+        if (mc != ruleColor) {
+            ruleColor = mc;
+            rules();
+        }
         String regenText = rk == null ? "" : Words.t("live_regen") + " " + Words.t(rk);
         // a change while the page is open: tell the driver it took
         if (mk != null && seenMode != Integer.MIN_VALUE && s.mode != seenMode) {
@@ -249,6 +265,7 @@ public class LiveActivity extends Activity {
             powerDial.value(on ? s.kw : Float.NaN, Float.NaN, Float.NaN);
             powerDial.centre(on ? one(s.kw) : NONE, "kW", Words.t("live_charging"), MainActivity.ACCENT_TEXT);
             peaksRow.setVisibility(View.GONE);
+            compareRow.setVisibility(View.GONE);
             powerDial.top(mk == null ? "" : Words.t(mk), mc, "", SUB, false);
             int add = on ? Live.kmPerHour(s.kw, per100) : -1;
             powerDial.bottom(add >= 0 ? "+" + add + " km" : NONE, MainActivity.ACCENT_TEXT, Words.t("live_per_hour"));
@@ -285,6 +302,8 @@ public class LiveActivity extends Activity {
             a(1, some ? kwh(s.inKwh) : NONE, "kWh", Words.t("live_recovered"), MainActivity.ACCENT_TEXT);
             a(2, s.back >= 0 ? String.valueOf(s.back) : NONE, "%", Words.t("live_back"), TEXT);
             peaksRow.setVisibility(View.VISIBLE);
+            compareRow.setVisibility(View.VISIBLE);
+            compareRow.set(Live.compare(s.use, s.longTerm ? s.life100 : per100), s.longTerm);
             String pu = Live.powerUnit(ps, Words.t("live_ps_unit"));
             b(0, s.topSpeed >= 1 ? String.valueOf(Math.round(s.topSpeed)) : NONE, "km/h", Words.t("live_top"), TEXT);
             b(1, s.peakOut >= 1 ? String.valueOf(Math.round(Live.power(s.peakOut, ps))) : NONE, pu, Words.t("live_peak"), mc);
@@ -810,12 +829,20 @@ public class LiveActivity extends Activity {
         }
     }
 
+    private void rules() {
+        tabDrive.setBackground(showModes ? null : underline());
+        tabModes.setBackground(showModes ? underline() : null);
+        if (segCar != null) {
+            segCar.setBackground(showMap ? null : underline());
+            segMap.setBackground(showMap ? underline() : null);
+        }
+    }
+
     private void setTab(boolean modes) {
         showModes = modes;
         tabDrive.setTextColor(modes ? SUB : TEXT);
         tabModes.setTextColor(modes ? TEXT : SUB);
-        tabDrive.setBackground(modes ? null : underline());
-        tabModes.setBackground(modes ? underline() : null);
+        rules();
         drivePanel.setVisibility(modes ? View.GONE : View.VISIBLE);
         modesPanel.setVisibility(modes ? View.VISIBLE : View.GONE);
         if (modes) {
@@ -963,6 +990,8 @@ public class LiveActivity extends Activity {
         dp0.addView(figs, new LinearLayout.LayoutParams(-1, -2));
         peaksRow = figures(bNum, bUnit, bLabel, 3, 26);
         dp0.addView(peaksRow, new LinearLayout.LayoutParams(-1, -2));
+        compareRow = new LiveCompare(this);
+        dp0.addView(compareRow, new LinearLayout.LayoutParams(-1, dp(66)));
         drivePanel = dp0;
         lower.addView(dp0, new LinearLayout.LayoutParams(-1, -2));
         modesPanel = new LinearLayout(this);
@@ -1089,7 +1118,7 @@ public class LiveActivity extends Activity {
             unit[i].setSingleLine(true);
             unit[i].setPadding(dp(4), 0, 0, dp(2));
             nr.addView(unit[i]);
-            cell.addView(nr);
+            cell.addView(nr, new LinearLayout.LayoutParams(-2, -2));   // as wide as it is, so it sits over its label
             label[i] = text("", 13, SUB);
             label[i].setSingleLine(true);
             label[i].setEllipsize(TextUtils.TruncateAt.END);
@@ -1119,7 +1148,9 @@ public class LiveActivity extends Activity {
     /** The chosen tab: a short line under it, no box. */
     private android.graphics.drawable.Drawable underline() {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(TEXT);
+        g.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT);
+        int c = ruleColor & 0x00FFFFFF;
+        g.setColors(new int[]{c, 0xF0000000 | c, c});
         android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(
                 new android.graphics.drawable.Drawable[]{g});
         l.setLayerGravity(0, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
