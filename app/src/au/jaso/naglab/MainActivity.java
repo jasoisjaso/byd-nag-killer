@@ -2329,14 +2329,8 @@ public class MainActivity extends Activity {
             NagService.previewPreheat(i.getIntExtra("preheat", 0));
             i.removeExtra("preheat");
         }
-        // parked: --ei sidecam 1 (left) or 2 (right) shows that camera on the dash for 20 s;
-        // --ez camswap / camflip true|false set which is which and the mirror look
-        for (String k : new String[]{"camswap", "camflip"}) {
-            if (i == null || !i.hasExtra(k)) continue;
-            getSharedPreferences(NagService.PREFS, MODE_PRIVATE).edit()
-                    .putBoolean(k.equals("camswap") ? NagService.KEY_CAM_SWAP : NagService.KEY_CAM_FLIP, i.getBooleanExtra(k, false)).apply();
-            i.removeExtra(k);
-        }
+        // parked: --ei sidecam 1 (left) or 2 (right) shows that camera on the dash for 20 s.
+        // Nothing here may set anything: any app on the car can send this page an extra.
         if (i != null && i.hasExtra("sidecam")) {
             NagService.previewSideCam(i.getIntExtra("sidecam", 0));
             i.removeExtra("sidecam");

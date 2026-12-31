@@ -2861,12 +2861,9 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** The side camera in the dash's side panel while he indicates, in D (#101). Off by default. */
     static final String KEY_SIDE_CAM = "live_dash_side_cam";
-    /** Set over adb while parked, once the pictures have been looked at (MainActivity "camswap",
-     *  "camflip"): the two cameras the other way round; the picture turned like a mirror. */
-    static final String KEY_CAM_SWAP = "side_cam_swap", KEY_CAM_FLIP = "side_cam_flip";
     private final SideCamPlan camPlan = new SideCamPlan();
     private SideCam sideCam;
-    private volatile boolean camOn, camSwap, camFlip;
+    private volatile boolean camOn;
     private static volatile int camPreview = SideCamPlan.NONE;
     private static volatile long camPreviewUntil;
 
@@ -2883,9 +2880,10 @@ public class NagService extends Service implements DmsClient.Listener {
         });
     }
 
-    /** Shows one side's camera on the dash for 20 s, in P only, to check which is which. */
+    /** Shows one side's camera on the dash for 20 s, in P only and only with the switch on, to
+     *  check which is which. */
     static void previewSideCam(int side) {
-        camPreview = side;
+        camPreview = SideCamPlan.previewSide(side);
         camPreviewUntil = SystemClock.elapsedRealtime() + 20_000;
         NagService s = self;
         if (s != null) s.h.post(() -> {
@@ -2894,33 +2892,29 @@ public class NagService extends Service implements DmsClient.Listener {
     }
 
     static String sideCamLine(Context c) {
-        android.content.SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
-        return (sideCamOn(c) ? "on" : "off") + (p.getBoolean(KEY_CAM_SWAP, false) ? ", swapped" : "")
-                + (p.getBoolean(KEY_CAM_FLIP, false) ? ", mirrored" : "") + ", " + SideCam.report();
+        return (sideCamOn(c) ? "on" : "off") + ", " + SideCam.report();
     }
 
     /** Dash loop thread, ten times a second: runs the cameras in D while Live is on the dash,
      *  and says in d which side to show. */
     private void camTick(LiveDash.Data d, long now) {
-        boolean preview = now < camPreviewUntil;
         boolean dashUp = dash != null && dash.showing();
-        if (!camOn && !preview || !dashUp || Trips.CAR != CarModel.SEALION_7) {
+        if (!camOn || !dashUp || Trips.CAR != CarModel.SEALION_7) {
             if (sideCam != null) sideCam.tick(false, -1);
             camPlan.cameras(Integer.MIN_VALUE, now);
             return;
         }
         int gear = adas.isReady() ? adas.gear() : Integer.MIN_VALUE, side;
         boolean run;
-        if (preview && gear == Trips.GEAR_P) {
+        if (SideCamPlan.preview(camOn, gear, now, camPreviewUntil)) {
             run = true;
             side = camPreview;
         } else {
-            run = camPlan.cameras(camOn ? gear : Trips.GEAR_P, now);
+            run = camPlan.cameras(gear, now);
             side = camPlan.show(run ? adas.readBody("getTurnLightState") : Integer.MIN_VALUE, run, now);
         }
         d.camSide = side;
-        d.camInput = SideCamPlan.input(side, camSwap);
-        d.camFlip = camFlip;
+        d.camInput = SideCamPlan.input(side);
         if (sideCam == null) {
             if (!run) return;
             sideCam = new SideCam(this, () -> {
@@ -3264,12 +3258,7 @@ public class NagService extends Service implements DmsClient.Listener {
             final NagAccess access = over ? NagAccess.self : null;
             final boolean phoneMap = dashFocus > 1;
             final boolean up = Live.dashUp(dashCarOk, dashFocus, access != null);
-            if (dashTicks % 5 == 1) {
-                android.content.SharedPreferences cp = getSharedPreferences(PREFS, MODE_PRIVATE);
-                camOn = cp.getBoolean(KEY_SIDE_CAM, false);
-                camSwap = cp.getBoolean(KEY_CAM_SWAP, false);
-                camFlip = cp.getBoolean(KEY_CAM_FLIP, false);
-            }
+            if (dashTicks % 5 == 1) camOn = sideCamOn(NagService.this);
             try {
                 camTick(d, now);
             } catch (Throwable t) {

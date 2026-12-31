@@ -37,8 +37,14 @@ public class SideCamPlanTest {
         check(p.show(4, true, 15_000) == R && p.show(4, false, 15_100) == N, "cameras off (out of D): nothing, still indicating");
         check(new SideCamPlan().show(1, true, 100) == N, "just started, clock near zero: nothing shows by itself");
 
-        check(SideCamPlan.input(L, false) == 3 && SideCamPlan.input(R, false) == 1 && SideCamPlan.input(N, false) == -1, "which camera");
-        check(SideCamPlan.input(L, true) == 1 && SideCamPlan.input(R, true) == 3 && SideCamPlan.input(N, true) == -1, "swapped");
+        check(SideCamPlan.input(L) == 3 && SideCamPlan.input(R) == 1 && SideCamPlan.input(N) == -1, "which camera");
+        // the parked look (MainActivity "sidecam"): any app on the car can ask for it
+        check(SideCamPlan.preview(true, 1, 5_000, 20_000) && !SideCamPlan.preview(true, 1, 20_000, 20_000), "parked look: in P, for as long as asked");
+        check(!SideCamPlan.preview(false, 1, 5_000, 20_000), "parked look with the switch off: the cameras stay off");
+        check(!SideCamPlan.preview(true, 4, 5_000, 20_000) && !SideCamPlan.preview(true, 2, 5_000, 20_000) && !SideCamPlan.preview(true, NO, 5_000, 20_000),
+                "parked look in D, in R or with no gear reading: not a parked look");
+        check(SideCamPlan.previewSide(1) == L && SideCamPlan.previewSide(2) == R, "parked look: 1 left, 2 right");
+        check(SideCamPlan.previewSide(0) == N && SideCamPlan.previewSide(7) == N && SideCamPlan.previewSide(-1) == N, "parked look: any other number shows nothing");
         check(SideCamPlan.fresh(1_000, 1_300) && !SideCamPlan.fresh(1_000, 1_301) && !SideCamPlan.fresh(0, 100), "over 300 ms old is not live");
         check(SideCamPlan.retryAfter(1) == 5_000 && SideCamPlan.retryAfter(3) == 60_000 && SideCamPlan.retryAfter(4) == -1, "three more goes, then none");
         if (fails > 0) {

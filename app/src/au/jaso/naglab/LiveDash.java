@@ -263,10 +263,9 @@ final class LiveDash {
         /** The song's length (-1 = not given): the running time under the title. */
         long mediaLengthMs = -1;
         android.graphics.Bitmap mediaArt;
-        /** Side camera (#101): the side to show (SideCamPlan), the camera input that belongs to
-         *  it, and whether its picture is turned round like a mirror. */
+        /** Side camera (#101): the side to show (SideCamPlan) and the camera input that belongs
+         *  to it. */
         int camSide = SideCamPlan.NONE, camInput = -1;
-        boolean camFlip;
     }
 
     /** A new side camera picture. Any thread. */
@@ -1128,7 +1127,6 @@ final class LiveDash {
             RectF to = new RectF(r.centerX() - w, r.centerY() - h, r.centerX() + w, r.centerY() + h);
             c.save();
             c.clipPath(p);
-            if (v.camFlip) c.scale(-1, 1, r.centerX(), r.centerY());
             c.drawBitmap(f.bitmap, null, to, camPaint);
             c.restore();
             line.setStrokeWidth(3);

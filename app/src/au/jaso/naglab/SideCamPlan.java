@@ -11,7 +11,7 @@ package au.jaso.naglab;
  */
 final class SideCamPlan {
     static final int NONE = 0, LEFT = 1, RIGHT = 2;
-    static final int GEAR_D = 4;
+    static final int GEAR_D = 4, GEAR_P = 1;
     /** Stays up this long after the indicator stops, so a three-flash tap still gives a look. */
     static final long LINGER_MS = 1_500;
     /** A picture older than this is taken down: a frozen one looks live. */
@@ -54,10 +54,22 @@ final class SideCamPlan {
         return shown;
     }
 
-    /** The camera input for a side: 1 right, 3 left (seen on the owner's car, 1 Jan).
-     *  swap = a car where it's the other way round. */
-    static int input(int side, boolean swap) {
-        return side == NONE ? -1 : (side == LEFT) != swap ? 3 : 1;
+    /** The camera input for a side: 1 right, 3 left (seen on the owner's car, 1 Jan). Fixed in
+     *  the code on purpose: a setting for it is one more thing that could show the wrong side. */
+    static int input(int side) {
+        return side == NONE ? -1 : side == LEFT ? 3 : 1;
+    }
+
+    /** The parked look at one side (MainActivity "sidecam", for checking which camera is which).
+     *  Any app on the car can ask for it, so it only counts with the owner's own switch on, in P
+     *  and until its time is up. */
+    static boolean preview(boolean switchOn, int gear, long now, long until) {
+        return switchOn && gear == GEAR_P && now < until;
+    }
+
+    /** The side a parked look asks for: 1 left, 2 right, anything else none. */
+    static int previewSide(int asked) {
+        return asked == LEFT || asked == RIGHT ? asked : NONE;
     }
 
     static boolean fresh(long frameAt, long now) {

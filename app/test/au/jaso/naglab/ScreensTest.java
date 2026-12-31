@@ -6201,8 +6201,8 @@ public class ScreensTest {
         livePage(scene, false);
     }
 
-    /** #101: the side camera in the dash's side panel: the right side, the right camera, turned
-     *  round when asked, and never an old picture. */
+    /** #101: the side camera in the dash's side panel: the right side, the right camera, as the
+     *  camera tool sent it, and never an old picture. */
     @Test
     public void sideCamera() throws Exception {
         Bitmap cam = Bitmap.createBitmap(SideCam.W, SideCam.H, Bitmap.Config.RGB_565);
@@ -6218,9 +6218,6 @@ public class ScreensTest {
         if (b.getPixel(1400, 390) != RED || b.getPixel(1800, 390) != BLUE) fail("right: not the camera's picture");
         if (b.getPixel(300, 390) != 0 || b.getPixel(960, 390) != 0) fail("right: it reached the other side or the gauge");
         if (b.getPixel(1280, 200) != 0 || b.getPixel(1600, 170) != 0) fail("right: outside its panel");
-        d.camFlip = true;
-        b = camera(d, live, now + 100);
-        if (b.getPixel(1400, 390) != BLUE || b.getPixel(1800, 390) != RED) fail("mirrored: not turned round");
         if (camera(d, live, now + 400).getPixel(1400, 390) != 0) fail("a picture 400 ms old is still up");
         d.camInput = 3;
         if (camera(d, live, now + 100).getPixel(1400, 390) != 0) fail("the other camera's picture on this side");
@@ -6230,6 +6227,24 @@ public class ScreensTest {
         if (b.getPixel(300, 390) == 0 || b.getPixel(1600, 390) != 0) fail("left: wrong side");
         d.camSide = SideCamPlan.NONE;
         if (camera(d, live, now + 100).getPixel(300, 390) != 0) fail("not indicating and still up");
+    }
+
+    /** #101: any app on the car can open our main page with extras of its own. None of them may
+     *  change which camera is which or turn the picture, and settings left by an earlier test
+     *  build (or brought in by a backup) do nothing either. */
+    @Test
+    public void sideCameraNotSetFromOutside() throws Exception {
+        android.content.SharedPreferences p = app().getSharedPreferences(NagService.PREFS, android.content.Context.MODE_PRIVATE);
+        p.edit().remove("side_cam_swap").remove("side_cam_flip").commit();
+        android.content.Intent i = new android.content.Intent(app(), MainActivity.class)
+                .putExtra("camswap", true).putExtra("camflip", true);
+        Robolectric.buildActivity(MainActivity.class, i).setup();
+        ShadowLooper.idleMainLooper();
+        if (p.contains("side_cam_swap") || p.contains("side_cam_flip")) fail("an app that opens the main page can swap or turn the side cameras");
+        p.edit().putBoolean("side_cam_swap", true).putBoolean("side_cam_flip", true).commit();
+        String line = NagService.sideCamLine(app());
+        p.edit().remove("side_cam_swap").remove("side_cam_flip").commit();
+        if (line.contains("swapped") || line.contains("mirrored")) fail("old swap and mirror settings still count: " + line);
     }
 
     private static Paint fillOf(int color) {
