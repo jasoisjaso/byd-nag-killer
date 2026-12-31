@@ -40,6 +40,7 @@ cat "$T/serve.log"
 fps=$(sed -n 's/.*= \([0-9.]*\) fps.*/\1/p' "$T/view.txt")
 python3 -c "import sys; sys.exit(0 if float('$fps') > 25 else 1)" || fail "stream fps $fps"
 grep -q "cam 1: [1-9]" "$T/serve.log" || fail "cam 1 kept being drained"
+e=$(sed -n "s/^empty answers //p" "$T/serve.log"); [ "${e:-999}" -lt 60 ] || fail "$e empty answers in 3.5 s (each is an error line in the car's log)"
 
 # with a token: a stranger gets nothing, the right client gets pictures, and it ends with the client
 "$T/nkcam" serve 5592 1,3 576 390 secret123 49,4,74,27 > "$T/tok.log" 2>&1 &

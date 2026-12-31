@@ -110,6 +110,7 @@ typedef struct {
     cc_buf d[NBUF];
     int on;
     uint32_t frames;
+    uint64_t took; /* when its last frame was taken */
 } cam;
 
 static volatile int running = 1;
@@ -406,12 +407,17 @@ static int do_serve(int port, const char *list, int ow, int oh, const char *toke
         int got = 0;
         for (int i = 0; i < n; i++) {
             if (!cams[i].on) continue;
+            /* 30 a second: ask when the next one is about due and wait for it there. Asking all the
+             * time made the car's library log an error for every empty answer, hundreds a second. */
+            uint64_t t = now_ns(), since = t - cams[i].took;
+            if (since < 27000000ull) continue;
             cc_frame f;
-            if (cc_get_frame(cams[i].h, &f, 1000000ull, 0)) continue;
+            if (cc_get_frame(cams[i].h, &f, 15000000ull, 0)) continue;
             got = 1;
+            cams[i].took = now_ns();
             cams[i].frames++;
             /* only the newest counts: hand back any older one that waited */
-            for (int k = 1; k < NBUF; k++) {
+            for (int k = 1; since > 50000000ull && k < NBUF; k++) {
                 cc_frame g;
                 if (cl < 0 || cams[i].id != want || cc_get_frame(cams[i].h, &g, 1000000ull, 0)) break;
                 cc_release(cams[i].h, f.idx);
@@ -439,7 +445,7 @@ static int do_serve(int port, const char *list, int ow, int oh, const char *toke
         }
         if (got) last = now_ns();
         else {
-            usleep(5000);
+            usleep(1000);
             if (now_ns() - last > 1500000000ull) { printf("nkcam: frames stopped, letting go\n"); rc = 42; break; }
         }
     }

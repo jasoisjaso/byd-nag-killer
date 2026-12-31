@@ -17,7 +17,8 @@ static fake cams[16];
 static uint64_t now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000000000ull + t.tv_nsec; }
 
 void *qcarcam_initialize(void *p) { (void)p; return 0; }
-int qcarcam_uninitialize(void) { return 0; }
+static unsigned empty;
+int qcarcam_uninitialize(void) { printf("empty answers %u\n", empty); return 0; }
 void *qcarcam_open(uint32_t id) { if (id >= 16 || id == 4) return 0; cams[id].id = id; return &cams[id]; }
 int qcarcam_close(void *h) { (void)h; return 0; }
 int qcarcam_s_param(void *h, int id, void *v) { (void)h; (void)id; (void)v; return 0; }
@@ -43,7 +44,7 @@ int qcarcam_get_frame(void *h, cc_frame *fr, uint64_t timeout, uint32_t fl) {
     fake *f = h;
     if (!f->started || f->id == 9) { usleep(timeout / 1000); return 6; }
     uint64_t t = now();
-    if (t < f->due) { uint64_t w = f->due - t; if (w > timeout) { usleep(timeout / 1000); return 6; } usleep(w / 1000); }
+    if (t < f->due) { uint64_t w = f->due - t; if (w > timeout) { empty++; usleep(timeout / 1000); return 6; } usleep(w / 1000); }
     f->due += 33333333ull;
     uint32_t i = f->next++ % f->n;
     uint8_t *p = f->b[i].virt;

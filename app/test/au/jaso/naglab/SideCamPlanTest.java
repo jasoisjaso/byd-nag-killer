@@ -21,15 +21,20 @@ public class SideCamPlanTest {
         check(!p.cameras(3, 3_100) && !p.cameras(1, 3_200), "N and P: off");
         check(!new SideCamPlan().cameras(NO, 5_000), "gear never read: off");
 
+        // the owner's drive, 1 Jan: right arrow lit on the dash, car read 4, left panel came up
+        check(SideCamPlan.side(4) == R && SideCamPlan.side(5) == R, "4 and 5 are the right indicator");
+        check(SideCamPlan.side(2) == L && SideCamPlan.side(3) == L, "2 and 3 are the left indicator");
+        check(SideCamPlan.side(0) == N && SideCamPlan.side(1) == N && SideCamPlan.side(6) == N && SideCamPlan.side(7) == N,
+                "none, off, hazards, emergency: no side");
         p = new SideCamPlan();
         check(p.show(1, true, 10_000) == N, "no indicator: nothing");
-        check(p.show(4, true, 10_100) == L, "left");
+        check(p.show(2, true, 10_100) == L, "left");
         check(p.show(1, true, 11_500) == L, "just off: stays up for a look");
         check(p.show(1, true, 11_700) == N, "1.5 s later: gone");
-        check(p.show(2, true, 12_000) == R && p.show(4, true, 12_100) == L, "right, then left: changes at once");
+        check(p.show(4, true, 12_000) == R && p.show(2, true, 12_100) == L, "right, then left: changes at once");
         check(p.show(NO, true, 12_200) == L && p.show(NO, true, 13_700) == N, "no reading: runs out like an indicator that stopped");
-        check(p.show(2, true, 14_000) == R && p.show(6, true, 14_100) == N, "hazards or anything unknown: gone at once");
-        check(p.show(2, true, 15_000) == R && p.show(2, false, 15_100) == N, "cameras off (out of D): nothing, still indicating");
+        check(p.show(4, true, 14_000) == R && p.show(6, true, 14_100) == N, "hazards or anything unknown: gone at once");
+        check(p.show(4, true, 15_000) == R && p.show(4, false, 15_100) == N, "cameras off (out of D): nothing, still indicating");
         check(new SideCamPlan().show(1, true, 100) == N, "just started, clock near zero: nothing shows by itself");
 
         check(SideCamPlan.input(L, false) == 3 && SideCamPlan.input(R, false) == 1 && SideCamPlan.input(N, false) == -1, "which camera");

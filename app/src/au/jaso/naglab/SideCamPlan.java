@@ -5,7 +5,8 @@ package au.jaso.naglab;
  * the cameras run at all, and when a picture is too old to show.
  *
  * The cameras only run in D, so BYD's own reverse and parking views always find them free.
- * getTurnLightState reads 1 off, 4 left, 2 right (owner's car, 20 Dec). Anything else (both sides:
+ * getTurnLightState reads 1 off, 2 or 3 left, 4 or 5 right, 6 hazards (BYD's own
+ * BYDAutoLightDevice.TURN_LIGHT_*; seen on the owner's car, 1 Jan). Anything else (both sides:
  * hazards) shows nothing. One thread uses an instance: the dash loop.
  */
 final class SideCamPlan {
@@ -25,7 +26,7 @@ final class SideCamPlan {
 
     /** The side a turn light reading means. */
     static int side(int turn) {
-        return turn == 4 ? LEFT : turn == 2 ? RIGHT : NONE;
+        return turn == 2 || turn == 3 ? LEFT : turn == 4 || turn == 5 ? RIGHT : NONE;
     }
 
     /** Should the cameras be running? gear < 0 = no reading. */
