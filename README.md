@@ -237,7 +237,9 @@ at the bottom, and a thin mark holds your recent peak for a moment. Sport gets a
 a red glow. When you change drive mode, a light runs once round the gauge after BYD's own mode
 card has gone. On the left, this drive: its kWh/100 km, a small scale comparing it with your recent
 use, the distance and how much regen won back. On the right, the range you'll actually get the way
-you've been driving, and your recent use.
+you've been driving, and your recent use. From 0.10.28-exp11 a faint pattern of glass facets sits
+round the gauge in the drive mode's colour (white, green in Eco, red in Sport), lighter by day;
+it doesn't move, and each side's figures sit on a dark panel in front of it (not on a car yet).
 
 The car only updates its power figure about once a second, so the needle glides from one figure
 to the next over the time the car takes between them, instead of jumping and waiting.
@@ -263,9 +265,11 @@ to the next over the time the car takes between them, instead of jumping and wai
   Australian Sealion 7, also when a route is already running at the start; not tried with CarPlay yet.
 * **What's playing:** **Show Now Playing on dash** (Live's settings, off by default, from
   0.10.28-exp8, by [@m1ckyb](https://github.com/m1ckyb), idea and layout by
-  [@syonius](https://github.com/syonius)) puts the song, artist, cover and how far into it you are
-  on the right, with your range and recent use side by side above. It only reads. Tried with CarPlay
-  and Spotify on a European Sealion 7; Android Auto hasn't been on a car yet.
+  [@syonius](https://github.com/syonius)) puts the song on the right: from 0.10.28-exp11 your range
+  over your recent use on the left of that side, and a big cover beside them with how far into the
+  song you are along its foot, the name on up to two lines, the artist and the running time
+  (1:42 / 3:58). It only reads. Works with CarPlay and with Android Auto on Australian Sealion 7s;
+  the exp11 layout hasn't been on a car yet.
 * **BYD's own navigation:** the Live dash covers BYD's map, turn-by-turn included. Switch
   **Show on dash** off while you follow a route.
 * **kW or PS:** the dash follows the choice on the Live page.
