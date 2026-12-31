@@ -1166,5 +1166,6 @@
     <string name="update_new">"Was ist neu"</string>
     <string name="update_english">"Neuigkeiten auf Englisch"</string>
     <string name="live_dash_media">"Medienanzeige im Tacho"</string>
+    <string name="live_dash_side_cam">"Seitenkamera beim Blinken"</string>
     <string name="live_dash_nothing_playing">"Keine Wiedergabe"</string>
 </resources>

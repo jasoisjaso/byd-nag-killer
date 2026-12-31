@@ -1037,5 +1037,6 @@
     <string name="update_new">"มีอะไรใหม่"</string>
     <string name="update_english">"รายละเอียดเป็นภาษาอังกฤษ"</string>
     <string name="live_dash_media">"แสดงเพลงที่กำลังเล่นบนหน้าปัด"</string>
+    <string name="live_dash_side_cam">"กล้องข้างเมื่อเปิดไฟเลี้ยว"</string>
     <string name="live_dash_nothing_playing">"ไม่ได้เล่นเพลง"</string>
 </resources>

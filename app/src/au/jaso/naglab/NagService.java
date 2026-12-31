@@ -2702,7 +2702,7 @@ public class NagService extends Service implements DmsClient.Listener {
     // it comes down by itself when the car stops answering for 10 s, and goes back up after.
     static final String KEY_LIVE_DASH = "live_dash";
     private static final long DASH_MS = 100, DASH_LOST_MS = 10_000, DASH_RETRY_MS = 10_000;
-    private LiveDash dash;
+    private volatile LiveDash dash;
     private float dashPer100 = Float.NaN;
     private volatile boolean dashLong;
     private volatile boolean dashMedia;
@@ -2857,6 +2857,78 @@ public class NagService extends Service implements DmsClient.Listener {
     static void setDashMedia(Context c, boolean on) {
         c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_DASH_MEDIA, on).apply();
         Log.w(TAG, "dash: show Now Playing media " + on);
+    }
+
+    /** The side camera in the dash's side panel while he indicates, in D (#101). Off by default. */
+    static final String KEY_SIDE_CAM = "live_dash_side_cam";
+    /** Set over adb while parked, once the pictures have been looked at (MainActivity "camswap",
+     *  "camflip"): the two cameras the other way round; the picture turned like a mirror. */
+    static final String KEY_CAM_SWAP = "side_cam_swap", KEY_CAM_FLIP = "side_cam_flip";
+    private final SideCamPlan camPlan = new SideCamPlan();
+    private SideCam sideCam;
+    private volatile boolean camOn, camSwap, camFlip;
+    private static volatile int camPreview = SideCamPlan.NONE;
+    private static volatile long camPreviewUntil;
+
+    static boolean sideCamOn(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_SIDE_CAM, false);
+    }
+
+    static void setSideCam(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_SIDE_CAM, on).apply();
+        event(c, "side camera on the dash: switched " + (on ? "on" : "off"));
+        NagService s = self;
+        if (s != null) s.h.post(() -> {
+            if (s.sideCam != null) s.sideCam.forgive();
+        });
+    }
+
+    /** Shows one side's camera on the dash for 20 s, in P only, to check which is which. */
+    static void previewSideCam(int side) {
+        camPreview = side;
+        camPreviewUntil = SystemClock.elapsedRealtime() + 20_000;
+        NagService s = self;
+        if (s != null) s.h.post(() -> {
+            if (s.sideCam != null) s.sideCam.forgive();
+        });
+    }
+
+    static String sideCamLine(Context c) {
+        android.content.SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        return (sideCamOn(c) ? "on" : "off") + (p.getBoolean(KEY_CAM_SWAP, false) ? ", swapped" : "")
+                + (p.getBoolean(KEY_CAM_FLIP, false) ? ", mirrored" : "") + ", " + SideCam.report();
+    }
+
+    /** Dash loop thread, ten times a second: runs the cameras in D while Live is on the dash,
+     *  and says in d which side to show. */
+    private void camTick(LiveDash.Data d, long now) {
+        boolean preview = now < camPreviewUntil;
+        boolean dashUp = dash != null && dash.showing();
+        if (!camOn && !preview || !dashUp || Trips.CAR != CarModel.SEALION_7) {
+            if (sideCam != null) sideCam.tick(false, -1);
+            camPlan.cameras(Integer.MIN_VALUE, now);
+            return;
+        }
+        int gear = adas.isReady() ? adas.gear() : Integer.MIN_VALUE, side;
+        boolean run;
+        if (preview && gear == Trips.GEAR_P) {
+            run = true;
+            side = camPreview;
+        } else {
+            run = camPlan.cameras(camOn ? gear : Trips.GEAR_P, now);
+            side = camPlan.show(run ? adas.readBody("getTurnLightState") : Integer.MIN_VALUE, run, now);
+        }
+        d.camSide = side;
+        d.camInput = SideCamPlan.input(side, camSwap);
+        d.camFlip = camFlip;
+        if (sideCam == null) {
+            if (!run) return;
+            sideCam = new SideCam(this, () -> {
+                LiveDash l = dash;
+                if (l != null) l.frame();
+            });
+        }
+        sideCam.tick(run, d.camInput);
     }
 
     static boolean navWakeOn(Context c) {
@@ -3104,6 +3176,7 @@ public class NagService extends Service implements DmsClient.Listener {
         public void run() {
             if (!running) return;
             if (!dashWanted(NagService.this)) {
+                if (sideCam != null) sideCam.tick(false, -1);
                 mainH.post(() -> {
                     if (dash != null) dash.hide();
                 });
@@ -3191,6 +3264,17 @@ public class NagService extends Service implements DmsClient.Listener {
             final NagAccess access = over ? NagAccess.self : null;
             final boolean phoneMap = dashFocus > 1;
             final boolean up = Live.dashUp(dashCarOk, dashFocus, access != null);
+            if (dashTicks % 5 == 1) {
+                android.content.SharedPreferences cp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                camOn = cp.getBoolean(KEY_SIDE_CAM, false);
+                camSwap = cp.getBoolean(KEY_CAM_SWAP, false);
+                camFlip = cp.getBoolean(KEY_CAM_FLIP, false);
+            }
+            try {
+                camTick(d, now);
+            } catch (Throwable t) {
+                Log.w(TAG, "side camera: " + t);
+            }
             d.showMedia = dashMedia;
             DashMedia.Track mt = dashTrack;
             if (dashMedia && mt != null && mt.hasSession) {
@@ -5924,6 +6008,7 @@ public class NagService extends Service implements DmsClient.Listener {
         self = null;
         connected = false;
         if (dash != null) dash.close();
+        if (sideCam != null) sideCam.stop();
         if (mini != null) mini.hide();
         if (comfort != null) comfort.hide();
         quick.hide();

@@ -1564,5 +1564,6 @@
     <string name="update_new">"Co nowego"</string>
     <string name="update_english">"opis po angielsku"</string>
     <string name="live_dash_media">"Pokaż odtwarzane media na zegarach"</string>
+    <string name="live_dash_side_cam">"Kamera boczna przy kierunkowskazie"</string>
     <string name="live_dash_nothing_playing">"Nic nie jest odtwarzane"</string>
 </resources>

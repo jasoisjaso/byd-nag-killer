@@ -25,6 +25,7 @@ if [ ! -f "$ANDROID_JAR" ] || [ ! -x "$BT/aapt2" ]; then
 fi
 
 rm -rf build && mkdir -p build/classes build/dex build/assets build/gen
+cp nkcam/nkcam build/assets/nkcam   # side camera tool, built by nkcam/build.sh
 cp watchdog.sh build/assets/naglab_watchdog.sh   # the app uploads it to /data/local/tmp itself
 
 # Resources (launcher icon + drawables). Link first: it generates R.java for javac.

@@ -1037,5 +1037,6 @@
     <string name="update_new">"Apa yang baharu"</string>
     <string name="update_english">"nota dalam bahasa Inggeris"</string>
     <string name="live_dash_media">"Tunjuk Sedang Dimainkan di paparan"</string>
+    <string name="live_dash_side_cam">"Kamera sisi apabila memberi isyarat"</string>
     <string name="live_dash_nothing_playing">"Tiada main balik"</string>
 </resources>

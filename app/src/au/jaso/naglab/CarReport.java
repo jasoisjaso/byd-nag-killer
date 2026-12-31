@@ -386,6 +386,7 @@ final class CarReport {
             top.append("  dash over phone maps  on, service ").append(NagAccess.self != null ? "connected" : "not connected")
                     .append(NagService.hookListed(c) ? ", in Android's list" : ", not in the list").append('\n');
         }
+        if (Trips.CAR == CarModel.SEALION_7) top.append("  side camera    ").append(NagService.sideCamLine(c)).append('\n');
         if (NagService.dashMediaOn(c)) top.append("  now playing    ").append(DashMedia.report()).append('\n');
         helperShell(c, top);
         String first = NagService.openPick(c, true), second = NagService.openPick(c, false),

@@ -3,6 +3,7 @@ package au.jaso.naglab;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.text.Layout;
@@ -6200,6 +6201,49 @@ public class ScreensTest {
         livePage(scene, false);
     }
 
+    /** #101: the side camera in the dash's side panel: the right side, the right camera, turned
+     *  round when asked, and never an old picture. */
+    @Test
+    public void sideCamera() throws Exception {
+        Bitmap cam = Bitmap.createBitmap(SideCam.W, SideCam.H, Bitmap.Config.RGB_565);
+        cam.eraseColor(0xFF0000FF);
+        new Canvas(cam).drawRect(0, 0, SideCam.W / 2f, SideCam.H, fillOf(0xFFFF0000));   // left half red
+        long now = android.os.SystemClock.elapsedRealtime();
+        SideCam.Frame live = new SideCam.Frame(cam, 1, now);
+        final int RED = 0xFFFF0000, BLUE = 0xFF0000FF;
+        LiveDash.Data d = new LiveDash.Data();
+        d.camSide = SideCamPlan.RIGHT;
+        d.camInput = 1;
+        Bitmap b = camera(d, live, now + 100);
+        if (b.getPixel(1400, 390) != RED || b.getPixel(1800, 390) != BLUE) fail("right: not the camera's picture");
+        if (b.getPixel(300, 390) != 0 || b.getPixel(960, 390) != 0) fail("right: it reached the other side or the gauge");
+        if (b.getPixel(1280, 200) != 0 || b.getPixel(1600, 170) != 0) fail("right: outside its panel");
+        d.camFlip = true;
+        b = camera(d, live, now + 100);
+        if (b.getPixel(1400, 390) != BLUE || b.getPixel(1800, 390) != RED) fail("mirrored: not turned round");
+        if (camera(d, live, now + 400).getPixel(1400, 390) != 0) fail("a picture 400 ms old is still up");
+        d.camInput = 3;
+        if (camera(d, live, now + 100).getPixel(1400, 390) != 0) fail("the other camera's picture on this side");
+        d.camInput = 1;
+        d.camSide = SideCamPlan.LEFT;
+        b = camera(d, live, now + 100);
+        if (b.getPixel(300, 390) == 0 || b.getPixel(1600, 390) != 0) fail("left: wrong side");
+        d.camSide = SideCamPlan.NONE;
+        if (camera(d, live, now + 100).getPixel(300, 390) != 0) fail("not indicating and still up");
+    }
+
+    private static Paint fillOf(int color) {
+        Paint p = new Paint();
+        p.setColor(color);
+        return p;
+    }
+
+    private static Bitmap camera(LiveDash.Data d, SideCam.Frame f, long now) {
+        Bitmap b = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888);
+        new LiveDash.Face(app()).drawCamera(new Canvas(b), d, f, now);
+        return b;
+    }
+
     /** #118: this drive against recent use on the Live page, every language and both ways up, in
      *  each state it can be in; not there while charging. */
     @Test
@@ -6416,7 +6460,7 @@ public class ScreensTest {
             shown = new ArrayList<>();
             collect(root, shown);
             for (String w : new String[]{"live_settings", "live_mini", "live_mini_home", "live_mini_solid", "live_dash", "live_dash_nav_wake", "live_dash_nav_wake_note", "live_dash_over_phone",
-                    NagService.adbPermitted(app()) ? "live_dash_over_phone_note" : "live_dash_over_phone_need", "live_driver_left"}) {
+                    NagService.adbPermitted(app()) ? "live_dash_over_phone_note" : "live_dash_over_phone_need", "live_dash_side_cam", "live_driver_left"}) {
                 boolean found = false;
                 for (TextView t : shown) if (t.getText().toString().equalsIgnoreCase(Words.t(w))) found = true;
                 if (!found) fail(scene + ": settings box has no " + w);

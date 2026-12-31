@@ -263,6 +263,16 @@ final class LiveDash {
         /** The song's length (-1 = not given): the running time under the title. */
         long mediaLengthMs = -1;
         android.graphics.Bitmap mediaArt;
+        /** Side camera (#101): the side to show (SideCamPlan), the camera input that belongs to
+         *  it, and whether its picture is turned round like a mirror. */
+        int camSide = SideCamPlan.NONE, camInput = -1;
+        boolean camFlip;
+    }
+
+    /** A new side camera picture. Any thread. */
+    void frame() {
+        Face f = face;
+        if (f != null) f.postInvalidateOnAnimation();
     }
 
     /**
@@ -523,8 +533,9 @@ final class LiveDash {
             if (v.preheat != Preheat.NONE) drawPreheat(c, v.preheat, nowMs);
             c.restore();
 
-            // ---- the side figures
+            // ---- the side figures, and over them the side camera while he indicates
             drawSides(c, k, v, acc);
+            drawCamera(c, v, SideCam.last, SystemClock.elapsedRealtime());
 
             c.restore();
             if (anim) postInvalidateOnAnimation();
@@ -1102,20 +1113,51 @@ final class LiveDash {
         private static final float NX0 = 1362, NX1 = 1548, NX = 1455, MDIV = 1568, MX0 = 1590, MX1 = 1812, MX = 1701,
                 ART_R = 98, RING_R = 108, ART_CY = 308, TITLE_Y = 454;
 
+        private final Paint camPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
+        /** The side camera in place of that side's figures (#101). Only a picture of the right
+         *  camera that is fresh: anything else and the figures are back, never a frozen view. */
+        void drawCamera(Canvas c, Data v, SideCam.Frame f, long now) {
+            if (v.camSide == SideCamPlan.NONE || f == null || f.input != v.camInput || !SideCamPlan.fresh(f.at, now)) return;
+            boolean right = v.camSide == SideCamPlan.RIGHT;
+            android.graphics.Path p = wingPath(right);
+            RectF r = new RectF(right ? 1920 - 646 : 70, 192, right ? 1920 - 70 : 646, 594);
+            // fill the panel without stretching: the sides are cut a little
+            float s = Math.max(r.width() / f.bitmap.getWidth(), r.height() / f.bitmap.getHeight());
+            float w = f.bitmap.getWidth() * s / 2, h = f.bitmap.getHeight() * s / 2;
+            RectF to = new RectF(r.centerX() - w, r.centerY() - h, r.centerX() + w, r.centerY() + h);
+            c.save();
+            c.clipPath(p);
+            if (v.camFlip) c.scale(-1, 1, r.centerX(), r.centerY());
+            c.drawBitmap(f.bitmap, null, to, camPaint);
+            c.restore();
+            line.setStrokeWidth(3);
+            line.setColor(0xFF8D9196);
+            c.drawPath(p, line);
+            postInvalidateDelayed(SideCamPlan.FRESH_MS + 20);   // gone by itself if no other picture comes
+        }
+
+        /** The panel's shape on one side. */
+        private static android.graphics.Path wingPath(boolean right) {
+            float m = right ? -1 : 1, o = right ? 1920 : 0;
+            android.graphics.Path p = new android.graphics.Path();
+            p.moveTo(o + m * 70, 192);
+            p.lineTo(o + m * 568, 192);
+            p.lineTo(o + m * 646, 262);
+            p.lineTo(o + m * 646, 524);
+            p.lineTo(o + m * 568, 594);
+            p.lineTo(o + m * 70, 594);
+            p.close();
+            return p;
+        }
+
         /** The frame round one side: a line in from the edge above and below that turns in towards
          *  the instrument, a short arm across to it at its middle, and a faint glass panel inside. */
         private void wing(Canvas c, Live.DashLook k, boolean right, int acc, int lit) {
             float m = right ? -1 : 1, o = right ? 1920 : 0;
             float xEdge = o + m * 70, xTurn = o + m * 568, xIn = o + m * 646;
             float yTop = 192, yBot = 594, yTopIn = 262, yBotIn = 524;
-            android.graphics.Path p = new android.graphics.Path();
-            p.moveTo(xEdge, yTop);
-            p.lineTo(xTurn, yTop);
-            p.lineTo(xIn, yTopIn);
-            p.lineTo(xIn, yBotIn);
-            p.lineTo(xTurn, yBot);
-            p.lineTo(xEdge, yBot);
-            p.close();
+            android.graphics.Path p = wingPath(right);
             // a dark (by day light) glass panel, so the crystal shows round the figures, never under them
             fill.setColor(alpha(k.bg, 0xD6));
             c.drawPath(p, fill);

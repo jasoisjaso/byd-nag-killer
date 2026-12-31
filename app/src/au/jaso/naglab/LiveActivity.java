@@ -60,12 +60,12 @@ public class LiveActivity extends Activity {
      *  window and its two settings, and Show on dash, behind one button in the top bar. */
     private View settingsBtn, settingsScrim;
     private LinearLayout settingsCard, miniMore;
-    private Toggle miniTg, homeTg, dashTg, navWakeTg, longTg, overTg, mediaDashTg, sideTg;
+    private Toggle miniTg, homeTg, dashTg, navWakeTg, longTg, overTg, mediaDashTg, sideCamTg, sideTg;
     /** The driver sits on the left (#53): settings button bottom left, not top right. */
     private boolean driverLeft;
     private static volatile String propArea, propCode;
     private static volatile boolean propsRead;
-    private View navWakeRow, longRow, overRow, mediaDashRow;
+    private View navWakeRow, longRow, overRow, mediaDashRow, sideCamRow;
     private TextView overNote;
     /** The settings box's two pages: the switches, and the look (DashStyle). */
     private LinearLayout settingsMain, settingsLookPage;
@@ -419,6 +419,8 @@ public class LiveActivity extends Activity {
         overRow.setVisibility(dash ? View.VISIBLE : View.GONE);
         mediaDashTg.setOn(NagService.dashMediaOn(this), true);
         mediaDashRow.setVisibility(dash ? View.VISIBLE : View.GONE);
+        sideCamTg.setOn(NagService.sideCamOn(this), true);
+        sideCamRow.setVisibility(dash && Trips.CAR == CarModel.SEALION_7 ? View.VISIBLE : View.GONE);
         sideTg.setOn(driverLeft, false);
         lookShow();
     }
@@ -528,7 +530,7 @@ public class LiveActivity extends Activity {
     private LinearLayout switchRow(String name, TextView note, Toggle t, Toggle.OnChange changed) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(52));   // nine rows, and the box still ends inside the screen
+        row.setMinimumHeight(dp(48));   // ten rows, and the box still ends inside the screen
         TextView n = text(name, 19, TEXT);
         n.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -599,12 +601,12 @@ public class LiveActivity extends Activity {
         // the mini window's own two settings, only while it's on
         miniMore = new LinearLayout(this);
         miniMore.setOrientation(LinearLayout.VERTICAL);
-        miniMore.setPadding(dp(20), 0, 0, dp(4));
+        miniMore.setPadding(dp(20), 0, 0, 0);
         homeTg = new Toggle(this);
         miniMore.addView(switchRow(Words.t("live_mini_home"), homeTg, on -> NagService.setMiniHomeOnly(this, on)));
         LinearLayout solid = new LinearLayout(this);
         solid.setGravity(Gravity.CENTER_VERTICAL);
-        solid.setMinimumHeight(dp(56));
+        solid.setMinimumHeight(dp(48));
         TextView sl = text(Words.t("live_mini_solid"), 19, TEXT);
         sl.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         solid.addView(sl, new LinearLayout.LayoutParams(-2, -2));
@@ -648,6 +650,7 @@ public class LiveActivity extends Activity {
             longRow.setVisibility(on ? View.VISIBLE : View.GONE);
             overRow.setVisibility(on ? View.VISIBLE : View.GONE);
             mediaDashRow.setVisibility(on ? View.VISIBLE : View.GONE);
+            sideCamRow.setVisibility(on && Trips.CAR == CarModel.SEALION_7 ? View.VISIBLE : View.GONE);
         }));
         // only matters with Live on the dash (#53)
         navWakeTg = new Toggle(this);
@@ -672,6 +675,11 @@ public class LiveActivity extends Activity {
         mediaDashRow = switchRow(Words.t("live_dash_media"), mediaDashTg, on -> NagService.setDashMedia(this, on));
         mediaDashRow.setPadding(dp(20), 0, 0, 0);
         main.addView(mediaDashRow);
+        // #101: that side's camera in the side panel while he indicates
+        sideCamTg = new Toggle(this);
+        sideCamRow = switchRow(Words.t("live_dash_side_cam"), sideCamTg, on -> NagService.setSideCam(this, on));
+        sideCamRow.setPadding(dp(20), 0, 0, 0);
+        main.addView(sideCamRow);
         View line3 = new View(this);
         line3.setBackgroundColor(MainActivity.RAISED);
         LinearLayout.LayoutParams l3 = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));

@@ -1527,5 +1527,6 @@
     <string name="update_new">"What\'s new"</string>
     <string name="update_english">"in English"</string>
     <string name="live_dash_media">"Show Now Playing on dash"</string>
+    <string name="live_dash_side_cam">"Side camera when indicating"</string>
     <string name="live_dash_nothing_playing">"Nothing playing"</string>
 </resources>
