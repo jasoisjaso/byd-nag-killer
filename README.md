@@ -17,12 +17,13 @@ nothing on the car's system is changed.
 
 ▶ [What it does, in two minutes](https://youtu.be/Y4R-WaEi63g) · ▶ [How to install it](https://www.youtube.com/watch?v=ABNEyFDvFFk)
 
-**New in 0.10.27:** your drives on a map, with times along the way and the drive's power under it
-(off until you switch it on); a clearer Nags page; Check for update shows what changed before you
-install; charging by week, month or year with free (solar) charges; the sunshade and head-up
-display follow the driver; and Back up to your phone. On my car before release: an earlier version
-of the drive map, and the sunshade and head-up display at a driver switch. Not on a car yet: the new
-Nags page and About, What's new, the backup, the map's new look, and the Charging changes.
+**New in 0.10.28:** what's playing on Live on the dash, with the cover in a ring that fills as the
+song plays, and a new background round the gauge; the dash can stay up over phone maps; the trip
+map while you drive; the phone follows the driver with Android Auto too; short top-ups and charges
+with the car left on count; backup by code; BYD's light effects go with the driver. On cars before
+release: Now Playing (CarPlay on my car, Android Auto on another Australian Sealion 7, before its
+new look), the dash over phone maps (Android Auto, in its author's build) and the phone switch with
+Android Auto (a tester's car). Not on a car yet: the rest, the new dash look included.
 Everything is checked by the app's tests and screen checks in all 8 languages.
 [What's new](https://github.com/jasoisjaso/byd-nag-killer/releases/latest)
 
@@ -237,7 +238,7 @@ at the bottom, and a thin mark holds your recent peak for a moment. Sport gets a
 a red glow. When you change drive mode, a light runs once round the gauge after BYD's own mode
 card has gone. On the left, this drive: its kWh/100 km, a small scale comparing it with your recent
 use, the distance and how much regen won back. On the right, the range you'll actually get the way
-you've been driving, and your recent use. From 0.10.28-exp11 a faint pattern of glass facets sits
+you've been driving, and your recent use. From 0.10.28 a faint pattern of glass facets sits
 round the gauge in the drive mode's colour (white, green in Eco, red in Sport), lighter by day;
 it doesn't move, and each side's figures sit on a dark panel in front of it (not on a car yet).
 
@@ -257,19 +258,20 @@ to the next over the time the car takes between them, instead of jumping and wai
   Once they start navigating, their map takes over the dash. With CarPlay it doesn't hand
   back when the route ends (a BYD bug); it comes back when CarPlay disconnects or you start a
   route on BYD's own map.
-  **Keep over phone maps** (Live's settings, off by default, from 0.10.28-exp6, by
+  **Keep over phone maps** (Live's settings, off by default, from 0.10.28, by
   [@seanus94](https://github.com/seanus94)) keeps the Live dash up while they navigate; the
   directions stay on the car's screen. It uses Android's accessibility list: the app puts its own
   entry in while the switch is on and the car is on, takes it out again when you switch it or
   **Show on dash** off, and reads nothing on the screen. Works with Android Auto on an
   Australian Sealion 7, also when a route is already running at the start; not tried with CarPlay yet.
 * **What's playing:** **Show Now Playing on dash** (Live's settings, off by default, from
-  0.10.28-exp8, by [@m1ckyb](https://github.com/m1ckyb), idea and layout by
-  [@syonius](https://github.com/syonius)) puts the song on the right: from 0.10.28-exp11 your range
-  over your recent use on the left of that side, and a big cover beside them with how far into the
-  song you are along its foot, the name on up to two lines, the artist and the running time
-  (1:42 / 3:58). It only reads. Works with CarPlay and with Android Auto on Australian Sealion 7s;
-  the exp11 layout hasn't been on a car yet.
+  0.10.28, by [@m1ckyb](https://github.com/m1ckyb), idea and layout by
+  [@syonius](https://github.com/syonius)) puts the song on the right: your range
+  over your recent use on the left of that side, and a round cover beside them in a thin ring that
+  fills as the song plays, then the name on up to two lines, the artist and the running time
+  (1:42 / 3:58). No ring and no time when the source doesn't say how long the song is. It only
+  reads. Works with CarPlay and with Android Auto on Australian Sealion 7s; the 0.10.28 look
+  hasn't been on a car yet.
 * **BYD's own navigation:** the Live dash covers BYD's map, turn-by-turn included. Switch
   **Show on dash** off while you follow a route.
 * **kW or PS:** the dash follows the choice on the Live page.
@@ -335,10 +337,10 @@ light takes any of the car's 127 colours. The swatches and the More colours stri
 colours BYD's own light page uses for each number, and they matched the cabin on my car. Brightness runs from Off (0 where the word
 is too long for the button) to 5. BYD's own **dynamic
 multi-colour** and **music rhythm** effects run the light by themselves, so picking a colour or Off
-switches them off, and the page says so. They are each driver's own (from 0.10.28-exp7, not on a
+switches them off, and the page says so. They are each driver's own (from 0.10.28, not on a
 car yet): a switch to a driver with a plain colour puts them off, and the driver who had them on
 gets them back. The colour is sent and read back, and a colour that never showed in the cabin
-isn't saved as the other driver's, brightness and the next start included from 0.10.28-exp6 ([#113](https://github.com/jasoisjaso/byd-nag-killer/issues/113)). **Who's
+isn't saved as the other driver's, brightness and the next start included from 0.10.28 ([#113](https://github.com/jasoisjaso/byd-nag-killer/issues/113)). **Who's
 driving box at start** (new look in 0.10.25, tried on my car): top centre over the
 car's screen, both drivers as tiles saying what switching brings (seat position, cabin light,
 temperature, and any safety system that driver keeps off), a close button and a bar that runs
@@ -357,10 +359,10 @@ driver's phone becomes the car's favourite and is connected, the other phone is 
 or Android Auto, and CarPlay or Android Auto comes up on the driver's phone, whichever it has been
 on in this car before. The other phone can stay connected by Bluetooth, and one on a cable is left
 alone. If the driver's phone isn't connected after 15 seconds and another one is, the app asks the
-car for it anyway, the way the car's own phone page does (from 0.10.28-exp7; the
+car for it anyway, the way the car's own phone page does (from 0.10.28; the
 idea is @chrisfriday's). The other phone comes off CarPlay or Android Auto while the car looks. If
 the driver's phone isn't there it gets it back after about a minute, and the next starts leave it
-alone until that phone has been seen again. From 0.10.28-exp8 the app only calls it done when
+alone until that phone has been seen again. From 0.10.28 the app only calls it done when
 CarPlay or Android Auto is really up, not while the car is still connecting, and leaves the car's
 Wi-Fi alone meanwhile (not on a car yet). Don't switch
 driver mid-call. When the car can't say which phone is connected, the app only sets the favourite.
@@ -425,15 +427,15 @@ the time, speed and kW at that point. (Drives recorded on test builds before 0.1
 the route and times only.) Pinch or double tap to zoom; Full map opens it big; X goes back to the last trip. This
 works while driving too, and tapping the drive you're on (the row that says "now") shows it so far,
 following the car; a finger on it lets you pinch and move it, and it follows the car again 10 seconds
-after you let go (from 0.10.28-exp5, not on a car yet). When the drive ends it stays as a finished trip.
+after you let go (from 0.10.28, not on a car yet). When the drive ends it stays as a finished trip.
 The **Live** page can show it too (Car | Map in the middle).
 GPS is only used while driving and for a minute after. The map is
 [OpenStreetMap](https://www.openstreetmap.org/copyright), no account or key needed; without internet
 you still see the route, and the map says so only when nothing has loaded since it opened, or
-nothing for 20 seconds while several squares fail, not when one square is slow (from 0.10.28-exp5). It loads over whatever the car is on, its own mobile data included (about 1
+nothing for 20 seconds while several squares fail, not when one square is slow (from 0.10.28). It loads over whatever the car is on, its own mobile data included (about 1
 to 3 MB an hour of looking at it). Some cars, seen in Europe, keep sideloaded apps off their own SIM;
 the app then asks the car, through the background helper, to let it through, and asks again when an open
-map stops loading (from 0.10.28-exp6, not on a car yet). When you switch it off
+map stops loading (from 0.10.28, not on a car yet). When you switch it off
 you can delete the saved routes.
 
 **Back up to your phone** (About): your settings, drivers, trips and battery test as one file
@@ -443,7 +445,7 @@ iCloud Drive or Google Drive. To put it back after the car is reset, put the fil
 `nag-killer-backup` folder next to the installer and run the installer. Nothing goes to a cloud
 from the car unless you tap Save online.
 
-**Save online** (About > Back up, from 0.10.28-exp3, not on a car yet): the same file, locked on the
+**Save online** (About > Back up, from 0.10.28, not on a car yet): the same file, locked on the
 car with a 16-letter code it shows you, kept on our server for 14 days and then deleted. To put it
 back, even after a reset once Nag Killer is installed again: About > Back up > Put back from a code.
 Neither copy has the map routes of your trips in it.
@@ -454,8 +456,8 @@ of when charging started, so a charge row shows when the car was parked ("Parked
 charging losses, 8% unless your battery test measured yours. When the car gives a reason a charge
 stopped, the row says it in the car's words (for example "Car says: finished").
 A short top-up counts too: a rise of 1 kWh or more in the car's own count is a charge even when
-the battery % moved less than 2 (from 0.10.28-exp4, not on a car yet). A charge with the car left
-on counts too, also in the middle of a drive (from 0.10.28-exp7, not on a car yet): it shows once
+the battery % moved less than 2 (from 0.10.28, not on a car yet). A charge with the car left
+on counts too, also in the middle of a drive (from 0.10.28, not on a car yet): it shows once
 you drive on, and the drive to the charger and the drive after it are two rows, as they are when
 you switch the car off there. Since start still counts the whole way.
 The card on top has a Week / Month / Year switch, like Trips: kWh charged, how many charges, what
@@ -546,7 +548,7 @@ Never sent: VIN, location, trips, charges, your name. The code is in
 | Sealion 7, Australia | Tested daily on the developer's car, now on BYD's V3.2.0 update |
 | Sealion 7, Europe | Confirmed by owners |
 | Shark 6 | Supported from 0.10.21, tested on an owner's car over a dozen builds ([#22](https://github.com/jasoisjaso/byd-nag-killer/issues/22), [#57](https://github.com/jasoisjaso/byd-nag-killer/discussions/57)). Nags off at every start, Live, the dash and the mini window with every drive mode by name, and fuel beside the battery. Drive mode per driver (Normal, Eco or Sport, in Park) from 0.10.23, confirmed on Peter's Shark ([@pvandenh](https://github.com/pvandenh)). Not on the Shark: moving the driver's seat at start, and detecting trailer mode (the car doesn't report it). No battery health test: a plug-in hybrid keeps about 20% in reserve, so it can't reach the test's 10% start. |
-| Sealion 5 | A test page from 0.10.23 ([#63](https://github.com/jasoisjaso/byd-nag-killer/discussions/63)), on this car only: About > Sealion 5 test. Parked, try each nag off once; **Keep off at every start** then keeps off only the switches that read back off on your car, and lane assist Off or Warning only. Keep off at every start is confirmed on kosmos5457's car after a normal power-off (all six switches, lane Off included). Nothing else in the app changes anything on this car. If the car refuses three tries in a row, it has another go 10, 20 and 40 minutes later before it waits for the next start (0.10.28-exp2, not on a car yet). After a full screen reboot (not the usual power-off) the app comes back by itself, but its background helper sometimes doesn't, and then after the next power-off nothing runs until you open the app once; from 0.10.28-exp2 the car report says why the helper didn't start. |
+| Sealion 5 | A test page from 0.10.23 ([#63](https://github.com/jasoisjaso/byd-nag-killer/discussions/63)), on this car only: About > Sealion 5 test. Parked, try each nag off once; **Keep off at every start** then keeps off only the switches that read back off on your car, and lane assist Off or Warning only. Keep off at every start is confirmed on kosmos5457's car after a normal power-off (all six switches, lane Off included). Nothing else in the app changes anything on this car. If the car refuses three tries in a row, it has another go 10, 20 and 40 minutes later before it waits for the next start (0.10.28, not on a car yet). After a full screen reboot (not the usual power-off) the app comes back by itself, but its background helper sometimes doesn't, and then after the next power-off nothing runs until you open the app once; from 0.10.28 the car report says why the helper didn't start. |
 | Tang | Some may run the same software as the Sealion 7. Please don't install yet; [send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
 | Other BYDs | Unknown. [Send a version screen photo](https://github.com/jasoisjaso/byd-nag-killer/discussions/57) first |
 | DiLink 3 (older Atto 3, Dolphin, Seal, Seal U / Sealion 6) | Won't work |
@@ -628,7 +630,7 @@ no code needed. Want the app in your language? See [Translations](CONTRIBUTING.m
 * **Background helper won't start:** the app still works, it just comes back a little slower.
   Make a car report and post it in an issue.
 * **The car never asked to allow debugging for the app:** then Open at start and a few other
-  things can't work. From 0.10.28-exp10 a line in the menu says so: parked, tap it, tick Always
+  things can't work. From 0.10.28 a line in the menu says so: parked, tap it, tick Always
   allow, then tap Allow (not on a car yet).
 * **Sending a car report:** About > Car report > **Send it**. You get a six-letter code; post
   that in your issue or discussion instead of attaching a file.
