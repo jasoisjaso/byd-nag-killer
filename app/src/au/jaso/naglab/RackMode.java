@@ -60,11 +60,22 @@ final class RackMode {
     static final int RADAR_ON = 1, RADAR_OFF = 0;
     /** setReverseRadarSwitchState takes a press, not a value: BYD's tile always sends 1. */
     static final int RADAR_PRESS = 1;
-    /** Reading the sensors this long after the shift into R: the car turns them on itself at the
-     *  shift, and a reading taken before that would send a press that switches them back on. */
-    static final long QUIET_AFTER_MS = 600;
+    /** How often the gear is looked at while the mode is on (the beeps start at the shift). */
+    static final long LOOK_MS = 250;
+    /** Pressing this soon after the shift is seen. The sensors read on going into R (the app put
+     *  them back on when it left R last time), so an early press is safe; if the car turns them
+     *  on again itself a moment later, the read-back sees it and quietAgain presses once more.
+     *  (The owner's first try, 1 Jan, pressed about 1.5 s in: too late, it beeped.) */
+    static final long QUIET_AFTER_MS = 150;
+    static final int QUIET_PRESSES = 2;
+
+    /** After a press in R: the read-back shows them on and the car is still in R = one more press
+     *  (the car undid it), never more than QUIET_PRESSES in one shift into R. */
+    static boolean quietAgain(int pressesSoFar, int gearNow, int radar) {
+        return pressesSoFar < QUIET_PRESSES && gearNow == GEAR_R && radar == RADAR_ON;
+    }
     /** The read-back after any write. */
-    static final long CHECK_AFTER_MS = 1200;
+    static final long CHECK_AFTER_MS = 700;
     /** No putting back within this long of our own write: a reading taken that soon is the old
      *  value, and "already on, send nothing" would then let the late write switch it off for good. */
     static final long SETTLE_MS = 3000;

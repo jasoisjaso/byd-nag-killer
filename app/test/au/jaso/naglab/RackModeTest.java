@@ -86,6 +86,14 @@ public final class RackModeTest {
         eq(RackMode.radarSettled(Integer.MIN_VALUE, false), false);   // no reading: look again
         eq(RackMode.radarSettled(0, true), true);            // one press went out: never a second
 
+        // one more press only when the car undid ours while still in R, and only once
+        eq(RackMode.quietAgain(1, 2, 1), true);
+        eq(RackMode.quietAgain(2, 2, 1), false);
+        eq(RackMode.quietAgain(1, 2, 0), false);             // it took
+        eq(RackMode.quietAgain(1, 1, 1), false);             // out of R already
+        eq(RackMode.quietAgain(1, 2, Integer.MIN_VALUE), false);
+        eq(RackMode.QUIET_AFTER_MS + RackMode.LOOK_MS <= 500, true);   // pressed within half a second of the shift
+
         eq(RackMode.radarWord(1), "on");
         eq(RackMode.radarWord(0), "off");
         eq(RackMode.radarWord(Integer.MIN_VALUE), "no reading");

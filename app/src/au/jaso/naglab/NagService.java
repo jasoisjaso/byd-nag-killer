@@ -3557,11 +3557,30 @@ public class NagService extends Service implements DmsClient.Listener {
 
     private static void rackKick(Context c) {
         NagService s = self;
-        if (s != null) s.now(s.energyLoop);
+        if (s != null) s.now(s.rackLoop);
         else sync(c);
     }
 
     private final RackMode.Reverse rackReverse = new RackMode.Reverse();
+    /** Its own look at the gear, every RackMode.LOOK_MS while the mode is on or owes something,
+     *  so a shift into R is caught within a quarter of a second (the beeps start at the shift).
+     *  Stops by itself; the energy loop and the box start it again. Handler thread. */
+    private boolean rackLooping;
+    private final Runnable rackLoop = new Runnable() {
+        @Override
+        public void run() {
+            rackLooping = false;
+            if (!running || !carOn || !adas.isReady()
+                    || !(rackOn(NagService.this) || rackOwes(NagService.this))) return;
+            try {
+                rackTick(adas.gear());
+            } catch (Throwable t) {
+                Log.w(TAG, "bike rack mode: " + t);
+            }
+            rackLooping = true;
+            h.postDelayed(this, RackMode.LOOK_MS);
+        }
+    };
     /** The switch-on (its KEY_ON stamp) the cross traffic part was done for, and its looks. */
     private long rackRctFor;
     private int rackRctLooks;
@@ -3605,14 +3624,20 @@ public class NagService extends Service implements DmsClient.Listener {
         boolean owed = p.getBoolean(RackMode.KEY_OWED_RADAR, false);
         int todo = rackReverse.look(gear, on && p.getBoolean(RackMode.KEY_QUIET, true), owed);
         if (todo == RackMode.QUIET) {
-            h.postDelayed(() -> rackQuiet(onAt), RackMode.QUIET_AFTER_MS);
+            rackRAt = el;
+            h.postDelayed(() -> rackQuiet(onAt, 1), RackMode.QUIET_AFTER_MS);
         } else if (todo == RackMode.PUT_BACK) {
             rackSensorsBack();
         }
     }
 
-    /** 600 ms into R: press once if the sensors read on, then read back. */
-    private void rackQuiet(long onAt) {
+    /** When this shift into R was seen (elapsed ms), for the event lines. */
+    private long rackRAt;
+
+    /** Just into R: press once if the sensors read on, then read back. The car may turn them
+     *  on again itself a moment after the shift: a read-back that shows them on while still in
+     *  R gets one more press (RackMode.quietAgain), on that fresh reading. */
+    private void rackQuiet(long onAt, int go) {
         SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
         if (!running || !carOn || !adas.isReady() || p.getLong(RackMode.KEY_ON, 0) != onAt) return;
         int gear = adas.gear(), before = adas.parkingSensors();
@@ -3622,12 +3647,19 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         p.edit().putBoolean(RackMode.KEY_OWED_RADAR, true).commit();   // before the press: BYD may stop us mid-way
         rackRadarSentAt = SystemClock.elapsedRealtime();
+        final long pressedIn = SystemClock.elapsedRealtime() - rackRAt;
         int r = adas.pressParkingSensors();
         h.postDelayed(() -> {
-            int after = adas.parkingSensors();
-            String line = "bike rack mode: parking sensors pressed off in reverse, " + RackMode.radarWord(before)
+            int after = adas.parkingSensors(), gearAfter = adas.gear();
+            String line = "bike rack mode: parking sensors pressed off in reverse " + pressedIn + " ms after the shift"
+                    + (go > 1 ? " (press " + go + ")" : "") + ", " + RackMode.radarWord(before)
                     + " -> " + RackMode.radarWord(after) + " (reply " + r + ")";
             Log.w(TAG, line);
+            if (RackMode.quietAgain(go, gearAfter, after)) {
+                Log.w(TAG, "bike rack mode: the car put the sensors back on in R, pressing once more");
+                rackQuiet(onAt, go + 1);
+                return;
+            }
             boolean took = after == RackMode.RADAR_OFF;
             if (after == RackMode.RADAR_ON) {
                 // the press didn't take (or was taken and undone): nothing is owed
@@ -3664,7 +3696,8 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         h.postDelayed(() -> {
             int after = adas.parkingSensors();
-            String line = "bike rack mode: parking sensors pressed back on after reverse, " + RackMode.radarWord(before)
+            String line = "bike rack mode: parking sensors pressed back on after reverse (gear " + gear + ", "
+                    + (SystemClock.elapsedRealtime() - rackRAt) / 1000 + " s after the shift into R), " + RackMode.radarWord(before)
                     + " -> " + RackMode.radarWord(after) + " (reply " + r + ")";
             Log.w(TAG, line);
             boolean took = after == RackMode.RADAR_ON;
@@ -3796,10 +3829,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (adas.isReady()) {
                     float speed = adas.speed();
                     int gear = adas.gear();
-                    if (carOn && (rackOn(NagService.this) || rackOwes(NagService.this))) {
-                        rackTick(gear);
-                        next = ENERGY_DRIVING_MS;   // a shift into R is seen within a second
-                    }
+                    if (carOn && !rackLooping && (rackOn(NagService.this) || rackOwes(NagService.this))) now(rackLoop);
                     boolean driving = gear == 2 || gear == 4 || (!Float.isNaN(speed) && speed >= 1);
                     if (driving) {
                         drivenAt = now;
