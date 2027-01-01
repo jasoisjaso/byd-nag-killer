@@ -1039,4 +1039,13 @@
     <string name="live_dash_media">"แสดงเพลงที่กำลังเล่นบนหน้าปัด"</string>
     <string name="live_dash_side_cam">"กล้องข้างเมื่อเปิดไฟเลี้ยว"</string>
     <string name="live_dash_nothing_playing">"ไม่ได้เล่นเพลง"</string>
+    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"แร็คจักรยานหรือรถพ่วง"</string>
+    <string name="rack_note">"เฉพาะการขับครั้งนี้ ทุกอย่างกลับเป็นปกติเมื่อดับรถ"</string>
+    <string name="rack_switch">"เปิดสำหรับการขับครั้งนี้"</string>
+    <string name="rack_quiet">"ปิดเสียงเซ็นเซอร์จอดรถตอนถอย"</string>
+    <string name="rack_quiet_sub">"ปิดในเกียร์ R เปิดอีกครั้งเมื่อออกจาก R"</string>
+    <string name="rack_rct">"ปิดการเตือนและเบรกรถตัดผ่านด้านหลัง"</string>
+    <string name="rack_rct_sub">"เปิดอีกครั้งเมื่อดับรถ"</string>
+    <string name="rack_link">"แร็คจักรยาน"</string>
 </resources>

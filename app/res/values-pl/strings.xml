@@ -1566,4 +1566,13 @@
     <string name="live_dash_media">"Pokaż odtwarzane media na zegarach"</string>
     <string name="live_dash_side_cam">"Kamera boczna przy kierunkowskazie"</string>
     <string name="live_dash_nothing_playing">"Nic nie jest odtwarzane"</string>
+    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Bagażnik rowerowy lub przyczepa"</string>
+    <string name="rack_note">"Tylko na tę jazdę. Po wyłączeniu auta wszystko wraca do normy."</string>
+    <string name="rack_switch">"Wł. na tę jazdę"</string>
+    <string name="rack_quiet">"Ciche czujniki parkowania na wstecznym"</string>
+    <string name="rack_quiet_sub">"Wył. na R, wł. po zjechaniu z R"</string>
+    <string name="rack_rct">"Ostrzeganie i hamowanie ruchu poprzecznego z tyłu wył."</string>
+    <string name="rack_rct_sub">"Wł. po wyłączeniu auta"</string>
+    <string name="rack_link">"Bagażnik"</string>
 </resources>

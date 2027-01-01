@@ -1480,4 +1480,13 @@
     <string name="live_dash_media">"Mostra riproduzione sul quadro"</string>
     <string name="live_dash_side_cam">"Telecamera laterale con la freccia"</string>
     <string name="live_dash_nothing_playing">"Nessuna riproduzione"</string>
+    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Portabici o rimorchio"</string>
+    <string name="rack_note">"Solo per questo viaggio. Tutto torna normale quando spegni l\'auto."</string>
+    <string name="rack_switch">"On per questo viaggio"</string>
+    <string name="rack_quiet">"Sensori di parcheggio muti in retromarcia"</string>
+    <string name="rack_quiet_sub">"Spenti in R, riaccesi quando lasci la R"</string>
+    <string name="rack_rct">"Avviso e frenata traffico trasversale posteriore off"</string>
+    <string name="rack_rct_sub">"Riaccesi quando spegni l\'auto"</string>
+    <string name="rack_link">"Portabici"</string>
 </resources>

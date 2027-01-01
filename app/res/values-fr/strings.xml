@@ -1042,4 +1042,13 @@
     <string name="live_dash_media">"Afficher le média sur le compteur"</string>
     <string name="live_dash_side_cam">"Caméra latérale au clignotant"</string>
     <string name="live_dash_nothing_playing">"Aucune lecture"</string>
+    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Porte-vélos ou remorque"</string>
+    <string name="rack_note">"Pour ce trajet seulement. Tout redevient normal à l\'arrêt de la voiture."</string>
+    <string name="rack_switch">"Activé pour ce trajet"</string>
+    <string name="rack_quiet">"Radars de stationnement muets en marche arrière"</string>
+    <string name="rack_quiet_sub">"Coupés en R, réactivés en quittant R"</string>
+    <string name="rack_rct">"Alerte et freinage trafic transversal arrière coupés"</string>
+    <string name="rack_rct_sub">"Réactivés à l\'arrêt de la voiture"</string>
+    <string name="rack_link">"Porte-vélos"</string>
 </resources>

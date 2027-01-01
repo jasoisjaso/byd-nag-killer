@@ -1529,4 +1529,13 @@
     <string name="live_dash_media">"Show Now Playing on dash"</string>
     <string name="live_dash_side_cam">"Side camera when indicating"</string>
     <string name="live_dash_nothing_playing">"Nothing playing"</string>
+    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Bike rack or trailer"</string>
+    <string name="rack_note">"For this drive only. Everything goes back to normal when the car turns off."</string>
+    <string name="rack_switch">"On for this drive"</string>
+    <string name="rack_quiet">"Quiet parking sensors in reverse"</string>
+    <string name="rack_quiet_sub">"Off in R, back on when you leave R"</string>
+    <string name="rack_rct">"Rear cross traffic alert and brake off"</string>
+    <string name="rack_rct_sub">"Back on when the car turns off"</string>
+    <string name="rack_link">"Bike rack"</string>
 </resources>

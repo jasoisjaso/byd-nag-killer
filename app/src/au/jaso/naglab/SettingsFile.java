@@ -45,7 +45,8 @@ final class SettingsFile {
                 || k.startsWith("live_dash_nav_") || k.startsWith("cabin_try_") || k.startsWith("driver_phone_away_")
                 || k.equals("car_anon_id") || k.equals("byd_software_last") || k.equals("byd_software_change")
                 || k.equals("helper_handed_vc") || k.equals("helper_try_vc") || k.equals("helper_tries")
-                || k.startsWith("backup_online_");   // the code of the last online copy: this car's, and not inside its own copy
+                || k.startsWith("backup_online_")   // the code of the last online copy: this car's, and not inside its own copy
+                || k.equals("rack_on") || k.startsWith("rack_owed_");   // this drive's rack switch and what it owes this car
     }
 
     /** naglab (the main settings) and naglab_driver_N (one per driver). */

@@ -2026,6 +2026,65 @@ public class ScreensTest {
         if (!shows(shown, "Background") || !shows(shown, Comfort.SOLID_DEFAULT + "%")) fail("comfort-sheet-on: no background slider");
     }
 
+    /** #49 bike rack or trailer: the box, and the Nags page with it on for this drive (the link
+     *  at the end of the Safety heading says so in orange), in the longer languages too. */
+    private void rackOn() {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putLong(RackMode.KEY_ON, System.currentTimeMillis()).commit();
+    }
+
+    private void rackScenes(String lang) throws Exception {
+        String pre = lang.isEmpty() ? "" : lang + "-";
+        List<TextView> shown = sheet(pre + "rack-sheet-off", MainActivity.TAB_NAGS, "rackSheet");
+        if (!shows(shown, Words.t("rack_switch")) || !shows(shown, Words.t("rack_quiet"))
+                || !shows(shown, Words.t("rack_rct")) || !shows(shown, Words.t("btn_done"))) {
+            fail(pre + "rack-sheet-off: a row or Done is missing");
+        }
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        shown = check(pre + "nags-rack-off", MainActivity.TAB_NAGS);
+        if (!shows(shown, Words.t("rack_link"))) fail(pre + "nags-rack-off: no bike rack link");
+        rackOn();
+        shown = check(pre + "nags-rack-on", MainActivity.TAB_NAGS);
+        if (!shows(shown, Words.t("rack_link"))) fail(pre + "nags-rack-on: no bike rack link");
+        sheet(pre + "rack-sheet-on", MainActivity.TAB_NAGS, "rackSheet");
+    }
+
+    @Test
+    public void rack() throws Exception {
+        rackScenes("");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void rackUpright() throws Exception {
+        rackScenes("upright");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void rackGerman() throws Exception {
+        rackScenes("de");
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w1280dp-h604dp-land-hdpi")
+    public void rackFrench() throws Exception {
+        rackScenes("fr");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void rackPolishUpright() throws Exception {
+        rackScenes("pl");
+    }
+
+    @Test
+    @Config(qualifiers = "ms-w1280dp-h604dp-land-hdpi")
+    public void rackMalay() throws Exception {
+        rackScenes("ms");
+    }
+
     @Test
     public void seatMemorySheet() throws Exception {
         sheet("seat-memory-sheet", MainActivity.TAB_START, "memoryDialog");

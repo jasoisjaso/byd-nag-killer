@@ -1168,4 +1168,13 @@
     <string name="live_dash_media">"Medienanzeige im Tacho"</string>
     <string name="live_dash_side_cam">"Seitenkamera beim Blinken"</string>
     <string name="live_dash_nothing_playing">"Keine Wiedergabe"</string>
+    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Fahrradträger oder Anhänger"</string>
+    <string name="rack_note">"Nur für diese Fahrt. Beim Ausschalten des Autos ist alles wieder wie vorher."</string>
+    <string name="rack_switch">"An für diese Fahrt"</string>
+    <string name="rack_quiet">"Parksensoren im Rückwärtsgang stumm"</string>
+    <string name="rack_quiet_sub">"Aus in R, wieder an, sobald du R verlässt"</string>
+    <string name="rack_rct">"Querverkehrswarnung und -bremse hinten aus"</string>
+    <string name="rack_rct_sub">"Wieder an, wenn das Auto ausgeht"</string>
+    <string name="rack_link">"Fahrradträger"</string>
 </resources>

@@ -1039,4 +1039,13 @@
     <string name="live_dash_media">"Tunjuk Sedang Dimainkan di paparan"</string>
     <string name="live_dash_side_cam">"Kamera sisi apabila memberi isyarat"</string>
     <string name="live_dash_nothing_playing">"Tiada main balik"</string>
+    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Rak basikal atau treler"</string>
+    <string name="rack_note">"Untuk pemanduan ini sahaja. Semua kembali normal apabila kereta dimatikan."</string>
+    <string name="rack_switch">"Hidup untuk pemanduan ini"</string>
+    <string name="rack_quiet">"Senyapkan sensor parkir semasa undur"</string>
+    <string name="rack_quiet_sub">"Mati dalam R, hidup semula apabila keluar dari R"</string>
+    <string name="rack_rct">"Amaran dan brek lalu lintas silang belakang mati"</string>
+    <string name="rack_rct_sub">"Hidup semula apabila kereta dimatikan"</string>
+    <string name="rack_link">"Rak basikal"</string>
 </resources>

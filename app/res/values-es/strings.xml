@@ -1040,4 +1040,13 @@
     <string name="live_dash_media">"Mostrar reproducción en el cuadro"</string>
     <string name="live_dash_side_cam">"Cámara lateral al señalizar"</string>
     <string name="live_dash_nothing_playing">"Nada reproduciéndose"</string>
+    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Portabicis o remolque"</string>
+    <string name="rack_note">"Solo para este viaje. Todo vuelve a la normalidad al apagar el coche."</string>
+    <string name="rack_switch">"Activado para este viaje"</string>
+    <string name="rack_quiet">"Sensores de aparcamiento en silencio marcha atrás"</string>
+    <string name="rack_quiet_sub">"Apagados en R, se encienden al salir de R"</string>
+    <string name="rack_rct">"Alerta y frenado de tráfico cruzado trasero apagados"</string>
+    <string name="rack_rct_sub">"Se encienden al apagar el coche"</string>
+    <string name="rack_link">"Portabicis"</string>
 </resources>

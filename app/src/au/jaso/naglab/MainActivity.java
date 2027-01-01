@@ -1145,7 +1145,7 @@ public class MainActivity extends Activity {
             rows.setOrientation(LinearLayout.VERTICAL);
             rows.addView(blockLabel(Words.t("nags_everyday")));
             rows.addView(everyday);
-            rows.addView(blockLabel(Words.t("nags_safety")));
+            rows.addView(safetyHead());
             rows.addView(safety);
             LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(-1, -2);
             qp.topMargin = dp(12);
@@ -1161,7 +1161,7 @@ public class MainActivity extends Activity {
         right.setOrientation(LinearLayout.VERTICAL);
         left.addView(blockLabel(Words.t("nags_everyday")));
         left.addView(everyday, new LinearLayout.LayoutParams(-1, 0, 1f));
-        right.addView(blockLabel(Words.t("nags_safety")));
+        right.addView(safetyHead());
         right.addView(safety, new LinearLayout.LayoutParams(-1, 0, 3f));
         LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(-1, 0, 1f);
         qp.topMargin = dp(12);
@@ -1181,6 +1181,91 @@ public class MainActivity extends Activity {
         TextView t = text(s, 15, SUB, true);
         t.setPadding(dp(18), dp(10), dp(18), dp(8));
         return t;
+    }
+
+    private TextView rackValue;
+
+    /** The safety block's label, with the bike rack box at its end (#49): the page has no room
+     *  for another row, and the box switches safety systems off for a drive. */
+    private LinearLayout safetyHead() {
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label = blockLabel(Words.t("nags_safety"));
+        label.setPadding(label.getPaddingLeft(), label.getPaddingTop(), 0, label.getPaddingBottom());   // the link's own padding is the gap
+        label.setSingleLine(true);
+        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        head.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout link = new LinearLayout(this);
+        link.setGravity(Gravity.CENTER_VERTICAL);
+        link.setMinimumHeight(dp(44));
+        link.setPadding(dp(10), 0, dp(14), 0);
+        TextView name = text(Words.t("rack_link"), 15, TEXT, false);
+        name.setSingleLine(true);
+        link.addView(name);
+        rackValue = text("", 15, SUB, false);
+        rackValue.setSingleLine(true);
+        rackValue.setPadding(dp(8), 0, dp(6), 0);
+        link.addView(rackValue);
+        TextView chev = text("\u203A", 22, SUB, false);
+        chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        link.addView(chev);
+        link.setBackground(ripple());
+        link.setClickable(true);
+        link.setOnClickListener(v -> rackSheet());
+        link.setContentDescription(Words.t("rack_title"));
+        head.addView(link, new LinearLayout.LayoutParams(-2, -2));
+        return head;
+    }
+
+    /** Bike rack or trailer, this drive only (#49, idea and car findings by Mickey, @m1ckyb):
+     *  the switch, then its two parts, each kept for the next time. */
+    private void rackSheet() {
+        Sheet sh = new Sheet(this, Words.t("rack_title"));
+        sh.note(Words.t("rack_note"));
+        LinearLayout box = sh.body();
+        final LinearLayout parts = new LinearLayout(this);
+        parts.setOrientation(LinearLayout.VERTICAL);
+        rackSwitchRow(box, Words.t("rack_switch"), null, NagService.rackOn(this), on -> {
+            NagService.setRack(this, on);
+            render();
+        });
+        rackSwitchRow(parts, Words.t("rack_quiet"), Words.t("rack_quiet_sub"),
+                NagService.rackPart(this, RackMode.KEY_QUIET), on -> NagService.setRackPart(this, RackMode.KEY_QUIET, on));
+        rackSwitchRow(parts, Words.t("rack_rct"), Words.t("rack_rct_sub"),
+                NagService.rackPart(this, RackMode.KEY_RCT), on -> NagService.setRackPart(this, RackMode.KEY_RCT, on));
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
+        pp.topMargin = dp(6);
+        box.addView(parts, pp);
+        sh.button(Words.t("btn_done"), true, this::render).show();
+    }
+
+    private void rackSwitchRow(LinearLayout box, String name, String sub, boolean on, Toggle.OnChange change) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(56));
+        LinearLayout txt = new LinearLayout(this);
+        txt.setOrientation(LinearLayout.VERTICAL);
+        TextView n = text(name, 19, TEXT, true);
+        n.setMaxLines(2);
+        txt.addView(n);
+        if (sub != null) {
+            TextView s = text(sub, 15, SUB, false);
+            s.setMaxLines(2);
+            txt.addView(s);
+        }
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tp.rightMargin = dp(12);
+        row.addView(txt, tp);
+        final Toggle t = new Toggle(this);
+        t.setLabel(name);
+        t.setOn(on, false);
+        t.setOnChange(change);
+        row.addView(t, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
+        row.setOnClickListener(v -> t.flip());
+        row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+        rp.topMargin = dp(8);
+        box.addView(row, rp);
     }
 
     /** Nags in one rounded block, a hairline between them, sharing its height. */
@@ -2629,6 +2714,13 @@ public class MainActivity extends Activity {
         if (unreachable && !subline.hasOnClickListeners()) subline.setOnClickListener(v -> {
             if (unreachable) runReport();
         });
+
+        if (rackValue != null) {
+            boolean rack = NagService.rackOn(this);
+            rackValue.setText(Words.t("on"));
+            rackValue.setVisibility(rack ? View.VISIBLE : View.GONE);   // off is the normal state: nothing to say
+            rackValue.setTextColor(rack ? ACCENT_TEXT : SUB);   // a safety system off for this drive: orange
+        }
 
         // Quick button row
         int inSet = NagService.buttonSet(this).size();

@@ -597,6 +597,37 @@ final class AdasClient {
         return call("setFrontTrafficBrakeAlertState", v);
     }
 
+    /** Bike rack or trailer (#49, RackMode): rear cross traffic alert and its brake.
+     *  READ 0 off, 1/2 on, 3 not available; WRITE 2 on, 1 off (BYD's ActiveSafe screen). */
+    int rcta() {
+        return call("getRearTrafficCrossAlertState", null);
+    }
+
+    int setRcta(int v) {
+        return call("setRearTrafficCrossAlertState", v);
+    }
+
+    int rctb() {
+        return call("getRearTrafficBrakeAlertState", null);
+    }
+
+    int setRctb(int v) {
+        return call("setRearTrafficBrakeAlertState", v);
+    }
+
+    /** The parking sensors (ICarSensorService, the pull-down's Reversing radar tile): 1 on, 0 off. */
+    int parkingSensors() {
+        Codes c = Codes.get();
+        return call(sensor, SENSOR_DESC, c.code(c.sensor, "getNewReverseRadarSwitchState"), "getNewReverseRadarSwitchState", null);
+    }
+
+    /** One press of the tile: it flips the sensors, whatever they are (BYD's tile always sends 1).
+     *  Only ever sent on a fresh reading (RackMode). */
+    int pressParkingSensors() {
+        Codes c = Codes.get();
+        return call(sensor, SENSOR_DESC, c.code(c.sensor, "setReverseRadarSwitchState"), "setReverseRadarSwitchState", RackMode.RADAR_PRESS);
+    }
+
     int elka32f() {
         return call("getEmergencyLaneAssistance32FState", null);
     }

@@ -268,6 +268,11 @@ final class CarReport {
             int[] fu = adas.fuelRaw();
             top.append(String.format(Locale.US, "  %-40s %s / %s / %s%n", "fuel: range km/percent/with battery km",
                     ans(fu[0]), ans(fu[1]), ans(fu[2])));
+            // #49 bike rack or trailer (RackMode): the switch, its parts, what it still owes, and
+            // the car's readings (sensors 1 on 0 off; cross traffic 0 off, 1/2 on, 3 not available)
+            top.append(String.format(Locale.US, "  %-40s %s%n", "bike rack mode", NagService.rackLine(c)
+                    + "; reads sensors " + ans(adas.parkingSensors()) + ", alert " + ans(adas.rcta())
+                    + ", brake " + ans(adas.rctb())));
             // issue #36: what a car set to miles answers here is not known yet (owner's car is km)
             top.append(String.format(Locale.US, "  %-40s %s (app set to %s)%n", "distance units: odo/range/trip/use/speed",
                     adas.readUnits(), Units.word()));
