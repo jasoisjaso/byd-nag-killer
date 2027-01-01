@@ -3511,8 +3511,8 @@ public class NagService extends Service implements DmsClient.Listener {
     // the energy loop, which looks every second while the switch is on or something is owed.
 
     static boolean rackOn(Context c) {
-        return RackMode.on(c.getSharedPreferences(PREFS, MODE_PRIVATE).getLong(RackMode.KEY_ON, 0),
-                System.currentTimeMillis());
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        return RackMode.on(p.getLong(RackMode.KEY_ON, 0), System.currentTimeMillis(), p.getBoolean(RackMode.KEY_ONCE, true));
     }
 
     static boolean rackPart(Context c, String key) {
@@ -3523,9 +3523,10 @@ public class NagService extends Service implements DmsClient.Listener {
     static String rackLine(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
         long onAt = p.getLong(RackMode.KEY_ON, 0);
-        String on = !RackMode.on(onAt, System.currentTimeMillis()) ? "off"
-                : "on since " + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(new java.util.Date(onAt));
-        return on + ", sensors part " + p.getBoolean(RackMode.KEY_QUIET, true) + ", cross traffic part "
+        boolean once = p.getBoolean(RackMode.KEY_ONCE, true);
+        String on = !RackMode.on(onAt, System.currentTimeMillis(), once) ? "off"
+                : "on since " + new java.text.SimpleDateFormat(once ? "HH:mm" : "d MMM HH:mm", java.util.Locale.US).format(new java.util.Date(onAt));
+        return on + (once ? ", off at the next start" : ", KEPT ON across starts") + ", sensors part " + p.getBoolean(RackMode.KEY_QUIET, true) + ", cross traffic part "
                 + p.getBoolean(RackMode.KEY_RCT, true) + ", owes sensors/alert/brake "
                 + p.getBoolean(RackMode.KEY_OWED_RADAR, false) + "/" + p.getBoolean(RackMode.KEY_OWED_RCTA, false)
                 + "/" + p.getBoolean(RackMode.KEY_OWED_RCTB, false);
@@ -3539,8 +3540,9 @@ public class NagService extends Service implements DmsClient.Listener {
 
     /** The box's main switch: on for this drive, or off (what it switched off goes back). */
     static void setRack(Context c, boolean on) {
+        long now = System.currentTimeMillis();
         c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putLong(RackMode.KEY_ON, on ? System.currentTimeMillis() : 0).commit();
+                .putLong(RackMode.KEY_ON, on ? now : 0).putLong(RackMode.KEY_SEEN, on ? now : 0).commit();
         Log.w(TAG, "bike rack mode: switched " + (on ? "on" : "off") + " in the app");
         event(c, on ? "bike rack mode on for this drive (sensors part " + rackPart(c, RackMode.KEY_QUIET)
                 + ", cross traffic part " + rackPart(c, RackMode.KEY_RCT) + ")" : "bike rack mode off (switched off in the app)");
@@ -3567,6 +3569,7 @@ public class NagService extends Service implements DmsClient.Listener {
     private long rackSaidFor;
     private boolean rackQuietSaid, rackBackSaid, rackQuietFailSaid, rackBackFailSaid;
     private int rackRadarLooks, rackRctBackLooks;
+    private long rackSeenSaved = -60_000L;
     /** When our last write of each kind went out (elapsed ms): a reading within RackMode.SETTLE_MS
      *  of it is still the old value, so putting back waits ("already on, send nothing" would
      *  otherwise let a late write switch it off for good). */
@@ -3575,13 +3578,18 @@ public class NagService extends Service implements DmsClient.Listener {
     /** One look, at the energy loop's pace. Writes only with the car on. */
     private void rackTick(int gear) {
         SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
-        long onAt = p.getLong(RackMode.KEY_ON, 0);
-        boolean on = RackMode.on(onAt, System.currentTimeMillis());
+        long onAt = p.getLong(RackMode.KEY_ON, 0), wall = System.currentTimeMillis();
+        boolean on = RackMode.on(onAt, wall, p.getBoolean(RackMode.KEY_ONCE, true));
         if (!on && onAt != 0) {   // too old: this drive is long over
             p.edit().putLong(RackMode.KEY_ON, 0).commit();
             event(this, "bike rack mode off (on for more than " + RackMode.MAX_ON_MS / 3_600_000L + " h)");
         }
         if (!carOn) return;
+        long el = SystemClock.elapsedRealtime();
+        if (on && el - rackSeenSaved >= 10_000L) {   // "the car was on just now", for the next start's look
+            rackSeenSaved = el;
+            p.edit().putLong(RackMode.KEY_SEEN, wall).apply();
+        }
         if (rackSaidFor != onAt) {
             rackSaidFor = onAt;
             rackQuietSaid = rackBackSaid = rackQuietFailSaid = rackBackFailSaid = false;
@@ -3729,10 +3737,49 @@ public class NagService extends Service implements DmsClient.Listener {
         rackReverse.reset();
         rackRctFor = 0;
         SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
-        if (p.getLong(RackMode.KEY_ON, 0) == 0) return;
+        if (p.getLong(RackMode.KEY_ON, 0) == 0 || !p.getBoolean(RackMode.KEY_ONCE, true)) return;   // kept on: warns at the start
         p.edit().putLong(RackMode.KEY_ON, 0).commit();
         Log.w(TAG, "bike rack mode: car off, switched off");
         event(this, "bike rack mode off (car off)" + (rackOwes(this) ? ", puts back what it switched off at the next start" : ""));
+    }
+
+    /** The car reads on after not being on (a start, a wake, or this process's first look).
+     *  For this drive only: a start after a gap switches it off, in case the app never saw the
+     *  car off. Kept on: whoever drives now is told, on the screen, with a tap to switch it off. */
+    private void rackAtStart() {
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        boolean once = p.getBoolean(RackMode.KEY_ONCE, true);
+        switch (RackMode.atStart(rackOn(this), once, p.getLong(RackMode.KEY_SEEN, 0), System.currentTimeMillis())) {
+            case RackMode.START_SWITCH_OFF:
+                p.edit().putLong(RackMode.KEY_ON, 0).commit();
+                Log.w(TAG, "bike rack mode: a new start, switched off");
+                event(this, "bike rack mode off (a new start, the car was off)");
+                break;
+            case RackMode.START_WARN:
+                event(this, "bike rack mode still on at the start (kept on across starts): warning shown");
+                rackWarn(0);
+                break;
+            default:
+        }
+    }
+
+    /** The warning at a start, once the driver notice and the Who's driving box are done with the
+     *  screen (up to a minute), so neither takes the other down. Main thread. */
+    private void rackWarn(int tries) {
+        mainH.postDelayed(() -> {
+            if (!running || drivers == null || !rackOn(this)) return;
+            if (drivers.busy() && tries < 12) {
+                rackWarn(tries + 1);
+                return;
+            }
+            SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+            StringBuilder s = new StringBuilder(Words.t("rack_warn_on"));
+            if (p.getBoolean(RackMode.KEY_QUIET, true)) s.append(": ").append(Words.t("rack_warn_quiet"));
+            if (p.getBoolean(RackMode.KEY_RCT, true)) {
+                s.append(p.getBoolean(RackMode.KEY_QUIET, true) ? ", " : ": ").append(Words.t("rack_warn_rct"));
+            }
+            drivers.rackNotice(s.toString(), Words.t("rack_switch_off"), () -> setRack(this, false));
+        }, tries == 0 ? 3_000L : 5_000L);
     }
 
     private static String rackStep(boolean sent, int before, int after, int reply) {
@@ -4613,6 +4660,7 @@ public class NagService extends Service implements DmsClient.Listener {
         // a new start gets the side camera's tries afresh, also when this process has lived
         // through the night ("no more tries this start" must not mean until the app restarts)
         if (carOn && !wasOn && sideCam != null) sideCam.forgive();
+        if (carOn && !wasOn) rackAtStart();   // before the energy loop's first look this start
         if (power != AdasClient.POWER_ON_RAW) {
             // Only a confirmed off re-arms this start's things (PowerGate): one odd read
             // mid-drive used to make the next good read look like a fresh start.

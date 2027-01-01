@@ -2048,6 +2048,11 @@ public class ScreensTest {
         shown = check(pre + "nags-rack-on", MainActivity.TAB_NAGS);
         if (!shows(shown, Words.t("rack_link"))) fail(pre + "nags-rack-on: no bike rack link");
         sheet(pre + "rack-sheet-on", MainActivity.TAB_NAGS, "rackSheet");
+        // the switch and all three choices are the box: none may sit under the fold
+        for (String s : new String[]{"rack-sheet-off", "rack-sheet-on"}) {
+            String about = new String(java.nio.file.Files.readAllBytes(new File(System.getProperty("screens.out"), pre + s + ".txt").toPath()), "UTF-8");
+            if (about.contains("the middle scrolls")) fail(pre + s + ": " + about.substring(about.indexOf("the middle scrolls")).split("\n")[0]);
+        }
     }
 
     @Test
@@ -2083,6 +2088,24 @@ public class ScreensTest {
     @Config(qualifiers = "ms-w1280dp-h604dp-land-hdpi")
     public void rackMalay() throws Exception {
         rackScenes("ms");
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void rackItalian() throws Exception {
+        rackScenes("it");
+    }
+
+    @Test
+    @Config(qualifiers = "es-w1280dp-h604dp-land-hdpi")
+    public void rackSpanish() throws Exception {
+        rackScenes("es");
+    }
+
+    @Test
+    @Config(qualifiers = "th-w1280dp-h604dp-land-hdpi")
+    public void rackThai() throws Exception {
+        rackScenes("th");
     }
 
     @Test
@@ -5165,6 +5188,61 @@ public class ScreensTest {
         return null;
     }
 
+    /** #49: the bike rack mode kept on across starts: the orange bar at every start, in every
+     *  language, words whole, and a tap on it switches the mode off. */
+    @Test
+    public void rackWarning() throws Exception {
+        Context c = app();
+        final int[] picked = {0};
+        DriverOverlay o = overlay(picked);
+        final boolean[] off = {false};
+        try {
+            for (String lang : Lang.CODES) {
+                Lang.pick(c, lang);
+                String words = Words.t("rack_warn_on") + ": " + Words.t("rack_warn_quiet") + ", " + Words.t("rack_warn_rct");
+                // drawn at once: on the test's clock a view's delayed hide runs at the next idle
+                o.rackNotice(words, Words.t("rack_switch_off"), () -> off[0] = true);
+                View v = o.chipView();
+                String tag = "rack-warning-" + lang;
+                if (v == null) {
+                    problems.add(tag + ": no bar");
+                    continue;
+                }
+                v.animate().cancel();
+                v.setAlpha(1f);   // the bar fades in: drawn as it ends up
+                v.setTranslationY(0f);
+                android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+                v.measure(View.MeasureSpec.makeMeasureSpec(dm.widthPixels, View.MeasureSpec.AT_MOST),
+                        View.MeasureSpec.makeMeasureSpec(dm.heightPixels, View.MeasureSpec.AT_MOST));
+                v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
+                // the bar isn't in a window the test can see, so its words are checked here:
+                // each one laid out, on no more lines than it allows, nothing cut
+                List<TextView> shown = new ArrayList<>();
+                allText(v, shown);
+                for (TextView w : shown) {
+                    android.text.Layout l = w.getLayout();
+                    if (l == null) problems.add(tag + ": \"" + w.getText() + "\" not laid out");
+                    else if (l.getLineCount() > w.getMaxLines() || l.getEllipsisCount(l.getLineCount() - 1) > 0
+                            || l.getLineWidth(l.getLineCount() - 1) > w.getWidth()) {
+                        problems.add(tag + ": \"" + w.getText() + "\" doesn't fit");
+                    }
+                }
+                snapshot(v, tag);
+                if (!shows(shown, Words.t("rack_switch_off")) || !shows(shown, Words.t("rack_warn_rct"))) {
+                    problems.add(tag + ": the warning or Switch off is missing");
+                }
+            }
+            Lang.pick(c, "en");
+            o.rackNotice(Words.t("rack_warn_on"), Words.t("rack_switch_off"), () -> off[0] = true);
+            if (o.chipView() == null) problems.add("rack-warning: no bar to tap");
+            else o.chipView().performClick();
+            if (!off[0]) problems.add("rack-warning: a tap didn't switch it off");
+        } finally {
+            Lang.pick(c, "");
+        }
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
     @Test
     @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
     public void startBox() throws Exception {
@@ -7328,6 +7406,14 @@ public class ScreensTest {
     private static boolean matches(List<TextView> shown, String form) {
         for (TextView t : shown) if (t.getText().toString().matches(form)) return true;
         return false;
+    }
+
+    private static void allText(View v, List<TextView> out) {
+        if (v instanceof TextView && ((TextView) v).getText().length() > 0) out.add((TextView) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) allText(g.getChildAt(i), out);
+        }
     }
 
     private static void collect(View v, List<TextView> out) {

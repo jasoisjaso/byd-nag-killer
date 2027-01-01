@@ -26,11 +26,23 @@ public final class RackModeTest {
 
         // ---- on for this drive only
         long t = 1_767_225_600_000L;
-        eq(RackMode.on(0, t), false);
-        eq(RackMode.on(t, t), true);
-        eq(RackMode.on(t, t + 2 * 60 * 60_000L), true);
-        eq(RackMode.on(t, t + RackMode.MAX_ON_MS), false);   // a car that slept before the app saw it off
-        eq(RackMode.on(t, t - 60_000L), false);              // set "in the future": the clock moved
+        eq(RackMode.on(0, t, true), false);
+        eq(RackMode.on(t, t, true), true);
+        eq(RackMode.on(t, t + 2 * 60 * 60_000L, true), true);
+        eq(RackMode.on(t, t + RackMode.MAX_ON_MS, true), false);   // a car that slept before the app saw it off
+        eq(RackMode.on(t, t - 60_000L, true), false);              // set "in the future": the clock moved
+        eq(RackMode.on(t, t + 3 * RackMode.MAX_ON_MS, false), true); // kept on: until the driver says
+        eq(RackMode.on(0, t, false), false);
+
+        // ---- at a start: off again, or (kept on) a warning every time
+        eq(RackMode.atStart(false, true, t, t + 600_000L), RackMode.START_NOTHING);
+        eq(RackMode.atStart(true, true, t, t + 5 * 60_000L), RackMode.START_SWITCH_OFF);   // the car was off
+        eq(RackMode.atStart(true, true, t, t + 5_000L), RackMode.START_NOTHING);           // app restarted mid-drive
+        eq(RackMode.atStart(true, true, t, t + RackMode.NEW_START_GAP_MS), RackMode.START_SWITCH_OFF);
+        eq(RackMode.atStart(true, true, 0, t), RackMode.START_SWITCH_OFF);                 // never seen on: not this drive
+        eq(RackMode.atStart(true, true, t, t - 1_000L), RackMode.START_SWITCH_OFF);        // clock went back
+        eq(RackMode.atStart(true, false, t, t + 5_000L), RackMode.START_WARN);             // kept on: always told
+        eq(RackMode.atStart(true, false, t, t + 86_400_000L), RackMode.START_WARN);
 
         // ---- cross traffic: off only when it reads on, back only when owed and it reads off
         eq(RackMode.rctSwitchOff(true, 1), true);
@@ -83,7 +95,9 @@ public final class RackModeTest {
         for (String k : new String[]{RackMode.KEY_ON, RackMode.KEY_OWED_RADAR, RackMode.KEY_OWED_RCTA, RackMode.KEY_OWED_RCTB}) {
             eq(k + " " + SettingsFile.skipKey(k), k + " true");
         }
-        eq(SettingsFile.skipKey(RackMode.KEY_QUIET), false);  // the two choices are settings: they do
+        eq(SettingsFile.skipKey(RackMode.KEY_SEEN), true);
+        eq(SettingsFile.skipKey(RackMode.KEY_QUIET), false);  // the choices are settings: they do
+        eq(SettingsFile.skipKey(RackMode.KEY_ONCE), false);
 
         // ---- words: every one in every language
         for (String l : new String[]{"", "-de", "-fr", "-es", "-it", "-pl", "-ms", "-th"}) {

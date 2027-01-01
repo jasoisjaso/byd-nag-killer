@@ -1229,12 +1229,14 @@ public class MainActivity extends Activity {
             NagService.setRack(this, on);
             render();
         });
+        rackSwitchRow(parts, Words.t("rack_once"), Words.t("rack_once_sub"),
+                NagService.rackPart(this, RackMode.KEY_ONCE), on -> NagService.setRackPart(this, RackMode.KEY_ONCE, on));
         rackSwitchRow(parts, Words.t("rack_quiet"), Words.t("rack_quiet_sub"),
                 NagService.rackPart(this, RackMode.KEY_QUIET), on -> NagService.setRackPart(this, RackMode.KEY_QUIET, on));
         rackSwitchRow(parts, Words.t("rack_rct"), Words.t("rack_rct_sub"),
                 NagService.rackPart(this, RackMode.KEY_RCT), on -> NagService.setRackPart(this, RackMode.KEY_RCT, on));
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
-        pp.topMargin = dp(6);
+        pp.topMargin = dp(2);
         box.addView(parts, pp);
         sh.button(Words.t("btn_done"), true, this::render).show();
     }
@@ -1242,7 +1244,7 @@ public class MainActivity extends Activity {
     private void rackSwitchRow(LinearLayout box, String name, String sub, boolean on, Toggle.OnChange change) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(56));
+        row.setMinimumHeight(dp(52));
         LinearLayout txt = new LinearLayout(this);
         txt.setOrientation(LinearLayout.VERTICAL);
         TextView n = text(name, 19, TEXT, true);
@@ -1264,7 +1266,7 @@ public class MainActivity extends Activity {
         row.setOnClickListener(v -> t.flip());
         row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-        rp.topMargin = dp(8);
+        rp.topMargin = dp(4);
         box.addView(row, rp);
     }
 

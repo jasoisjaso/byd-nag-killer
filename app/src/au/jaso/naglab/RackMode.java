@@ -29,6 +29,13 @@ final class RackMode {
     static final String KEY_ON = "rack_on";
     /** The two parts (both on until the driver takes one out). */
     static final String KEY_QUIET = "rack_quiet", KEY_RCT = "rack_rct";
+    /** "Switch off at the next start" (on unless the driver takes it out): with it out, the mode
+     *  stays on across drives and the screen says so at every start, so whoever drives next
+     *  knows the sensors and cross traffic alert aren't there (owner, 1 Jan). */
+    static final String KEY_ONCE = "rack_once";
+    /** Last look with the car on and the mode on (wall ms): a start after a longer gap is a new
+     *  start, even when the app never saw the car off (the head unit slept straight away). */
+    static final String KEY_SEEN = "rack_seen";
     /** What the app switched off and still has to put back. */
     static final String KEY_OWED_RADAR = "rack_owed_radar", KEY_OWED_RCTA = "rack_owed_rcta",
             KEY_OWED_RCTB = "rack_owed_rctb";
@@ -36,10 +43,14 @@ final class RackMode {
     /** A backstop for a car that went to sleep before the app saw it off: "this drive" never
      *  lasts past this. */
     static final long MAX_ON_MS = 12 * 60 * 60_000L;
+    /** The car was off at least this long between two looks: a new start. Longer than BYD's
+     *  force-stop and restart (about a second) and an app update mid-drive. */
+    static final long NEW_START_GAP_MS = 60_000L;
 
     /** Words the box uses (RackModeTest checks every language has them). */
     static final String[] WORDS = {"rack_title", "rack_note", "rack_switch", "rack_quiet", "rack_quiet_sub",
-            "rack_rct", "rack_rct_sub", "rack_link"};
+            "rack_rct", "rack_rct_sub", "rack_link", "rack_once", "rack_once_sub", "rack_warn_on", "rack_warn_quiet",
+            "rack_warn_rct", "rack_switch_off"};
 
     /** Gear (AdasClient.gear): 1 P, 2 R (Mickey's car, and Live's P R N D). */
     static final int GEAR_R = 2;
@@ -71,9 +82,21 @@ final class RackMode {
         return raw == 0;
     }
 
-    /** Is the switch on now? Off when never set, set in the future (clock moved) or too old. */
-    static boolean on(long onAt, long now) {
-        return onAt > 0 && now >= onAt && now - onAt < MAX_ON_MS;
+    /** Is the switch on now? Off when never set; for this drive only, also off when set in the
+     *  future (clock moved) or too old. Kept on across starts, only the driver switches it off. */
+    static boolean on(long onAt, long now, boolean once) {
+        if (onAt <= 0) return false;
+        return !once || (now >= onAt && now - onAt < MAX_ON_MS);
+    }
+
+    /** At a start (the car reads on after not being on): what the mode does. */
+    static final int START_NOTHING = 0, START_SWITCH_OFF = 1, START_WARN = 2;
+
+    static int atStart(boolean on, boolean once, long seen, long now) {
+        if (!on) return START_NOTHING;
+        if (!once) return START_WARN;   // kept on: whoever drives is told, every start
+        boolean gap = seen <= 0 || now < seen || now - seen >= NEW_START_GAP_MS;
+        return gap ? START_SWITCH_OFF : START_NOTHING;   // no gap: the app restarted mid-drive
     }
 
     /** Switching a part off: only when it reads on. */

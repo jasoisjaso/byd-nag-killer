@@ -1531,11 +1531,17 @@
     <string name="live_dash_nothing_playing">"Nothing playing"</string>
     <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
     <string name="rack_title">"Bike rack or trailer"</string>
-    <string name="rack_note">"For this drive only. Everything goes back to normal when the car turns off."</string>
-    <string name="rack_switch">"On for this drive"</string>
+    <string name="rack_note">"For when a rack or trailer sets off the rear sensors."</string>
+    <string name="rack_switch">"On now"</string>
     <string name="rack_quiet">"Quiet parking sensors in reverse"</string>
     <string name="rack_quiet_sub">"Off in R, back on when you leave R"</string>
     <string name="rack_rct">"Rear cross traffic alert and brake off"</string>
-    <string name="rack_rct_sub">"Back on when the car turns off"</string>
+    <string name="rack_rct_sub">"Back on when the mode goes off"</string>
     <string name="rack_link">"Bike rack"</string>
+    <string name="rack_switch_off">"Switch off"</string>
+    <string name="rack_warn_rct">"rear cross traffic alert and brake off"</string>
+    <string name="rack_warn_quiet">"parking sensors quiet in reverse"</string>
+    <string name="rack_warn_on">"Bike rack mode is on"</string>
+    <string name="rack_once_sub">"Off: stays on, with a warning at every start"</string>
+    <string name="rack_once">"Switch off at the next start"</string>
 </resources>
