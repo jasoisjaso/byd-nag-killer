@@ -1100,7 +1100,7 @@ final class LiveDash {
         private static final float SCALE0 = 420, SCALE1 = 550, SCALE_Y = 446;
         /** Layout B with Now Playing: the figures' column (NX0..NX1), the line between, the song's
          *  column (MX0..MX1) and its cover (ART square from ART_T). */
-        private static final float NX0 = 1362, NX1 = 1548, NX = 1455, MDIV = 1568, MX0 = 1590, MX1 = 1812, MX = 1701,
+        private static final float NX0 = 1332, NX1 = 1540, NX = 1436, MDIV = 1564, MX0 = 1590, MX1 = 1812, MX = 1701,
                 ART_R = 98, RING_R = 108, ART_CY = 308, TITLE_Y = 454;
 
         /** The frame round one side: a line in from the edge above and below that turns in towards
@@ -1232,7 +1232,7 @@ final class LiveDash {
             }
             float size = rows.length == 1 ? 20 : 17;   // two lines stay between the panel's edge and the rule
             small.setTextSize(size);
-            for (String r : rows) while (size > 15 && small.measureText(r) > room) small.setTextSize(--size);
+            for (String r : rows) while (size > 12 && small.measureText(r) > room) small.setTextSize(--size);
             for (int i = 0; i < rows.length; i++) {
                 if (small.measureText(rows[i]) > room + 0.5f) over.add("\"" + rows[i] + "\" needs " + Math.round(small.measureText(rows[i])) + ", has " + Math.round(room));
                 c.drawText(rows[i], x, rows.length == 1 ? y : y - 15 + 18 * i, small);
