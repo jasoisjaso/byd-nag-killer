@@ -1039,19 +1039,22 @@
     <string name="live_dash_media">"Tunjuk Sedang Dimainkan di paparan"</string>
     <string name="live_dash_side_cam">"Kamera sisi apabila memberi isyarat"</string>
     <string name="live_dash_nothing_playing">"Tiada main balik"</string>
-    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
-    <string name="rack_title">"Rak basikal atau treler"</string>
-    <string name="rack_note">"Untuk apabila rak atau treler mencetuskan sensor belakang."</string>
+    <!-- Tow mode (bike rack, trailer), this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Mod tunda"</string>
+    <string name="comfort_tow">"Tunda"</string>
+    <string name="rack_home">"Butang di skrin utama"</string>
+    <string name="rack_on_drive">"Hidup, pemanduan ini"</string>
+    <string name="rack_card_sub">"Rak basikal, treler"</string>
+    <string name="rack_note">"Apabila muatan belakang mencetuskan sensor."</string>
     <string name="rack_switch">"Hidup sekarang"</string>
     <string name="rack_quiet">"Senyapkan sensor parkir semasa undur"</string>
     <string name="rack_quiet_sub">"Mati dalam R, hidup semula apabila keluar dari R"</string>
     <string name="rack_rct">"Amaran dan brek lalu lintas silang belakang mati"</string>
     <string name="rack_rct_sub">"Hidup semula apabila mod dimatikan"</string>
-    <string name="rack_link">"Rak basikal"</string>
     <string name="rack_switch_off">"Matikan"</string>
     <string name="rack_warn_rct">"amaran dan brek lalu lintas silang belakang mati"</string>
     <string name="rack_warn_quiet">"sensor parkir senyap semasa undur"</string>
-    <string name="rack_warn_on">"Mod rak basikal hidup"</string>
+    <string name="rack_warn_on">"Mod tunda hidup"</string>
     <string name="rack_once_sub">"Mati: kekal hidup, dengan amaran setiap kali bermula"</string>
     <string name="rack_once">"Matikan pada permulaan seterusnya"</string>
 </resources>

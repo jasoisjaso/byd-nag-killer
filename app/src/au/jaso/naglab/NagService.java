@@ -1315,7 +1315,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 || p.getInt(KEY_HOT_MASK, 0) != 0
                 || keepWifiOn(c) || !startupWifiSsid(c).isEmpty() || tripsOn(c) || openOn(c) || Drivers.two(c)
                 || p.getBoolean(KEY_LIVE_DASH, false) || p.getBoolean(KEY_LIVE_MINI, false)
-                || ShareClient.dailyOn(c) || D50fKeep.on(c) || rackOn(c) || rackOwes(c)
+                || ShareClient.dailyOn(c) || D50fKeep.on(c) || rackOn(c) || rackOwes(c) || towCard(c)
                 || (adbKeepOn(c) && adbPermitted(c));
     }
 
@@ -2302,7 +2302,7 @@ public class NagService extends Service implements DmsClient.Listener {
         h.postDelayed(driverLook, 2_500);
         if (dashWanted(this)) h.postDelayed(dashLoop, 3_000);
         if (miniWanted(this)) h.postDelayed(miniLoop, 3_000);
-        if (comfortWanted(this)) h.postDelayed(comfortLoop, 3_500);
+        if (cardWanted(this)) h.postDelayed(comfortLoop, 3_500);
         h.postDelayed(preheatLoop, 4_000);
         h.post(this::navAfterRestart);
         adbWatch();
@@ -2393,7 +2393,7 @@ public class NagService extends Service implements DmsClient.Listener {
             if (!running) return;
             Context c = NagService.this;
             boolean miniHome = miniWanted(c) && miniHomeOnly(c), driver = Drivers.buttonMode(c) == DriverStart.BUTTON_HOME;
-            if (!miniHome && !comfortWanted(c) && !driver) {
+            if (!miniHome && !cardWanted(c) && !driver) {
                 frontH.postDelayed(this, 1_000);
                 return;
             }
@@ -2436,7 +2436,7 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         if (cardHidden(true)) {
             if (comfort != null) comfort.hide();
-        } else if (comfort != null && !comfort.showing() && comfortWanted(this)) {
+        } else if (comfort != null && !comfort.showing() && cardWanted(this)) {
             now(comfortLoop);
         }
     }
@@ -2543,18 +2543,37 @@ public class NagService extends Service implements DmsClient.Listener {
     static final String KEY_COMFORT = "comfort_card";
     private static final long COMFORT_MS = 500, COMFORT_READ_MS = 2_000, COMFORT_BACK_MS = 1_200;
     private static final String[] COMFORT_LOG = {"driver seat heat", "driver seat fan", "wheel heat",
-            "passenger seat heat", "passenger seat fan"};
+            "passenger seat heat", "passenger seat fan", "tow mode"};
     private ComfortCard comfort;
     /** The car's last readings per button (Comfort.UNKNOWN = none). Handler thread. */
-    private final int[] comfortLevel = {-1, -1, -1, -1, -1};
+    private final int[] comfortLevel = {-1, -1, -1, -1, -1, -1};
     /** A part this car answers 0 for (no seat fans on this trim): no button. */
-    private final boolean[] comfortGone = new boolean[5], comfortSeen = new boolean[5];
+    private final boolean[] comfortGone = new boolean[Comfort.KINDS], comfortSeen = new boolean[Comfort.KINDS];
     private final Comfort.Pending comfortPending = new Comfort.Pending();
     private long comfortReadAt = -COMFORT_READ_MS;
     private boolean comfortFailed, comfortWheelAsked;
 
     static boolean comfortWanted(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_COMFORT, false);
+    }
+
+    /** #49: a Tow button on the home screen card (the card shows with it alone when the comfort
+     *  buttons are off). */
+    static boolean towCard(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(RackMode.KEY_CARD, false);
+    }
+
+    static void setTowCard(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(RackMode.KEY_CARD, on).commit();
+        Log.w(TAG, "tow button on the home screen: " + (on ? "wanted" : "not wanted"));
+        NagService s = self;
+        if (s != null) s.now(s.comfortLoop);
+        else if (on) sync(c);
+    }
+
+    /** The home screen card is up for the comfort buttons, the Tow button, or both. */
+    static boolean cardWanted(Context c) {
+        return comfortWanted(c) || towCard(c);
     }
 
     static void setComfort(Context c, boolean on) {
@@ -2601,17 +2620,25 @@ public class NagService extends Service implements DmsClient.Listener {
         int[] o = new int[n];
         int i = 0;
         for (int k : all) if (!comfortGone[k]) o[i++] = k;
-        return o;
+        return Comfort.withTow(o, comfortWanted(this), towCard(this));
     }
 
     private int[] comfortShown() {
-        int[] lv = new int[5];
-        for (int k = 0; k < 5; k++) lv[k] = comfortPending.shown(k, comfortLevel[k]);
+        int[] lv = new int[Comfort.KINDS];
+        for (int k = 0; k < Comfort.TOW; k++) lv[k] = comfortPending.shown(k, comfortLevel[k]);
+        lv[Comfort.TOW] = rackOn(this) ? 1 : 0;
         return lv;
     }
 
     /** A tap on the card (from the main thread). Handler thread from here. */
     private void comfortTap(final int kind) {
+        if (kind == Comfort.TOW) {   // on for this drive, or off again; the card shows it at once
+            boolean on = !rackOn(this);
+            setRack(this, on);
+            event(this, "tow mode switched " + (on ? "on" : "off") + " from the home screen button");
+            comfortDraw();
+            return;
+        }
         final int ask = comfortPending.next(kind, comfortLevel[kind]);
         if (ask == Comfort.UNKNOWN) {
             // no reading: nothing is sent, the car is read again at once
@@ -2674,14 +2701,15 @@ public class NagService extends Service implements DmsClient.Listener {
         @Override
         public void run() {
             if (!running) return;
-            if (!comfortWanted(NagService.this)) {
+            if (!cardWanted(NagService.this)) {
                 mainH.post(() -> {
                     if (comfort != null) comfort.hide();
                 });
                 return;
             }
             boolean off = cardHidden(true);
-            boolean first = comfortReadAt < 0;   // not read yet: which buttons this car has isn't known
+            boolean seats = comfortWanted(NagService.this);
+            boolean first = seats && comfortReadAt < 0;   // not read yet: which buttons this car has isn't known
             if (first) comfortReadDue(off);
             final boolean left = LiveActivity.sideLeft(NagService.this);
             final int[] order = comfortOrder(left), lv = comfortShown();
@@ -2701,7 +2729,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 comfort.update(order, lv, left);
             });
             // after the card is up, so it doesn't wait for the car; what's new shows with the next look
-            if (!first) comfortReadDue(off);
+            if (!first && seats) comfortReadDue(off);
             h.postDelayed(this, COMFORT_MS);
         }
     };

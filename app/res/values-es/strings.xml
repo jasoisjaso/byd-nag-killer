@@ -1040,19 +1040,22 @@
     <string name="live_dash_media">"Mostrar reproducción en el cuadro"</string>
     <string name="live_dash_side_cam">"Cámara lateral al señalizar"</string>
     <string name="live_dash_nothing_playing">"Nada reproduciéndose"</string>
-    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
-    <string name="rack_title">"Portabicis o remolque"</string>
-    <string name="rack_note">"Para cuando un portabicis o remolque activa los sensores traseros."</string>
+    <!-- Tow mode (bike rack, trailer), this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Modo remolque"</string>
+    <string name="comfort_tow">"Remolque"</string>
+    <string name="rack_home">"Botón en la pantalla de inicio"</string>
+    <string name="rack_on_drive">"Activado, este viaje"</string>
+    <string name="rack_card_sub">"Portabicis, remolque"</string>
+    <string name="rack_note">"Cuando algo detrás activa los sensores."</string>
     <string name="rack_switch">"Activado ahora"</string>
     <string name="rack_quiet">"Sensores de aparcamiento en silencio marcha atrás"</string>
     <string name="rack_quiet_sub">"Apagados en R, se encienden al salir de R"</string>
     <string name="rack_rct">"Alerta y frenado de tráfico cruzado trasero apagados"</string>
     <string name="rack_rct_sub">"Se encienden cuando el modo se apaga"</string>
-    <string name="rack_link">"Portabicis"</string>
     <string name="rack_switch_off">"Apagar"</string>
     <string name="rack_warn_rct">"alerta y frenado de tráfico cruzado trasero apagados"</string>
     <string name="rack_warn_quiet">"sensores de aparcamiento en silencio marcha atrás"</string>
-    <string name="rack_warn_on">"Modo portabicis activado"</string>
+    <string name="rack_warn_on">"Modo remolque activado"</string>
     <string name="rack_once_sub">"Apagado: sigue activo, con aviso en cada arranque"</string>
     <string name="rack_once">"Apagar en el próximo arranque"</string>
 </resources>

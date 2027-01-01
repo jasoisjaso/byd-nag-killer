@@ -36,6 +36,8 @@ final class RackMode {
     /** Last look with the car on and the mode on (wall ms): a start after a longer gap is a new
      *  start, even when the app never saw the car off (the head unit slept straight away). */
     static final String KEY_SEEN = "rack_seen";
+    /** A Tow button on the home screen's comfort card (off until the driver asks for it). */
+    static final String KEY_CARD = "rack_card";
     /** What the app switched off and still has to put back. */
     static final String KEY_OWED_RADAR = "rack_owed_radar", KEY_OWED_RCTA = "rack_owed_rcta",
             KEY_OWED_RCTB = "rack_owed_rctb";
@@ -49,7 +51,7 @@ final class RackMode {
 
     /** Words the box uses (RackModeTest checks every language has them). */
     static final String[] WORDS = {"rack_title", "rack_note", "rack_switch", "rack_quiet", "rack_quiet_sub",
-            "rack_rct", "rack_rct_sub", "rack_link", "rack_once", "rack_once_sub", "rack_warn_on", "rack_warn_quiet",
+            "rack_rct", "rack_card_sub", "rack_on_drive", "rack_home", "comfort_tow", "rack_once", "rack_once_sub", "rack_warn_on", "rack_warn_quiet",
             "rack_warn_rct", "rack_switch_off"};
 
     /** Gear (AdasClient.gear): 1 P, 2 R (Mickey's car, and Live's P R N D). */

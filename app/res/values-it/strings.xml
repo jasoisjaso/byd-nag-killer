@@ -1480,19 +1480,22 @@
     <string name="live_dash_media">"Mostra riproduzione sul quadro"</string>
     <string name="live_dash_side_cam">"Telecamera laterale con la freccia"</string>
     <string name="live_dash_nothing_playing">"Nessuna riproduzione"</string>
-    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
-    <string name="rack_title">"Portabici o rimorchio"</string>
-    <string name="rack_note">"Per quando un portabici o un rimorchio fa scattare i sensori posteriori."</string>
+    <!-- Tow mode (bike rack, trailer), this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Modalità traino"</string>
+    <string name="comfort_tow">"Traino"</string>
+    <string name="rack_home">"Pulsante nella schermata Home"</string>
+    <string name="rack_on_drive">"On, questo viaggio"</string>
+    <string name="rack_card_sub">"Portabici, rimorchio"</string>
+    <string name="rack_note">"Quando un carico dietro attiva i sensori."</string>
     <string name="rack_switch">"Attivo ora"</string>
     <string name="rack_quiet">"Sensori di parcheggio muti in retromarcia"</string>
     <string name="rack_quiet_sub">"Spenti in R, riaccesi quando lasci la R"</string>
     <string name="rack_rct">"Avviso e frenata traffico trasversale posteriore off"</string>
     <string name="rack_rct_sub">"Riaccesi quando la modalità si spegne"</string>
-    <string name="rack_link">"Portabici"</string>
     <string name="rack_switch_off">"Spegni"</string>
     <string name="rack_warn_rct">"avviso e frenata traffico trasversale posteriore off"</string>
     <string name="rack_warn_quiet">"sensori di parcheggio muti in retromarcia"</string>
-    <string name="rack_warn_on">"Modalità portabici attiva"</string>
+    <string name="rack_warn_on">"Modalità traino attiva"</string>
     <string name="rack_once_sub">"Off: resta attiva, con un avviso a ogni avvio"</string>
     <string name="rack_once">"Spegni al prossimo avvio"</string>
 </resources>

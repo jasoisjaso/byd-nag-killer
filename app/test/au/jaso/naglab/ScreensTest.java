@@ -2043,10 +2043,10 @@ public class ScreensTest {
         keep(NagService.NAG_DMS, NagService.NAG_CPD);
         carSays(0, 3, 1, 0, 1, 1, 1);
         shown = check(pre + "nags-rack-off", MainActivity.TAB_NAGS);
-        if (!shows(shown, Words.t("rack_link"))) fail(pre + "nags-rack-off: no bike rack link");
+        if (!shows(shown, Words.t("rack_title")) || !shows(shown, Words.t("rack_card_sub"))) fail(pre + "nags-rack-off: no Tow mode box");
         rackOn();
         shown = check(pre + "nags-rack-on", MainActivity.TAB_NAGS);
-        if (!shows(shown, Words.t("rack_link"))) fail(pre + "nags-rack-on: no bike rack link");
+        if (!shows(shown, Words.t("rack_on_drive"))) fail(pre + "nags-rack-on: the Tow mode box doesn't say it's on");
         sheet(pre + "rack-sheet-on", MainActivity.TAB_NAGS, "rackSheet");
         // the switch and all three choices are the box: none may sit under the fold
         for (String s : new String[]{"rack-sheet-off", "rack-sheet-on"}) {
@@ -6928,6 +6928,11 @@ public class ScreensTest {
                 if (!said.contains(Words.t("dp_no_reading")) || said.contains(Words.t("off") + ",")) {
                     fail("comfort-no-reading-" + lang + ": a button with no reading isn't said as no reading: " + said);
                 }
+                // #49: the Tow button at the end, off and on (orange), and the card with it alone
+                int[] withTow = Comfort.withTow(rhd, true, true);
+                comfortScene(m, "comfort-tow-off-" + lang, withTow, new int[]{2, 0, 3, 1, 2, 0}, false);
+                comfortScene(m, "comfort-tow-on-" + lang, withTow, new int[]{2, 0, 3, 1, 2, 1}, false);
+                comfortScene(m, "comfort-tow-only-" + lang, Comfort.withTow(rhd, false, true), new int[]{-1, -1, -1, -1, -1, 1}, false);
                 // most see-through it goes (owner photo 25 Dec: the icons vanished on a light map)
                 c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(Comfort.KEY_SOLID, 0).commit();
                 comfortScene(m, "comfort-see-through-" + lang, rhd, lit, false);

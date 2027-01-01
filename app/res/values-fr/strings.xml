@@ -1042,19 +1042,22 @@
     <string name="live_dash_media">"Afficher le média sur le compteur"</string>
     <string name="live_dash_side_cam">"Caméra latérale au clignotant"</string>
     <string name="live_dash_nothing_playing">"Aucune lecture"</string>
-    <!-- Bike rack or trailer, this drive only (#49, idea by Mickey @m1ckyb) -->
-    <string name="rack_title">"Porte-vélos ou remorque"</string>
-    <string name="rack_note">"Quand un porte-vélos ou une remorque déclenche les capteurs arrière."</string>
+    <!-- Tow mode (bike rack, trailer), this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Mode remorquage"</string>
+    <string name="comfort_tow">"Remorque"</string>
+    <string name="rack_home">"Bouton sur l\'écran d\'accueil"</string>
+    <string name="rack_on_drive">"Activé, ce trajet"</string>
+    <string name="rack_card_sub">"Porte-vélos, remorque"</string>
+    <string name="rack_note">"Quand une charge arrière déclenche les capteurs."</string>
     <string name="rack_switch">"Activé maintenant"</string>
     <string name="rack_quiet">"Radars de stationnement muets en marche arrière"</string>
     <string name="rack_quiet_sub">"Coupés en R, réactivés en quittant R"</string>
     <string name="rack_rct">"Alerte et freinage trafic transversal arrière coupés"</string>
     <string name="rack_rct_sub">"Réactivés quand le mode s\'arrête"</string>
-    <string name="rack_link">"Porte-vélos"</string>
     <string name="rack_switch_off">"Arrêter"</string>
     <string name="rack_warn_rct">"alerte et freinage trafic transversal arrière coupés"</string>
     <string name="rack_warn_quiet">"radars de stationnement muets en marche arrière"</string>
-    <string name="rack_warn_on">"Mode porte-vélos actif"</string>
+    <string name="rack_warn_on">"Mode remorquage actif"</string>
     <string name="rack_once_sub">"Désactivé : reste actif, avec un avertissement à chaque démarrage"</string>
     <string name="rack_once">"Arrêter au prochain démarrage"</string>
 </resources>

@@ -44,6 +44,12 @@ public final class ComfortTest {
         eq(str(Comfort.order(false, false)), "3 4 0 1");       // no heated wheel
         eq(str(Comfort.order(true, false)), "0 1 3 4");
 
+        // ---- #49 the Tow button: last, with the seats or alone, and never unless asked for
+        eq(str(Comfort.withTow(Comfort.order(false, true), true, true)), "3 4 2 0 1 5");
+        eq(str(Comfort.withTow(Comfort.order(false, true), false, true)), "5");
+        eq(str(Comfort.withTow(Comfort.order(false, true), true, false)), "3 4 2 0 1");
+        eq(Comfort.top(Comfort.TOW), 1);
+
         // ---- what a button shows: a tap shows at once, the car's reading once it has answered
         Comfort.Pending p = new Comfort.Pending();
         eq(p.shown(Comfort.D_HEAT, 0), 0);

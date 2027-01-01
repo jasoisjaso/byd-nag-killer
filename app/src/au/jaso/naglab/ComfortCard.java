@@ -123,7 +123,7 @@ final class ComfortCard {
         private final RectF r = new RectF();
         private final Path path = new Path();
         int[] order = new int[0];
-        private int[] levels = new int[5];
+        private int[] levels = new int[Comfort.KINDS];
         private boolean driverLeft = true;
         private int pressed = -1;
         /** Texts that didn't fit, for the screen check. */
@@ -203,10 +203,21 @@ final class ComfortCard {
                     r.set(x0, p(6), x0 + bw, H - p(28));
                     c.drawRoundRect(r, p(14), p(14), fill);
                 }
-                int col = lv > 0 ? MainActivity.TEXT : offCol;
+                int col = lv > 0 ? (k == Comfort.TOW ? MainActivity.ACCENT_TEXT : MainActivity.TEXT) : offCol;
                 if (lv < 0) col = (offCol & 0x00FFFFFF) | 0x88000000;
                 icon(c, k, cx, p(34), p(1.15f), col);
                 bars(c, k, lv, cx, p(62), offCol, see);
+                if (k == Comfort.TOW) {   // its own name under it, orange while on
+                    String s = Words.t("comfort_tow").toUpperCase();
+                    txt.setTextSize(p(11));
+                    txt.setLetterSpacing(0.08f);
+                    txt.setTextAlign(Paint.Align.CENTER);
+                    txt.setColor(lv > 0 ? MainActivity.ACCENT_TEXT : offCol);
+                    c.drawText(s, cx, H - p(12), txt);
+                    float need = txt.measureText(s);
+                    if (need > bw + gap + 0.5f) over.add(s + " needs " + Math.round(need) + " px, has " + Math.round(bw + gap));
+                    txt.setLetterSpacing(0);
+                }
             }
             // the seat names under each pair, small caps
             for (int side = 0; side < 2; side++) {
@@ -246,7 +257,7 @@ final class ComfortCard {
                 return;
             }
             for (int i = 0; i < n; i++) {
-                line.setColor(i < lv ? MainActivity.TEXT : see ? 0x73FFFFFF : 0x33FFFFFF);
+                line.setColor(i < lv ? (kind == Comfort.TOW ? MainActivity.ACCENT_TEXT : MainActivity.TEXT) : see ? 0x73FFFFFF : 0x33FFFFFF);
                 c.drawLine(x + i * (bw + g), y, x + i * (bw + g) + bw, y, line);
             }
         }
@@ -286,6 +297,17 @@ final class ComfortCard {
                         path.quadTo(12 + 4 * (float) Math.cos(a2), 12 + 4 * (float) Math.sin(a2), 12, 12);
                     }
                     path.addCircle(12, 12, 1.6f, Path.Direction.CW);
+                    break;
+                case Comfort.TOW:
+                    // a tow ball on its bar, the trailer's drawbar coming in from the right
+                    path.moveTo(2, 15);
+                    path.lineTo(9, 15);
+                    path.lineTo(9, 11);
+                    path.addCircle(9, 8, 2.8f, Path.Direction.CW);
+                    path.moveTo(11.5f, 7);
+                    path.lineTo(22, 7);
+                    path.moveTo(2, 19);
+                    path.lineTo(14, 19);
                     break;
                 default:
                     // a steering wheel with heat over it

@@ -16,6 +16,8 @@ final class Comfort {
 
     /** The buttons. */
     static final int D_HEAT = 0, D_FAN = 1, WHEEL = 2, P_HEAT = 3, P_FAN = 4;
+    /** Tow mode (#49, RackMode): on or off for this drive, not a level. Last on the card. */
+    static final int TOW = 5, KINDS = 6;
     static final int UNKNOWN = -1;
     /** How solid the card's background is (%), its own setting, not the mini window's: the icons are
      *  thin grey lines, so below about half they vanish on a light map (owner photo, 25 Dec). */
@@ -34,7 +36,17 @@ final class Comfort {
             "comfort_d_heat", "comfort_d_fan", "comfort_wheel", "comfort_p_heat", "comfort_p_fan", "comfort_spoken"};
 
     /** The highest level: seats low/high, the wheel low/med/high. */
+    /** The card's buttons: the seats (when the comfort card is on), then Tow when asked for. */
+    static int[] withTow(int[] seats, boolean comfort, boolean tow) {
+        int[] s = comfort ? seats : new int[0];
+        if (!tow) return s;
+        int[] o = java.util.Arrays.copyOf(s, s.length + 1);
+        o[s.length] = TOW;
+        return o;
+    }
+
     static int top(int kind) {
+        if (kind == TOW) return 1;
         return kind == WHEEL ? 3 : 2;
     }
 
@@ -96,7 +108,7 @@ final class Comfort {
 
     /** Taps the car hasn't answered yet, per button. */
     static final class Pending {
-        private final int[] asked = new int[5], out = new int[5];
+        private final int[] asked = new int[KINDS], out = new int[KINDS];
 
         void sent(int kind, int level) {
             asked[kind] = level;
@@ -127,6 +139,7 @@ final class Comfort {
             case D_FAN: return Words.t("comfort_d_fan");
             case WHEEL: return Words.t("comfort_wheel");
             case P_HEAT: return Words.t("comfort_p_heat");
+            case TOW: return Words.t("rack_title");
             default: return Words.t("comfort_p_fan");
         }
     }
@@ -134,6 +147,7 @@ final class Comfort {
     static String level(int kind, int level) {
         if (level < 0) return Words.t("dp_no_reading");
         if (level == 0) return Words.t("off");
+        if (kind == TOW) return Words.t("rack_on_drive");
         if (kind == WHEEL) return Seats.wheelWord(level);
         return Words.t(level == 1 ? "pure_wheel_low" : "pure_wheel_high");
     }

@@ -1137,7 +1137,7 @@ public class MainActivity extends Activity {
         head.addView(killBtn, kp);
 
         LinearLayout everyday = nagBlock(EVERYDAY), safety = nagBlock(SAFETY);
-        LinearLayout quick = quickRow();
+        LinearLayout quick = quickAndTow();
         LinearLayout pg = new LinearLayout(this);
         pg.setOrientation(LinearLayout.VERTICAL);
         if (portrait) {
@@ -1145,7 +1145,7 @@ public class MainActivity extends Activity {
             rows.setOrientation(LinearLayout.VERTICAL);
             rows.addView(blockLabel(Words.t("nags_everyday")));
             rows.addView(everyday);
-            rows.addView(safetyHead());
+            rows.addView(blockLabel(Words.t("nags_safety")));
             rows.addView(safety);
             LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(-1, -2);
             qp.topMargin = dp(12);
@@ -1161,7 +1161,7 @@ public class MainActivity extends Activity {
         right.setOrientation(LinearLayout.VERTICAL);
         left.addView(blockLabel(Words.t("nags_everyday")));
         left.addView(everyday, new LinearLayout.LayoutParams(-1, 0, 1f));
-        right.addView(safetyHead());
+        right.addView(blockLabel(Words.t("nags_safety")));
         right.addView(safety, new LinearLayout.LayoutParams(-1, 0, 3f));
         LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(-1, 0, 1f);
         qp.topMargin = dp(12);
@@ -1185,36 +1185,40 @@ public class MainActivity extends Activity {
 
     private TextView rackValue;
 
-    /** The safety block's label, with the bike rack box at its end (#49): the page has no room
-     *  for another row, and the box switches safety systems off for a drive. */
-    private LinearLayout safetyHead() {
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView label = blockLabel(Words.t("nags_safety"));
-        label.setPadding(label.getPaddingLeft(), label.getPaddingTop(), 0, label.getPaddingBottom());   // the link's own padding is the gap
-        label.setSingleLine(true);
-        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        head.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
-        LinearLayout link = new LinearLayout(this);
-        link.setGravity(Gravity.CENTER_VERTICAL);
-        link.setMinimumHeight(dp(44));
-        link.setPadding(dp(10), 0, dp(14), 0);
-        TextView name = text(Words.t("rack_link"), 15, TEXT, false);
+    /** Tow mode (#49): its own box beside the Quick button, the same look, so it's seen. */
+    private LinearLayout towRow() {
+        LinearLayout tow = new LinearLayout(this);
+        tow.setGravity(Gravity.CENTER_VERTICAL);
+        tow.setBackground(buttonBg(CARD, RAISED, CARD, dp(16), 0));
+        tow.setPadding(dp(18), dp(8), dp(18), dp(8));
+        tow.setMinimumHeight(dp(76));
+        LinearLayout tt = new LinearLayout(this);
+        tt.setOrientation(LinearLayout.VERTICAL);
+        TextView name = text(Words.t("rack_title"), 20, TEXT, true);
         name.setSingleLine(true);
-        link.addView(name);
+        tt.addView(name);
         rackValue = text("", 15, SUB, false);
+        rackValue.setPadding(0, dp(1), 0, 0);
         rackValue.setSingleLine(true);
-        rackValue.setPadding(dp(8), 0, dp(6), 0);
-        link.addView(rackValue);
-        TextView chev = text("\u203A", 22, SUB, false);
-        chev.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        link.addView(chev);
-        link.setBackground(ripple());
-        link.setClickable(true);
-        link.setOnClickListener(v -> rackSheet());
-        link.setContentDescription(Words.t("rack_title"));
-        head.addView(link, new LinearLayout.LayoutParams(-2, -2));
-        return head;
+        rackValue.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tt.addView(rackValue);
+        tow.addView(tt, new LinearLayout.LayoutParams(0, -2, 1f));
+        tow.addView(new DriverScreen.Icon(this, DriverScreen.Icon.CHEV, SUB), new LinearLayout.LayoutParams(dp(20), dp(20)));
+        tow.setClickable(true);
+        tow.setContentDescription(Words.t("rack_title"));
+        tow.setOnClickListener(v -> rackSheet());
+        return tow;
+    }
+
+    /** The Quick button and Tow mode boxes side by side. */
+    private LinearLayout quickAndTow() {
+        LinearLayout pair = new LinearLayout(this);
+        pair.setBaselineAligned(false);
+        pair.addView(quickRow(), new LinearLayout.LayoutParams(0, -1, 1f));
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -1, 1f);
+        tp.leftMargin = dp(12);
+        pair.addView(towRow(), tp);
+        return pair;
     }
 
     /** Bike rack or trailer, this drive only (#49, idea and car findings by Mickey, @m1ckyb):
@@ -1233,8 +1237,10 @@ public class MainActivity extends Activity {
                 NagService.rackPart(this, RackMode.KEY_ONCE), on -> NagService.setRackPart(this, RackMode.KEY_ONCE, on));
         rackSwitchRow(parts, Words.t("rack_quiet"), Words.t("rack_quiet_sub"),
                 NagService.rackPart(this, RackMode.KEY_QUIET), on -> NagService.setRackPart(this, RackMode.KEY_QUIET, on));
-        rackSwitchRow(parts, Words.t("rack_rct"), Words.t("rack_rct_sub"),
+        rackSwitchRow(parts, Words.t("rack_rct"), null,
                 NagService.rackPart(this, RackMode.KEY_RCT), on -> NagService.setRackPart(this, RackMode.KEY_RCT, on));
+        rackSwitchRow(parts, Words.t("rack_home"), null,
+                NagService.towCard(this), on -> NagService.setTowCard(this, on));
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
         pp.topMargin = dp(2);
         box.addView(parts, pp);
@@ -1244,7 +1250,7 @@ public class MainActivity extends Activity {
     private void rackSwitchRow(LinearLayout box, String name, String sub, boolean on, Toggle.OnChange change) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(52));
+        row.setMinimumHeight(dp(48));
         LinearLayout txt = new LinearLayout(this);
         txt.setOrientation(LinearLayout.VERTICAL);
         TextView n = text(name, 19, TEXT, true);
@@ -1265,9 +1271,7 @@ public class MainActivity extends Activity {
         row.addView(t, new LinearLayout.LayoutParams(dp(SWITCH_W), dp(SWITCH_H)));
         row.setOnClickListener(v -> t.flip());
         row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-        rp.topMargin = dp(4);
-        box.addView(row, rp);
+        box.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
     /** Nags in one rounded block, a hairline between them, sharing its height. */
@@ -2719,8 +2723,7 @@ public class MainActivity extends Activity {
 
         if (rackValue != null) {
             boolean rack = NagService.rackOn(this);
-            rackValue.setText(Words.t("on"));
-            rackValue.setVisibility(rack ? View.VISIBLE : View.GONE);   // off is the normal state: nothing to say
+            rackValue.setText(rack ? Words.t("rack_on_drive") : Words.t("rack_card_sub"));
             rackValue.setTextColor(rack ? ACCENT_TEXT : SUB);   // a safety system off for this drive: orange
         }
 
