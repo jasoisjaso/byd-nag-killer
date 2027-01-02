@@ -138,9 +138,26 @@ final class SideCamPlan {
         return out != null && out.contains(UP);
     }
 
+    /** From the fourth failure on, a go this often: another app that has the cameras may let go
+     *  of them during the drive. MAX_FAILS = about an hour in D. */
+    static final long SLOW_MS = 5 * 60_000;
+    static final int QUICK_FAILS = 3, MAX_FAILS = 15;
+
     /** After this many failures in a row, how long to wait before the next go; -1 = no more until
      *  the car, the service or the switch starts again. */
     static long retryAfter(int fails) {
-        return fails <= 0 ? 0 : fails == 1 ? 5_000 : fails == 2 ? 20_000 : fails == 3 ? 60_000 : -1;
+        return fails <= 0 ? 0 : fails == 1 ? 5_000 : fails == 2 ? 20_000 : fails == QUICK_FAILS ? 60_000 : fails < MAX_FAILS ? SLOW_MS : -1;
+    }
+
+    /** Is this failure worth a line in the event log? The slow ones in between all say the same. */
+    static boolean saysSo(int fails) {
+        return fails <= QUICK_FAILS + 1 || fails >= MAX_FAILS;
+    }
+
+    /** What the tool's own words point to, for the event line. The car opened the cameras and
+     *  refused to start them (7DC324, and an owner whose sentry app keeps them to itself): a
+     *  guess, so it says "may". "" = nothing to add. */
+    static String hint(String toolSaid) {
+        return toolSaid != null && toolSaid.contains("start rc=") ? "; another app may be using the cameras" : "";
     }
 }

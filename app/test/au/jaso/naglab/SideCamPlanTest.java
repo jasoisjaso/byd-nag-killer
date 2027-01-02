@@ -88,7 +88,15 @@ public class SideCamPlanTest {
                 "start: says up only when the tool's own log says it is serving");
         check(SideCamPlan.started("NKCAM_UP\n") && !SideCamPlan.started("") && !SideCamPlan.started("nkcam: port 5590 busy\n") && !SideCamPlan.started(null),
                 "started: only on the tool's word");
-        check(SideCamPlan.retryAfter(1) == 5_000 && SideCamPlan.retryAfter(3) == 60_000 && SideCamPlan.retryAfter(4) == -1, "three more goes, then none");
+        check(SideCamPlan.retryAfter(1) == 5_000 && SideCamPlan.retryAfter(3) == 60_000, "three quick goes");
+        check(SideCamPlan.retryAfter(4) == 5 * 60_000 && SideCamPlan.retryAfter(14) == 5 * 60_000 && SideCamPlan.retryAfter(15) == -1,
+                "then every 5 min, so cameras another app lets go of are picked up in the same drive, and an end to it");
+        int lines = 0;
+        for (int i = 1; i <= 15; i++) if (SideCamPlan.saysSo(i)) lines++;
+        check(lines == 5 && SideCamPlan.saysSo(4) && !SideCamPlan.saysSo(5) && SideCamPlan.saysSo(15), "the slow goes don't fill the event log (" + lines + " lines)");
+        // 7DC324, a Thai car on 0.10.29-exp1: the cameras opened and would not start
+        check(SideCamPlan.hint(" (cam 1: start rc=1; cam 3: start rc=1)").contains("another app may"), "7DC324: points at another app");
+        check(SideCamPlan.hint(" (nkcam: port 5590 busy)").isEmpty() && SideCamPlan.hint("").isEmpty() && SideCamPlan.hint(null).isEmpty(), "other failures: no guess");
         if (fails > 0) {
             System.out.println("SideCamPlanTest: " + fails + " FAILED");
             System.exit(1);

@@ -184,9 +184,11 @@ final class SideCam {
             if (wanted && why != null) {   // nobody asked for this (why == null: it was sent away on purpose)
                 long wait = SideCamPlan.retryAfter(++fails);
                 nextTry = wait < 0 ? -1 : SystemClock.elapsedRealtime() + wait;
-                String line = "side camera: stopped, " + why + toolSaid() + (wait < 0 ? "; no more tries this start" : "; again in " + wait / 1000 + " s");
+                String said = toolSaid();
+                String line = "side camera: stopped, " + why + said + SideCamPlan.hint(said) + (wait < 0 ? "; no more tries this start"
+                        : wait == SideCamPlan.SLOW_MS ? "; again every 5 min in D" : "; again in " + wait / 1000 + " s");
                 state = line;
-                NagService.event(app, line);
+                if (SideCamPlan.saysSo(fails)) NagService.event(app, line);
             }
         }
     }
