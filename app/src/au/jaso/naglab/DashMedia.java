@@ -126,12 +126,46 @@ final class DashMedia {
     }
 
     /** For the car report: what each source says, never the song. */
-    static String report() {
+    static String report(Context c) {
         IBinder b = aaBinder;
         Map<String, Integer> codes = aaCodes;
         return "CarPlay " + carPlayDiag() + "; Android Auto " + (codes == null ? "no command numbers"
                 : b == null ? "not bound" : "link " + aaInt(b, codes.get("getAndroidAutoSessionStatus")) + ", music "
-                + aaInt(b, codes.get("getMusicStatus")) + ", song " + (aaTrack != null ? "yes" : "no"));
+                + aaInt(b, codes.get("getMusicStatus")) + ", song " + (aaTrack != null ? "yes" : "no"))
+                + "; apps on the car: " + sessions(c);
+    }
+
+    /** What the car's own music apps (Spotify, radio...) hand out, for the car report: which
+     *  fields are filled in, never what is in them. An app he installed himself isn't named. */
+    private static String sessions(Context c) {
+        try {
+            List<MediaController> l = c.getSystemService(MediaSessionManager.class).getActiveSessions(new ComponentName(c, NagListener.class));
+            StringBuilder sb = new StringBuilder();
+            for (MediaController mc : l) {
+                String pkg = mc.getPackageName();
+                boolean system = false;
+                try {
+                    system = (c.getPackageManager().getApplicationInfo(pkg, 0).flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
+                } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+                }
+                PlaybackState ps = mc.getPlaybackState();
+                sb.append(sb.length() == 0 ? "" : ", ").append(system ? pkg : "an installed app")
+                        .append(" state ").append(ps == null ? "none" : String.valueOf(ps.getState())).append(" [");
+                MediaMetadata mm = mc.getMetadata();
+                if (mm != null) for (String k : mm.keySet()) {
+                    sb.append(k.substring(k.lastIndexOf('.') + 1));
+                    if (k.endsWith("_URI")) {
+                        String u = mm.getString(k);
+                        sb.append('=').append(u == null ? "none" : String.valueOf(Uri.parse(u).getScheme()));
+                    }
+                    sb.append(' ');
+                }
+                sb.append(']');
+            }
+            return sb.length() == 0 ? "none" : sb.toString();
+        } catch (Throwable t) {
+            return "couldn't look (" + t.getClass().getSimpleName() + ")";
+        }
     }
 
     private static String carPlayDiag() {
@@ -501,13 +535,37 @@ final class DashMedia {
                 t.progress = Math.max(0f, Math.min(1f, (float) ps.getPosition() / (float) dur));
                 t.lengthMs = dur;
             }
-            Bitmap bmp = mm.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
-            if (bmp == null) bmp = mm.getBitmap(MediaMetadata.METADATA_KEY_ART);
-            t.art = bmp;
+            t.art = sessionCover(ctx, mm);
             return t;
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    private static String coverUri = "";
+    private static Bitmap coverOfUri;
+
+    /** The cover as a picture, or else from where the app says it is, when that's on the car
+     *  itself: an address on the internet is never fetched. Each place is tried once. */
+    static Bitmap sessionCover(Context ctx, MediaMetadata mm) {
+        for (String k : new String[]{MediaMetadata.METADATA_KEY_ALBUM_ART, MediaMetadata.METADATA_KEY_ART, MediaMetadata.METADATA_KEY_DISPLAY_ICON}) {
+            Bitmap b = mm.getBitmap(k);
+            if (b != null) return b;
+        }
+        for (String k : new String[]{MediaMetadata.METADATA_KEY_ALBUM_ART_URI, MediaMetadata.METADATA_KEY_ART_URI, MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI}) {
+            String u = mm.getString(k);
+            if (u == null || !(u.startsWith("content://") || u.startsWith("android.resource://"))) continue;
+            if (!u.equals(coverUri)) {
+                coverUri = u;
+                coverOfUri = null;
+                try (InputStream is = ctx.getContentResolver().openInputStream(Uri.parse(u))) {
+                    coverOfUri = is == null ? null : BitmapFactory.decodeStream(is);
+                } catch (Throwable ignored) {
+                }
+            }
+            return coverOfUri;
+        }
+        return null;
     }
 
     private static int aaInt(IBinder b, int code) {

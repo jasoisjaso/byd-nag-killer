@@ -6054,6 +6054,28 @@ public class ScreensTest {
      *  when the app may draw one, a presentation window when not; and when the dash display
      *  goes away the app knows its picture went with it (Android doesn't say), so it isn't
      *  left believing it is still up. */
+    /** The cover of a song from the car's own music app (#114, its Spotify showed none): as a picture,
+     *  or from a place on the car; an address on the internet is never asked for. */
+    @Test
+    public void songCoverFromTheCarsOwnApps() throws Exception {
+        android.graphics.Bitmap pic = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888);
+        pic.eraseColor(0xFF3366CC);
+        java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+        pic.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
+        android.net.Uri here = android.net.Uri.parse("content://com.spotify.music/cover/1");
+        org.robolectric.Shadows.shadowOf(app().getContentResolver()).registerInputStream(here, new java.io.ByteArrayInputStream(png.toByteArray()));
+        android.media.MediaMetadata onCar = new android.media.MediaMetadata.Builder()
+                .putString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART_URI, here.toString()).build();
+        android.graphics.Bitmap got = DashMedia.sessionCover(app(), onCar);
+        if (got == null) fail("song cover: nothing from content://");
+        if (DashMedia.sessionCover(app(), onCar) != got) fail("song cover: read again for the same song");
+        if (DashMedia.sessionCover(app(), new android.media.MediaMetadata.Builder()
+                .putBitmap(android.media.MediaMetadata.METADATA_KEY_DISPLAY_ICON, pic).build()) == null) fail("song cover: the display icon isn't used");
+        if (DashMedia.sessionCover(app(), new android.media.MediaMetadata.Builder()
+                .putString(android.media.MediaMetadata.METADATA_KEY_ART_URI, "https://i.scdn.co/image/1").build()) != null) fail("song cover: fetched from the internet");
+        if (DashMedia.sessionCover(app(), new android.media.MediaMetadata.Builder().build()) != null) fail("song cover: last song's cover on a song without one");
+    }
+
     @Test
     public void dashWindow() throws Exception {
         LiveDash dash = new LiveDash(app());
