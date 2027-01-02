@@ -187,7 +187,9 @@ final class D50fKeep {
         }
         try {
             D50fCar car = new D50fCar(c, "app");
-            String motion = D50fPlan.motion(car.gear(), car.speed());
+            int gear = car.gear();
+            String motion = D50fPlan.motion(gear, car.speed());
+            if (gear == D50fPlan.GEAR_P) last.put("gear", gear);
             if (carStarted) {
                 carStarted = false;
                 freshStart(c, fails, said, "boot message");
@@ -243,6 +245,17 @@ final class D50fKeep {
                 }
             }
             st.append(lane);
+            // did the switches make it before the car drove off? Otherwise a report can't tell (NVQC2M)
+            gear = car.gear();
+            if (gear >= 1 && gear <= 10) {
+                Integer was = last.put("gear", gear);
+                if (was != null && was == D50fPlan.GEAR_P && gear != D50fPlan.GEAR_P) {
+                    StringBuilder left = new StringBuilder();   // as last read, after any write of this look
+                    for (D50fPlan.Sw s : D50fPlan.ALL) if (last.containsKey(s.key)) left.append(' ').append(s.key).append('=').append(last.get(s.key));
+                    if (last.containsKey("lane")) left.append(" lane=").append(D50fPlan.show(last.get("lane")));
+                    D50fTest.log(c, "keep: the car is out of P (gear " + gear + "), app up " + (SystemClock.elapsedRealtime() - started) / 1000 + " s:" + left);
+                }
+            }
             status = "on, last look app up " + t + " s: " + st.toString().trim();
         } finally {
             D50fTest.busy = false;

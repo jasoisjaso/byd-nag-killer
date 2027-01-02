@@ -293,6 +293,11 @@ public class D50fKeepCarTest {
         look();
         allSixOff();
         assertFalse(log(), log().contains("waiting until parked in P"));
+        // and the report can tell: what each one read when the car was out of P
+        assertEquals(log(), 1, times("keep: the car is out of P (gear 4)"));
+        assertTrue(log(), log().contains("fatigue=2 distraction=2 dms=2 cpd=2 elka=0 lane=0"));
+        look();
+        assertEquals("said once a drive", 1, times("keep: the car is out of P"));
     }
 
     /** The screen comes on while a look is running, as at each start (9DCTFK, 14:17:32): the kick
