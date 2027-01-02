@@ -180,6 +180,13 @@ Back up to your phone.
   monitoring and Lane assist choose how much of each goes off.
 * **Quick button:** on Nags, under the safety systems. Show it, pick what one tap switches off. Hold and drag to
   move it.
+* **Tow mode:** on Nags, beside the Quick button (test build 0.10.29-exp3,
+  [#49](https://github.com/jasoisjaso/byd-nag-killer/issues/49)). For a bike rack or trailer that sets
+  off the rear sensors: rear cross traffic alert and its brake go off, and the parking sensors, front
+  ones included, go quiet in R and come back when you leave it. For one drive, unless you take out
+  "Switch off at the next start"; then every start says it's on. What it switched off is put back at
+  the next start. An earlier build did this on my car while parked; the faster press in R, the box and
+  the home screen button haven't been on a car yet, and it hasn't been tried with a rack or trailer on.
 * **Start-up:** seats, sunshade, Open at start and Keep Wi-Fi on. Open at start and Keep Wi-Fi
   on need debugging left on in the car.
 * **Driver profiles:** tap the person button at the top of the menu, then Add driver. With two
@@ -719,8 +726,8 @@ each drive), [@m1ckyb](https://github.com/m1ckyb) (the sunshade and head-up disp
 the km budget the FBT year log grew from), [@pama84-spec](https://github.com/pama84-spec) (free
 charges, charging by week and year, and what the Trips page should look like),
 [@bonswar](https://github.com/bonswar) and [@goldi-cmd](https://github.com/goldi-cmd) (asked for the
-sunshade and head-up display to follow the driver). Next: [@m1ckyb](https://github.com/m1ckyb) (the
-bike rack or trailer switch: the idea, the findings on his car with a trailer plugged in, and the
+sunshade and head-up display to follow the driver). For 0.10.29: [@m1ckyb](https://github.com/m1ckyb) (the
+Tow mode switch: the idea, the findings on his car with a trailer plugged in, and the
 first version in BYD Pulse) and [@obewil](https://github.com/obewil) (asked for it for one drive at a time).
 
 Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
