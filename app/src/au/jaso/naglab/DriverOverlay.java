@@ -58,6 +58,8 @@ final class DriverOverlay {
     private WindowManager.LayoutParams lp;
     private View card, chip;
     private final Runnable hideChip = this::removeChip;
+    /** The bar up now is the bike rack warning (no driver in it). */
+    private boolean chipRack;
     /** The app in front and the car's home screen app, as the service last saw them (null =
      *  can't tell). Only looked at for Home only. */
     private String front, home;
@@ -91,7 +93,7 @@ final class DriverOverlay {
         }
         if (!Drivers.two(c)) {
             removeCard();
-            removeChip();
+            if (!chipRack) removeChip();   // the bike rack warning has no driver in it
         }
     }
 
@@ -359,6 +361,11 @@ final class DriverOverlay {
     /** The box as it's showing (its dimmed surround, the box inside it), or null. For the screen checks. */
     View boxView() {
         return card;
+    }
+
+    /** The bar as it's showing, or null. For the screen checks. */
+    View chipView() {
+        return chip;
     }
 
     boolean buttonShowing() {
@@ -705,6 +712,25 @@ final class DriverOverlay {
                 !off.isEmpty() ? NOTICE_SAFETY_MS : change ? NOTICE_MS : AFTER_BOX_MS);
     }
 
+    /** The bar or the Who's driving box is up: a warning waits its turn. */
+    boolean busy() {
+        return chip != null || card != null;
+    }
+
+    static final long RACK_MS = 20_000;
+
+    /** #49: the bike rack mode kept on across starts, said at every start in orange, with a tap
+     *  that switches it off. Without the overlay permission, a notification. */
+    void rackNotice(String words, String action, Runnable off) {
+        if (!QuickButton.allowed(c)) {
+            safetyNotification(Words.t("rack_title"), words);
+            return;
+        }
+        SpannableStringBuilder s = new SpannableStringBuilder();
+        add(s, words, MainActivity.ACCENT_TEXT, false);
+        showChip(-1, s, action, off, true, RACK_MS);
+    }
+
     private static final String SAFETY_CHANNEL = "driver";
 
     /** The driver notice as a notification, for a car without the overlay permission. */
@@ -763,7 +789,7 @@ final class DriverOverlay {
     }
 
     private void showChip(int n, CharSequence words, final String action, final Runnable onAction, boolean warn, long ms) {
-        if (!QuickButton.allowed(c) || !Drivers.two(c)) return;
+        if (!QuickButton.allowed(c) || (n >= 0 && !Drivers.two(c))) return;   // n < 0: no driver (the bike rack warning)
         removeChip();
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -774,7 +800,8 @@ final class DriverOverlay {
         if (warn) bg.setStroke(dp(2), MainActivity.ACCENT);
         row.setBackground(bg);
         row.setElevation(dp(10));
-        row.addView(avatar(c, n, 21), new LinearLayout.LayoutParams(dp(44), dp(44)));
+        if (n >= 0) row.addView(avatar(c, n, 21), new LinearLayout.LayoutParams(dp(44), dp(44)));
+        else row.setPadding(dp(26), 0, dp(26), 0);
         TextView t = text(c, "", 20, MainActivity.TEXT, false);
         t.setText(words);
         // Every safety system off is named (up to four), so allow a second line, never cut it.
@@ -809,6 +836,7 @@ final class DriverOverlay {
             if (onAction != null) onAction.run();
         });
         chip = wrap;
+        chipRack = n < 0;
 
         WindowManager.LayoutParams clp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,

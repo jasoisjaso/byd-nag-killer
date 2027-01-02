@@ -2026,6 +2026,88 @@ public class ScreensTest {
         if (!shows(shown, "Background") || !shows(shown, Comfort.SOLID_DEFAULT + "%")) fail("comfort-sheet-on: no background slider");
     }
 
+    /** #49 bike rack or trailer: the box, and the Nags page with it on for this drive (the link
+     *  at the end of the Safety heading says so in orange), in the longer languages too. */
+    private void rackOn() {
+        app().getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit()
+                .putLong(RackMode.KEY_ON, System.currentTimeMillis()).commit();
+    }
+
+    private void rackScenes(String lang) throws Exception {
+        String pre = lang.isEmpty() ? "" : lang + "-";
+        List<TextView> shown = sheet(pre + "rack-sheet-off", MainActivity.TAB_NAGS, "rackSheet");
+        if (!shows(shown, Words.t("rack_switch")) || !shows(shown, Words.t("rack_quiet"))
+                || !shows(shown, Words.t("rack_rct")) || !shows(shown, Words.t("btn_done"))) {
+            fail(pre + "rack-sheet-off: a row or Done is missing");
+        }
+        keep(NagService.NAG_DMS, NagService.NAG_CPD);
+        carSays(0, 3, 1, 0, 1, 1, 1);
+        shown = check(pre + "nags-rack-off", MainActivity.TAB_NAGS);
+        if (!shows(shown, Words.t("rack_title")) || !shows(shown, Words.t("rack_card_sub"))) fail(pre + "nags-rack-off: no Tow mode box");
+        rackOn();
+        shown = check(pre + "nags-rack-on", MainActivity.TAB_NAGS);
+        if (!shows(shown, Words.t("rack_on_drive"))) fail(pre + "nags-rack-on: the Tow mode box doesn't say it's on");
+        sheet(pre + "rack-sheet-on", MainActivity.TAB_NAGS, "rackSheet");
+        // the switch and all three choices are the box: none may sit under the fold
+        for (String s : new String[]{"rack-sheet-off", "rack-sheet-on"}) {
+            String about = new String(java.nio.file.Files.readAllBytes(new File(System.getProperty("screens.out"), pre + s + ".txt").toPath()), "UTF-8");
+            if (about.contains("the middle scrolls")) fail(pre + s + ": " + about.substring(about.indexOf("the middle scrolls")).split("\n")[0]);
+        }
+    }
+
+    @Test
+    public void rack() throws Exception {
+        rackScenes("");
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1164dp-port-hdpi")
+    public void rackUpright() throws Exception {
+        rackScenes("upright");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w1280dp-h604dp-land-hdpi")
+    public void rackGerman() throws Exception {
+        rackScenes("de");
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w1280dp-h604dp-land-hdpi")
+    public void rackFrench() throws Exception {
+        rackScenes("fr");
+    }
+
+    @Test
+    @Config(qualifiers = "pl-w720dp-h1164dp-port-hdpi")
+    public void rackPolishUpright() throws Exception {
+        rackScenes("pl");
+    }
+
+    @Test
+    @Config(qualifiers = "ms-w1280dp-h604dp-land-hdpi")
+    public void rackMalay() throws Exception {
+        rackScenes("ms");
+    }
+
+    @Test
+    @Config(qualifiers = "it-w1280dp-h604dp-land-hdpi")
+    public void rackItalian() throws Exception {
+        rackScenes("it");
+    }
+
+    @Test
+    @Config(qualifiers = "es-w1280dp-h604dp-land-hdpi")
+    public void rackSpanish() throws Exception {
+        rackScenes("es");
+    }
+
+    @Test
+    @Config(qualifiers = "th-w1280dp-h604dp-land-hdpi")
+    public void rackThai() throws Exception {
+        rackScenes("th");
+    }
+
     @Test
     public void seatMemorySheet() throws Exception {
         sheet("seat-memory-sheet", MainActivity.TAB_START, "memoryDialog");
@@ -5106,6 +5188,61 @@ public class ScreensTest {
         return null;
     }
 
+    /** #49: the bike rack mode kept on across starts: the orange bar at every start, in every
+     *  language, words whole, and a tap on it switches the mode off. */
+    @Test
+    public void rackWarning() throws Exception {
+        Context c = app();
+        final int[] picked = {0};
+        DriverOverlay o = overlay(picked);
+        final boolean[] off = {false};
+        try {
+            for (String lang : Lang.CODES) {
+                Lang.pick(c, lang);
+                String words = Words.t("rack_warn_on") + ": " + Words.t("rack_warn_quiet") + ", " + Words.t("rack_warn_rct");
+                // drawn at once: on the test's clock a view's delayed hide runs at the next idle
+                o.rackNotice(words, Words.t("rack_switch_off"), () -> off[0] = true);
+                View v = o.chipView();
+                String tag = "rack-warning-" + lang;
+                if (v == null) {
+                    problems.add(tag + ": no bar");
+                    continue;
+                }
+                v.animate().cancel();
+                v.setAlpha(1f);   // the bar fades in: drawn as it ends up
+                v.setTranslationY(0f);
+                android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+                v.measure(View.MeasureSpec.makeMeasureSpec(dm.widthPixels, View.MeasureSpec.AT_MOST),
+                        View.MeasureSpec.makeMeasureSpec(dm.heightPixels, View.MeasureSpec.AT_MOST));
+                v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
+                // the bar isn't in a window the test can see, so its words are checked here:
+                // each one laid out, on no more lines than it allows, nothing cut
+                List<TextView> shown = new ArrayList<>();
+                allText(v, shown);
+                for (TextView w : shown) {
+                    android.text.Layout l = w.getLayout();
+                    if (l == null) problems.add(tag + ": \"" + w.getText() + "\" not laid out");
+                    else if (l.getLineCount() > w.getMaxLines() || l.getEllipsisCount(l.getLineCount() - 1) > 0
+                            || l.getLineWidth(l.getLineCount() - 1) > w.getWidth()) {
+                        problems.add(tag + ": \"" + w.getText() + "\" doesn't fit");
+                    }
+                }
+                snapshot(v, tag);
+                if (!shows(shown, Words.t("rack_switch_off")) || !shows(shown, Words.t("rack_warn_rct"))) {
+                    problems.add(tag + ": the warning or Switch off is missing");
+                }
+            }
+            Lang.pick(c, "en");
+            o.rackNotice(Words.t("rack_warn_on"), Words.t("rack_switch_off"), () -> off[0] = true);
+            if (o.chipView() == null) problems.add("rack-warning: no bar to tap");
+            else o.chipView().performClick();
+            if (!off[0]) problems.add("rack-warning: a tap didn't switch it off");
+        } finally {
+            Lang.pick(c, "");
+        }
+        if (!problems.isEmpty()) fail(String.join("\n", problems));
+    }
+
     @Test
     @Config(qualifiers = "w1280dp-h604dp-land-hdpi")
     public void startBox() throws Exception {
@@ -6813,6 +6950,11 @@ public class ScreensTest {
                 if (!said.contains(Words.t("dp_no_reading")) || said.contains(Words.t("off") + ",")) {
                     fail("comfort-no-reading-" + lang + ": a button with no reading isn't said as no reading: " + said);
                 }
+                // #49: the Tow button at the end, off and on (orange), and the card with it alone
+                int[] withTow = Comfort.withTow(rhd, true, true);
+                comfortScene(m, "comfort-tow-off-" + lang, withTow, new int[]{2, 0, 3, 1, 2, 0}, false);
+                comfortScene(m, "comfort-tow-on-" + lang, withTow, new int[]{2, 0, 3, 1, 2, 1}, false);
+                comfortScene(m, "comfort-tow-only-" + lang, Comfort.withTow(rhd, false, true), new int[]{-1, -1, -1, -1, -1, 1}, false);
                 // most see-through it goes (owner photo 25 Dec: the icons vanished on a light map)
                 c.getSharedPreferences(NagService.PREFS, Context.MODE_PRIVATE).edit().putInt(Comfort.KEY_SOLID, 0).commit();
                 comfortScene(m, "comfort-see-through-" + lang, rhd, lit, false);
@@ -7291,6 +7433,14 @@ public class ScreensTest {
     private static boolean matches(List<TextView> shown, String form) {
         for (TextView t : shown) if (t.getText().toString().matches(form)) return true;
         return false;
+    }
+
+    private static void allText(View v, List<TextView> out) {
+        if (v instanceof TextView && ((TextView) v).getText().length() > 0) out.add((TextView) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) allText(g.getChildAt(i), out);
+        }
     }
 
     private static void collect(View v, List<TextView> out) {

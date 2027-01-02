@@ -1168,4 +1168,22 @@
     <string name="live_dash_media">"Medienanzeige im Tacho"</string>
     <string name="live_dash_side_cam">"Seitenkamera beim Blinken"</string>
     <string name="live_dash_nothing_playing">"Keine Wiedergabe"</string>
+    <!-- Tow mode (bike rack, trailer), this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Anhängermodus"</string>
+    <string name="comfort_tow">"Hänger"</string>
+    <string name="rack_home">"Taste auf dem Startbildschirm"</string>
+    <string name="rack_on_drive">"An, diese Fahrt"</string>
+    <string name="rack_card_sub">"Träger, Anhänger"</string>
+    <string name="rack_note">"Wenn etwas hinten die Sensoren auslöst."</string>
+    <string name="rack_switch">"Jetzt an"</string>
+    <string name="rack_quiet">"Parksensoren im Rückwärtsgang stumm"</string>
+    <string name="rack_quiet_sub">"Aus in R, wieder an, sobald du R verlässt"</string>
+    <string name="rack_rct">"Querverkehrswarnung und -bremse hinten aus"</string>
+    <string name="rack_rct_sub">"Wieder an, wenn der Modus ausgeht"</string>
+    <string name="rack_switch_off">"Ausschalten"</string>
+    <string name="rack_warn_rct">"Querverkehrswarnung und -bremse hinten aus"</string>
+    <string name="rack_warn_quiet">"Parksensoren im Rückwärtsgang stumm"</string>
+    <string name="rack_warn_on">"Anhängermodus ist an"</string>
+    <string name="rack_once_sub">"Aus: bleibt an, mit Warnung bei jedem Start"</string>
+    <string name="rack_once">"Beim nächsten Start ausschalten"</string>
 </resources>

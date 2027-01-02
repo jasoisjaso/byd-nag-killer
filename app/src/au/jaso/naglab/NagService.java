@@ -1361,7 +1361,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 || p.getInt(KEY_HOT_MASK, 0) != 0
                 || keepWifiOn(c) || !startupWifiSsid(c).isEmpty() || tripsOn(c) || openOn(c) || Drivers.two(c)
                 || p.getBoolean(KEY_LIVE_DASH, false) || p.getBoolean(KEY_LIVE_MINI, false)
-                || ShareClient.dailyOn(c) || D50fKeep.on(c)
+                || ShareClient.dailyOn(c) || D50fKeep.on(c) || rackOn(c) || rackOwes(c) || towCard(c)
                 || (adbKeepOn(c) && adbPermitted(c));
     }
 
@@ -2348,7 +2348,7 @@ public class NagService extends Service implements DmsClient.Listener {
         h.postDelayed(driverLook, 2_500);
         if (dashWanted(this)) h.postDelayed(dashLoop, 3_000);
         if (miniWanted(this)) h.postDelayed(miniLoop, 3_000);
-        if (comfortWanted(this)) h.postDelayed(comfortLoop, 3_500);
+        if (cardWanted(this)) h.postDelayed(comfortLoop, 3_500);
         h.postDelayed(preheatLoop, 4_000);
         h.post(this::navAfterRestart);
         adbWatch();
@@ -2439,7 +2439,7 @@ public class NagService extends Service implements DmsClient.Listener {
             if (!running) return;
             Context c = NagService.this;
             boolean miniHome = miniWanted(c) && miniHomeOnly(c), driver = Drivers.buttonMode(c) == DriverStart.BUTTON_HOME;
-            if (!miniHome && !comfortWanted(c) && !driver) {
+            if (!miniHome && !cardWanted(c) && !driver) {
                 frontH.postDelayed(this, 1_000);
                 return;
             }
@@ -2482,7 +2482,7 @@ public class NagService extends Service implements DmsClient.Listener {
         }
         if (cardHidden(true)) {
             if (comfort != null) comfort.hide();
-        } else if (comfort != null && !comfort.showing() && comfortWanted(this)) {
+        } else if (comfort != null && !comfort.showing() && cardWanted(this)) {
             now(comfortLoop);
         }
     }
@@ -2589,18 +2589,37 @@ public class NagService extends Service implements DmsClient.Listener {
     static final String KEY_COMFORT = "comfort_card";
     private static final long COMFORT_MS = 500, COMFORT_READ_MS = 2_000, COMFORT_BACK_MS = 1_200;
     private static final String[] COMFORT_LOG = {"driver seat heat", "driver seat fan", "wheel heat",
-            "passenger seat heat", "passenger seat fan"};
+            "passenger seat heat", "passenger seat fan", "tow mode"};
     private ComfortCard comfort;
     /** The car's last readings per button (Comfort.UNKNOWN = none). Handler thread. */
-    private final int[] comfortLevel = {-1, -1, -1, -1, -1};
+    private final int[] comfortLevel = {-1, -1, -1, -1, -1, -1};
     /** A part this car answers 0 for (no seat fans on this trim): no button. */
-    private final boolean[] comfortGone = new boolean[5], comfortSeen = new boolean[5];
+    private final boolean[] comfortGone = new boolean[Comfort.KINDS], comfortSeen = new boolean[Comfort.KINDS];
     private final Comfort.Pending comfortPending = new Comfort.Pending();
     private long comfortReadAt = -COMFORT_READ_MS;
     private boolean comfortFailed, comfortWheelAsked;
 
     static boolean comfortWanted(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_COMFORT, false);
+    }
+
+    /** #49: a Tow button on the home screen card (the card shows with it alone when the comfort
+     *  buttons are off). */
+    static boolean towCard(Context c) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(RackMode.KEY_CARD, false);
+    }
+
+    static void setTowCard(Context c, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(RackMode.KEY_CARD, on).commit();
+        Log.w(TAG, "tow button on the home screen: " + (on ? "wanted" : "not wanted"));
+        NagService s = self;
+        if (s != null) s.now(s.comfortLoop);
+        else if (on) sync(c);
+    }
+
+    /** The home screen card is up for the comfort buttons, the Tow button, or both. */
+    static boolean cardWanted(Context c) {
+        return comfortWanted(c) || towCard(c);
     }
 
     static void setComfort(Context c, boolean on) {
@@ -2647,17 +2666,25 @@ public class NagService extends Service implements DmsClient.Listener {
         int[] o = new int[n];
         int i = 0;
         for (int k : all) if (!comfortGone[k]) o[i++] = k;
-        return o;
+        return Comfort.withTow(o, comfortWanted(this), towCard(this));
     }
 
     private int[] comfortShown() {
-        int[] lv = new int[5];
-        for (int k = 0; k < 5; k++) lv[k] = comfortPending.shown(k, comfortLevel[k]);
+        int[] lv = new int[Comfort.KINDS];
+        for (int k = 0; k < Comfort.TOW; k++) lv[k] = comfortPending.shown(k, comfortLevel[k]);
+        lv[Comfort.TOW] = rackOn(this) ? 1 : 0;
         return lv;
     }
 
     /** A tap on the card (from the main thread). Handler thread from here. */
     private void comfortTap(final int kind) {
+        if (kind == Comfort.TOW) {   // on for this drive, or off again; the card shows it at once
+            boolean on = !rackOn(this);
+            setRack(this, on);
+            event(this, "tow mode switched " + (on ? "on" : "off") + " from the home screen button");
+            comfortDraw();
+            return;
+        }
         final int ask = comfortPending.next(kind, comfortLevel[kind]);
         if (ask == Comfort.UNKNOWN) {
             // no reading: nothing is sent, the car is read again at once
@@ -2720,14 +2747,15 @@ public class NagService extends Service implements DmsClient.Listener {
         @Override
         public void run() {
             if (!running) return;
-            if (!comfortWanted(NagService.this)) {
+            if (!cardWanted(NagService.this)) {
                 mainH.post(() -> {
                     if (comfort != null) comfort.hide();
                 });
                 return;
             }
             boolean off = cardHidden(true);
-            boolean first = comfortReadAt < 0;   // not read yet: which buttons this car has isn't known
+            boolean seats = comfortWanted(NagService.this);
+            boolean first = seats && comfortReadAt < 0;   // not read yet: which buttons this car has isn't known
             if (first) comfortReadDue(off);
             final boolean left = LiveActivity.sideLeft(NagService.this);
             final int[] order = comfortOrder(left), lv = comfortShown();
@@ -2747,7 +2775,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 comfort.update(order, lv, left);
             });
             // after the card is up, so it doesn't wait for the car; what's new shows with the next look
-            if (!first) comfortReadDue(off);
+            if (!first && seats) comfortReadDue(off);
             h.postDelayed(this, COMFORT_MS);
         }
     };
@@ -3552,6 +3580,320 @@ public class NagService extends Service implements DmsClient.Listener {
         });
     }
 
+    // ---- Bike rack or trailer, this drive only (#49; idea, car findings and the first version
+    // by Mickey, @m1ckyb). Rules in RackMode. Everything here runs on the handler thread, from
+    // the energy loop, which looks every second while the switch is on or something is owed.
+
+    static boolean rackOn(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        return RackMode.on(p.getLong(RackMode.KEY_ON, 0), System.currentTimeMillis(), p.getBoolean(RackMode.KEY_ONCE, true));
+    }
+
+    static boolean rackPart(Context c, String key) {
+        return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(key, true);
+    }
+
+    /** For the car report: "off" or "on since 14:02", the two parts, and what is owed. */
+    static String rackLine(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        long onAt = p.getLong(RackMode.KEY_ON, 0);
+        boolean once = p.getBoolean(RackMode.KEY_ONCE, true);
+        String on = !RackMode.on(onAt, System.currentTimeMillis(), once) ? "off"
+                : "on since " + new java.text.SimpleDateFormat(once ? "HH:mm" : "d MMM HH:mm", java.util.Locale.US).format(new java.util.Date(onAt));
+        return on + (once ? ", off at the next start" : ", KEPT ON across starts") + ", sensors part " + p.getBoolean(RackMode.KEY_QUIET, true) + ", cross traffic part "
+                + p.getBoolean(RackMode.KEY_RCT, true) + ", owes sensors/alert/brake "
+                + p.getBoolean(RackMode.KEY_OWED_RADAR, false) + "/" + p.getBoolean(RackMode.KEY_OWED_RCTA, false)
+                + "/" + p.getBoolean(RackMode.KEY_OWED_RCTB, false);
+    }
+
+    private static boolean rackOwes(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        return p.getBoolean(RackMode.KEY_OWED_RADAR, false) || p.getBoolean(RackMode.KEY_OWED_RCTA, false)
+                || p.getBoolean(RackMode.KEY_OWED_RCTB, false);
+    }
+
+    /** The box's main switch: on for this drive, or off (what it switched off goes back). */
+    static void setRack(Context c, boolean on) {
+        long now = System.currentTimeMillis();
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putLong(RackMode.KEY_ON, on ? now : 0).putLong(RackMode.KEY_SEEN, on ? now : 0).commit();
+        Log.w(TAG, "bike rack mode: switched " + (on ? "on" : "off") + " in the app");
+        event(c, on ? "bike rack mode on for this drive (sensors part " + rackPart(c, RackMode.KEY_QUIET)
+                + ", cross traffic part " + rackPart(c, RackMode.KEY_RCT) + ")" : "bike rack mode off (switched off in the app)");
+        rackKick(c);
+    }
+
+    /** One of the two parts, on or off (kept as a setting for the next time). */
+    static void setRackPart(Context c, String key, boolean on) {
+        c.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(key, on).commit();
+        rackKick(c);
+    }
+
+    private static void rackKick(Context c) {
+        NagService s = self;
+        if (s != null) s.now(s.rackLoop);
+        else sync(c);
+    }
+
+    private final RackMode.Reverse rackReverse = new RackMode.Reverse();
+    /** Its own look at the gear, every RackMode.LOOK_MS while the mode is on or owes something,
+     *  so a shift into R is caught within a quarter of a second (the beeps start at the shift).
+     *  Stops by itself; the energy loop and the box start it again. Handler thread. */
+    private boolean rackLooping;
+    private final Runnable rackLoop = new Runnable() {
+        @Override
+        public void run() {
+            rackLooping = false;
+            if (!running || !carOn || !adas.isReady()
+                    || !(rackOn(NagService.this) || rackOwes(NagService.this))) return;
+            try {
+                rackTick(adas.gear());
+            } catch (Throwable t) {
+                Log.w(TAG, "bike rack mode: " + t);
+            }
+            rackLooping = true;
+            h.postDelayed(this, RackMode.LOOK_MS);
+        }
+    };
+    /** The switch-on (its KEY_ON stamp) the cross traffic part was done for, and its looks. */
+    private long rackRctFor;
+    private int rackRctLooks;
+    /** Said once per switch-on in the event log; every failure is said once too. */
+    private long rackSaidFor;
+    private boolean rackQuietSaid, rackBackSaid, rackQuietFailSaid, rackBackFailSaid;
+    private int rackRadarLooks, rackRctBackLooks;
+    private long rackSeenSaved = -60_000L;
+    /** When our last write of each kind went out (elapsed ms): a reading within RackMode.SETTLE_MS
+     *  of it is still the old value, so putting back waits ("already on, send nothing" would
+     *  otherwise let a late write switch it off for good). */
+    private long rackRadarSentAt = -RackMode.SETTLE_MS, rackRctSentAt = -RackMode.SETTLE_MS;
+
+    /** One look, at the energy loop's pace. Writes only with the car on. */
+    private void rackTick(int gear) {
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        long onAt = p.getLong(RackMode.KEY_ON, 0), wall = System.currentTimeMillis();
+        boolean on = RackMode.on(onAt, wall, p.getBoolean(RackMode.KEY_ONCE, true));
+        if (!on && onAt != 0) {   // too old: this drive is long over
+            p.edit().putLong(RackMode.KEY_ON, 0).commit();
+            event(this, "bike rack mode off (on for more than " + RackMode.MAX_ON_MS / 3_600_000L + " h)");
+        }
+        if (!carOn) return;
+        long el = SystemClock.elapsedRealtime();
+        if (on && el - rackSeenSaved >= 10_000L) {   // "the car was on just now", for the next start's look
+            rackSeenSaved = el;
+            p.edit().putLong(RackMode.KEY_SEEN, wall).apply();
+        }
+        if (rackSaidFor != onAt) {
+            rackSaidFor = onAt;
+            rackQuietSaid = rackBackSaid = rackQuietFailSaid = rackBackFailSaid = false;
+            rackReverse.reset();
+        }
+        boolean rct = on && p.getBoolean(RackMode.KEY_RCT, true);
+        if (rct && rackRctFor != onAt) rackRctOff(p, onAt);
+        if (!rct) rackRctFor = 0;   // the part back in, or the next switch-on: done afresh
+        if (!rct && (p.getBoolean(RackMode.KEY_OWED_RCTA, false) || p.getBoolean(RackMode.KEY_OWED_RCTB, false))
+                && SystemClock.elapsedRealtime() - rackRctSentAt >= RackMode.SETTLE_MS) {
+            rackRctBack(p);
+        }
+        boolean owed = p.getBoolean(RackMode.KEY_OWED_RADAR, false);
+        int todo = rackReverse.look(gear, on && p.getBoolean(RackMode.KEY_QUIET, true), owed);
+        if (todo == RackMode.QUIET) {
+            rackRAt = el;
+            h.postDelayed(() -> rackQuiet(onAt, 1), RackMode.QUIET_AFTER_MS);
+        } else if (todo == RackMode.PUT_BACK) {
+            rackSensorsBack();
+        }
+    }
+
+    /** When this shift into R was seen (elapsed ms), for the event lines. */
+    private long rackRAt;
+
+    /** Just into R: press once if the sensors read on, then read back. The car may turn them
+     *  on again itself a moment after the shift: a read-back that shows them on while still in
+     *  R gets one more press (RackMode.quietAgain), on that fresh reading. */
+    private void rackQuiet(long onAt, int go) {
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (!running || !carOn || !adas.isReady() || p.getLong(RackMode.KEY_ON, 0) != onAt) return;
+        int gear = adas.gear(), before = adas.parkingSensors();
+        if (!RackMode.pressToQuiet(gear, before)) {
+            Log.w(TAG, "bike rack mode: in R, sensors " + RackMode.radarWord(before) + " (gear " + gear + "), nothing sent");
+            return;
+        }
+        p.edit().putBoolean(RackMode.KEY_OWED_RADAR, true).commit();   // before the press: BYD may stop us mid-way
+        rackRadarSentAt = SystemClock.elapsedRealtime();
+        final long pressedIn = SystemClock.elapsedRealtime() - rackRAt;
+        int r = adas.pressParkingSensors();
+        h.postDelayed(() -> {
+            int after = adas.parkingSensors(), gearAfter = adas.gear();
+            String line = "bike rack mode: parking sensors pressed off in reverse " + pressedIn + " ms after the shift"
+                    + (go > 1 ? " (press " + go + ")" : "") + ", " + RackMode.radarWord(before)
+                    + " -> " + RackMode.radarWord(after) + " (reply " + r + ")";
+            Log.w(TAG, line);
+            if (RackMode.quietAgain(go, gearAfter, after)) {
+                Log.w(TAG, "bike rack mode: the car put the sensors back on in R, pressing once more");
+                rackQuiet(onAt, go + 1);
+                return;
+            }
+            boolean took = after == RackMode.RADAR_OFF;
+            if (after == RackMode.RADAR_ON) {
+                // the press didn't take (or was taken and undone): nothing is owed
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(RackMode.KEY_OWED_RADAR, false).commit();
+            }
+            if (took ? !rackQuietSaid : !rackQuietFailSaid) {
+                if (took) rackQuietSaid = true;
+                else rackQuietFailSaid = true;
+                event(this, took ? line : line + ", the car didn't take it");
+            }
+        }, RackMode.CHECK_AFTER_MS);
+    }
+
+    /** Out of R with a press owed: press once if the sensors read off. */
+    private void rackSensorsBack() {
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (SystemClock.elapsedRealtime() - rackRadarSentAt < RackMode.SETTLE_MS) return;   // the next look
+        int gear = adas.gear(), before = adas.parkingSensors();
+        boolean press = RackMode.pressToPutBack(gear, before);
+        if (press) rackRadarSentAt = SystemClock.elapsedRealtime();
+        int r = press ? adas.pressParkingSensors() : 0;
+        if (RackMode.radarSettled(before, press)) {
+            p.edit().putBoolean(RackMode.KEY_OWED_RADAR, false).commit();
+            rackRadarLooks = 0;
+        } else if (++rackRadarLooks >= 10) {   // ten looks with no reading: give the debt up, say so
+            p.edit().putBoolean(RackMode.KEY_OWED_RADAR, false).commit();
+            rackRadarLooks = 0;
+            event(this, "bike rack mode: couldn't read the parking sensors to put them back on (" + RackMode.radarWord(before) + ")");
+            return;
+        }
+        if (!press) {
+            Log.w(TAG, "bike rack mode: out of R, sensors " + RackMode.radarWord(before) + ", nothing sent");
+            return;
+        }
+        h.postDelayed(() -> {
+            int after = adas.parkingSensors();
+            String line = "bike rack mode: parking sensors pressed back on after reverse (gear " + gear + ", "
+                    + (SystemClock.elapsedRealtime() - rackRAt) / 1000 + " s after the shift into R), " + RackMode.radarWord(before)
+                    + " -> " + RackMode.radarWord(after) + " (reply " + r + ")";
+            Log.w(TAG, line);
+            boolean took = after == RackMode.RADAR_ON;
+            if (took ? !rackBackSaid : !rackBackFailSaid) {
+                if (took) rackBackSaid = true;
+                else rackBackFailSaid = true;
+                event(this, took ? line : line + ", the car didn't take it: switch them on in the pull-down");
+            }
+        }, RackMode.CHECK_AFTER_MS);
+    }
+
+    /** Rear cross traffic alert and brake off, once per switch-on, each only if it reads on. */
+    private void rackRctOff(SharedPreferences p, long onAt) {
+        int a = adas.rcta(), b = adas.rctb();
+        if (!RackMode.rctSettled(a) || !RackMode.rctSettled(b)) {
+            if (++rackRctLooks < 5) return;   // no reading yet: look again (the loop is every second)
+        }
+        rackRctFor = onAt;
+        rackRctLooks = 0;
+        boolean offA = RackMode.rctSwitchOff(true, a), offB = RackMode.rctSwitchOff(true, b);
+        SharedPreferences.Editor e = p.edit();
+        if (offA) e.putBoolean(RackMode.KEY_OWED_RCTA, true);
+        if (offB) e.putBoolean(RackMode.KEY_OWED_RCTB, true);
+        e.commit();
+        if (offA || offB) rackRctSentAt = SystemClock.elapsedRealtime();
+        int ra = offA ? adas.setRcta(RackMode.RCT_WRITE_OFF) : 0, rb = offB ? adas.setRctb(RackMode.RCT_WRITE_OFF) : 0;
+        h.postDelayed(() -> {
+            int a2 = adas.rcta(), b2 = adas.rctb();
+            String line = "bike rack mode: rear cross traffic alert " + rackStep(offA, a, a2, ra)
+                    + ", brake " + rackStep(offB, b, b2, rb);
+            Log.w(TAG, line);
+            event(this, line);
+            // a write that didn't take owes nothing back
+            SharedPreferences.Editor e2 = getSharedPreferences(PREFS, MODE_PRIVATE).edit();
+            if (offA && RackMode.rctOn(a2)) e2.putBoolean(RackMode.KEY_OWED_RCTA, false);
+            if (offB && RackMode.rctOn(b2)) e2.putBoolean(RackMode.KEY_OWED_RCTB, false);
+            e2.commit();
+        }, RackMode.CHECK_AFTER_MS);
+    }
+
+    /** Switch off, car started again, or the part taken out: put back what the mode switched off. */
+    private void rackRctBack(SharedPreferences p) {
+        boolean oa = p.getBoolean(RackMode.KEY_OWED_RCTA, false), ob = p.getBoolean(RackMode.KEY_OWED_RCTB, false);
+        int a = oa ? adas.rcta() : Integer.MIN_VALUE, b = ob ? adas.rctb() : Integer.MIN_VALUE;
+        boolean backA = RackMode.rctPutBack(oa, a), backB = RackMode.rctPutBack(ob, b);
+        boolean doneA = !oa || RackMode.rctSettled(a), doneB = !ob || RackMode.rctSettled(b);
+        if (!doneA || !doneB) {
+            if (++rackRctBackLooks < 10) return;   // no reading: look again; after ten, say so and drop it
+            doneA = doneB = true;
+        }
+        rackRctBackLooks = 0;
+        p.edit().putBoolean(RackMode.KEY_OWED_RCTA, !doneA).putBoolean(RackMode.KEY_OWED_RCTB, !doneB).commit();
+        if (backA || backB) rackRctSentAt = SystemClock.elapsedRealtime();
+        int ra = backA ? adas.setRcta(RackMode.RCT_WRITE_ON) : 0, rb = backB ? adas.setRctb(RackMode.RCT_WRITE_ON) : 0;
+        final int fa = a, fb = b;
+        h.postDelayed(() -> {
+            int a2 = oa ? adas.rcta() : Integer.MIN_VALUE, b2 = ob ? adas.rctb() : Integer.MIN_VALUE;
+            String line = "bike rack mode: putting back rear cross traffic alert " + (oa ? rackStep(backA, fa, a2, ra) : "not owed")
+                    + ", brake " + (ob ? rackStep(backB, fb, b2, rb) : "not owed");
+            Log.w(TAG, line);
+            event(this, (RackMode.rctOff(a2) && backA) || (RackMode.rctOff(b2) && backB)
+                    ? line + ", the car didn't take it: switch it on in the car's settings" : line);
+        }, RackMode.CHECK_AFTER_MS);
+    }
+
+    /** Car off: the switch is for this drive only. What it owes is put back at the next start
+     *  (writes with the car off are not something to count on). carOff runs at every look while
+     *  the car is off, so only the first one says it. */
+    private void rackCarOff() {
+        rackReverse.reset();
+        rackRctFor = 0;
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (p.getLong(RackMode.KEY_ON, 0) == 0 || !p.getBoolean(RackMode.KEY_ONCE, true)) return;   // kept on: warns at the start
+        p.edit().putLong(RackMode.KEY_ON, 0).commit();
+        Log.w(TAG, "bike rack mode: car off, switched off");
+        event(this, "bike rack mode off (car off)" + (rackOwes(this) ? ", puts back what it switched off at the next start" : ""));
+    }
+
+    /** The car reads on after not being on (a start, a wake, or this process's first look).
+     *  For this drive only: a start after a gap switches it off, in case the app never saw the
+     *  car off. Kept on: whoever drives now is told, on the screen, with a tap to switch it off. */
+    private void rackAtStart() {
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        boolean once = p.getBoolean(RackMode.KEY_ONCE, true);
+        switch (RackMode.atStart(rackOn(this), once, p.getLong(RackMode.KEY_SEEN, 0), System.currentTimeMillis())) {
+            case RackMode.START_SWITCH_OFF:
+                p.edit().putLong(RackMode.KEY_ON, 0).commit();
+                Log.w(TAG, "bike rack mode: a new start, switched off");
+                event(this, "bike rack mode off (a new start, the car was off)");
+                break;
+            case RackMode.START_WARN:
+                event(this, "bike rack mode still on at the start (kept on across starts): warning shown");
+                rackWarn(0);
+                break;
+            default:
+        }
+    }
+
+    /** The warning at a start, once the driver notice and the Who's driving box are done with the
+     *  screen (up to a minute), so neither takes the other down. Main thread. */
+    private void rackWarn(int tries) {
+        mainH.postDelayed(() -> {
+            if (!running || drivers == null || !rackOn(this)) return;
+            if (drivers.busy() && tries < 12) {
+                rackWarn(tries + 1);
+                return;
+            }
+            SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+            StringBuilder s = new StringBuilder(Words.t("rack_warn_on"));
+            if (p.getBoolean(RackMode.KEY_QUIET, true)) s.append(": ").append(Words.t("rack_warn_quiet"));
+            if (p.getBoolean(RackMode.KEY_RCT, true)) {
+                s.append(p.getBoolean(RackMode.KEY_QUIET, true) ? ", " : ": ").append(Words.t("rack_warn_rct"));
+            }
+            drivers.rackNotice(s.toString(), Words.t("rack_switch_off"), () -> setRack(this, false));
+        }, tries == 0 ? 3_000L : 5_000L);
+    }
+
+    private static String rackStep(boolean sent, int before, int after, int reply) {
+        return sent ? RackMode.rctWord(before) + " -> " + RackMode.rctWord(after) + " (reply " + reply + ")"
+                : RackMode.rctWord(before) + ", nothing sent";
+    }
+
     private final Runnable energyLoop = new Runnable() {
         @Override
         public void run() {
@@ -3561,6 +3903,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (adas.isReady()) {
                     float speed = adas.speed();
                     int gear = adas.gear();
+                    if (carOn && !rackLooping && (rackOn(NagService.this) || rackOwes(NagService.this))) now(rackLoop);
                     boolean driving = gear == 2 || gear == 4 || (!Float.isNaN(speed) && speed >= 1);
                     if (driving) {
                         drivenAt = now;
@@ -4421,6 +4764,7 @@ public class NagService extends Service implements DmsClient.Listener {
         // a new start gets the side camera's tries afresh, also when this process has lived
         // through the night ("no more tries this start" must not mean until the app restarts)
         if (carOn && !wasOn && sideCam != null) sideCam.forgive();
+        if (carOn && !wasOn) rackAtStart();   // before the energy loop's first look this start
         if (power != AdasClient.POWER_ON_RAW) {
             // Only a confirmed off re-arms this start's things (PowerGate): one odd read
             // mid-drive used to make the next good read look like a fresh start.
@@ -4509,6 +4853,7 @@ public class NagService extends Service implements DmsClient.Listener {
             closeAired("car off");
         }
         keepOff.reset();
+        rackCarOff();
         java.util.Arrays.fill(occ, -1);
         lastOccLog = "";
         startupWifi.reset();

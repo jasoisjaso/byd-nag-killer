@@ -719,7 +719,9 @@ each drive), [@m1ckyb](https://github.com/m1ckyb) (the sunshade and head-up disp
 the km budget the FBT year log grew from), [@pama84-spec](https://github.com/pama84-spec) (free
 charges, charging by week and year, and what the Trips page should look like),
 [@bonswar](https://github.com/bonswar) and [@goldi-cmd](https://github.com/goldi-cmd) (asked for the
-sunshade and head-up display to follow the driver).
+sunshade and head-up display to follow the driver). Next: [@m1ckyb](https://github.com/m1ckyb) (the
+bike rack or trailer switch: the idea, the findings on his car with a trailer plugged in, and the
+first version in BYD Pulse) and [@obewil](https://github.com/obewil) (asked for it for one drive at a time).
 
 Building it yourself, or curious how it talks to the car? See [DEVELOPERS.md](DEVELOPERS.md).
 

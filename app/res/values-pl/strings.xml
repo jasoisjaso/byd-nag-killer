@@ -1566,4 +1566,22 @@
     <string name="live_dash_media">"Pokaż odtwarzane media na zegarach"</string>
     <string name="live_dash_side_cam">"Kamera boczna przy kierunkowskazie"</string>
     <string name="live_dash_nothing_playing">"Nic nie jest odtwarzane"</string>
+    <!-- Tow mode (bike rack, trailer), this drive only (#49, idea by Mickey @m1ckyb) -->
+    <string name="rack_title">"Tryb holowania"</string>
+    <string name="comfort_tow">"Hol"</string>
+    <string name="rack_home">"Przycisk na ekranie głównym"</string>
+    <string name="rack_on_drive">"Wł., ta jazda"</string>
+    <string name="rack_card_sub">"Bagażnik, przyczepa"</string>
+    <string name="rack_note">"Gdy coś z tyłu uruchamia czujniki."</string>
+    <string name="rack_switch">"Włączony teraz"</string>
+    <string name="rack_quiet">"Ciche czujniki parkowania na wstecznym"</string>
+    <string name="rack_quiet_sub">"Wył. na R, wł. po zjechaniu z R"</string>
+    <string name="rack_rct">"Ostrzeganie i hamowanie ruchu poprzecznego z tyłu wył."</string>
+    <string name="rack_rct_sub">"Wł. po wyłączeniu trybu"</string>
+    <string name="rack_switch_off">"Wyłącz"</string>
+    <string name="rack_warn_rct">"ostrzeganie i hamowanie ruchu poprzecznego z tyłu wył."</string>
+    <string name="rack_warn_quiet">"ciche czujniki parkowania na wstecznym"</string>
+    <string name="rack_warn_on">"Tryb holowania włączony"</string>
+    <string name="rack_once_sub">"Wył.: zostaje włączony, z ostrzeżeniem przy każdym starcie"</string>
+    <string name="rack_once">"Wyłącz przy następnym starcie"</string>
 </resources>
