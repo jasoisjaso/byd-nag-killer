@@ -3200,6 +3200,7 @@ public class NagService extends Service implements DmsClient.Listener {
                 d.mediaProgress = mt.progress;
                 d.mediaLengthMs = mt.lengthMs;
                 d.mediaArt = mt.art;
+                d.mediaIsRadio = mt.isRadio;
             }
             final boolean retry = now - dashTriedAt >= DASH_RETRY_MS;
             mainH.post(() -> {

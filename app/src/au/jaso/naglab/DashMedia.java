@@ -46,6 +46,7 @@ final class DashMedia {
         /** The song's length, -1 when the source doesn't give it (the running time on the dash). */
         long lengthMs = -1;
         Bitmap art;
+        boolean isRadio;
     }
 
     private static final String AA_PKG = "com.ts.androidauto.projectionservice";
@@ -91,6 +92,13 @@ final class DashMedia {
     private static volatile long cpElapsedAt;
     private static volatile String cpDiag = "not bound yet";
 
+    private static BydRadioWidgetBridge bydRadioBridge;
+    private static volatile boolean bydHasInfo;
+    private static volatile String bydTitle = "";
+    private static volatile String bydArtist = "";
+    private static volatile Bitmap bydArt;
+    private static volatile boolean bydIsRadio;
+
     private static final ServiceConnection aaConn = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName name, IBinder service) {
@@ -123,6 +131,10 @@ final class DashMedia {
             }, "naglab-dash-media").start();
         }
         bindCarPlay(app);
+        if (bydRadioBridge == null) {
+            bydRadioBridge = new BydRadioWidgetBridge(app);
+        }
+        bydRadioBridge.start();
     }
 
     /** For the car report: what each source says, never the song. */
@@ -378,7 +390,7 @@ final class DashMedia {
         return cpConnected;
     }
 
-    /** Read the best currently active Now Playing track (CarPlay, Android Auto, or MediaSession). */
+    /** Read the best currently active Now Playing track (CarPlay, Android Auto, MediaSession, or BYD Radio). */
     static Track read(Context ctx) {
         Track cp = readCarPlay();
         if (cp != null && cp.playing && !cp.title.isEmpty()) return cp;
@@ -392,7 +404,76 @@ final class DashMedia {
         if (cp != null && !cp.title.isEmpty()) return cp;
         if (session != null && !session.title.isEmpty()) return session;
         if (aa != null && !aa.title.isEmpty()) return aa;
-        return null;
+        return readBydRadio(aa);
+    }
+
+    /** True when a bitmap is empty/transparent or a flat solid placeholder (e.g. BYD Radio's blank black card). */
+    static boolean isBlankOrSolidArt(Bitmap b) {
+        if (b == null || b.isRecycled()) return true;
+        int w = b.getWidth(), h = b.getHeight();
+        if (w <= 0 || h <= 0) return true;
+        int steps = 8;
+        int total = 0, transparent = 0, refR = -1, refG = -1, refB = -1, sameAsRef = 0;
+        for (int yi = 0; yi < steps; yi++) {
+            int y = (h - 1) * yi / (steps - 1);
+            for (int xi = 0; xi < steps; xi++) {
+                int x = (w - 1) * xi / (steps - 1);
+                int p = b.getPixel(x, y);
+                int a = (p >>> 24) & 0xFF;
+                total++;
+                if (a < 24) {
+                    transparent++;
+                    continue;
+                }
+                int r = (p >>> 16) & 0xFF, g = (p >>> 8) & 0xFF, bl = p & 0xFF;
+                if (refR < 0) {
+                    refR = r; refG = g; refB = bl;
+                    sameAsRef++;
+                } else if (Math.abs(r - refR) <= 12 && Math.abs(g - refG) <= 12 && Math.abs(bl - refB) <= 12) {
+                    sameAsRef++;
+                }
+            }
+        }
+        int opaque = total - transparent;
+        return opaque <= 2 || sameAsRef * 100 >= opaque * 95;
+    }
+
+    /** Receives live FM/AM/DAB station or Local Music updates from BydRadioWidgetBridge. */
+    static void onBydWidgetUpdate(String title, String artist, Bitmap art) {
+        if (title == null) title = "";
+        if (artist == null) artist = "";
+        if (title.isEmpty() && artist.isEmpty()) return;
+        bydHasInfo = true;
+        if (!title.isEmpty()) bydTitle = title;
+        if (!artist.isEmpty()) bydArtist = artist;
+        else if (bydArtist.isEmpty()) bydArtist = "Radio";
+        String up = (title + " " + artist).toUpperCase(Locale.US);
+        boolean isRadio = up.contains("FM") || up.contains("AM") || up.contains("DAB")
+                || up.contains("MHZ") || up.contains("KHZ") || up.contains("RADIO");
+        bydIsRadio = isRadio;
+        if (art != null && !isBlankOrSolidArt(art)) {
+            bydArt = art;
+        } else if (isRadio) {
+            bydArt = null;
+        }
+    }
+
+    private static Track readBydRadio(Track aaInfo) {
+        if (!bydHasInfo || bydTitle.isEmpty()) return null;
+        // BYD's MusicWidgetProvider can mirror Android Auto's song title while AA is active.
+        if (aaInfo != null && aaInfo.title != null && !aaInfo.title.isEmpty()
+                && !"Android Auto".equalsIgnoreCase(aaInfo.title)
+                && aaInfo.title.equalsIgnoreCase(bydTitle)) {
+            return null;
+        }
+        Track t = new Track();
+        t.hasSession = true;
+        t.playing = true;
+        t.title = bydTitle;
+        t.artist = bydArtist;
+        t.art = bydArt;
+        t.isRadio = bydIsRadio;
+        return t;
     }
 
     private static Track readCarPlay() {
