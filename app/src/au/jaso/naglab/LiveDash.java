@@ -230,6 +230,30 @@ final class LiveDash {
     /** #90: where the range was last (left = low battery), for the next picture put up. */
     private boolean rangeLeft;
 
+    static void drawRadioIcon(Canvas c, float cx, float cy, float size, int color) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(color);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        float w = size * 0.78f, h = size * 0.50f;
+        float sw = Math.max(3f, size * 0.065f);
+        p.setStrokeWidth(sw);
+        float l = cx - w / 2f, r = cx + w / 2f;
+        float t = cy - h / 2f + size * 0.10f, b = t + h;
+        // Antenna
+        c.drawLine(l + w * 0.20f, t, r - w * 0.18f, t - size * 0.24f, p);
+        // Radio body
+        c.drawRoundRect(new RectF(l, t, r, b), size * 0.10f, size * 0.10f, p);
+        // Speaker grille lines on left
+        float gl = l + w * 0.14f, gr = l + w * 0.48f;
+        c.drawLine(gl, t + h * 0.34f, gr, t + h * 0.34f, p);
+        c.drawLine(gl, t + h * 0.54f, gr, t + h * 0.54f, p);
+        c.drawLine(gl, t + h * 0.74f, gr, t + h * 0.74f, p);
+        // Tuning dial on right
+        c.drawCircle(r - w * 0.25f, t + h * 0.54f, h * 0.22f, p);
+    }
+
     /** What the dash shows, read by the service. NaN / -1 / MIN_VALUE = the car didn't give it. */
     static final class Data {
         boolean ok;
@@ -263,6 +287,7 @@ final class LiveDash {
         /** The song's length (-1 = not given): the running time under the title. */
         long mediaLengthMs = -1;
         android.graphics.Bitmap mediaArt;
+        boolean mediaIsRadio;
     }
 
     /**
@@ -695,6 +720,10 @@ final class LiveDash {
                 Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
                 c.drawBitmap(v.mediaArt, null, artR, bp);
                 c.restore();
+            } else if (v.mediaIsRadio) {
+                fill.setColor(k.day ? 0xFFC8CCD2 : 0xFF1A1D22);
+                c.drawCircle(MX, ART_CY, ART_R, fill);
+                drawRadioIcon(c, MX, ART_CY, 96f, k.sub);
             } else {
                 fill.setColor(k.day ? 0xFFC8CCD2 : 0xFF1A1D22);
                 c.drawCircle(MX, ART_CY, ART_R, fill);
