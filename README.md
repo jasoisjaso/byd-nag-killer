@@ -270,8 +270,9 @@ to the next over the time the car takes between them, instead of jumping and wai
   over your recent use on the left of that side, and a round cover beside them in a thin ring that
   fills as the song plays, then the name on up to two lines, the artist and the running time
   (1:42 / 3:58). No ring and no time when the source doesn't say how long the song is. It only
-  reads. Works with CarPlay and with Android Auto on Australian Sealion 7s; the 0.10.28 look
-  hasn't been on a car yet.
+  reads. Works with CarPlay and with Android Auto on Australian Sealion 7s; the round
+  cover has been on my car. From 0.10.29-exp2 it looks in more places on the car for the cover of
+  the car's own music apps (not on a car yet); it never downloads one.
 * **BYD's own navigation:** the Live dash covers BYD's map, turn-by-turn included. Switch
   **Show on dash** off while you follow a route.
 * **This drive against recent use, on the Live page too:** the dash's scale under this drive's figures,
@@ -284,8 +285,9 @@ to the next over the time the car takes between them, instead of jumping and wai
   and if the picture stalls your figures come back instead of a frozen one. It needs debugging
   left on in the car. It only reads the cameras: nothing is recorded and no picture leaves the
   car. It's an extra, not a mirror, so keep using your mirrors and shoulder checks. On my car at
-  home the sides were right and reverse still came up; the last fixes before the test build came
-  after that look. Not tried in traffic, at night or on any other car yet.
+  home the sides were right and reverse still came up, and it works on other owners' Sealion 7s in
+  Australia and Europe. If the cameras don't start, another camera app may have them: from
+  0.10.29-exp2 the app tries again every 5 minutes in D.
 * **kW or PS:** the dash follows the choice on the Live page.
 * **Only shows after BYD's navigation has been opened?** Seen on some European all-wheel-drive
   cars. In Live's settings, with Show on dash on, switch on **Open BYD navigation at start**: at
@@ -378,7 +380,9 @@ alone until that phone has been seen again. From 0.10.28 the app only calls it d
 CarPlay or Android Auto is really up, not while the car is still connecting, and leaves the car's
 Wi-Fi alone meanwhile (on a tester's car with Android Auto). When it doesn't come up on the
 driver's phone and no other phone had it, the app asks the car once more, in Park only (test
-build 0.10.29-exp1, after a tester's start where the car gave up; not on a car yet). Don't switch
+build 0.10.29-exp1, after a tester's start where the car gave up; not on a car yet). From
+0.10.29-exp2, when the car is on a home Wi-Fi, the app takes it off that before it asks for Android
+Auto, because Android Auto needs the car's own hotspot (needs debugging on; not on a car yet). Don't switch
 driver mid-call. When the car can't say which phone is connected, the app only sets the favourite.
 CarPlay moved both ways between two iPhones on one Sealion 7 (25 December); the swap at a start
 hasn't been seen on a car yet. One Sealion 7 with two Android Auto phones took the other phone off
