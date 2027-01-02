@@ -1075,6 +1075,21 @@ public class NagService extends Service implements DmsClient.Listener {
                 if (wifiIsOff()) return "off";
                 return wifiJoined(new String[1]) ? "on, joined" : "on, not joined";
             }
+
+            @Override
+            public boolean homeWifi() {
+                return homeWifiAddress();
+            }
+
+            @Override
+            public boolean wifiOff() {
+                return wifiByShell(app, "cmd wifi set-wifi-enabled disabled 2>&1");
+            }
+
+            @Override
+            public void wifiOn() {
+                wifiByShell(app, KeepWifi.SWITCH_ON);
+            }
         };
         new Thread(() -> {
             boolean through = PhoneFollow.run(new PhoneClient(app), mac, one, two, n, why, still, SystemClock::sleep,
@@ -1085,6 +1100,37 @@ public class NagService extends Service implements DmsClient.Listener {
             });
         }, "phone-follow").start();
         return true;
+    }
+
+    /** wlan0 is the car's own Wi-Fi, never its hotspot (KeepWifi.IFACES): has it an address? */
+    private static boolean homeWifiAddress() {
+        try {
+            java.net.NetworkInterface w = java.net.NetworkInterface.getByName("wlan0");
+            if (w == null) return false;
+            for (java.net.InetAddress a : java.util.Collections.list(w.getInetAddresses())) {
+                if (a instanceof java.net.Inet4Address && !a.isLoopbackAddress()) return true;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "phone: couldn't look at the home Wi-Fi: " + t.getClass().getSimpleName());
+        }
+        return false;
+    }
+
+    /** Through the car's debugging connection: Android refuses an app that switches Wi-Fi while
+     *  the hotspot is on. Blocking; never asks "Allow USB debugging?". */
+    private static boolean wifiByShell(Context app, String command) {
+        if (android.provider.Settings.Global.getInt(app.getContentResolver(), "adb_enabled", 1) == 0) return false;
+        AdbLocal adb = null;
+        try {
+            adb = AdbLocal.connect("127.0.0.1", 5555, HelperSetup.loadKey(app), "naglab@sealion7", 3000, false, 10_000, null);
+            adb.shell(command);
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "phone: couldn't switch Wi-Fi: " + t.getClass().getSimpleName());
+            return false;
+        } finally {
+            if (adb != null) adb.close();
+        }
     }
 
     /** Where a phone switch's lines go: logcat and the event log (so the car report). */

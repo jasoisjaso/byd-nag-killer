@@ -158,7 +158,26 @@ public class PhoneFollowTest {
             return ask("carPlay", p, cp);
         }
 
+        /** on a home Wi-Fi, and how long its address stays once Wi-Fi is told to go off */
+        boolean home;
+        long homeStays = 700, homeGoneAt = -1;
+
+        boolean home() {
+            return home && (homeGoneAt < 0 || now < homeGoneAt);
+        }
+
+        void wifiOff() {
+            if (homeGoneAt < 0) homeGoneAt = now + homeStays;
+        }
+
         private void link(PhonePlan.Phone p, int kind) {
+            // Android Auto: the phone is told the home Wi-Fi's address, calls for 30 s and gives
+            // up. The car switches Wi-Fi off in the same breath, too late for this one.
+            if (kind == 1024 && home()) {
+                fails = p.mac;
+                failTimes = 1;
+                wifiOff();
+            }
             if (p.mac.equals(fails) && failTimes-- > 0) {
                 for (String m : air.keySet()) air.put(m, 0);
                 onBefore = on.get(p.mac)[0];
@@ -778,6 +797,92 @@ public class PhoneFollowTest {
         check(new Run(atStart(), ONE, 1, "car start", new Life()).find("car Wi-Fi") == null, "Wi-Fi not known: nothing said about it");
     }
 
+    /** A car on a home Wi-Fi that the app can (or can't) switch off. */
+    static class AtHome extends Life {
+        final FakeCar car;
+        boolean can = true;
+        int backOn;
+
+        AtHome(FakeCar car) {
+            this.car = car;
+            car.home = true;
+        }
+
+        public boolean homeWifi() {
+            return car.home();
+        }
+
+        public boolean wifiOff() {
+            car.asked.add("wifiOff");
+            if (can) car.wifiOff();
+            return can;
+        }
+
+        public void wifiOn() {
+            backOn++;
+        }
+    }
+
+    /** steadyau, WUVCHH, 2 Jan 07:40:27, 0.10.29-exp1: a driver switch with the car's Wi-Fi "on,
+     *  joined". The new driver's phone never came up and the other one got Android Auto back. */
+    static void homeWifi() {
+        FakeCar car = android();
+        AtHome life = new AtHome(car);
+        Run r = new Run(car, TWO, 2, "driver switch", life);
+        check(car.asked.equals(Arrays.asList("setFavorite 2202", "letGo 1101", "wifiOff", "androidAuto 2202")) && car.air.get(TWO) == 1024,
+                "WUVCHH: off the home Wi-Fi first, and Android Auto comes up on the driver's phone (" + car.asked + ")");
+        check(r.find("homeWifi=off after 750ms androidAuto=1") != null && r.find("didn't come up") == null, "...and the log says so (" + r.find("chose") + ")");
+        check(life.backOn == 0, "...Wi-Fi is left to the car and Keep Wi-Fi after that");
+
+        // the report's own night: nobody switches Wi-Fi off in time
+        car = android();
+        life = new AtHome(car);
+        life.can = false;
+        r = new Run(car, TWO, 2, "driver switch", life);
+        check(r.find("homeWifi=couldn't switch off") != null && r.find("Android Auto didn't come up on their phone, Android Auto asked back on the other phone") != null
+                && car.air.get(ONE) == 1024, "debugging off: as before, asked anyway and given back (" + r.find("didn't come up") + ")");
+
+        // the address never goes: asked anyway after 6 s
+        car = android();
+        car.homeStays = 3_600_000;
+        r = new Run(car, TWO, 2, "driver switch", new AtHome(car));
+        check(r.find("homeWifi=still there after 6000ms androidAuto=1") != null, "the address stays: asked anyway after 6 s (" + r.find("chose") + ")");
+
+        // not on a home Wi-Fi, or CarPlay: Wi-Fi isn't touched
+        car = android();
+        life = new AtHome(car);
+        car.home = false;
+        new Run(car, TWO, 2, "driver switch", life);
+        check(!car.asked.contains("wifiOff") && car.air.get(TWO) == 1024, "not joined: Wi-Fi not touched (" + car.asked + ")");
+        car = both();
+        new Run(car, TWO, 2, "driver switch", new AtHome(car));
+        check(!car.asked.contains("wifiOff") && car.air.get(TWO) == 512, "CarPlay: Wi-Fi not touched (" + car.asked + ")");
+
+        // the driver changed while Wi-Fi was going off: the first phone gets it back
+        final FakeCar ch = android();
+        r = new Run(ch, TWO, 2, "driver switch", new AtHome(ch) {
+            public boolean driver() {
+                return !ch.asked.contains("wifiOff");
+            }
+        });
+        check(!ch.asked.contains("androidAuto 2202") && ch.asked.contains("androidAuto 1101") && ch.air.get(ONE) == 1024,
+                "the driver changed meanwhile: theirs not asked, the other one gets it back (" + ch.asked + ")");
+        // the car's service refuses: Wi-Fi goes back on
+        car = android();
+        car.aa = no();
+        life = new AtHome(car);
+        new Run(car, TWO, 2, "driver switch", life);
+        check(life.backOn == 1, "Android Auto refused: Wi-Fi back on, once (" + life.backOn + ")");
+
+        // a switch that failed left a debt to this very phone; it comes up on the second ask: paid
+        car = atStart();
+        car.failTimes = 1;
+        Life debt = new Life();
+        debt.owed = new PhonePlan.Phone(ONE, "Phone One", true, false);
+        new Run(car, ONE, 1, "driver switch", debt);
+        check(car.air.get(ONE) == 1024 && debt.owed == null, "up on the second ask: nothing is owed any more");
+    }
+
     static PhoneFollow.Still still(final boolean[] driver, final boolean[] parked) {
         return new PhoneFollow.Still() {
             public boolean driver() {
@@ -934,6 +1039,7 @@ public class PhoneFollowTest {
         notConnected();
         neverCameUp();
         askedAgain();
+        homeWifi();
 
         System.out.println(fails == 0 ? "PhoneFollowTest: all passed" : "PhoneFollowTest: " + fails + " FAILED");
         if (fails > 0) System.exit(1);

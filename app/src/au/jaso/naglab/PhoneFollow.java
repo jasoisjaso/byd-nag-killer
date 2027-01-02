@@ -37,6 +37,13 @@ import java.util.concurrent.atomic.AtomicInteger;
  * once more, in Park only (a late ask must not bring a phone's screen up over what a driver who
  * has left has open), and watches that one through. Never a third time.
  *
+ * Android Auto with the car on a home Wi-Fi often never comes up (WUVCHH, 2 Jan: "on, joined" at
+ * the ask; TDAD4D). Read in the car's Android Auto service: with its hotspot already on, it tells
+ * the phone the address of the first wlan link that has one, and the home Wi-Fi's comes before the
+ * hotspot's. It does switch the home Wi-Fi off first, but doesn't wait for it to go. So the app
+ * switches it off itself and waits until the address is gone, then asks. CarPlay's service asks
+ * for the hotspot by name and doesn't have this.
+ *
  * The other phone's Bluetooth is not touched. The car refused to drop it both times it was asked
  * (owner's car, 25 Dec, report 3NMK2S, CarPlay moved all the same), and before it refuses, that
  * command tries to set "never connect by itself" on the phone.
@@ -138,6 +145,20 @@ final class PhoneFollow {
             return null;
         }
 
+        /** the car still has an address on a home Wi-Fi */
+        default boolean homeWifi() {
+            return false;
+        }
+
+        /** Switch the car's Wi-Fi off (its hotspot stays). false = couldn't ask. */
+        default boolean wifiOff() {
+            return false;
+        }
+
+        /** Back on: Android Auto wasn't asked for after all. */
+        default void wifiOn() {
+        }
+
         /** The phone a switch took the link from and nobody has made good yet; null = none. Kept
          *  outside the switch, so a newer one takes it over. */
         default PhonePlan.Phone owed() {
@@ -166,6 +187,9 @@ final class PhoneFollow {
     static final int FIND_S = 40, COME_S = 60, COME_LOOK_S = 2;
     /** After the 45 s look, a link still on its way gets this much longer before it's left at that. */
     static final int LATE_S = 30;
+    /** How long the home Wi-Fi gets to let go of its address before Android Auto is asked for
+     *  anyway, and how often that's looked at. */
+    static final int WIFI_OFF_MS = 6_000, WIFI_LOOK_MS = 250;
 
     /** Is this still the newest switch? */
     interface Newest {
@@ -338,6 +362,7 @@ final class PhoneFollow {
             }
             return !move.leftPark;
         } finally {
+            if (move.wifiOwed) still.wifiOn();
             if (!released) done.run();
             car.disconnect();
         }
@@ -398,6 +423,8 @@ final class PhoneFollow {
         boolean askedAgain;
         /** The car's Wi-Fi just before that ask, for the log. */
         String radioThen = "";
+        /** The app switched the car's Wi-Fi off and Android Auto hasn't been asked for since. */
+        boolean wifiOwed;
         /** How often the driver's own phone has been asked onto CarPlay / Android Auto. */
         private int asks;
 
@@ -537,15 +564,39 @@ final class PhoneFollow {
         }
 
         /** CarPlay or Android Auto on p, whichever it has been on in this car. */
-        private Reply link(PhonePlan.Phone p, boolean carPlay) {
+        private Reply link(PhonePlan.Phone p, boolean carPlay, boolean back) {
             still.linking();
-            return carPlay ? asked("carPlay", car.carPlay(p)) : asked("androidAuto", car.androidAuto(p));
+            if (carPlay) return asked("carPlay", car.carPlay(p));
+            // switching Wi-Fi off can take seconds: still wanted after that? Giving it back is, whoever drives
+            if (homeWifiOff() && !back && !(still.carOn() && still.driver() && (asks < 2 || still.parked()))) {
+                return asked("androidAuto", new Reply(false, "not wanted any more"));
+            }
+            Reply r = asked("androidAuto", car.androidAuto(p));
+            if (r.ok) wifiOwed = false;   // the car keeps Wi-Fi off for this by itself
+            return r;
+        }
+
+        /** Takes the car off a home Wi-Fi, see the top. true = the app switched Wi-Fi off. */
+        private boolean homeWifiOff() {
+            if (!still.homeWifi()) return false;
+            if (!still.wifiOff()) {
+                raw.append(raw.length() == 0 ? "" : " ").append("homeWifi=couldn't switch off");
+                return false;
+            }
+            wifiOwed = true;
+            int ms = 0;
+            while (still.homeWifi() && ms < WIFI_OFF_MS) {
+                sleeper.sleep(WIFI_LOOK_MS);
+                ms += WIFI_LOOK_MS;
+            }
+            raw.append(raw.length() == 0 ? "" : " ").append("homeWifi=").append(still.homeWifi() ? "still there after " : "off after ").append(ms).append("ms");
+            return true;
         }
 
         /** The same on the driver's own phone, counted: settle() asks at most once more. */
         private Reply ask(PhonePlan.Phone me, boolean carPlay) {
             asks++;
-            return link(me, carPlay);
+            return link(me, carPlay, false);
         }
 
         private static String kind(boolean carPlay) {
@@ -679,7 +730,10 @@ final class PhoneFollow {
                     if (!newest.yes() || !still.carOn()) return null;
                     n = now(me);
                     if (n == null) continue;
-                    if (n.up || n.cable) return k + " came up on their phone after that, in " + s + " s";
+                    if (n.up || n.cable) {
+                        owe(null);   // also a debt from an earlier switch to this very phone: it has it
+                        return k + " came up on their phone after that, in " + s + " s";
+                    }
                     if (coming(n)) {
                         called = true;
                         still.linking();   // still busy with it: Wi-Fi waits on
@@ -710,7 +764,7 @@ final class PhoneFollow {
             for (PhonePlan.Phone x : l) if (x.online && x.up) return PhonePlan.sameMac(x.mac, to.mac) ? ", the other phone is back on" : "";
             if (h == null || !h.online) return ", the other phone isn't connected any more";
             boolean cp = to.air == PhonePlan.AIR_CARPLAY;
-            Reply r = link(to, cp);
+            Reply r = link(to, cp, true);
             askedLink |= r.ok;
             return ", " + kind(cp) + (r.ok ? " asked back on the other phone" : " back on the other phone" + refused(r));
         }
